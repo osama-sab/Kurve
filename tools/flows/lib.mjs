@@ -18,7 +18,7 @@ export const READ = ["P", "sheetList", "sheetName", "sheetOf", "sheetCols", "cur
   "deskGraphIds", "graphShut", "isFigId", "winOpen", "winMin", "frontWinId", "projCheck", "prefGet", "activeYCol", "xKeysOf", "projName",
   "anaList", "matBooks", "wsHandCol", "graphIds", "toastKind", "winOfGraph", "wsWinOf", "mainSheet",
   "bookList", "bookOf", "bookSheets", "bookName", "bkWin", "winBook", "wsLiveWin", "bookShown", "subjCol",
-  "Object", "Array", "JSON", "Math", "String", "Number", "Set", "Map", "Boolean", "isFinite", "parseFloat"];
+  "Object", "Array", "JSON", "Math", "String", "Number", "Set", "Map", "Boolean", "isFinite", "parseFloat", "RegExp"];
 
 let chromium;
 try { ({ chromium } = await import(process.env.PLAYWRIGHT || "playwright")); }
@@ -66,13 +66,13 @@ export const row = (p, name) => p.locator("#xplTree .xr").filter({ has: p.locato
 export async function menu(p, top, ...path) {
   await p.click(`.titlebar .mb[data-menu="${top}"]`); await W(p, 250);
   for (let i = 0; i < path.length; i++) {
-    const it = p.locator(".menu:visible [role=menuitem]", { hasText: path[i] }).last();
+    const it = p.locator(".menu:visible [role^=menuitem]", { hasText: path[i] }).last();
     if (i < path.length - 1) { await it.hover(); await W(p, 350); } else await it.click();
   }
   await W(p, 600);
 }
 // A right-click menu's item.
-export async function ctxItem(p, words) { await p.locator(".menu:visible [role=menuitem]", { hasText: words }).last().click(); await W(p, 400); }
+export async function ctxItem(p, words) { await p.locator(".menu:visible [role^=menuitem]", { hasText: words }).last().click(); await W(p, 400); }
 // Files chosen in the Import button's picker.
 export async function pickFiles(p, files) {
   await p.setInputFiles("#fileIn", files.map(([name, text]) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) }))); await W(p, 900);

@@ -910,6 +910,23 @@ them all at once is slice 2.
 - All three are kept on the graph (`use`), undone with it, left out of saved styles and of a new
   graph's look, and dropped on opening when they no longer read.
 
+### 2026-12-02: more Y axes, and choosing a curve never moves it (PLOT2_SPEC 7.6)
+
+Up to four Y axes: any overlaid curve on the left axis, the right one, or a third or a fourth of its own, each fitted to its
+curves, on a side of its own and set off outward from the plot, its own range, scale, ticks, title and colour; from the curve's
+right-click (*Y axis*), What it plots… and the Format pane's page for each axis; the legend says which. Its flow found that S.5 and
+the 29.10 decision above disagreed: a right-click makes a curve the subject, the active curve was kept on the left, so a curve's
+own *Y axis* item was always greyed, and a click on a curve on the right axis pulled it onto the left. Decided:
+
+- **Choosing a curve to work on changes nothing drawn but its emphasis.** Any curve may be on any axis, the active one too; its
+  fit, estimate, handles, marks, bands, the Mask tool's rectangle and the right-click's search go through the axis it is drawn
+  against. The same rule put the legend, a waterfall's traces and a heat map's rows in the graph's own order (the active one had
+  been first, at the bottom, at the bottom row), so a click reorders none of them. Stacked panels still put the active curve's
+  panel at the top (a known gap: the panel's frame is the graph's).
+- **The left axis keeps the graph's frame, grid, zoom and annotations**, whichever curve is active; with no other curve left on it
+  the active curve is drawn there, so it never stands empty.
+- **The readers read the left axis**: a reading in one axis's numbers beside a curve on another would mislead.
+
 ### 2026-11-28: the bug bash on workbooks, imports and the subject (QUALITY_SPEC S.6)
 
 Six scripts did what people do with S.3 to S.5 (files of every kind at once, workbooks renamed, moved and deleted, the Explorer's

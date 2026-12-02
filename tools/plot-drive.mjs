@@ -62,7 +62,7 @@ await page(async p => {
   const id = await three(p);
   // The right axis for one curve of an overlay.
   let r = await p.evaluate(id => { const items = graphMenuItems(id.C), ra = items.find(i => i && i.label === "Y axis"), rg = items.find(i => i && i.label === "Range…"), lb = items.find(i => i && i.label === "Labels from"); return { ra: ra && [ra.enabled, !!ra.checked], rg: !!rg, lb: !!lb, act: (graphMenuItems(id.B).find(i => i && i.label === "Y axis") || {}).enabled }; }, id);
-  check("a curve's right-click has Range…, Y axis and Labels from; the active curve stays on the left", r.ra && r.ra[0] && !r.ra[1] && r.rg && r.lb && r.act === false, JSON.stringify(r));
+  check("a curve's right-click has Range…, Y axis and Labels from, the active curve's too (choosing a curve never moves it, 7.6)", r.ra && r.ra[0] && !r.ra[1] && r.rg && r.lb && r.act === true, JSON.stringify(r));
   await p.evaluate(id => { graphMenuItems(id.C).find(i => i && i.label === "Y axis").sub().find(q => q.label === "Right").run(); }, id); await p.waitForTimeout(200);
   r = await p.evaluate(id => { const svg = $("#plot").innerHTML, g = S.geo, leg = [...document.querySelectorAll("#plot text")].map(t => t.textContent);
     return { use: curveUse(id.C).ax, right: hasRight(plotCfg()), y1: g.v.y1, leg: leg.filter(t => /\((left|right)\)/.test(t)), nav: (() => { openPlotDetails(null, "ax:y"); const s = $("#fmtSel"); const o = s ? [...s.options].map(o => o.textContent) : []; closePlotDetails(); return o; })() }; }, id);
@@ -158,7 +158,7 @@ await page(async p => {
   await p.selectOption(`#psuDet [data-cax="${id.D}"]`, "r"); await p.waitForTimeout(200);
   await pickCur(p, id.B); await p.waitForTimeout(100);
   r = await p.evaluate(() => ({ open: !$("#formModal").hidden, ax: (document.querySelector("#psuDet [data-cax]") || {}).disabled }));
-  check("Enter in a range field enters it and keeps the dialog open; the first curve's axis stays left", r.open && r.ax, JSON.stringify(r));
+  check("Enter in a range field enters it and keeps the dialog open; the first curve's axis may be chosen too", r.open && r.ax === false, JSON.stringify(r));
   // Remove, and Add puts it back; Replace with a ticked column.
   await pickCur(p, id.B); await p.click("#psuDel"); await p.waitForTimeout(150);
   r = await psu(p);

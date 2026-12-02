@@ -16820,8 +16820,13 @@ function groupItems(c,ro){ const g=graphOf(GID()); if(!g||!c) return []; const g
 function useRange(id,pts,pl){ const r=curveUse(id,pl).rng; if(!r) return pts; const a=Math.min(r.a,r.b), b=Math.max(r.a,r.b);
   return r.by==="row"?pts.filter(q=>q.i+1>=a&&q.i+1<=b):pts.filter(q=>q.x>=a&&q.x<=b); }
 // Curves on the right Y axis: every other curve with two Y axes, or those set so on overlaid curves (not the active one).
-const hasYk=(cfg,k)=>cfg.layout==="overlay"&&Object.entries(cfg.use||{}).some(([id,u])=>u&&u.ax===k&&id!==((activeYCol()||{}).id)&&!(cfg.hidden||[]).includes(id));
-const hasRight=cfg=>cfg.layout==="dy"||(cfg.layout==="overlay"&&Object.entries(cfg.use||{}).some(([id,u])=>u&&u.ax==="r"&&id!==((activeYCol()||{}).id)&&!(cfg.hidden||[]).includes(id)));
+/* The axis each curve of an overlaid graph is drawn against, as buildPlot decides (7.6): its own, the active curve's too unless
+   no other curve is left on the left axis. {colId: "r"|"y3"|"y4"|null}. */
+function curveAxes(cfg){ const out={}; if(cfg.layout!=="overlay") return out; const act=activeYCol(), hid=cfg.hidden||[], ax=id=>{ const a=((cfg.use||{})[id]||{}).ax; return a==="r"||a==="y3"||a==="y4"?a:null; };
+  const ids=yCols().filter(c=>!hid.includes(c.id)).map(c=>c.id), others=ids.filter(id=>!act||id!==act.id);
+  others.forEach(id=>{ out[id]=ax(id); }); if(act&&ids.includes(act.id)) out[act.id]=others.some(id=>!out[id])?ax(act.id):null; return out; }
+const hasYk=(cfg,k)=>Object.values(curveAxes(cfg)).includes(k);
+const hasRight=cfg=>cfg.layout==="dy"||Object.values(curveAxes(cfg)).includes("r");
 const rngText=(r,c)=>{ if(!r) return "all of it"; const a=Math.min(r.a,r.b), b=Math.max(r.a,r.b), u=c?(finalOf(c).xu||""):""; return r.by==="row"?`rows ${fmt(a,8)} to ${fmt(b,8)}`:`x ${fmt(a,6)} to ${fmt(b,6)}${u?" "+u:""}`; };
 // The Range dialog: all, rows from and to, or X from and to (X rising or falling steadily); the axes fitted to it; this curve or every curve of the graph.
 async function curveRangeDlg(id){
@@ -18363,10 +18368,10 @@ function annoEnds(a,g){ const pin=a.pin==="plot", two=twoEnds(a), sh=!!SHAPE_T[a
 // The data point of any spectrum on view nearest the pointer, within d pixels.
 function snapNear(px,py,d){
   const g=S.geo, cfg=plotCfg(); if(!g||g.heat) return null;
-  const act=activeYCol(), sets=[S.shownPts||[]];
-  if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&(finalOf(c).xu||"")===(S.ps.d.xu||"")).forEach(c=>sets.push(seriesPoints(finalOf(c),cfg.logY)));
+  const act=activeYCol(), sets=[[S.shownPts||[],act&&act.id]];
+  if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&(finalOf(c).xu||"")===(S.ps.d.xu||"")).forEach(c=>sets.push([seriesPoints(finalOf(c),cfg.logY),c.id]));
   let best=null, bd=(d||10)**2;
-  sets.forEach(pts=>pts.forEach(q=>{ const qx=g.X(q.x), qy=g.Y(q.y), e=(qx-px)**2+(qy-py)**2; if(e<bd){ bd=e; best={x:q.x,y:q.y,px:qx,py:qy}; } }));
+  sets.forEach(([pts,id])=>{ const Yf=yfOf(g,id); pts.forEach(q=>{ const qx=g.X(q.x), qy=Yf(q.y), e=(qx-px)**2+(qy-py)**2; if(e<bd){ bd=e; best={x:q.x,y:q.y,px:qx,py:qy}; } }); });
   return best;
 }
 /* An inset: the same graph over a region (x0…x1, y0…y1, empty y fits the data
@@ -19118,6 +19123,13 @@ function buildPlot(W,H,pal,colEx,opt){
   const onR=o=>layout==="dy"||(layout==="overlay"&&curveUse(o.c.id,cfg).ax==="r"), oR=oser.filter(onR);
   // More Y axes (PLOT2_SPEC 7.6): overlaid curves on a third or fourth axis, each with its own range, on its side, set off outward.
   const onYk=(o,k)=>layout==="overlay"&&curveUse(o.c.id,cfg).ax===k, oY3=oser.filter(o=>onYk(o,"y3")), oY4=oser.filter(o=>onYk(o,"y4")), oL=oser.filter(o=>!onR(o)&&!onYk(o,"y3")&&!onYk(o,"y4"));
+  /* The active curve keeps its own axis (7.6): choosing a curve never moves it. With no other curve on the left axis it is drawn
+     there. actE is its entry in the axes' lists, gR the right axis's curves. */
+  const actAx0=act&&!MAT&&!ins&&layout==="overlay"&&ps.final?curveUse(act.id,cfg).ax:null, actAx=actAx0&&oL.length?actAx0:null, actE=act?{c:act,pts}:null;
+  const gR=(actAx==="r"?[actE]:[]).concat(oR);
+  // Each curve's place in the graph's own order: the waterfall and the legend follow it, whichever curve is chosen (7.6).
+  const gOrd=cfg.gcols&&cfg.gcols.length?cfg.gcols:yCols().map(c=>c.id), oPos=id=>{ const i=gOrd.indexOf(id); return i<0?1e9:i; };
+  const drawnIds=[act&&act.id].concat(oser.map(o=>o.c.id)).filter(Boolean).sort((a,b)=>oPos(a)-oPos(b)), offK=id=>Math.max(0,drawnIds.indexOf(id));
   const fam=fontStack(cfg.fontFam,cfg.fontName), serif=fam||KSERIF, sans=fam||KSANS;
   // opt.k scales every text, for an export whose numbers must be a given size in print.
   const tk=+(opt&&opt.k)||1, fs=((cfg.figSmall!=null?cfg.figSmall:W<480)?11.5:13)*Math.max(0.5,Math.min(3,+cfg.font||1))*tk;
@@ -19155,7 +19167,8 @@ function buildPlot(W,H,pal,colEx,opt){
   if(layout==="offset"&&oser.length){ const span=q=>{ let a=Infinity,b=-Infinity; q.forEach(z=>{ if(z.y<a)a=z.y; if(z.y>b)b=z.y; }); return b>a?b-a:0; };
     offStep=Math.max(span(pts),...oser.map(o=>span(o.pts)))*(+cfg.offset||0.35); }
   const shiftPts=(q,k)=>k?q.map(z=>Object.assign({},z,{y:z.y+k*offStep})):q;
-  const allForView=layout==="offset"?pts.concat(...oser.map((o,k)=>shiftPts(o.pts,k+1))):layout==="overlay"?pts.concat(...oL.map(o=>o.pts)):pts;
+  const kA=layout==="offset"&&act?offK(act.id):0;
+  const allForView=layout==="offset"?shiftPts(pts,kA).concat(...oser.map(o=>shiftPts(o.pts,offK(o.c.id)))):layout==="overlay"?(actAx?[]:pts).concat(...oL.map(o=>o.pts)):pts;
   let v=ins?{x0:ins.x0,x1:ins.x1,y0:ins.y0,y1:ins.y1}:MAT?matViewOf(MAT,!!logX):forExport?curView():drawView(ps,pts,showGhost?gpts:null);
   if(!ins&&(!S.view||forExport)){ // the axis settings, and the other spectra, decide "all the data"
     if(!S.view&&(layout==="overlay"||layout==="offset")&&oser.length){ const av=autoViewOf(allForView.concat(showGhost?gpts:[]),logY,ps.final&&hasErr()); v=Object.assign({},v,{x0:av.x0,x1:av.x1,y0:av.y0,y1:av.y1}); }
@@ -19169,7 +19182,7 @@ function buildPlot(W,H,pal,colEx,opt){
      values above zero upward and below it downward; in percent, each of the sum of the sizes there.
      {m: {id: Map(x → [from, to])}, lo, hi, mode, ids}, or null. */
   const colStk=(()=>{ const mode=cfg.colStack; if((mode!=="stack"&&mode!=="pct")||layout!=="overlay"||ins||!ps.final||logY) return null;
-    const by=yCols().map(c=>c===act?{c,pts}:oser.find(o=>o.c===c&&!onR(o))).filter(z=>z&&z.c&&serStyle(z.c.id,z.c===act,pal,colEx,cfg).type==="column");
+    const by=yCols().map(c=>c===act?(actAx?null:{c,pts}):oser.find(o=>o.c===c&&!onR(o))).filter(z=>z&&z.c&&serStyle(z.c.id,z.c===act,pal,colEx,cfg).type==="column");
     if(by.length<2) return null;
     const key=x=>+(+x).toPrecision(12), ok=(z,q)=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&!(z.c===act&&isMasked(q.i)), tot=new Map();
     if(mode==="pct") by.forEach(z=>z.pts.forEach(q=>{ if(ok(z,q)){ const k=key(q.x); tot.set(k,(tot.get(k)||0)+Math.abs(q.y)); } }));
@@ -19179,7 +19192,7 @@ function buildPlot(W,H,pal,colEx,opt){
     return {m,lo,hi,mode,ids:by.map(z=>z.c.id)}; })();
   // Columns stand on zero: with no zoom and no typed limit, the view takes it in.
   if(!ins&&!S.view&&layout!=="heat"&&!logY&&!(cfg.ax.y.min!=null&&cfg.ax.y.min!=="")){
-    const cp=[{c:act,pts}].concat(layout==="overlay"?oser:[]).filter(z=>z.c&&serStyle(z.c.id,z.c===act,pal,colEx,cfg).type==="column");
+    const cp=(actAx?[]:[{c:act,pts}]).concat(layout==="overlay"?oser:[]).filter(z=>z.c&&serStyle(z.c.id,z.c===act,pal,colEx,cfg).type==="column");
     if(cp.length){ let lo=Infinity, hi=-Infinity; cp.forEach(z=>z.pts.forEach(q=>{ if(Number.isFinite(q.y)){ if(q.y<lo) lo=q.y; if(q.y>hi) hi=q.y; } }));
       // Stacked, the view takes in the stacks' ends.
       if(colStk){ lo=colStk.lo; hi=colStk.hi; const pad=(hi-lo)*0.04||1; if(!(cfg.ax.y.max!=null&&cfg.ax.y.max!=="")&&hi>0) v=Object.assign({},v,{y1:hi+pad}); if(lo<0) v=Object.assign({},v,{y0:lo-pad}); }
@@ -19200,7 +19213,7 @@ function buildPlot(W,H,pal,colEx,opt){
     if(fX){ const r=scaleRange(v.x0,v.x1,fX,auto&&!typed(cfg.ax.x)?allForView.map(q=>q.x):null); v=Object.assign({},v,{x0:r[0],x1:r[1]}); }
     if(fY){ const r=scaleRange(v.y0,v.y1,fY,auto&&!typed(cfg.ax.y)?allForView.filter(q=>q.x>=Math.min(v.x0,v.x1)&&q.x<=Math.max(v.x0,v.x1)).map(q=>q.y):null); v=Object.assign({},v,{y0:r[0],y1:r[1]}); } }
   // Margins: room for a title, a right axis, a colour bar, a legend outside.
-  const heat=layout==="heat"&&ps.final, dy=(layout==="dy"||layout==="overlay")&&ps.final&&oR.length>0, stack=layout==="stack"&&ps.final&&oser.length>0;
+  const heat=layout==="heat"&&ps.final, dy=(layout==="dy"||layout==="overlay")&&ps.final&&gR.length>0, stack=layout==="stack"&&ps.final&&oser.length>0;
   /* A box or violin chart: each spectrum's values (its masked points left out)
      at a category of its own, in the table's order, X numbered by their names. */
   const dist=distL&&ps.final, distC=dist?yCols().filter(c=>c===act||oser.some(o=>o.c===c)):null;
@@ -19241,18 +19254,19 @@ function buildPlot(W,H,pal,colEx,opt){
   // The right axis's range, before the margins, which must fit its numbers.
   let yR=null;
   // The third and fourth axes: each its curves' range over the X in view (or typed), its side (a third on the right, a fourth on the left).
-  const yX=ps.final&&!ins?[["y3",oY3],["y4",oY4]].filter(q=>q[1].length).map(([k,cs])=>{ const a=cfg.ax[k]||{}, lg=!!a.log, r=yRangeFor([].concat(...cs.map(q=>q.pts)),v.x0,v.x1,lg);
+  const yX=ps.final&&!ins?[["y3",(actAx==="y3"?[actE]:[]).concat(oY3)],["y4",(actAx==="y4"?[actE]:[]).concat(oY4)]].filter(q=>q[1].length).map(([k,cs])=>{ const a=cfg.ax[k]||{}, lg=!!a.log, r=yRangeFor([].concat(...cs.map(q=>q.pts)),v.x0,v.x1,lg);
     let y0=a.min!=null&&a.min!==""?+a.min:r[0], y1=a.max!=null&&a.max!==""?+a.max:r[1]; [y0,y1]=saneRange(y0,y1,lg); return {k,cs,y0,y1,log:lg,side:a.side==="l"||a.side==="r"?a.side:(k==="y3"?"r":"l"),A:axisCfg(cfg,k)}; }):[];
-  if(dy){ const all=[].concat(...oR.map(q=>q.pts)), r2=yRangeFor(all,v.x0,v.x1,logY), a2=cfg.ax.y2||{};
+  if(dy){ const all=[].concat(...gR.map(q=>q.pts)), r2=yRangeFor(all,v.x0,v.x1,logY), a2=cfg.ax.y2||{};
     yR={y0:a2.min!=null&&a2.min!==""?+a2.min:r2[0],y1:a2.max!=null&&a2.max!==""?+a2.max:r2[1]}; [yR.y0,yR.y1]=saneRange(yR.y0,yR.y1,logY); }
   // An axis on its edge, at zero or at a value; stacked panels and the right axis keep theirs on the edges.
   const xPos=main=>!main?"bottom":stack&&(XA.pos==="zero"||XA.pos==="at")?"bottom":XA.pos, yPos=main=>main&&!dy?YA.pos:"left";
   // Legend entries first: an outside legend takes its width from the plot.
   const entries=[];
   const actSt=act?serStyle(act.id,true,pal,colEx,cfg):null;
-  const axTag=o=>dy||yX.length?(o&&onR(o)?" (right)":o&&onYk(o,"y3")?" (axis 3)":o&&onYk(o,"y4")?" (axis 4)":" (left)"):"";
-  if(act&&!heat&&!dist) entries.push(Object.assign({},actSt,{id:act.id,label:(actSt.label||act.name||"Y")+(ps.final?"":` (${stageName(ps)})`)+axTag(null)}));
-  if(!heat&&!dist) oser.forEach(o=>{ const st=serStyle(o.c.id,false,pal,colEx,cfg); entries.push(Object.assign({},st,{id:o.c.id,label:(st.label||o.c.name||"column")+axTag(o)})); });
+  const axTag=o=>dy||yX.length?(o?(onR(o)?" (right)":onYk(o,"y3")?" (axis 3)":onYk(o,"y4")?" (axis 4)":" (left)"):actAx==="r"?" (right)":actAx==="y3"?" (axis 3)":actAx==="y4"?" (axis 4)":" (left)"):"";
+  { const ce=[]; if(act&&!heat&&!dist) ce.push(Object.assign({},actSt,{id:act.id,label:(actSt.label||act.name||"Y")+(ps.final?"":` (${stageName(ps)})`)+axTag(null)}));
+    if(!heat&&!dist) oser.forEach(o=>{ const st=serStyle(o.c.id,false,pal,colEx,cfg); ce.push(Object.assign({},st,{id:o.c.id,label:(st.label||o.c.name||"column")+axTag(o)})); });
+    ce.sort((a,b)=>oPos(a.id)-oPos(b.id)).forEach(e=>entries.push(e)); }
   // Grouped boxes of several curves: the legend says which colour is which curve.
   if(dist&&distG&&distC.length>1) distC.forEach(c=>{ const st=serStyle(c.id,c===act,pal,colEx,cfg); entries.push({type:layout==="mean"||layout==="dot"?"scatter":"column",sym:layout==="mean"?st.sym:"circle",color:st.color,label:st.label||c.name||"column",id:c.id,leg:st.leg}); });
   if(!forExport&&!heat&&!dist) stageLegend(ps,pal).forEach(e=>{ if(showGhost||e.color!==pal.muted) entries.push({type:"line",color:e.color,lw:e.thin?1.3:2.2,dash:e.dash?"dash":"solid",label:e.label}); });
@@ -19306,7 +19320,7 @@ function buildPlot(W,H,pal,colEx,opt){
   const yCatsAll=!dist&&(!heat||MAT)&&!fY&&!logY&&!stack?catsOf(cfg.ax.y):[];
   let ylw=0;
   // A map: its rows up the side, in their order or at their values of the series variable.
-  const MR=MAT?{series:true,lo:v.y0,hi:v.y1,rows:[]}:heat?mapRows(cfg,[{c:act,pts}].concat(oser)):null, mapS=MR&&MR.series?MR:null;
+  const MR=MAT?{series:true,lo:v.y0,hi:v.y1,rows:[]}:heat?mapRows(cfg,[{c:act,pts}].concat(oser).sort((a,b)=>oPos(a.c.id)-oPos(b.c.id))):null, mapS=MR&&MR.series?MR:null;
   if(mapS) ylw=YA.labs?axisTicks(mapS.lo,mapS.hi,Math.max(2,(H-80)/(55*tkDen)),cfg.ax.y,false).ticks.reduce((m,t)=>Math.max(m,labW(t.lab,TK)),0):0;
   else if(heat) ylw=[act].concat(oser.map(o=>o.c)).reduce((m,c)=>Math.max(m,c?textW(specName(c).slice(0,14),TK):0),0);
   else if(YA.labs||YA.mlabs){
@@ -19402,6 +19416,12 @@ function buildPlot(W,H,pal,colEx,opt){
   yX.forEach(e=>{ e.Y=mkY(e.y0,e.y1,T,mh,e.log); });
   if(heat&&!MAT){ v=Object.assign({},v,mapS?{y0:mapS.lo,y1:mapS.hi}:{y0:-0.5,y1:oser.length+0.5}); Y=mkY(v.y0,v.y1,T,mh,false); SY=axScale(v.y0,v.y1,false,[],0); }
   else if(MAT){ Y=mkY(v.y0,v.y1,T,mh,false); SY=axScale(v.y0,v.y1,false,[],0); }
+  /* Each curve off the left axis with its own mapping (YoF) and range (YoR); Ya is the active curve's, which its fit, draft,
+     handles, marks and bands are drawn through. */
+  const YoF={}, YoR={}; if(yR&&yR.Y) gR.forEach(o=>{ YoF[o.c.id]=yR.Y; YoR[o.c.id]={y0:yR.y0,y1:yR.y1,log:logY}; }); yX.forEach(e=>e.cs.forEach(o=>{ YoF[o.c.id]=e.Y; YoR[o.c.id]={y0:e.y0,y1:e.y1,log:e.log}; }));
+  // In a waterfall the active curve is lifted by its place like the others: its mapping carries the lift.
+  if(layout==="offset"){ const Y0=Y; drawnIds.forEach(id=>{ const off=offK(id)*offStep; if(off){ YoF[id]=y=>Y0(y+off); YoR[id]={off}; } }); }
+  const YF=id=>YoF[id]||Y, Ya=act&&(actAx||kA)?YF(act.id):Y;
   const geo={L,pw,T,mh,v,full:!!colEx,logY:heat?false:logY,logX:dist?false:logX,W,H,X,Y,revX,handles:[],heat:heat||dist,colStk:colStk?{mode:colStk.mode,ids:colStk.ids}:null,dist,distC,distK:distK?distK.map(q=>({x:q.x,w:q.w,c:q.c,g:q.g})):null,distBy,axes:null,sx:SX,sy:SY,rx:SX.rate/pw,ry:SY.rate/mh,brk:SX.gaps.length+SY.gaps.length,fx:fX,fy:fY};
   // The second X axis's numbers, now that the plot's width is known.
   let x2L=null; if(x2c&&!x2c.err){ x2L=x2Layout(x2c.f,SX,pw,{ax:cfg.ax.x2,lw:l=>labW(l,TK),rot:X2.rot,size:TK.size}); if(x2L.err){ geo.x2err=x2L.err; x2L=null; } } else if(x2c&&x2c.err) geo.x2err=x2c.err;
@@ -19486,7 +19506,7 @@ function buildPlot(W,H,pal,colEx,opt){
     geo.matCell=(x,y)=>{ const j=matCellAt(MX,x), i=matCellAt(MY,y); return i<0||j<0?null:{i,j,v:Z[i*nx+j],x:MX[j],y:MY[i]}; };
     geo.mapZ=(x,y)=>{ const c=geo.matCell(x,y); return c?c.v:null; };
     return out; };
-  // Heat map: one row per spectrum, the analysed one at the bottom.
+  // Heat map: one row per curve, in the graph's order from the bottom (choosing a curve never moves its row).
   if(heat&&MAT) s+=matMapSvg();
   else if(heat){
     const rows=MR.rows, cols=Math.max(16,Math.min(900,Math.round(pw))), vx0=Math.min(v.x0,v.x1), vx1=Math.max(v.x0,v.x1), kind=cfg.mapKind||"image";
@@ -19577,10 +19597,10 @@ function buildPlot(W,H,pal,colEx,opt){
       if(cfg.distPts){ let d=""; vals.slice(0,5000).forEach((y,i)=>{ const j=((Math.sin((i+1)*12.9898+k*78.233)*43758.5453)%1+1)%1-0.5, yy=Yq(y); if(Number.isFinite(yy)) d+=`M${f1(cx+j*hw*1.1)},${f1(yy)}h0`; });
         g+=`<path d="${d}" stroke="${col}" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" fill="none"/>`; }
       s+=g+`</g>`; }); }
-  const annoCtx={cfg,pal,X,Y,ps,forExport,colEx,fs,sans,L,pw,T,mh,heat:heat&&!MAT,dist,TS,ptsAll:allForView,tk};   // a matrix's map has a real Y: its annotations are drawn
+  const annoCtx={cfg,pal,X,Y,YF,ps,forExport,colEx,fs,sans,L,pw,T,mh,heat:heat&&!MAT,dist,TS,ptsAll:allForView,tk};   // a matrix's map has a real Y: its annotations are drawn
   s+=annoSvg("under",annoCtx);
-  s+=bandsSvg("under",Object.assign({layout},annoCtx));
-  if(fit){
+  s+=bandsSvg("under",Object.assign({layout},annoCtx,{Y:Ya}));
+  if(fit){ const Y=Ya;
     const fr=fit.range||[v.x0,v.x1], a=Math.max(fr[0],Math.min(v.x0,v.x1)), b=Math.min(fr[1],Math.max(v.x0,v.x1));
     if(b>a){
       const N=240, tq=tCrit(confOf(fit),fit.stats?ciDof(fit):30); const up=[], lo=[], mid=[], pu=[], pl=[];
@@ -19627,7 +19647,7 @@ function buildPlot(W,H,pal,colEx,opt){
       if(mid.length){ s+=`<path d="M${mid.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join("L")}" fill="none" stroke="${fitSt.color}" stroke-width="${fitSt.lw}"${forExport?"":' data-fitc="1"'}/>`; if(!forExport) geo.fitPx=mid; }
     }
   }
-  if(ov&&!ov.same){
+  if(ov&&!ov.same){ const Y=Ya;
     const {m,d}=ov, a=Math.min(v.x0,v.x1), b=Math.max(v.x0,v.x1), N=240;
     const path=fn=>{ const q=[]; for(let k=0;k<=N;k++){ const x=a+(b-a)*k/N, yv=fn(x); if(Number.isFinite(yv)&&(!logY||yv>0)) q.push(X(x).toFixed(1)+","+Y(yv).toFixed(1)); } return q.length>1?"M"+q.join("L"):""; };
     if(d.base!=="none"){ const bp=path(x=>m.baseF(x,d.init)); if(bp) s+=`<path d="${bp}" fill="none" stroke="${pal.muted}" stroke-width="1.1" stroke-dasharray="3 3"/>`; }
@@ -19635,7 +19655,7 @@ function buildPlot(W,H,pal,colEx,opt){
       const pp=path(x=>pf(x,d.init)+m.baseF(x,d.init)); if(pp) s+=`<path d="${pp}" fill="none" stroke="${peakColor(k)}" stroke-width="${on?2:1.3}" stroke-dasharray="6 3"/>`; });
     const sp=path(x=>m.f(x,d.init)); if(sp) s+=`<path d="${sp}" fill="none" stroke="${pal.ink}" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2 3"/>`;
   }
-  if(cst){ const fr=fitRange(), a=Math.max(Math.min(v.x0,v.x1),fr[0]), b=Math.min(Math.max(v.x0,v.x1),fr[1]), N=300, q=[];
+  if(cst){ const Y=Ya, fr=fitRange(), a=Math.max(Math.min(v.x0,v.x1),fr[0]), b=Math.min(Math.max(v.x0,v.x1),fr[1]), N=300, q=[];
     if(b>a) for(let k=0;k<=N;k++){ const x=a+(b-a)*k/N, yv=cst.m.f(x,cst.p); if(Number.isFinite(yv)&&(!logY||yv>0)){ const py=Y(yv); if(Number.isFinite(py)) q.push(X(x).toFixed(1)+","+Math.max(-1e5,Math.min(1e5,py)).toFixed(1)); } }
     if(q.length>1) s+=`<path data-cstart="1" d="M${q.join("L")}" fill="none" stroke="${pal.ink}" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 3"/>`; }
   // A series' symbols coloured or sized by a column, and its hatching's own ids.
@@ -19662,31 +19682,31 @@ function buildPlot(W,H,pal,colEx,opt){
       s+=`<g data-ser="${o.c.id}" data-yax="${ex.k}">${ee.under}${seriesSvg(o.pts,st,X,ex.Y,geo,pal,null)}${ee.over}</g>`+labSvg(o.c.id,o.pts,ex.Y,st.color); return; }
     if(dy&&onR(o)){ const ee=errSvg(eg,o.pts,st,X,yR.Y,pal,null,{logY:false,full:!!colEx});
       s+=`<g data-ser="${o.c.id}">${ee.under}${seriesSvg(o.pts,st,X,yR.Y,geo,pal,null)}${ee.over}</g>`+labSvg(o.c.id,o.pts,yR.Y,st.color); return; }
-    const q=layout==="offset"?shiftPts(o.pts,k+1):o.pts, ee=errSvg(eg,q,st,X,Y,pal,null,{logY,yMin:v.y0*1e-3,full:!!colEx});
+    const q=layout==="offset"?shiftPts(o.pts,offK(o.c.id)):o.pts, ee=errSvg(eg,q,st,X,Y,pal,null,{logY,yMin:v.y0*1e-3,full:!!colEx});
     s+=`<g data-ser="${o.c.id}">${ee.under}${seriesSvg(q,st,X,Y,geo,pal,null)}${ee.over}</g>`+labSvg(o.c.id,q,Y,st.color);
     if(layout==="offset"&&q.length){ const last=q.reduce((m,z)=>(revX?z.x<m.x:z.x>m.x)?z:m,q[0]); const lxp=Math.min(L+pw-4,X(last.x)+4), lyp=Y(last.y);
       if(Number.isFinite(lyp)&&lyp>T&&lyp<T+mh) s+=richText((st.label||o.c.name||"").slice(0,40),{x:lxp,y:lyp-4,anchor:"end",st:LSc,fill:st.color}); }
   });
-  if(showGhost){ let gx=[]; for(const q of gpts){ const a=X(q.x), b=Y(q.y); if(Number.isFinite(a)&&Number.isFinite(b)) gx.push([a,b]); } if(decOn(gx.length,forExport)) gx=m4(gx,decW());
+  if(showGhost){ let gx=[]; for(const q of gpts){ const a=X(q.x), b=Ya(q.y); if(Number.isFinite(a)&&Number.isFinite(b)) gx.push([a,b]); } if(decOn(gx.length,forExport)) gx=m4(gx,decW());
     if(gx.length) s+=`<path d="M${gx.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join("L")}" fill="none" stroke="${pal.muted}" stroke-width="1.3" opacity="0.7"/>`; }
-  if(!forExport&&!heat&&!dist) s+=stageMarks(ps,X,Y,pal,v,geo,true);
-  distOn.forEach(q=>{ const a=v.x0, b=v.x1, pts=[]; for(let i=0;i<=300;i++){ const x=a+(b-a)*i/300, px=X(x), py=Y(q.h.y(x)); if(Number.isFinite(px)&&Number.isFinite(py)) pts.push(px.toFixed(1)+","+Math.max(-1e4,Math.min(1e4,py)).toFixed(1)); }
+  if(!forExport&&!heat&&!dist) s+=stageMarks(ps,X,Ya,pal,v,geo,true);
+  distOn.forEach(q=>{ const a=v.x0, b=v.x1, pts=[]; for(let i=0;i<=300;i++){ const x=a+(b-a)*i/300, px=X(x), py=YF(q.c.id)(q.h.y(x)); if(Number.isFinite(px)&&Number.isFinite(py)) pts.push(px.toFixed(1)+","+Math.max(-1e4,Math.min(1e4,py)).toFixed(1)); }
     if(pts.length>1) s+=`<path d="M${pts.join("L")}" fill="none" stroke="${pal.fit}" stroke-width="1.8" data-hdist="${esc(q.c.id)}"${forExport?"":` style="pointer-events:stroke"`}><title>${esc(q.h.tip)}</title></path>`; });
-  if(!heat&&!dist&&act){
+  if(!heat&&!dist&&act){ const Y=Ya;
     // Its error bars, at any stage: what the processing made of them by then.
-    const ee=errSvg(errGeom(act,ps.d),pts,colStk&&colStk.m[act.id]?Object.assign({},actSt,{eb:"none"}):actSt,X,Y,pal,isMasked,{logY,yMin:v.y0*1e-3,full:!!colEx});
+    const ee=errSvg(errGeom(act,ps.d),pts,colStk&&colStk.m[act.id]?Object.assign({},actSt,{eb:"none"}):actSt,X,Y,pal,isMasked,{logY:actAx?false:logY,yMin:v.y0*1e-3,full:!!colEx});
     s+=`<g data-ser="${act.id}">${ee.under}${seriesSvg(pts,zSt(actSt,pts,act.id),X,Y,geo,pal,maskOf(act).length?isMasked:null)}${ee.over}</g>`+labSvg(act.id,pts,Y,actSt.color);
     if(layout==="offset"&&oser.length&&pts.length){ const last=pts.reduce((m,z)=>(revX?z.x<m.x:z.x>m.x)?z:m,pts[0]), lyp=Y(last.y);
       if(Number.isFinite(lyp)&&lyp>T&&lyp<T+mh) s+=richText((actSt.label||act.name||"").slice(0,40),{x:L+pw-4,y:lyp-4,anchor:"end",st:Object.assign({},LSc,{b:true}),fill:actSt.color}); }
   }
-  if(!forExport&&!heat&&!dist) s+=stageMarks(ps,X,Y,pal,v,geo,false);
+  if(!forExport&&!heat&&!dist) s+=stageMarks(ps,X,Ya,pal,v,geo,false);
   s+=annoSvg("lines",annoCtx);
   if(!forExport&&!heat&&!dist){
     const r=pts.length>400?2:pts.length>150?2.8:3.4;
-    if(S.sel!=null){ const q=pts.find(q=>q.i===S.sel); if(q) s+=`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="${r+5}" fill="none" stroke="${pal.ink}" stroke-width="1.6"/>`; }
+    if(S.sel!=null){ const q=pts.find(q=>q.i===S.sel); if(q) s+=`<circle cx="${X(q.x)}" cy="${Ya(q.y)}" r="${r+5}" fill="none" stroke="${pal.ink}" stroke-width="1.6"/>`; }
     S.comments.filter(c=>!c.resolved&&!c.deleted&&c.anchor&&(c.anchor.type==="point"||c.anchor.type==="xy")).forEach(c=>{
       const a=c.anchor; let x,y;
-      if(a.type==="point"){ const q=pts.find(q=>q.i===a.i); if(!q) return; x=X(q.x); y=Y(q.y); } else { x=X(a.x); y=Y(a.y); }
+      if(a.type==="point"){ const q=pts.find(q=>q.i===a.i); if(!q) return; x=X(q.x); y=Ya(q.y); } else { x=X(a.x); y=Y(a.y); }
       const num=c._num, fl=S.flash&&S.flash===c.id;
       s+=`<g><line x1="${x}" y1="${y}" x2="${x+9}" y2="${y-17}" stroke="${pal.pin}" stroke-width="1.4"/><circle cx="${x+11}" cy="${y-21}" r="${fl?10:8}" fill="${pal.pin}"/><text x="${x+11}" y="${y-17.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff" font-family="${sans}">${num}</text></g>`;
     });
@@ -19710,7 +19730,7 @@ function buildPlot(W,H,pal,colEx,opt){
   /* Frame, axes, ticks and numbers. An axis sits on its edge, at zero or at a
      value, pushed outward by its offset; its ticks point in, out or both, and
      are repeated on the opposite edge when mirrored. */
-  const axM=dy&&oR.length===1&&!oL.length&&cfg.axisMatch!==false, axL=axM?actSt.color:null, axR=axM?serStyle(oR[0].c.id,false,pal,colEx,cfg).color:null;
+  const lgA=actAx?oL:[actE], axM=dy&&gR.length===1&&lgA.length===1&&!!lgA[0]&&cfg.axisMatch!==false, axL=axM?serStyle(lgA[0].c.id,lgA[0].c===act,pal,colEx,cfg).color:null, axR=axM?serStyle(gR[0].c.id,gR[0].c===act,pal,colEx,cfg).color:null;
   const fcol=esc(FR.color||pal.ink);
   const xAxY=(top,h,Yf,p)=>{ let y=p==="top"?top:top+h;
     if(p==="zero"||p==="at"){ const yv=Yf(p==="zero"?0:numOr(XA.at,0)); y=Number.isFinite(yv)?Math.max(top,Math.min(top+h,yv)):top+h; }
@@ -19785,7 +19805,7 @@ function buildPlot(W,H,pal,colEx,opt){
     s+=richText(pn.label.slice(0,40),{x:L+8,y:pn.top+lfs+4,st:LSc,fill:pn.color}); });
   if(stack&&act) s+=richText((actSt.label||act.name||"").slice(0,40),{x:L+8,y:T+lfs+4,st:Object.assign({},LSc,{b:true}),fill:actSt.color});
   // Heat map: spectrum names down the side, and the colour bar.
-  if(heat){ const rows=mapS?[]:[act].concat(oser.map(o=>o.c));
+  if(heat){ const rows=mapS?[]:MR.rows.map(r=>r.c);
     rows.forEach((c,k)=>{ const y=Y(k); if(rows.length<=24||k%Math.ceil(rows.length/24)===0) s+=`<text x="${L-7}" y="${(y+fs*0.35).toFixed(1)}" text-anchor="end"${tAt(Object.assign({},TK,{size:Math.min(TK.size,Math.max(8,mh/rows.length*0.8))}),pal.ink)}>${esc(specName(c).slice(0,14))}</text>`; });
     drawn.yW=Math.max(drawn.yW,ylw);
     const cbx=L+pw+18, z=geo.heatZ||[0,1], stops=cmapStops(cfg.cmap);
@@ -19817,7 +19837,7 @@ function buildPlot(W,H,pal,colEx,opt){
     if(d) s+=`<path d="${d}" stroke="${col2}" stroke-width="${Y2A.tw}" fill="none"/>`;
     if(dm) s+=`<path d="${dm}" stroke="${col2}" stroke-width="${(Y2A.tw*0.8).toFixed(2)}" fill="none"/>`;
     if(!forExport){ const by=Math.max(10,o2+(w2?w2+2:0)); s+=`<rect data-axis="y2" x="${f1(ax2)}" y="${f1(T)}" width="${f1(by)}" height="${f1(mh)}" fill="transparent" style="cursor:ew-resize"/>`; }
-    if(Y2A.tshow){ const o0=oR[0], d0=o0?finalOf(o0.c):null, t2=(cfg.ax.y2||{}).title||(d0?axisLabel(oR.length===1?(serStyle(o0.c.id,false,pal,colEx,cfg).label||d0.yn):"Other curves",d0.yu,"Y"):"");
+    if(Y2A.tshow){ const o0=gR[0], d0=o0?finalOf(o0.c):null, t2=(cfg.ax.y2||{}).title||(d0?axisLabel(gR.length===1?(serStyle(o0.c.id,o0.c===act,pal,colEx,cfg).label||d0.yn):"Other curves",d0.yu,"Y"):"");
       const al=axAlign(Y2A,AT("y2")), tx=ax2+o2+(Y2A.labs?w2:0)+6+AT("y2").size*0.22+Y2A.tdx, ty=(al==="start"?T+mh:al==="end"?T:T+mh/2)+Y2A.tdy;
       s+=richText(t2,{attrs:ed("y2"),tf:`translate(${f1(tx)},${f1(ty)}) rotate(90)`,anchor:al==="start"?"end":al==="end"?"start":"middle",st:AT("y2"),fill:Y2A.col||axR||pal.ink}); } }
   // The third and fourth axes: a line, ticks and numbers outward, a title, in their curve's colour when they have one curve.
@@ -19834,6 +19854,8 @@ function buildPlot(W,H,pal,colEx,opt){
       g+=richText(tt,{attrs:ed(e.k),tf:`translate(${f1(tx)},${f1(ty)}) rotate(${sg>0?90:-90})`,anchor:sg>0?(al==="start"?"end":al==="end"?"start":"middle"):(al==="start"?"start":al==="end"?"end":"middle"),st:AT(e.k),fill:A.col||c1||pal.ink}); }
     s+=g+`</g>`; });
   if(!forExport) geo.yAxes=yX.map(e=>({k:e.k,y0:e.y0,y1:e.y1,log:e.log,side:e.side,ids:e.cs.map(o=>o.c.id)}));
+  /* each curve off the left axis with its own mapping and range: its points placed and found through them (geo.YF, toDataOf) */
+  if(!forExport){ geo.yOf=YoF; geo.yRng=YoR; geo.YF=YF; }
   if(showRes){
     const ra=Math.max(rpMax,rpK&&rpK.lim?rpK.lim:0)*1.15; const top=T+mhAll+gap;
     const RY=val=>top+resH/2-val/ra*(resH/2);
@@ -19928,7 +19950,7 @@ function buildPlot(W,H,pal,colEx,opt){
     s+=richText(xl,{attrs:ed("x"),x:tx,y:ty,anchor:al==="start"?"start":al==="end"?"end":"middle",st:AT("x"),fill:XA.col||pal.ink}); }
   // Text and labels on the graph, then the legend over them.
   if(!heat&&!dist) s+=annoSvg("inset",annoCtx);
-  s+=bandsSvg("top",Object.assign({layout},annoCtx));
+  s+=bandsSvg("top",Object.assign({layout},annoCtx,{Y:Ya}));
   // The arrows' key: a round length's arrow at the plot's lower right, said in the length's unit.
   if(vecKey&&vecKey.px>2&&!heat&&!dist){ const kx1=L+pw-10, kx0=kx1-vecKey.px, ky=T+mh-12, H=vecHead(kx0,ky,kx1,ky,8,6), t=`${fmt(vecKey.v,6)}${vecKey.unit?" "+vecKey.unit:""}`, tw=textW(t,TS.labels);
     s+=`<g data-veckey="${vecKey.v}"><rect x="${(Math.min(kx0,kx1-tw)-6).toFixed(1)}" y="${(ky-TS.labels.size-10).toFixed(1)}" width="${(Math.max(vecKey.px,tw)+12).toFixed(1)}" height="${(TS.labels.size+18).toFixed(1)}" fill="${pal.bg}" fill-opacity="0.85" stroke="${pal.grid}" rx="3"/>`
@@ -19961,7 +19983,7 @@ function buildPlot(W,H,pal,colEx,opt){
         :dist?[].concat(...distK.map(q=>{ const b=boxStats(q.vals); return b?[b.min,b.q1,b.med,b.q3,b.max].flatMap(y=>[-0.34,0,0.34].map(d=>({x:q.x+d*q.w,y}))):[]; }))
         :colStk?(()=>{ const xs=[...new Set([].concat(...Object.values(colStk.m).map(mm=>[...mm.keys()])))].sort((a,b)=>a-b), gs=xs.slice(1).map((x,i)=>x-xs[i]).sort((a,b)=>a-b), hw=(gs.length?gs[gs.length>>1]:1)*0.4;
           return [].concat(...Object.values(colStk.m).map(mm=>[...mm].flatMap(([x,r])=>[-hw,0,hw].flatMap(d=>Array.from({length:9},(_,i)=>({x:x+d,y:r[0]+(r[1]-r[0])*i/8})))))); })()
-        :pts.concat(...oser.map((o,k)=>layout==="offset"?shiftPts(o.pts,k+1):layout==="overlay"&&!onR(o)?o.pts:[]));
+        :(layout==="offset"?shiftPts(pts,kA):actAx?[]:pts).concat(...oser.map(o=>layout==="offset"?shiftPts(o.pts,offK(o.c.id)):layout==="overlay"&&!onR(o)&&!onYk(o,"y3")&&!onYk(o,"y4")?o.pts:[]));
       Object.values(corners).forEach(([cx,cy])=>{ if(cy<T) return; let k=0;
         for(let ii=0;ii<all.length;ii+=step){ const px=X(all[ii].x), py=Y(all[ii].y); if(px>=cx-4&&px<=cx+boxW+4&&py>=cy-4&&py<=cy+boxH+4) k++; }
         if(k<fewest){ fewest=k; bx=cx; by=cy; } }); }
@@ -20002,7 +20024,7 @@ function buildPlot(W,H,pal,colEx,opt){
     const under=marked.some(a=>Math.abs(X(a.x)-x)<16), yy=under?y+TS.peaks.size*1.6:y-TS.peaks.size*0.9;
     return richText(`${k+1}`+(name?` ${name}`:""),{x,y:yy,anchor:"middle",st:TS.peaks,fill:col,attrs:forExport?"":` stroke="${pal.bg}" stroke-width="3" paint-order="stroke" pointer-events="none"`}); };
   // A fitted peak's label, as the graph's settings say (fplText and the peakLab keys).
-  const fitLabels=(fit,FM,lift)=>{
+  const fitLabels=(fit,FM,lift)=>{ const Y=Ya;
     if(!fplOn(cfg)) return "";
     const st=TS.peaks, lh=st.size*1.2, pos=cfg.peakLabPos||"top", rot=!!cfg.peakLabRot, mk=cfg.peakLabMk||"none", bx=cfg.peakLabBox||"none", offs=cfg.peakLabOff||{}, f1=v=>(+v).toFixed(1);
     const xu0=ps.d.xu||"", yu0=ps.d.yu||"", u={x:xu0,y:yu0,a:unitFor("yx",xu0,yu0)}, pks=fit.spec.peaks||[], met=new Map(peakMetrics(fit).map(r=>[r.k,r]));
@@ -20040,7 +20062,7 @@ function buildPlot(W,H,pal,colEx,opt){
   const handlesOn=ov&&!S.readOnly&&S.mode!=="mask"&&S.mode!=="pin";
   // Straight after a fit the peaks being set up are the fit: its labels, as the graph's settings say.
   const fitLab=!!(ov&&ov.same&&fit&&FM&&FM.composite&&fplOn(cfg));
-  if(ov){
+  if(ov){ const Y=Ya;
     if(fitLab) s+=fitLabels(fit,FM,handlesOn?7:0);
     peakTops(ov.m,ov.d.init,ov.d.peaks).forEach(t=>{
       if(!t) return; const col=peakColor(t.k), sel=S.selPeak===t.k, cx=X(t.xc), cy=Y(t.top);
@@ -20079,7 +20101,7 @@ function buildPlot(W,H,pal,colEx,opt){
       if(!S.readOnly) spans.forEach(q=>[["x0",X(q.g.x0)],["x1",X(q.g.x1)]].forEach(([e,v])=>{ if(v>=L-1&&v<=L+pw+1) s+=`<line x1="${v.toFixed(1)}" x2="${v.toFixed(1)}" y1="${T}" y2="${T+mh}" stroke="transparent" stroke-width="11" data-prh="${esc(q.g.id)}:${e}" style="cursor:ew-resize"><title>Region ${q.k+1}: drag to move this edge</title></line>`; })); } }
   // Peak finder preview: what would be found (filled) and what was turned down (hollow).
   if(!forExport&&S.pfPreview&&ps.final&&!heat&&!dist&&S.fitMode==="peaks"&&winOpen("fit")){
-    const pv=S.pfPreview; let d1="", d2="";
+    const pv=S.pfPreview, Y=Ya; let d1="", d2="";
     pv.found.forEach(q=>{ const x=X(q.x), y=Y(q.y); if(inPlot(x,y)) d1+=`M${(x-5).toFixed(1)},${(y-16).toFixed(1)}h10l-5,8z`; });
     pv.rejected.forEach(q=>{ const x=X(q.x), y=Y(q.y); if(inPlot(x,y)) d2+=`M${(x-4).toFixed(1)},${(y-14).toFixed(1)}h8l-4,6.5z`; });
     if(d2) s+=`<path d="${d2}" fill="none" stroke="${pal.muted}" stroke-width="1.1"/>`;
@@ -20161,14 +20183,15 @@ function annoTextStyle(a,base,tk){
   return {size:a.pt>0?a.pt*4/3*(tk||1):Math.max(6,(+a.size||1)*base.size), fam, b:a.bold!=null?!!a.bold:!!base.b, i:a.i!=null?!!a.i:!!base.i, u:a.u!=null?!!a.u:!!base.u, color:null};
 }
 function annoSvg(layer,c){
-  const {cfg,pal,X,Y,ps,forExport,fs,L,pw,T,mh,heat}=c; let s=""; const f1=v=>(+v).toFixed(1);
+  const {cfg,pal,X,ps,forExport,fs,L,pw,T,mh,heat}=c; let s=""; const f1=v=>(+v).toFixed(1);
   const base=(c.TS&&c.TS.labels)||{size:fs-1,fam:c.sans};
   const xu=ps.d.xu||"", yu=ps.d.yu||"", actId=(P()||{}).activeY, lay=ps.final?(cfg.layout||"overlay"):"overlay";
   (cfg.annos||[]).forEach(a=>{
     // Another spectrum's labels, only where it is drawn on these axes: overlaid and shown.
     if(a.t==="label"&&a.ser&&a.ser!==actId&&(lay!=="overlay"||(cfg.hidden||[]).includes(a.ser)||!colById(a.ser))) return;
     const pinned=(a.t==="text"||twoEnds(a)||a.t==="poly")&&a.pin==="plot";
-    const okX=pinned||(!c.dist&&(a.xu==null||a.xu===xu)), okY=pinned||(!heat&&(a.yu==null||a.yu===yu));
+    const onS=a.t==="label"&&a.ser&&a.ser!==actId&&c.YF, sc=onS?colById(a.ser):null, syu=sc?(finalOf(sc).yu||""):yu, Y=onS?c.YF(a.ser):c.Y;   // a label on another curve: its axis, its units (7.6)
+    const okX=pinned||(!c.dist&&(a.xu==null||a.xu===xu)), okY=pinned||(!heat&&(a.yu==null||a.yu===syu));
     const col=annoColor(a,pal,forExport,cfg), lw=a.lw!=null?+a.lw:1.2, dash=DASHES[a.dash||(a.t==="v"||a.t==="h"?"dash":"solid")];
     const st=annoTextStyle(a,base,c.tk), tcol=a.color||base.color||col, tsz=st.size, ang=annoAng(a);
     const sel=!forExport&&S.annoSel===a.id;
@@ -20387,10 +20410,10 @@ function peakNear(px,py){
   const act=activeYCol(), sets=[{id:act&&act.id,pts:S.shownPts||[]}];
   if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&(finalOf(c).xu||"")===(S.ps.d.xu||"")).forEach(c=>sets.push({id:c.id,pts:seriesPoints(finalOf(c),cfg.logY)}));
   let best=null, bd=26*26;
-  sets.forEach(st=>st.pts.forEach(q=>{ const dx=g.X(q.x)-px, dy=g.Y(q.y)-py, d=dx*dx+dy*dy; if(d<bd){ bd=d; best={id:st.id,pts:st.pts,q}; } }));
+  sets.forEach(st=>{ const Yf=yfOf(g,st.id); st.pts.forEach(q=>{ const dx=g.X(q.x)-px, dy=Yf(q.y)-py, d=dx*dx+dy*dy; if(d<bd){ bd=d; best={id:st.id,pts:st.pts,q}; } }); });
   if(!best) return null;
-  const x0=g.X(best.q.x); let top=best.q;
-  best.pts.forEach(q=>{ const xx=g.X(q.x); if(Math.abs(xx-x0)<=12&&g.Y(q.y)<g.Y(top.y)) top=q; });
+  const x0=g.X(best.q.x), Yb=yfOf(g,best.id); let top=best.q;
+  best.pts.forEach(q=>{ const xx=g.X(q.x); if(Math.abs(xx-x0)<=12&&Yb(q.y)<Yb(top.y)) top=q; });
   return {id:best.id,x:top.x,y:top.y};
 }
 /* Labels a peak. On a spectrum with a peak set, the label joins the set; with
@@ -20810,8 +20833,8 @@ function seriesAt(ev){
   const geo=S.geo, act=activeYCol(); if(!geo||!act) return act?act.id:null;
   const [x,y]=localXY(ev), cfg=plotCfg(); let best=null, bd=14*14;
   const test=(id,pts,Yf)=>{ const step=Math.max(1,Math.floor(pts.length/3000)); for(let i=0;i<pts.length;i+=step){ const q=pts[i], dx=geo.X(q.x)-x, dy=Yf(q.y)-y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=id; } } };
-  test(act.id,S.shownPts||[],geo.Y);
-  if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)).forEach(c=>test(c.id,seriesPoints(finalOf(c),cfg.logY),geo.Y));
+  test(act.id,S.shownPts||[],yfOf(geo,act.id));
+  if((cfg.layout==="overlay"||cfg.layout==="dy"||cfg.layout==="offset")&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)).forEach(c=>{ const Yf=geo.yOf&&geo.yOf[c.id]; test(c.id,seriesPoints(finalOf(c),Yf?false:cfg.logY),Yf||geo.Y); });
   // The fit's curve, where it is nearer than any point.
   const fp=geo.fitPx; if(fp&&fp.length&&shownFit()){ let fd=bd; for(let i=0;i<fp.length;i++){ const dx=fp[i][0]-x, dy=fp[i][1]-y, d=dx*dx+dy*dy; if(d<fd) fd=d; } if(fd<bd) best="__fit"; }
   // Nothing within reach: the plot's own menu, not the active curve's.
@@ -20879,7 +20902,7 @@ function graphMenuItems(id,at){
       hasErrCols(c.id)||(finalOf(c).e||[]).some(v=>v>0)?{label:"Error bars",sub:()=>[{group:errSourceText(c)}].concat([["bars","Bars"],["band","A shaded band"],["box","Boxes (X and Y)"],["none","None"]].map(([k,l])=>({label:l,radio:true,checked:st.eb===k,enabled:!ro,run:()=>setSeriesStyle(c.id,{eb:k},`drew the error bars of ${specName(c)} as ${l.toLowerCase()}`)})))}:null);
     { const u=curveUse(c.id), ov=cfg.layout==="overlay", sib=sheetCols(sheetOf(c)).filter(o=>o.id!==c.id&&(o.data||[]).some(v=>v!=null));
       items.push("-",{label:"Range…",note:u.rng?rngText(u.rng,c):"",title:"What this graph draws of it: all, some rows, or an X range",enabled:!ro,run:()=>curveRangeDlg(c.id)},
-        {label:"Y axis",note:cfg.layout==="dy"&&!isAct?"right":(Y_AXES.find(q=>q[0]===(u.ax||""))||Y_AXES[0])[1].toLowerCase(),enabled:!ro&&ov&&!isAct,title:isAct?"The active curve stays on the left axis":!ov?"For overlaid curves (two Y axes puts every other curve on the right)":"The left axis, the right, or a third or fourth of its own",
+        {label:"Y axis",note:cfg.layout==="dy"&&!isAct?"right":(Y_AXES.find(q=>q[0]===(u.ax||""))||Y_AXES[0])[1].toLowerCase(),enabled:!ro&&ov,title:!ov?"For overlaid curves (two Y axes puts every other curve on the right)":"The left axis, the right, or a third or fourth of its own",
           sub:()=>Y_AXES.map(([v,l])=>({label:l,radio:true,checked:(u.ax||"")===v,enabled:!ro,run:()=>setCurveUse([c.id],{ax:v||null},`put ${specName(c)} on the ${l.toLowerCase()} axis`)}))},
         {label:"Group",note:(()=>{ const g=graphOf(GID()), q=g&&graphGroups(g.plot,g.cols).find(o=>o.ids.includes(c.id)); return q?q.name:""; })(),title:"Curves that share their plot type, and step their colour, symbol or line style together",sub:()=>groupItems(c,ro)},
         {label:"Labels from",note:u.lab?`column ${colLetter(colById(u.lab))}`:"",title:"Each point labelled with the value of a column in its row",sub:()=>[{label:"Nothing",radio:true,checked:!u.lab,enabled:!ro,run:()=>setCurveUse([c.id],{lab:null},`took the labels off the points of ${specName(c)}`)}]
@@ -21860,23 +21883,28 @@ function toData(px,py){ const g=S.geo; if(!g) return null; const v=g.v;
   const x=g.sx?g.sx.inv(t):g.logX?10**(Math.log10(v.x0)+t*(Math.log10(v.x1)-Math.log10(v.x0))):v.x0+t*(v.x1-v.x0);
   let y; if(g.sy) y=g.sy.inv(u); else if(g.logY){ const a=Math.log10(v.y0), b=Math.log10(v.y1); y=10**(a+u*(b-a)); } else y=v.y0+u*(v.y1-v.y0);
   return {x,y,inside:px>=g.L&&px<=g.L+g.pw&&py>=g.T&&py<=g.T+g.mh}; }
+/* The same for a curve's own point: Y read through the axis the curve is drawn against (7.6: the right, a third or a fourth). */
+function toDataOf(id,px,py){ const r=toData(px,py), g=S.geo, a=r&&g&&g.yRng&&id?g.yRng[id]:null; if(!a) return r; if(a.off!=null){ r.y-=a.off; return r; }
+  const u=(g.T+g.mh-py)/g.mh, lg=y=>Math.log10(Math.max(y,1e-300)); r.y=a.log?10**(lg(a.y0)+u*(lg(a.y1)-lg(a.y0))):a.y0+u*(a.y1-a.y0); return r; }
+// A curve's Y on the screen: through its own axis.
+const yfOf=(g,id)=>g&&g.YF&&id?g.YF(id):g.Y;
 /* Where a list of points is on the screen, worked out once per drawing (DESIGN.md, Large
    data): every pointer move asked each point's place through the axes again, most of a
    move's cost at 200 000 points. A list in screen order is searched by halves. */
 const SCR=new WeakMap();
-function scrOf(g,pts){ let m=SCR.get(g); if(!m){ m=new WeakMap(); SCR.set(g,m); } let r=m.get(pts); if(r) return r;
+function scrOf(g,pts,Yf){ let m=SCR.get(g); if(!m){ m=new WeakMap(); SCR.set(g,m); } let r=m.get(pts); if(r) return r; const Y=Yf||g.Y;
   const n=pts.length, sx=new Float64Array(n), sy=new Float64Array(n); let up=true, dn=true;
-  for(let k=0;k<n;k++){ sx[k]=g.X(pts[k].x); sy[k]=g.Y(pts[k].y); if(k){ if(!(sx[k]>=sx[k-1])) up=false; if(!(sx[k]<=sx[k-1])) dn=false; } }
+  for(let k=0;k<n;k++){ sx[k]=g.X(pts[k].x); sy[k]=Y(pts[k].y); if(k){ if(!(sx[k]>=sx[k-1])) up=false; if(!(sx[k]<=sx[k-1])) dn=false; } }
   r={sx,sy,mono:up?1:dn?-1:0}; m.set(pts,r); return r; }
 // The rows k of pts whose screen X is within lim of px, as [a, b): all of them unless in order.
 function scrSpan(r,px,lim){ const sx=r.sx, n=sx.length; if(!r.mono||n<64) return [0,n];
   const lo=px-lim, hi=px+lim, first=t=>{ let a=0, b=n; while(a<b){ const m=(a+b)>>1; if(t(sx[m])) b=m; else a=m+1; } return a; };
   return r.mono>0?[first(v=>v>=lo),first(v=>v>hi)]:[first(v=>v<=hi),first(v=>v<lo)]; }
 // The nearest of pts to (px, py) within sqrt(bd) pixels: {k, d}, or null; the first wins a tie.
-function scrNearest(g,pts,px,py,bd){ const r=scrOf(g,pts), [a,b]=scrSpan(r,px,Math.sqrt(bd)); let k=-1;
+function scrNearest(g,pts,px,py,bd,Yf){ const r=scrOf(g,pts,Yf), [a,b]=scrSpan(r,px,Math.sqrt(bd)); let k=-1;
   for(let i=a;i<b;i++){ const dx=r.sx[i]-px, dy=r.sy[i]-py, d=dx*dx+dy*dy; if(d<bd){ bd=d; k=i; } }
   return k<0?null:{k,d:bd}; }
-function nearest(px,py,maxd=12){ const g=S.geo; if(!g) return null; const pts=S.shownPts||pointsAll(), h=scrNearest(g,pts,px,py,maxd*maxd);
+function nearest(px,py,maxd=12){ const g=S.geo; if(!g) return null; const pts=S.shownPts||pointsAll(), h=scrNearest(g,pts,px,py,maxd*maxd,yfOf(g,(P()||{}).activeY));
   return h?pts[h.k]:null; }
 function localXY(ev){ const r=$("#figure").getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
 let drag=null, lastPres=0, wheelT=null, downEl=null;
@@ -22071,7 +22099,7 @@ function setupGraph(){
     if(S.adrag){ if(d){ moveAnchor(S.adrag.k,{x:d.x,y:d.y},false); S.adrag.moved=true; const [xu2,yu2]=[S.ps&&S.ps.d.xu||"",S.ps&&S.ps.d.yu||""]; showTip(`Anchor at ${fmt(d.x,6)}${xu2?" "+xu2:""}, ${fmt(d.y,5)}${yu2?" "+yu2:""}`,x,y); } return; }
     if(S.hdrag){ const hd=S.hdrag;
       if(!hd.pushed){ pushUndo("adjusting peak "+(hd.k+1)); hd.pushed=true; }
-      applyHandle(hd,hd.kind==="s"?shapeAtPx(hd,x):d); hd.moved=true; renderPlot(); showTip(handleTip(hd.k),x,y); return; }
+      applyHandle(hd,hd.kind==="s"?shapeAtPx(hd,x):toDataOf(P().activeY,x,y)); hd.moved=true; renderPlot(); showTip(handleTip(hd.k),x,y); return; }
     if(drag){ drag.x1=x; drag.y1=y; if(Math.abs(x-drag.x0)+Math.abs(y-drag.y0)>5) drag.moved=true;
       if(drag.pan){ if(drag.moved) panTo(drag,x,y); hideTip(); return; }
       if(drag.moved&&S.mode==="shape"&&shapeKind()!=="poly"){ let x1=x, y1=y;
@@ -22159,7 +22187,8 @@ function setupGraph(){
         else S.view={x0,x1,y0,y1};
         renderPlot(); renderFit();
       }
-      else { const inside=(S.shownPts||pointsAll()).filter(q=>q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1).map(q=>q.i); if(inside.length) toggleMask(inside,true); }
+      else { const id=P().activeY, ta=toDataOf(id,Math.min(d.x0,d.x1),Math.max(d.y0,d.y1)), tb=toDataOf(id,Math.max(d.x0,d.x1),Math.min(d.y0,d.y1)), m0=Math.min(ta.y,tb.y), m1=Math.max(ta.y,tb.y);
+        const inside=(S.shownPts||pointsAll()).filter(q=>q.x>=x0&&q.x<=x1&&q.y>=m0&&q.y<=m1).map(q=>q.i); if(inside.length) toggleMask(inside,true); }
       return;
     }
     // The Zoom tool as ImageJ's magnifier (IMAGE_SPEC I.1): Alt+click zooms out a step about the point, and on a map a click zooms in.
@@ -22373,7 +22402,7 @@ function nudgePeak(k,dx,dy,wd){
     if(!e){ $("#plotSay").textContent=`The sides of peak ${k+1} are out of view: zoom out to change its width.`; return; }
     hd={k,kind:e.kind}; px=e.x+(Math.sign(e.x-c.x)||1)*wd; py=e.y; }
   else { hd={k,kind:"c"}; px=c.x+dx; py=c.y+dy; }
-  const pt=toData(px,py); if(!pt) return;
+  const pt=toDataOf(P().activeY,px,py); if(!pt) return;
   kbBurst("p:"+k,"adjusting peak "+(k+1));
   applyHandle(hd,pt); renderPlot(); clearTimeout(S.kbFitT); S.kbFitT=setTimeout(()=>renderFit(),250);
   $("#plotSay").textContent=handleTip(k); }
@@ -22432,8 +22461,9 @@ function rdPts(d,logY){ let m=RDP.get(d); if(!m||m.logY!==logY){ m={logY,pts:ser
 function readerCurves(){
   const g=S.geo, p=P(); if(!g||!p||g.heat) return [];
   const cfg=plotCfg(), act=activeYCol(), xu=(S.ps&&S.ps.d&&S.ps.d.xu)||"", out=[];
-  if(act&&!cfg.hidden.includes(act.id)) out.push({c:act,pts:S.shownPts||[]});
-  if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&(finalOf(c).xu||"")===xu).forEach(c=>out.push({c,pts:rdPts(finalOf(c),!!cfg.logY)}));
+  const off=g.yOf||{};   // the readers read the left axis's curves (a curve on another axis has its own scale)
+  if(act&&!cfg.hidden.includes(act.id)&&!off[act.id]) out.push({c:act,pts:S.shownPts||[]});
+  if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&!off[c.id]&&(finalOf(c).xu||"")===xu).forEach(c=>out.push({c,pts:rdPts(finalOf(c),!!cfg.logY)}));
   return out.filter(rc=>rc.pts.length);
 }
 const rdUnits=()=>{ const d=S.ps&&S.ps.d; return [((d&&d.xu)||"").trim(),((d&&d.yu)||"").trim()]; };
@@ -36502,7 +36532,7 @@ ${DL([["Reverse X","High to low, as wavenumbers are usually drawn."],["Log Y","A
 <p>On a curve: its colour, plot type and style; on the fit's curve, its look, its bands, Results and Remove fit. On an empty spot: a line, text or a peak label there; axes, layout and legend. On a line, a label, the legend or a title: its own options. ${K("Shift","F10")} opens the same menu from the keyboard.</p>
 <h2 id="use">What a curve draws on this graph</h2>
 <p>Four things on a curve's right-click belong to this graph alone: its data, its processing, the fit and the other graphs stay as they are.</p>
-${DL([["Range…","All of it, rows from and to (counted as the worksheet shows them), or X from and to (when X rises or falls steadily); with <em>Fit the axes to it</em> the graph shows just that, and <em>Every curve of this graph</em> gives them all the same range. The menu says the range a curve has."],["Y axis","An overlaid curve on the left axis, the right one, or a third or fourth of its own (the third on the right and the fourth on the left unless moved), each fitted to its curves, with its own range, scale, ticks, title and colour, set off outward from the Format pane's page for it. The legend says which axis each curve is on. The active curve stays on the left. The <em>Two Y axes</em> layout still puts every other curve on the right."],["Labels from","Each point drawn labelled with the value of a column in its row (a sample number, a temperature), in the labels' text style."],["Group","Curves that go together, as Origin's groups: they share their plot type (<em>Plot type</em> on one changes them all), and their colour, symbol and line style step together from the first curve's, all three or one of them (<em>Colour only</em>, <em>Symbol only</em>, <em>Line style only</em>), the others alike. A curve's own colour, symbol or line still wins. Put a curve in a group, a new group with another, or every curve in one; Plot setup has a Group column too. The legend still lists every curve."]])}
+${DL([["Range…","All of it, rows from and to (counted as the worksheet shows them), or X from and to (when X rises or falls steadily); with <em>Fit the axes to it</em> the graph shows just that, and <em>Every curve of this graph</em> gives them all the same range. The menu says the range a curve has."],["Y axis","An overlaid curve on the left axis, the right one, or a third or fourth of its own (the third on the right and the fourth on the left unless moved), each fitted to its curves, with its own range, scale, ticks, title and colour, set off outward from the Format pane's page for it. The legend says which axis each curve is on, in the graph's own order. Any curve may be on any axis, the active one too: choosing a curve to work on never moves it, and its fit, estimate, handles and marks are drawn against its axis; only when no other curve is left on the left axis is it drawn there. A right-click on a further axis's numbers has <em>Side</em> and <em>Logarithmic</em>; a double click opens its page of the Format pane. The Reader and the X–Y lines read the curves on the left axis. The <em>Two Y axes</em> layout still puts every other curve on the right."],["Labels from","Each point drawn labelled with the value of a column in its row (a sample number, a temperature), in the labels' text style."],["Group","Curves that go together, as Origin's groups: they share their plot type (<em>Plot type</em> on one changes them all), and their colour, symbol and line style step together from the first curve's, all three or one of them (<em>Colour only</em>, <em>Symbol only</em>, <em>Line style only</em>), the others alike. A curve's own colour, symbol or line still wins. Put a curve in a group, a new group with another, or every curve in one; Plot setup has a Group column too. The legend still lists every curve."]])}
 <h2 id="select">What is selected</h2>
 <p>Click a curve, the fit's curve, an axis's numbers, a band, a line or a label to select it: it is outlined on the graph, and its menu, the same as its right-click menu, appears at the end of the graph's own bar as a coloured button (<em>Curve</em>, <em>Fit</em>, <em>Axis</em>, <em>Region</em>, <em>Text</em>…). A whole column selected in the worksheet does the same for its curve. A click on an empty spot, or ${K("Esc")}, lets go; ${K("Shift","F10")} opens that menu from the keyboard.</p>
 <h2 id="graphmenu">The graph's menus</h2>
@@ -39932,7 +39962,7 @@ async function openPlotDlg(cids,o){
     const y=q.y, r=st.rng[y.id], by=r?r.by:"", sp=psuSpan(q), i=st.curves.indexOf(q), K=(kindOf()||[])[2], lay=g0&&(g0.plot||{}).layout, ov=st.kind?K==="type"||K==="more":!lay||lay==="overlay", gl=psuGroups(st), g=gl.find(o=>o.g===st.grp[y.id]);
     return `<span class="psu-dn"><b>${ro(colRef(y)||"")}</b> ${ro(y.name||specName(y))}</span>`
       +`<span class="psu-p psu-rg"><span class="lab">Range</span> <select data-crng="${y.id}" aria-label="What of ${ro(specName(y))} the graph draws"><option value=""${!by?" selected":""}>All</option><option value="row"${by==="row"?" selected":""}>Rows</option><option value="x"${by==="x"?" selected":""}${sp.mono?"":` disabled title="X must rise or fall steadily to draw part of it by X"`}>X</option></select>${by?`<input type="text" inputmode="decimal" data-cra="${y.id}" value="${r?ro(String(r.a)):""}" aria-label="From"><span>to</span><input type="text" inputmode="decimal" data-crb="${y.id}" value="${r?ro(String(r.b)):""}" aria-label="To">`:""}</span>`
-      +(ov?`<span class="psu-p"><span class="lab">Axis</span> <select data-cax="${y.id}" aria-label="Axis of ${ro(specName(y))}"${i===0?` disabled title="The first curve, the active one, stays on the left"`:""}>${Y_AXES.map(([v,l])=>`<option value="${v}"${(i>0&&st.ax[y.id]||"")===v?" selected":""}>${l}</option>`).join("")}</select></span>`:"")
+      +(ov?`<span class="psu-p"><span class="lab">Axis</span> <select data-cax="${y.id}" aria-label="Axis of ${ro(specName(y))}">${Y_AXES.map(([v,l])=>`<option value="${v}"${(st.ax[y.id]||"")===v?" selected":""}>${l}</option>`).join("")}</select></span>`:"")
       +`<span class="psu-p"><span class="lab" title="Curves that share their plot type, and step their colour, symbol or line style together">Group</span> <select data-cgrp="${y.id}" aria-label="Group of ${ro(specName(y))}"><option value="">None</option>${gl.map(o=>`<option value="${o.g}"${st.grp[y.id]===o.g?" selected":""}>${o.name}</option>`).join("")}<option value="new">New group</option></select></span>`
       +(g&&g.ids.length>1?`<span class="psu-p"><span class="lab">${g.name} steps</span> <select data-gstep="${g.g}" aria-label="What ${g.name.toLowerCase()} steps">${GRP_STEPS.map(([k,l])=>`<option value="${k}"${g.step===k?" selected":""}>${l}</option>`).join("")}</select></span>`:""); };
   let pvT=0; const sk=k=>{ const el=box.querySelector("#pdlgSk"); if(!el) return; clearTimeout(pvT); const draw=()=>{ if(!el.isConnected) return; const w=Math.max(260,Math.round(el.clientWidth||520)), h=Math.max(150,Math.round(w*0.62)); el.innerHTML=plotSetupPv(st,k||st.kind,w,h)||`<p class="lab psu-none">Nothing to draw yet</p>`; }; if(k) draw(); else pvT=setTimeout(draw,40); };
@@ -40029,7 +40059,7 @@ function psuApply(st,o){ const g0=o.g0||null, into=o.into;
   const ov=kind?kind[2]==="type"||kind[2]==="more"||st.kind==="overlay":(g0.plot||{}).layout==null||(g0.plot||{}).layout==="overlay", M=kind&&MORE_KINDS[st.kind];
   if(g0){ psuSetGraph(g0.id,curves,st,kind,ov,said); return; }
   const use={}, series={};
-  curves.forEach(q=>{ const y=q.y, u={}; if(st.rng[y.id]&&rngOk(st.rng[y.id])) u.rng=st.rng[y.id]; if(st.ax[y.id]&&q!==curves[0]&&ov) u.ax=st.ax[y.id]; if(q.lab) u.lab=q.lab.id; if(st.grp[y.id]) u.grp=st.grp[y.id]; if(Object.keys(u).length) use[y.id]=u;
+  curves.forEach(q=>{ const y=q.y, u={}; if(st.rng[y.id]&&rngOk(st.rng[y.id])) u.rng=st.rng[y.id]; if(st.ax[y.id]&&ov) u.ax=st.ax[y.id]; if(q.lab) u.lab=q.lab.id; if(st.grp[y.id]) u.grp=st.grp[y.id]; if(Object.keys(u).length) use[y.id]=u;
     const vv=psuVec(q,st.kind);
     if(q.zcol||q.scol||q.tb||q.tc||vv||(M&&M.eb)||st.sym[y.id]||st.ss[y.id]!=null) series[y.id]=Object.assign({},q.zcol?{zcol:q.zcol.id}:{},q.scol?{scol:q.scol.id}:{},q.tb?{tB:q.tb.id}:{},q.tc?{tC:q.tc.id}:{},vv?{vec:vv}:{},M&&M.eb?{eb:M.eb}:{},st.sym[y.id]?{sym:st.sym[y.id]}:{},st.ss[y.id]!=null?{ss:st.ss[y.id]}:{}); });
   // Group by: each curve's place taken by a curve per value, one group a column (1.2d).
@@ -40110,7 +40140,7 @@ function psuSetGraph(gid,curves,st,kind,ov,said){
   was.filter(k=>!ids.includes(k)).forEach(k=>{ delete use[k]; });
   curves.forEach((q,i)=>{ const y=q.y, u=Object.assign({},use[y.id]);
     if(st.rng[y.id]&&rngOk(st.rng[y.id])) u.rng=st.rng[y.id]; else delete u.rng;
-    if(st.ax[y.id]&&i>0&&ov) u.ax=st.ax[y.id]; else delete u.ax;
+    if(st.ax[y.id]&&ov) u.ax=st.ax[y.id]; else delete u.ax;
     if(q.lab) u.lab=q.lab.id; else delete u.lab;
     if(st.grp[y.id]) u.grp=st.grp[y.id]; else delete u.grp;
     if(Object.keys(u).length) use[y.id]=u; else delete use[y.id];

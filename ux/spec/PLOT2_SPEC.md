@@ -105,7 +105,8 @@ remembered, and the points to check in Origin itself are marked *(to confirm)*:
    negative part, a row summing to zero) are left out, counted, and said.
 6. **More axes generalise the right axis.** A curve's `use.ax` is "r" (the right axis, as now) or
    "y3", "y4" (further axes, each left or right, set off outward by their own block); the left axis
-   stays the active curve's. No free layers (PARITY decision 6).
+   keeps the frame, the grid, the zoom and the annotations. (Planned: the left axis stays the active curve's; changed 02.12,
+   see 7.6: any curve on any axis, the active one too.) No free layers (PARITY decision 6).
 7. **A template is a style plus a mapping.** A saved style (format) and what Plot setup chose: the
    kind, each role's column by name or by place, the layout (a figure's grid, shared axes, which
    curve on which axis). Plot into a template makes the graph from the columns selected; what the
@@ -320,6 +321,13 @@ each spoke a variable, each polygon an observation (or the transpose), its own r
 all, filled or not, the readout the spoke's value.
 
 ## 7.6 More axes
+
+Done 02.12, as below, with this change of plan: the active curve may be on any axis too (the plan kept it on the left, which
+S.5's choosing by a click made a trap: a right-click makes a curve the active one, so its own *Y axis* item was always greyed, and a
+click on a curve on the right axis pulled it onto the left). Choosing a curve changes nothing drawn but its emphasis: its fit,
+estimate, handles and marks are drawn through its axis, and the legend, a waterfall and a heat map follow the graph's own order.
+Measured: each curve's every point within 0.1 px of its line through its own axis's range (`tools/flows/axes.mjs`, through the
+interface), and within 0.07 px (the drawn path's own rounding) in `tools/plot2-drive.mjs` 7.6.
 
 **What.** Up to four Y axes: any overlaid curve but the active one on the right axis or on y3 and
 y4, each left or right, set off outward, its own range, scale, ticks, title and colour; Plot setup's

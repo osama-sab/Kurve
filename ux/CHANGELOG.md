@@ -3228,3 +3228,25 @@ the working tree: every test passes but odd-test's typed value in a million rows
 and one budget of perf, which flaps on this machine for the commit before S.6 too (the thin-plate grid 5.7 to 6.7 s of 6.0, the
 polar graph 45 to 70 ms of 60; the same draw measured alternately on both commits: best 45 to 47 ms each). Nothing found is left
 open.
+
+## Plots, wave 7, slice 7.6: more Y axes, and choosing a curve never moves it (2026-12-02)
+
+`ux/spec/PLOT2_SPEC.md` slice 7.6, the first slice of a wave under QUALITY_SPEC §3 (a flow first).
+- **Up to four Y axes.** Any overlaid curve on the left axis, the right one, or a third or a fourth of its own (the third on the
+  right, the fourth on the left unless moved), each fitted to its curves and set off outward beyond the main axes, with its own
+  range, scale, ticks, title and colour. From the curve's right-click (*Y axis*: Left, Right, Third, Fourth), What it plots…'s Axis
+  list, and the Format pane's page for each axis (side, set off, logarithmic, a range typed); a further axis's numbers right-clicked
+  have *Side* and *Logarithmic*, double-clicked open its page. The legend says which axis each curve is on.
+- **Choosing a curve changes nothing drawn but its emphasis.** The flow found that S.5's choosing by a click and the plan's rule that
+  the active curve stays on the left could not both hold: a right-click makes a curve the active one, so its own *Y axis* item was
+  always greyed, and a click on a curve on the right axis pulled it onto the left. Any curve may be on any axis now, the active one
+  too; its fit, estimate, handles, fitted labels, marks, bands, the Mask tool's rectangle and the right-click's search go through its
+  axis. The legend, a waterfall's traces and a heat map's rows follow the graph's own order (they put the active curve first).
+- **Found on the way:** a right-click near (not on) a curve on the right axis could not find it, as it was looked for on the left
+  axis's scale; a label on another curve's peak was drawn on the left axis's scale.
+
+Checked: `tools/flows/axes.mjs` (28: a logger's file imported, four columns plotted as lines, each put on its axis from its own
+right-click, every point within 0.1 px of its line through its axis, the fourth moved and made logarithmic from its numbers and both
+undone, a range typed in the Format pane and undone, What it plots…, a click on the pressure on the right axis moving nothing, the
+Mask tool's rectangle masking its own points, a waterfall clicked keeping its order, Publish's SVG, a reload, 390 px); `tools/plot2-drive.mjs`
+7.6 (18); the other flows, the plot, plot2, fit and review drives.

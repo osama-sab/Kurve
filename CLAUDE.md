@@ -894,11 +894,23 @@ graph first, with the taskbar kept at the bottom of the screen.
   `FMT_KEYS` never had it). `rng {by:"row"|"x", a, b}` (rows counted from 1): `useRange(id, pts,
   pl)` in `buildPlot` filters the active curve's `pts` and each other curve's before anything is
   drawn or scaled, so the automatic view is over what is drawn; the data, `pointsAll`, the fit and
-  the readers' data are not. `ax:"r"`: `buildPlot`'s `onR`, `oR` and `oL` (every other curve with
-  the `dy` layout, those set so in an overlay; not the active one): `dy` is now "a right axis is
-  drawn", the right axis's range and title from `oR`, the legend's (left) and (right), the fill
-  between curves and the legend's corner search over the left ones; `hasRight(cfg)` for the axis
-  menu, the axis drag, the Format pane's pages. `lab`: `labSvg` writes each drawn point's value of
+  the readers' data are not. `ax` (`Y_AXES`: none the left, `"r"`, and since PLOT2_SPEC 7.6 `"y3"`, `"y4"`): `buildPlot`'s
+  `onR`, `oR`, `onYk`, `oY3`, `oY4` and `oL` (every other curve with the `dy` layout, those set so in an overlay), and the active
+  curve's own (`actAx`, `actE`: any curve may be on any axis, the active one too, unless no other curve is left on the left axis;
+  `gR` the right axis's curves with it): `dy` is "a right axis is drawn", its range and title from `gR`; `yX` the third and fourth
+  axes (`ax.y3`, `ax.y4`: `side` "l"|"r", the third on the right and the fourth on the left by default, `off`, `log`, `min`, `max`,
+  `title`, and every axis key; a block of margin each beyond the main axes, `[data-yaxis]`, the numbers `rect[data-axis="y3"]`,
+  `geo.yAxes [{k, y0, y1, log, side, ids}]`); each curve off the left axis has its mapping and range (`YoF`, `YoR`; in a waterfall a
+  lifted trace's `{off}`) kept as `geo.yOf`, `geo.yRng`, `geo.YF(id)`, and `Ya` the active curve's, through which its fit, estimate
+  (`curveOverlay`), draft handles, fitted peak labels, ghost, stage marks, bands, selected point and the finder's preview are drawn;
+  `yfOf(g, id)` and `toDataOf(id, px, py)` (`toData` with Y through the curve's axis) are what the pointer uses (`seriesAt`,
+  `nearest`, `scrOf(g, pts, Yf)`, `peakNear`, `snapNear`, a handle's drag and the keys' nudge, the Mask tool's rectangle); the
+  readers read the left axis's curves (`readerCurves` leaves `g.yOf`'s out). **Choosing never moves a curve**: the legend, a
+  waterfall's lifts (`offK`) and a heat map's rows follow the graph's own order (`gOrd`, `oPos`, `drawnIds`), not the active curve
+  first. `curveAxes(cfg)` (each shown curve's axis, as drawn), `hasRight(cfg)` and `hasYk(cfg, k)` read it for the axis menu, the
+  axis drag, the Format pane's pages (`ax:y3`, `ax:y4`: Side, Set off `#pdy3off`, Logarithmic `#pdy3lg`, the range `#pdy3a`/`#pdy3b`);
+  a further axis's right-click has Side and Logarithmic, not Where it is; `AXN` names it; the legend says (left), (right),
+  (axis 3), (axis 4). `lab`: `labSvg` writes each drawn point's value of
   that column in its row (`g[data-plab]`, `TS.labels`, at most 1500 a curve on screen, every one in
   an export). The curve's right-click: *Range…* (`curveRangeDlg`: all, rows, X when it rises or
   falls steadily, *Fit the axes to it*, *Every curve of this graph*; `rngText`), *Right axis*,
@@ -4167,7 +4179,11 @@ the first (last week's project carried on); `books.mjs` the workbooks' (two samp
 last week's project opened with its sheets where they were); `import.mjs` the import of many files' (a run of six files into last
 week's project by their names, a workbook each, a folder typed once for two rows ticked, undone and redone; a folder of subfolders;
 files onto a sheet that holds data, sharing its X; Read by itself…; files dropped on a folder); `subject.mjs` one subject's (a curve
-clicked, a column of another sheet clicked with the graph in front staying, a graph opened, the arrow keys, nothing to undo).
+clicked, a column of another sheet clicked with the graph in front staying, a graph opened, the arrow keys, nothing to undo);
+`axes.mjs` more Y axes' (a logger's four quantities each on an axis of its own from its right-click, a further axis moved and made
+logarithmic from its numbers, a range typed in the Format pane, What it plots…, a click on a curve on the right axis moving nothing,
+the Mask tool through its axis, a waterfall keeping its order, an export, a reload, 390 px). A read may call `RegExp` too, and the
+helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
 graphs, folders' parents and no circle, every tree entry's folder and item, no two Y columns shown under one name) are checked
@@ -6248,7 +6264,12 @@ the Explorer, workbooks and the subject, three fuzzer seeds, the suite) found te
 waiting step following the subject, the subject first in a phone's status bar, folders' commands in the log, workbook pictures
 redrawn only when changed and the taskbar measured once (a save with 120 windows 244 → 66 ms), two tabs' sheets merged field by
 field and in the order of the tab that reordered (in undo too), the first imported workbook in front. The stabilisation is done;
-wave 7 resumes at 7.6's documents.
+wave 7 resumes at 7.6's documents. Slice 7.6 done 02.12: up to four Y axes (any overlaid curve on the left, the right, a third or a
+fourth axis, each on its side and set off outward, with its own range, scale, ticks, title and colour; from the curve's right-click,
+What it plots… and the Format pane); its flow (`tools/flows/axes.mjs`, the first slice of a wave under QUALITY_SPEC §3) found that
+S.5's choosing by a click and the rule "the active curve stays on the left" disagreed, and the class was fixed: choosing a curve
+changes nothing drawn but its emphasis (any curve on any axis, its fit and handles drawn and dragged through its axis; the legend,
+a waterfall and a heat map in the graph's own order).
 
 ## Known gaps
 
@@ -6565,9 +6586,10 @@ wave 7 resumes at 7.6's documents.
   guesses are measured heuristics (two or three decays from a grid of 16 decay times, a wave's
   period from at most 600 points), and a sketch shows typical values, not the data's; your
   functions have no kind of their own in the list yet
-- What a curve uses: the right axis for overlaid curves only (the active one stays left), one right
-  axis for all of them; the readers (Reader, X–Y lines) read the left axis's curves only; a range is
-  by rows or by X, not both, and labels are a column's numbers (the worksheet has no text cells)
+- What a curve uses: further Y axes for overlaid curves only (four at most: left, right, a third and a fourth), one right axis
+  for all of them; with no other curve on the left axis the active curve is drawn there whatever its own; the readers (Reader,
+  X–Y lines) read the left axis's curves only; stacked panels still put the active curve's panel at the top, so choosing a curve
+  in a stacked graph brings its panel up; at 390 px four axes leave the plot about 110 px; a range is by rows or by X, not both
 - Plot setup: a Z error is kept and read by the map's readout, not drawn (3D will draw it, PARITY_SPEC 7.8); a
   symbol's size is one per curve (not sized by a column there: Bubbles do that)
 - Plot setup: a Y column cannot be made an X or error bars there (nor an X a Y): the worksheet's
