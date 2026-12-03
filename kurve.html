@@ -15786,7 +15786,7 @@ function migrateGraphs(p){
 }
 /* Undo is per-session and local: it rewinds your own edits, not other
    people's. Cross-user undo in a shared document is a different problem. */
-const UNDO_KEYS=["cols","activeY","meta","fit","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books"];
+const UNDO_KEYS=["cols","activeY","meta","fit","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates"];
 const undoStack=[], redoStack=[], UNDO_MAX=40;
 /* Raw values are replaced, never changed in place, so a snapshot keeps each
    column's data array as it is and copies the rest: with 20 spectra of 50 000
@@ -15816,7 +15816,7 @@ function undoAfter(stack){ const t=stack[stack.length-1], p=P(); if(!(t&&t.after
    trend graphs, functions, saved settings, line lists, formats) is put back thing by thing, this
    window's changes undone and another's kept; the log keeps the lines added elsewhere; any other
    part another window changed since keeps that change (an undo never takes back theirs). */
-const UNDO_BYID=new Set(["graphs","annos","sheets","trends","userFns","fitSets","lines","formats","ana","consts","mats","books"]);
+const UNDO_BYID=new Set(["graphs","annos","sheets","trends","userFns","fitSets","lines","formats","ana","consts","mats","books","templates"]);
 const jsonEq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b), jsonEq0=jsonEq, clone0=o=>clone(o);
 function mergeById(after,step,now,eq,cp){ const jsonEq=eq||jsonEq0, clone=cp||clone0;
   const ok=l=>Array.isArray(l)&&l.every(o=>o&&typeof o==="object"&&o.id!=null);
@@ -16685,12 +16685,14 @@ const PLOT_DEF={style:"auto",logY:false,logX:false,grid:false,gridMinor:false,re
   peakLabShow:null,peakLabTpl:"",peakLabErr:false,peakLabUnit:false,peakLabSep:"comma",peakLabPos:"top",peakLabMk:"none",peakLabCol:"peak",peakLabBox:"none",peakLabOff:null,axisMatch:true,annos:[],txt:{}};
 // The settings as drawn: the saved ones, or the Format dialog's while it
 // is open, with defaults filled in.
+// Every axis a graph has, for what sets them all alike (quick styles, every axis, a saved style): a list left short drops one.
+const AX_ALL=["x","y","y2","x2","yo","y3","y4"];
 function plotCfg(){
   // S.hoverPv: a gallery's card on the graph while it is hovered (hoverPreview); S.plotPreview: the Format pane's burst.
   const p=P(), id=GID(), pv=S.hoverPv||S.plotPreview, src=pv||GP()||{};
   const o=Object.assign({},PLOT_DEF,src);
   /* every axis the settings name, not a list of them: a key left out of a list was dropped (ax.ta, then ax.y3) */
-  { const sa=src.ax&&typeof src.ax==="object"?src.ax:{}; o.ax={}; for(const k of ["x","y","y2","x2","yo"]) o.ax[k]=Object.assign({},sa[k]); for(const k of Object.keys(sa)) if(!(k in o.ax)&&sa[k]&&typeof sa[k]==="object"&&!Array.isArray(sa[k])) o.ax[k]=Object.assign({},sa[k]); }
+  { const sa=src.ax&&typeof src.ax==="object"?src.ax:{}; o.ax={}; for(const k of AX_ALL) o.ax[k]=Object.assign({},sa[k]); for(const k of Object.keys(sa)) if(!(k in o.ax)&&sa[k]&&typeof sa[k]==="object"&&!Array.isArray(sa[k])) o.ax[k]=Object.assign({},sa[k]); }
   o.series=src.series||{}; o.hidden=src.hidden||[];
   // On a graph of its own, a spectrum not on it counts as hidden.
   const g=pv?null:graphOf(id), on=g?g.cols:pv?null:[]; if(on) o.hidden=o.hidden.concat(yCols().filter(c=>!on.includes(c.id)).map(c=>c.id));
@@ -20720,7 +20722,7 @@ function editAxisTitle(k){ inlineEditTitle(k); }
    a double click types over a title, or opens an axis's page of the Format dialog. */
 const AXN=k=>k==="x"?"X axis":k==="y"?"Y axis":k==="x2"?"second X axis":k==="yo"?"second Y axis":k==="y3"?"third Y axis":k==="y4"?"fourth Y axis":k==="ta"?"top corner":k==="tb"?"bottom left corner":k==="tc"?"bottom right corner":"right Y axis";
 function setAxisKeys(k,patch,log){ const p=P(); if(!p||S.readOnly) return; const ax=Object.assign({},GP().ax||{});
-  (k==="all"?["x","y","y2","x2","yo"]:[k]).forEach(q=>{ ax[q]=Object.assign({},ax[q]||{},patch); }); setPlotKey("ax",ax,log||null); }
+  (k==="all"?AX_ALL:[k]).forEach(q=>{ ax[q]=Object.assign({},ax[q]||{},patch); }); setPlotKey("ax",ax,log||null); }
 function setTxtKey(el,patch,log){ const p=P(); if(!p||S.readOnly) return; const txt=Object.assign({},GP().txt||{}), o=Object.assign({},txt[el]||{},patch);
   Object.keys(o).forEach(q=>{ if(o[q]==null) delete o[q]; }); txt[el]=o; setPlotKey("txt",txt,log||null); }
 function x2AutoTitle(){ const cfg=plotCfg(), c=x2Conv((cfg.ax||{}).x2,plotState().d,laserOf(activeYCol())); return c&&!c.err?axisLabel(c.name,c.unit,"X"):"Second X axis"; }
@@ -21205,7 +21207,7 @@ function pdSet(path,val){
   else if(k[0]==="ax"){ wk.ax=Object.assign({},wk.ax||{}); wk.ax[k[1]]=Object.assign({},(wk.ax||{})[k[1]]||{},{[k[2]]:val}); }
   else if(k[0]==="axscale"){ const kind=val; wk.ax=Object.assign({},wk.ax||{}); wk.ax[k[1]]=Object.assign({},wk.ax[k[1]]||{});
     if(kind==="lin"||kind==="log10") delete wk.ax[k[1]].scale; else { wk.ax[k[1]].scale=kind; wk.ax[k[1]].brk=null; } wk[k[1]==="x"?"logX":"logY"]=kind==="log10"; S.view=null; setTimeout(()=>{ if(fmtOpen()) renderPlotDetails(); },0); }
-  else if(k[0]==="allax"){ wk.ax=Object.assign({},wk.ax||{}); ["x","y","y2","x2","yo"].forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{[k[1]]:val}); }); }
+  else if(k[0]==="allax"){ wk.ax=Object.assign({},wk.ax||{}); AX_ALL.forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{[k[1]]:val}); }); }
   else if(k[0]==="txt"){ wk.txt=Object.assign({},wk.txt||{}); wk.txt[k[1]]=clean(Object.assign({},wk.txt[k[1]]||{},k[2]?{[k[2]]:val}:val)); }
   else if(k[0]==="annos"){ wk.annos=(wk.annos||[]).map(a=>{ if(a.id!==k[1]) return a;
       const patch=k[2]?{[k[2]]:val}:Object.assign({},val);
@@ -21261,7 +21263,7 @@ function pdEdgeSet(edge,what,v){
 }
 // Every edge alike: the axes' ticks one way, repeated across from them the same way.
 function pdEdgesAll(v){ const wk=pdWk(); if(!wk) return; wk.ax=Object.assign({},wk.ax||{});
-  ["x","y","y2","x2","yo"].forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{ticks:v,mticks:null,mirror:v==="none"?false:a==="x"||a==="y"?true:wk.ax[a]&&wk.ax[a].mirror}); }); renderPlot(); }
+  AX_ALL.forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{ticks:v,mticks:null,mirror:v==="none"?false:a==="x"||a==="y"?true:wk.ax[a]&&wk.ax[a].mirror}); }); renderPlot(); }
 // The frame drawn small, each edge with its ticks and numbers; click an edge to choose it.
 function edgePicSvg(E,sel){
   const x0=58, x1=206, y0=22, y1=118, L=7, n=5, at=(a,b,i)=>a+(b-a)*(i+0.5)/n;
@@ -21285,7 +21287,7 @@ function pdPreset(k){ const wk=pdWk(); if(!wk) return;
   const q={classic:{frame:"box",t:"in",mir:null,off:null,grid:false},boxout:{frame:"box",t:"out",mir:false,off:null},mixed:{frame:"box",t:"out",mir:true,mt:"in",off:null,grid:false},journal:{frame:"l",t:"out",mir:false,off:null,grid:false},
     open:{frame:"l",t:"out",mir:false,off:6,grid:false},minimal:{frame:"none",t:"none",mir:false,off:null,grid:true}}[k]; if(!q) return;
   wk.frame=q.frame; wk.ax=Object.assign({},wk.ax||{});
-  ["x","y","y2","x2","yo"].forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{ticks:q.t,mirror:q.mir,mticks:q.mt||null,mlabs:null,off:q.off}); });
+  AX_ALL.forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{ticks:q.t,mirror:q.mir,mticks:q.mt||null,mlabs:null,off:q.off}); });
   if(q.grid!=null) wk.grid=q.grid;
   renderPlot(); }
 function pdAct(s){ const wk=pdWk(); if(!wk) return; const i=s.indexOf(":"), k=s.slice(0,i), id=s.slice(i+1);
@@ -21648,11 +21650,11 @@ const FMT_AX=["tst","ticks","tlen","mlen","tw","mirror","mticks","mlabs","labs",
 function styleFrom(src,pl){
   const cp=v=>v===undefined||v===null?null:JSON.parse(JSON.stringify(v)), o=Object.assign({},pl);
   FMT_KEYS.forEach(k=>{ o[k]=src[k]!==undefined&&src[k]!==null?cp(src[k]):k in PLOT_DEF?cp(PLOT_DEF[k]):null; });
-  const ax={}; ["x","y","y2","x2","yo"].forEach(a=>{ const s=(src.ax||{})[a]||{}, t=Object.assign({},((pl.ax||{})[a])||{}); FMT_AX.forEach(k=>{ t[k]=s[k]!==undefined?cp(s[k]):null; }); ax[a]=t; }); o.ax=ax; return o;
+  const ax=Object.assign({},pl.ax||{}); AX_ALL.forEach(a=>{ const s=(src.ax||{})[a]||{}, t=Object.assign({},((pl.ax||{})[a])||{}); FMT_AX.forEach(k=>{ t[k]=s[k]!==undefined?cp(s[k]):null; }); ax[a]=t; }); o.ax=ax; return o;
 }
 // A graph's format alone, to keep or to give to other graphs.
 function fmtOf(pl){ const o={}; FMT_KEYS.forEach(k=>{ if(pl[k]!==undefined&&pl[k]!==null) o[k]=JSON.parse(JSON.stringify(pl[k])); });
-  o.ax={}; ["x","y","y2","x2","yo"].forEach(a=>{ const s=(pl.ax||{})[a]||{}, t={}; FMT_AX.forEach(k=>{ if(s[k]!==undefined&&s[k]!==null) t[k]=s[k]; }); o.ax[a]=t; }); return o; }
+  o.ax={}; AX_ALL.forEach(a=>{ const s=(pl.ax||{})[a]||{}, t={}; FMT_AX.forEach(k=>{ if(s[k]!==undefined&&s[k]!==null) t[k]=s[k]; }); o.ax[a]=t; }); return o; }
 const FMT_BUILTIN=[
   {id:"b-kurve",name:"Kurve's own",fmt:{}},
   {id:"b-journal",name:"Journal: sans serif, axes, ticks out",fmt:{frame:"l",fontFam:"arimo",titleItalic:false,legendFrame:false,txt:{title:{size:10},axis:{size:9},ticks:{size:8},legend:{size:8},labels:{size:8},peaks:{size:7.5}},ax:{x:{ticks:"out",mirror:false,tlen:4,mlen:2},y:{ticks:"out",mirror:false,tlen:4,mlen:2},y2:{ticks:"out",tlen:4,mlen:2}}}},
@@ -21755,6 +21757,146 @@ function formatEveryGraph(){
   S.snap={}; renderPlot(); scheduleSnaps(0);
   toast("Every graph now has this graph's format.",{action:"Undo",run:undo});
 }
+/* ---- Graph templates (PLOT2_SPEC 7.7) ----------------------------------------------
+   A template is a graph's look and what it plots, without its data: the graph's settings less what names its data (its
+   curves, titles, typed ranges, names along an axis, labels), and each curve by its place: its style, its axis, its group,
+   whether it is hidden, and the columns it reads beside its Y (a colour, a size, labels, the parts of a ternary, an
+   arrow's) by their names. A figure's is each panel's, and the grid. Kept in the project (p.templates: saved, shared and
+   undone with it) or in this browser (kurve.templates), as saved styles are. Plot into a template makes a graph of the
+   columns selected: each of its curves takes the selected Y column of its name, else the next by place, and the columns
+   beside it of their names on its sheet; what it needs and the selection lacks is said before anything is made. A template
+   may be the default for its kind: a new graph of that kind made by Plot takes it. */
+const TPL_DROP=["annos","hidden","title","gname","cols","shut","gen","use","grps","distBy","mat","series","polR0","polR1","polT0","polT1"];
+const TPL_AXDROP=["title","min","max","brk","cats"];
+const TPL_REFS=[["zcol","colour"],["scol","size"],["tB","B part"],["tC","C part"]];
+// A graph's settings as a template keeps them: every axis's style and scale, not its title, range, breaks or names.
+function tplLook(pl){ const o=clone(pl||{})||{}; TPL_DROP.forEach(k=>delete o[k]); const ax={}, sa=(pl&&pl.ax&&typeof pl.ax==="object")?pl.ax:{};
+  Object.keys(sa).forEach(k=>{ const a=sa[k]; if(!a||typeof a!=="object"||Array.isArray(a)) return; const t=clone(a); TPL_AXDROP.forEach(q=>delete t[q]); if(Object.keys(t).length) ax[k]=t; });
+  o.ax=ax; return o; }
+// A curve of a graph as a template keeps it: its style, axis, group and the columns it reads, by name (fillTo by place).
+function tplCurveOf(pl,c,ids){ const st=clone(((pl.series||{})[c.id])||{})||{}, u=((pl.use||{})[c.id])||{}, refs={}, nm=id=>{ const r=colById(id); return r?(r.name||""):null; };
+  TPL_REFS.forEach(([k])=>{ if(st[k]){ const n=nm(st[k]); if(n!=null) refs[k]=n; } delete st[k]; });
+  if(st.vec){ const v=st.vec; if(v&&typeof v==="object"){ const r={kind:v.kind}; ["a","m","x2","y2"].forEach(k=>{ if(v[k]){ const n=nm(v[k]); if(n!=null) r[k]=n; } }); refs.vec=r; } delete st.vec; }
+  if(st.fillTo){ const k=ids.indexOf(st.fillTo); if(k>=0) refs.fillTo=k; } delete st.fillTo;
+  if(u.lab){ const n=nm(u.lab); if(n!=null) refs.lab=n; }
+  const q={name:c.name||"",unit:c.unit||"",st,refs}; if(u.ax) q.ax=u.ax; if(u.grp) q.grp=u.grp; if(((pl.hidden)||[]).includes(c.id)) q.hid=true; return q; }
+function tplPanelOf(g){ const pl=(g&&g.plot)||{}, ids=((g&&g.cols)||[]).filter(id=>colById(id)), P={look:tplLook(pl),curves:ids.map(id=>tplCurveOf(pl,colById(id),ids))};
+  if(pl.grps&&typeof pl.grps==="object"&&Object.keys(pl.grps).length) P.grps=clone(pl.grps);
+  if(pl.distBy&&colById(pl.distBy)) P.distBy=colById(pl.distBy).name||""; return P; }
+// What a template of a graph (or a figure) would keep: no name, id or date yet. Only looks.
+function tplOfGraph(gid){ const g=graphOf(gid); if(!g) return null;
+  if(g.fig){ const F=g.fig, cells=(F.cells||[]).filter(c=>graphOf(c.gid)); if(!cells.length) return null;
+    return {kind:"figure",fig:{rows:F.rows,cols:F.cols,shareX:F.shareX,shareY:F.shareY,gap:F.gap,letters:F.letters,w:clone(F.w||[]),h:clone(F.h||[]),cells:cells.map((c,k)=>({k,r:c.r,c:c.c,rs:c.rs||1,cs:c.cs||1}))},panels:cells.map(c=>tplPanelOf(graphOf(c.gid)))}; }
+  const P0=tplPanelOf(g); return {kind:tplKindOf(P0),fig:null,panels:[P0]}; }
+// A template's kind: its layout, else the graph's plot type (as Plot made it), else its first curve's (automatic: "auto").
+function tplKindOf(P){ const L=P.look.layout; if(L&&L!=="overlay") return L; if(P.look.style&&P.look.style!=="auto") return P.look.style; const c=P.curves[0], t=c&&c.st&&c.st.type; return t||"auto"; }
+function tplKindName(k){ if(k==="figure") return "Figure"; if(k==="auto") return "Automatic"; const f=PLOT_DLG_KINDS.find(q=>q[0]===k)||LAYOUTS.find(q=>q[0]===k)||PLOT_TYPES.find(q=>q[0]===k); return f?f[1]:k; }
+function tplOk(t){ return !!(t&&t.id&&typeof t.name==="string"&&t.name&&Array.isArray(t.panels)&&t.panels.length&&t.panels.length<=64&&t.panels.every(P=>P&&P.look&&typeof P.look==="object"&&!Array.isArray(P.look)&&Array.isArray(P.curves)&&P.curves.every(q=>q&&typeof q==="object"&&q.st&&typeof q.st==="object"))&&(!t.fig||(typeof t.fig==="object"&&Array.isArray(t.fig.cells)))); }
+function tplLib(){ try{ const v=JSON.parse(localStorage.getItem("kurve.templates")||"[]"); return Array.isArray(v)?v.filter(tplOk):[]; }catch(e){ return []; } }
+function tplLibSave(list){ try{ localStorage.setItem("kurve.templates",JSON.stringify(list)); return true; }catch(e){ toast("This browser would not keep the template."); return false; } }
+function projTemplates(){ const p=P(); return p&&Array.isArray(p.templates)?p.templates.filter(tplOk):[]; }
+function saveProjTemplates(list,log,undoLabel){ const p=P(); if(!p||S.readOnly) return; pushUndo(undoLabel||"changing the project's templates"); save({templates:list.length?list:null},log); }
+// Every template there is: the project's first (they travel with it), then this browser's.
+function allTemplates(){ return projTemplates().concat(tplLib()); }
+const tplWhere=t=>projTemplates().some(q=>q.id===t.id)?"proj":"lib";
+function tplCurveCount(t){ return t.panels.reduce((n,P)=>n+P.curves.length,0); }
+function tplSummary(t){ const n=tplCurveCount(t), names=[].concat(...t.panels.map(P=>P.curves.map(q=>q.name||"?"))).slice(0,4);
+  return `${tplKindName(t.kind)}${t.panels.length>1?` of ${t.panels.length} graphs`:""}: ${n} curve${n===1?"":"s"} (${names.join(", ")}${n>4?"…":""})`; }
+async function saveTemplateAs(gid){ gid=gid||GID(); const g=graphOf(gid); if(!g){ toast("Bring a graph forward first: a template is made from a graph."); return null; }
+  const base=tplOfGraph(gid); if(!base||!tplCurveCount(base)){ toast("This graph plots no column: a template keeps what a graph plots."); return null; }
+  const shared=!!S.room, ro=S.readOnly||!P();
+  const r=await formDlg({title:"Save this graph as a template",html:`<div class="grid2"><label for="tpN">Name</label><input id="tpN" type="text" maxlength="60" value="${esc(g.name||"")}" placeholder="e.g. Four sensors"><span class="lab" style="align-self:start;padding-top:3px">Keep it</span><div class="fdk">`
+    +`<label class="chk"><input type="radio" name="tpK" id="tpKP"${ro?" disabled":" checked"}> In this project: whoever opens it has it</label>`
+    +`<label class="chk"><input type="radio" name="tpK" id="tpKB"${ro?" checked":""}> In this browser: for every project opened here</label></div>`
+    +`<span></span><label class="chk"><input type="checkbox" id="tpD"> The default for ${esc(tplKindName(base.kind).toLowerCase())} graphs</label></div>`
+    +`<p class="hint">${esc(tplSummary(Object.assign({name:""},base)))}: its look, each curve's style and axis, and the columns it reads by their names. Not the data, titles, ranges or labels.</p>`,
+    ok:"Save",focus:"#tpN",valid:q=>!!q.tpN.trim()});
+  if(!r) return null; const name=r.tpN.trim().slice(0,60), t=Object.assign({id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,at:Date.now(),by:who()||null},base);
+  if(r.tpD&&base.kind!=="figure") t.def=true;
+  const clearDef=list=>t.def?list.map(q=>q.def&&q.kind===t.kind?Object.assign({},q,{def:false}):q):list;
+  if(r.tpKP&&!ro){ const had=projTemplates().some(q=>q.name===name);
+    saveProjTemplates(clearDef(projTemplates().filter(q=>q.name!==name)).concat([t]),`${had?"replaced":"saved"} the template "${name}" from ${graphName(gid)} in the project${t.def?`, the default for ${tplKindName(t.kind).toLowerCase()} graphs`:""}`,"saving a template");
+    toast(`${had?"Replaced":"Saved"} the template "${name}" in this project.`,{action:"Undo",run:undo}); return t; }
+  const had=tplLib().some(q=>q.name===name); if(tplLibSave(clearDef(tplLib().filter(q=>q.name!==name)).concat([t]))) toast(`${had?"Replaced":"Saved"} the template "${name}" in this browser.`); return t; }
+async function renameTemplate(t){
+  const r=await formDlg({title:"Rename the template",html:`<div class="grid2"><label for="tpR">Name</label><input id="tpR" type="text" maxlength="60" value="${esc(t.name)}"></div>`,ok:"Rename",focus:"#tpR",valid:q=>!!q.tpR.trim()&&q.tpR.trim()!==t.name});
+  if(!r) return; const name=r.tpR.trim().slice(0,60), ren=list=>list.filter(q=>q.name!==name||q.id===t.id).map(q=>q.id===t.id?Object.assign({},q,{name}):q);
+  if(tplWhere(t)==="proj") saveProjTemplates(ren(projTemplates()),`renamed the template "${t.name}" to "${name}"`,"renaming a template"); else tplLibSave(ren(tplLib()));
+  toast(`Renamed the template to "${name}".`); }
+function copyTemplate(t,to){ const c=Object.assign({},t,{id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),def:false});
+  if(to==="proj"){ if(S.readOnly||!P()) return; saveProjTemplates(projTemplates().filter(q=>q.name!==t.name).concat([c]),`added the template "${t.name}" to the project`,"adding a template"); toast(`The project has the template "${t.name}": whoever opens it can use it.`); }
+  else if(tplLibSave(tplLib().filter(q=>q.name!==t.name).concat([c]))) toast(`This browser keeps the template "${t.name}" for every project.`); }
+function deleteTemplate(t){
+  if(tplWhere(t)==="proj"){ saveProjTemplates(projTemplates().filter(q=>q.id!==t.id),`deleted the template "${t.name}" from the project`,"deleting a template"); toast(`Deleted the template "${t.name}" from this project.`,{action:"Undo",run:undo}); return; }
+  const before=tplLib(); tplLibSave(before.filter(q=>q.id!==t.id)); toast(`Deleted the template "${t.name}".`,{action:"Undo",run:()=>{ tplLibSave(before); toast(`The template "${t.name}" is back.`); }}); }
+// The default for a kind: one in each store; the project's wins over the browser's.
+function setTplDefault(t,on){ const set=list=>list.map(q=>q.id===t.id?Object.assign({},q,{def:!!on}):on&&q.def&&q.kind===t.kind?Object.assign({},q,{def:false}):q), k=tplKindName(t.kind).toLowerCase();
+  if(tplWhere(t)==="proj") saveProjTemplates(set(projTemplates()),on?`made "${t.name}" the default for ${k} graphs`:`"${t.name}" is no longer the default for ${k} graphs`,"changing a template's default");
+  else tplLibSave(set(tplLib()));
+  toast(on?`New ${k} graphs take the template "${t.name}".`:`New ${k} graphs no longer take the template "${t.name}".`); }
+function tplDefault(kind){ if(!kind) return null; return allTemplates().find(t=>t.def&&t.kind===kind&&!t.fig&&t.panels.length===1)||null; }
+// The column a template's curve reads beside its Y, by name, on the Y's sheet: the nearest of that name, to its right first.
+function tplFindRef(y,name){ if(name==null||!y) return null; const sc=sheetCols(sheetOf(y)), i=sc.indexOf(y); let best=null, bd=Infinity;
+  sc.forEach((c,j)=>{ if(c===y||(c.name||"")!==name) return; const d=Math.abs(j-i)+(j<i?0.5:0); if(d<bd){ bd=d; best=c; } }); return best; }
+// Which selected Y column each of a template's curves takes: of its name, else the next by place; and what is missing.
+function tplPlan(t,ys){ const flat=[]; t.panels.forEach((P,pi)=>P.curves.forEach((q,k)=>flat.push({pi,k,q})));
+  const used=new Set(), as=new Array(flat.length).fill(null);
+  flat.forEach((f,i)=>{ if(!f.q.name) return; const c=ys.find(c=>!used.has(c.id)&&(c.name||"")===f.q.name); if(c){ as[i]=c; used.add(c.id); } });
+  flat.forEach((f,i)=>{ if(as[i]) return; const c=ys.find(c=>!used.has(c.id)); if(c){ as[i]=c; used.add(c.id); } });
+  const extra=ys.filter(c=>!used.has(c.id)), missing=[];
+  flat.forEach((f,i)=>{ const y=as[i]; if(!y){ missing.push(`a column for curve ${i+1}${f.q.name?` (${f.q.name})`:""}`); return; }
+    const r=f.q.refs||{}; TPL_REFS.concat([["lab","labels"]]).forEach(([k,w])=>{ if(r[k]!=null&&!tplFindRef(y,r[k])) missing.push(`the ${w} column "${r[k]}" beside ${specName(y)}`); });
+    if(r.vec) ["a","m","x2","y2"].forEach(k=>{ if(r.vec[k]!=null&&!tplFindRef(y,r.vec[k])) missing.push(`the column "${r.vec[k]}" of ${specName(y)}'s arrows`); }); });
+  return {flat,as,extra,missing}; }
+// A panel's settings for the columns given (null where one is missing): its look, then each curve's part.
+function tplPlotOf(P,cs,extra){ const pl=clone(P.look)||{}, ids=[], series={}, use={}, hidden=[];
+  P.curves.forEach((q,k)=>{ const y=cs[k]; if(!y) return; ids.push(y.id); const st=clone(q.st)||{}, r=q.refs||{}, u={};
+    TPL_REFS.forEach(([key])=>{ if(r[key]!=null){ const rc=tplFindRef(y,r[key]); if(rc) st[key]=rc.id; } });
+    if(r.vec){ const v={kind:r.vec.kind}; let ok=true; ["a","m","x2","y2"].forEach(key=>{ if(r.vec[key]!=null){ const rc=tplFindRef(y,r.vec[key]); if(rc) v[key]=rc.id; else ok=false; } }); if(ok) st.vec=v; }
+    if(r.fillTo!=null&&cs[r.fillTo]) st.fillTo=cs[r.fillTo].id;
+    if(r.lab!=null){ const rc=tplFindRef(y,r.lab); if(rc) u.lab=rc.id; }
+    if(q.ax) u.ax=q.ax; if(q.grp) u.grp=q.grp; if(q.hid) hidden.push(y.id);
+    if(Object.keys(st).length) series[y.id]=st; if(Object.keys(u).length) use[y.id]=u; });
+  (extra||[]).forEach(c=>{ if(!ids.includes(c.id)) ids.push(c.id); });
+  if(Object.keys(series).length) pl.series=series; if(Object.keys(use).length) pl.use=use; if(P.grps) pl.grps=clone(P.grps); if(hidden.length) pl.hidden=hidden;
+  if(P.distBy!=null&&cs.some(Boolean)){ const rc=tplFindRef(cs.find(Boolean),P.distBy); if(rc) pl.distBy=rc.id; }
+  return {ids,pl}; }
+// Plot the columns given into a template: one undo step; a figure's panels made together, with the grid.
+async function plotIntoTemplate(t,cids){ const p=P(); if(!p) return; if(S.readOnly){ toast("You can view this workspace but not change it."); return; }
+  if(S.ws&&S.ws.edit) wsCommit(0,0,true);
+  const {ys}=plotWhat(cids||[]);
+  if(!ys.length){ toast(`Select the columns to plot into "${t.name}" first: click a column's letter, or drag across several.`); return; }
+  const pn=tplPlan(t,ys), n=pn.flat.length;
+  if(pn.missing.length){ const ok=await confirmDlg(`Plot into "${t.name}"`,`The template draws ${n} curve${n===1?"":"s"}; ${ys.length} column${ys.length===1?" is":"s are"} selected. Missing: ${andList(pn.missing.slice(0,6))}${pn.missing.length>6?` and ${pn.missing.length-6} more`:""}. Plot what there is?`,"Plot what there is");
+    if(!ok) return; if(!pn.as.some(Boolean)) return; }
+  const note=`into the template "${t.name}"${pn.extra.length?`, ${andList(pn.extra.map(specName))} added after its curves`:""}${pn.missing.length?`; missing ${andList(pn.missing.slice(0,3))}${pn.missing.length>3?"…":""}`:""}`;
+  if(!t.fig||t.panels.length<2){ const {ids,pl}=tplPlotOf(t.panels[0],pn.as,pn.extra); plotCols(ids,{base:pl,undo:`plotting into the template "${t.name}"`,note}); return; }
+  // A figure: a graph a panel, the grid as the template's, made in one step.
+  const graphs=(p.graphs||[]).slice(), gids=[]; let at=0;
+  t.panels.forEach((P,pi)=>{ const cs=P.curves.map((q,k)=>pn.as[at+k]); at+=P.curves.length; const {ids,pl}=tplPlotOf(P,cs,pi===t.panels.length-1?pn.extra:[]);
+    if(!ids.length){ gids.push(null); return; } const g={id:newGid(),name:nextGraphName({graphs}),cols:ids,plot:pl}; graphs.push(g); gids.push(g.id); });
+  const F=t.fig, cells=F.cells.filter(c=>gids[c.k]).map(c=>({gid:gids[c.k],r:c.r,c:c.c,rs:c.rs||1,cs:c.cs||1}));
+  if(!cells.length) return; const fid=newGid(), fname=nextFigName({graphs});
+  graphs.push({id:fid,name:fname,cols:[],plot:{},fig:{rows:F.rows,cols:F.cols,cells,shareX:F.shareX,shareY:F.shareY,gap:F.gap!=null?F.gap:14,letters:F.letters||"a",w:clone(F.w||[]),h:clone(F.h||[])}});
+  pushUndo(`plotting into the template "${t.name}"`);
+  save({graphs},`plotted ${andList(ys.map(specName))} ${note} as ${fname}`);
+  xNew(["g:"+fid]); renderAll(); Object.assign(winState(fid),{open:true,min:false,max:false,z:++LAYOUT.z}); applyWins(); saveLayout();
+  activateGraph(cells[0].gid); layoutFigs(fid);
+  toast(`${fname}: ${andList(ys.map(specName))} in the template "${t.name}".`,{action:"Undo",run:undo}); }
+// Plot › Templates and the worksheet's Plot: each template, then Save this graph as a template…
+function templateItems(cids){ const p=P(), ro=S.readOnly||!p, pt=projTemplates(), lib=tplLib(), sel=cids||wsSelColIds();
+  const it=t=>({label:t.name,note:tplKindName(t.kind).toLowerCase()+(t.def?", default":""),title:tplSummary(t),enabled:!ro,run:()=>plotIntoTemplate(t,sel)});
+  const items=[]; if(pt.length) items.push({group:"In this project"},...pt.map(it)); if(lib.length) items.push(pt.length?"-":null,{group:"Saved in this browser"},...lib.map(it));
+  if(!items.length) items.push({label:"No template yet: save a graph as one",enabled:false});
+  items.push("-",{label:"Save this graph as a template…",enabled:!!(p&&GID()),run:()=>saveTemplateAs(GID())});
+  if(pt.length||lib.length) items.push({label:"Rename, copy or delete a template",sub:()=>tplManageItems()});
+  return items.filter(Boolean); }
+function tplManageItems(){ const ro=S.readOnly||!P(), pt=projTemplates(), lib=tplLib(), k=t=>tplKindName(t.kind).toLowerCase();
+  const sub=(t,where)=>()=>[{label:"Rename…",enabled:where==="lib"||!ro,run:()=>renameTemplate(t)},
+    t.fig?null:{label:`The default for ${k(t)} graphs`,checked:!!t.def,enabled:where==="lib"||!ro,title:`A new ${k(t)} graph made by Plot takes this template`,run:()=>setTplDefault(t,!t.def)},
+    where==="proj"?{label:"Keep it in this browser too",run:()=>copyTemplate(t,"lib")}:{label:"Put it in this project",enabled:!ro,run:()=>copyTemplate(t,"proj")},
+    "-",{label:"Delete",danger:true,enabled:where==="lib"||!ro,run:()=>deleteTemplate(t)}].filter(Boolean);
+  return pt.map(t=>({label:t.name,note:"project",sub:sub(t,"proj")})).concat(lib.map(t=>({label:t.name,note:"browser",sub:sub(t,"lib")}))); }
 function setupPlotDetails(){
   const body=$("#pdBody"); if(!body) return;
   body.addEventListener("change",e=>{ const el=e.target; if(!el||el.id!=="fmtSel") return; const v=el.value;
@@ -29808,6 +29950,10 @@ function projCheck(p){ p=p||P(); const out=[]; if(!p) return out; const bad=s=>{
     let q=f; const seen=new Set(); while(q&&q.parent){ if(seen.has(q.id)){ bad(`the folder ${f.name} is inside itself`); break; } seen.add(q.id); q=byId.get(q.parent); } });
   const keys=xKeysOf(p); Object.keys(t.at||{}).forEach(k=>{ if(k==="ws") return; if(!fids.has(t.at[k])) bad(`${k} is filed in a folder not there`); if(!keys.has(k)) bad(`${k} is filed but not in the project`); });
   if(p===P()){ const nm=new Map(); cols.forEach(c=>{ if(c&&c.role==="y"&&c.name){ const n=specName(c); if(nm.has(n)) bad(`two columns are both shown as ${n}`); nm.set(n,1); } }); }
+  // Templates (7.7): each readable, ids and names once, one default for a kind.
+  if(p.templates!=null){ if(!Array.isArray(p.templates)) bad("the templates are not a list"); else { const ti=new Set(), tn=new Set(), td=new Set();
+    p.templates.forEach(t=>{ if(!tplOk(t)){ bad("a template that does not read"); return; } if(ti.has(t.id)) bad(`two templates have the id ${t.id}`); ti.add(t.id); if(tn.has(t.name)) bad(`two templates are called ${t.name}`); tn.add(t.name);
+      if(t.def){ if(td.has(t.kind)) bad(`two templates are the default for ${t.kind}`); td.add(t.kind); } }); } }
   return out; }
 const projCheckOn=()=>{ try{ return location.hostname==="127.0.0.1"||localStorage.getItem("kurve.check")==="1"; }catch(e){ return false; } };
 function projCheckAfter(what){ if(!projCheckOn()) return; let v; try{ v=projCheck(); }catch(e){ v=["the check itself threw: "+e.message]; }
@@ -32727,6 +32873,11 @@ function normalize(p){ if(!p) return; const was=p.v||1;
   if(p.series&&typeof p.series!=="object") p.series=null;
   if(p.trends!=null) p.trends=Array.isArray(p.trends)?p.trends.filter(t=>t&&t.id&&Array.isArray(t.ys)):null;
   if(p.formats!=null) p.formats=Array.isArray(p.formats)?p.formats.filter(f=>f&&f.id&&f.name&&f.fmt&&typeof f.fmt==="object"):null;
+  // Templates from storage: those that read, each id and name once, one default a kind (what projCheck asks).
+  if(p.templates!=null){ const ids=new Set(), nms=new Set(), defs=new Set(), ok=[];
+    (Array.isArray(p.templates)?p.templates:[]).forEach(t=>{ if(!tplOk(t)||ids.has(t.id)) return; ids.add(t.id); let q=t, n=String(t.name).slice(0,60), k=2; while(nms.has(n)) n=`${String(t.name).slice(0,54)} (${k++})`; nms.add(n); if(n!==t.name) q=Object.assign({},q,{name:n});
+      if(q.def){ if(defs.has(q.kind)||q.fig) q=Object.assign({},q,{def:false}); else defs.add(q.kind); } ok.push(q); });
+    p.templates=ok.length?ok:null; }
   // Graphs keep only spectra that still exist; a graph with none left goes.
   { const yIds=new Set((p.cols||[]).filter(c=>c.role==="y").map(c=>c.id));
     p.graphs=(Array.isArray(p.graphs)?p.graphs:[]).filter(g=>g&&g.id).map(g=>{ g.cols=(g.cols||[]).filter(k=>yIds.has(k));
@@ -36708,7 +36859,7 @@ ${DL([["Rows and columns","The panels fill them in reading order."],["Share X","
 <p>Any export of a panel (SVG, PDF, EPS, PNG, or ${MP("Publish › Graph for a paper or slides…")}) writes the whole figure, at its proportions on screen or at the size asked for, each panel with its own ids. A figure is one item in <em>All graphs as one SVG</em> (or PNG), with its panels lettered inside it.</p>
 <h2>Deleting</h2>
 <p><em>Delete the figure</em> makes its panels graphs of their own again; <em>Delete the figure and its panels</em> removes those graphs too (never their columns). Closing it keeps it in the project, as a graph.</p>`},
-{id:"style", g:"Graph", t:"Formatting the graph", kw:"format plot details spline b-spline smooth connect join order zigzag unsorted sort by x jitter wrap angle 360 colour by color by size by third column colormap fill between hatch hatching pattern black and white style colour color line symbol width dash fill axes axis ticks tick length mirror position offset zero frame box grid background margin legend columns layout overlay offset stack double y heat map font scheme title quick styles every graph formats saved template journal slides break broken axis gap leave out second x axis top axis wavelength raman shift wavenumber energy ev micrometre conversion project colleagues share",
+{id:"style", g:"Graph", t:"Formatting the graph", kw:"template templates plot into a template default template format plot details spline b-spline smooth connect join order zigzag unsorted sort by x jitter wrap angle 360 colour by color by size by third column colormap fill between hatch hatching pattern black and white style colour color line symbol width dash fill axes axis ticks tick length mirror position offset zero frame box grid background margin legend columns layout overlay offset stack double y heat map font scheme title quick styles every graph formats saved template journal slides break broken axis gap leave out second x axis top axis wavelength raman shift wavenumber energy ev micrometre conversion project colleagues share",
  lead:"The Format pane holds every setting of the figure, page by page, docked beside the graph. Every change shows on the graph at once and is kept: there is no OK, and each burst of changes is one undo step.",
  body:`<p>Open it from ${MP("Figure › Format graph…")}, the graph's right-click menu, a double-click on an axis's numbers, or <em>Format…</em> on anything drawn. <em>Selected</em>, at its top, chooses what it sets: a curve or the fit, an axis, or a part of the graph; a click on the graph (a curve, the fit, an axis's numbers, a line or a label, the legend) chooses it too. Drag its tab out of the dock to float it. <em>Defaults</em> resets the page shown; ${K("Ctrl","Z")} takes back the last change.</p>
 <h2 id="data">Data</h2>
@@ -36742,6 +36893,9 @@ ${DL([["Layout","<em>Overlay</em>; <em>Offset</em> (a waterfall, each trace labe
 <li>An axis title can have a font, size, weight, slant and colour of its own: its axis's page (or the title's right-click menu). The style of every axis title is on the <em>Text and fonts</em> page.</li></ul>
 <h2 id="formats">Saved styles</h2>
 <p>A saved style is a graph's frame, axes, text, legend and colours, without its data, ranges, titles or labels. ${MP("Figure › Saved styles")} gives the graph one of Kurve's (its own; a journal's, sans serif at 8 pt with the axes alone and ticks out; classic serif in a box; slides, with large text and heavy axes; minimal, open axes on a light grid) or one you saved. <em>Save this style…</em> keeps the graph's <strong>in this project</strong>, where it is saved, undone and shared with the project, so a colleague who opens it has it, or <strong>in this browser</strong>, for any graph in any project opened here. <em>Rename or delete a style</em> renames, deletes, or copies one from the project to the browser and back. In the Format pane, <em>Saved styles</em> shows them as cards, the graph drawn in each; the graph shows one while the pointer or the focus is on its card, and a click gives it the graph at once (one undo step); <em>More…</em> is the menu, with saving, renaming and deleting. With several graphs, <em>Give every graph a style</em>.</p>
+<h2 id="templates">Templates</h2>
+<p>A template is a graph's look and what it plots, without its data: the saved style, the layout, each axis's scale and style, and each curve by its place (its line, symbols and colour, its Y axis, its group, whether it is hidden) with the columns it reads beside its Y (a colour, a size, labels, a ternary's parts, arrows) by their names. Not the data, titles, typed ranges or labels. A figure's template keeps each panel's and the grid. ${MP("⋯ › Save as a template…")} on a graph or a figure (or ${MP("Figure › Templates")}) keeps it <strong>in this project</strong> or <strong>in this browser</strong>, as a saved style is.</p>
+<p>${MP("Plot › Templates")} (and the worksheet's ${MP("Plot › Into a template")}, and Plot setup's Kind gallery, where the templates have a row of their own) makes a graph of the columns selected: each of the template's curves takes the selected column of its name, else the next one in order, and the columns it reads beside its Y are found by name on that column's sheet. When the selection lacks something the template draws, it says what before anything is made, and <em>Plot what there is</em> makes the rest; columns beyond the template's curves are added after them. A template can be <em>the default</em> for its kind (line, symbols, a box chart…): a new graph of that kind made by Plot takes it. ${MP("Rename, copy or delete a template")} renames, deletes, makes the default, or copies one between the project and the browser.</p>
 <h2>Every graph alike</h2>
 <p>With several graphs, <em>Use on every graph</em> gives all of them this graph's frame, axes, text, legend and colours; their data, ranges, titles and labels stay their own. ${DA("graphs","Several graphs")}</p>
 <h2>Labels and lines</h2>
@@ -39117,6 +39271,7 @@ function figMenuItems(fid){
   const act=figOf(S.gid)===f?S.gid:(f.fig.cells[0]||{}).gid, others=deskGraphIds().filter(id=>!isFigId(id));
   return [{group:f.name,plain:true},
     {label:"Panels…", enabled:!ro, title:"Rows and columns, shared axes, letters, gap, widths and heights", run:()=>figDlg(fid)},
+    {label:"Save as a template…", title:"Its panels, their looks and what each plots, to make other figures from (Plot › Templates)", run:()=>saveTemplateAs(fid)},
     {label:"Add a panel", enabled:!ro, sub:()=>[{label:"With the active column",enabled:!!activeYCol(),run:()=>figAddPanel(fid,{cids:[activeYCol().id]})}].concat(others.length?["-",{group:"A graph, as it is"}].concat(others.map(id=>({label:graphName(id),note:graphCols(id).length+" curves",run:()=>figAddPanel(fid,{gid:id})}))):[])},
     act?{label:`Panel ${figLetter(act)} ${graphName(act)}`, sub:()=>figPanelItems(act)}:null,
     "-",{label:"Rename the figure…", enabled:!ro, run:()=>renameGraph(fid)},
@@ -39516,14 +39671,18 @@ function plotCols(cids,o){
     for(let j=i-1;j>=0;j--) if(xs.includes(all[j])){ x=all[j]; break; } x=x||xs[0];
     if(xColFor(y)===x) return; y.xcol=x.id; let near=null; for(let j=i-1;j>=0;j--) if(all[j].role==="x"){ near=all[j]; break; } if(near===x) delete y.xcol; }); }
   migrate(p);
-  const ids=ys.map(c=>c.id), graphs=(p.graphs||[]).map(g=>Object.assign({},g,{cols:g.cols.slice(),plot:Object.assign({},g.plot)}));
+  // A new graph of a kind that has a default template takes it, its curves in the template's order (7.7).
+  const dt=!o.base&&!(o.into&&(p.graphs||[]).some(g=>g.id===o.into))?tplDefault(o.layout||o.type||null):null, dpn=dt?tplPlan(dt,ys):null;
+  const ids=dpn?dpn.as.filter(Boolean).concat(dpn.extra).map(c=>c.id):ys.map(c=>c.id), graphs=(p.graphs||[]).map(g=>Object.assign({},g,{cols:g.cols.slice(),plot:Object.assign({},g.plot)}));
   // A type asked for is the type of every one of these spectra there, not only the analysed one's.
   const typed=tp=>{ if(!o.type) return; tp.series=Object.assign({},tp.series); ids.forEach(k=>{ tp.series[k]=Object.assign({},tp.series[k],{type:o.type}); }); };
   let gid, tp, isNewG=false;
   const into=o.into?graphs.find(g=>g.id===o.into&&!g.fig&&!(g.plot&&g.plot.mat)):null;
   if(into){ gid=into.id; tp=into.plot; into.cols=into.cols.concat(ids.filter(k=>!into.cols.includes(k))); tp.hidden=(tp.hidden||[]).filter(k=>!ids.includes(k));
     typed(tp); if(o.layout) tp.layout=o.layout; delete tp.shut; }
-  else { gid=newGid(); tp=plotBase(GP()); if(o.type){ tp.style=o.type==="tmap"?"scatter":o.type; typed(tp); } if(o.layout) tp.layout=o.layout;
+  else { gid=newGid(); const dp=dt?tplPlotOf(dt.panels[0],dpn.as,dpn.extra).pl:null;
+    if(dt) o=Object.assign({},o,{note:(o.note?o.note+"; ":"")+`in the template "${dt.name}", the default for ${tplKindName(dt.kind).toLowerCase()} graphs`});
+    tp=o.base?clone(o.base):dp||plotBase(GP()); if(o.type&&!o.base&&!dp){ tp.style=o.type==="tmap"?"scatter":o.type; typed(tp); } if(o.layout&&!o.base&&!dp) tp.layout=o.layout;
     graphs.push({id:gid,name:nextGraphName({graphs}),cols:ids.slice(),plot:tp}); isNewG=true; }
   if(o.plot) Object.assign(tp,o.plot);
   if(o.use&&Object.keys(o.use).length) tp.use=Object.assign({},tp.use,o.use);
@@ -39560,6 +39719,7 @@ function plotItems(cids){
   const last=p&&psuLastFor(cids), lk=last&&PLOT_DLG_KINDS.find(k=>k[0]===last.kind);
   const out=[{label:"Plot setup…", title:"Choose the kind of plot, what each column is and the curves on the graph, drawn as it will be", enabled:!!p&&!S.readOnly, run:()=>openPlotDlg(cids)},
     {label:"Plot like the last time", note:lk?lk[1].toLowerCase():"", enabled:!ro&&!!last, title:last?"As Plot setup last plotted from this sheet: the same kind, each column used as it was":"Plot setup remembers how it last plotted from a sheet; nothing yet for this one", run:()=>plotLikeLast(cids)},"-",{group:ys.length?`Plot ${nm} in ${where} as`:"Or select the columns to plot first",plain:true}]
+    .concat(allTemplates().length?[{label:"Into a template", title:"A graph saved with its look and what it plots, made again from these columns", sub:()=>templateItems(cids)}]:[])
     .concat(PLOT_TYPES.map(([k,l])=>({label:l, enabled:!ro, run:()=>plotCols(cids,{type:k})})));
   out.push("-",{label:many?"Histogram of each":"Histogram", enabled:!ro, title:"The distribution of the values, as a column of its own on a graph of its own", run:()=>histogramCols(ys.map(c=>c.id))},
     {label:"Box chart", enabled:!ro, title:"Each column's values as a box: median, quartiles, whiskers and outliers", run:()=>plotCols(cids,{layout:"box"})},
@@ -39805,6 +39965,12 @@ function psuSpan(q){ const yd=q.y.src?null:q.y.data||[], d=q.y.src||q.x===xColFo
 // The graph the dialog would make (or change), drawn as it will be: the columns' changes and the graph put in place for one drawing, then taken back.
 function plotSetupPv(st,kind,W,H){
   const p=P(), cur=st.curves; if(!p||!cur.length) return "";
+  // A template (7.7): its graph of the curves' columns, as Plot into a template would make it (a figure's first panel).
+  if(kind&&String(kind).startsWith("tpl:")){ const t=allTemplates().find(q=>"tpl:"+q.id===kind); if(!t) return ""; const pn=tplPlan(t,cur.map(q=>q.y).filter(y=>y.role==="y")), P0=t.panels[0], r=tplPlotOf(P0,pn.as.slice(0,P0.curves.length),t.panels.length>1?[]:pn.extra);
+    if(!r.ids.length) return ""; const id="__psu"; let svg="";
+    try{ p.graphs.push({id,name:"Preview",cols:r.ids,plot:r.pl}); withGraph(id,()=>{ if(!activeYCol()) return; svg=buildPlot(W,H,readPalette(),false); }); }catch(e){ svg=""; }
+    finally{ p.graphs=p.graphs.filter(g=>g.id!==id); delete S.glead[id]; }
+    return svg?svg.replace(/\bid="([^"]+)"/g,'id="psu-$1"').replace(/url\(#([^)]+)\)/g,"url(#psu-$1)"):""; }
   const K=kind?PLOT_DLG_KINDS.find(q=>q[0]===kind)||null:null;
   if(K&&K[2]==="hist") return plotDlgSketch({ys:cur.map(q=>q.y.id)},kind,plotDlgSer({x:cur[0].x?cur[0].x.id:"",ys:cur.map(q=>q.y.id)}));
   const keep=[], put=(o,k,v)=>{ keep.push([o,k,Object.prototype.hasOwnProperty.call(o,k),o[k]]); if(v===undefined) delete o[k]; else o[k]=v; };
@@ -39916,8 +40082,9 @@ async function openPlotDlg(cids,o){
   const refocus=fn=>{ const a=document.activeElement, key=a&&box.contains(a)&&a!==box?[...a.attributes].filter(t=>t.name.startsWith("data-")||t.name==="id").map(t=>`[${t.name}="${CSS.escape(t.value)}"]`).join(""):""; let ss0=null; try{ ss0=a.selectionStart; }catch(e){} fn();
     if(key){ const n=box.querySelector(key); if(n&&n!==a){ n.focus(); try{ if(ss0!=null) n.setSelectionRange(ss0,ss0); }catch(e){} } } };
   const pal=readPalette(), curCol=q=>{ const i=st.curves.indexOf(q); return i===0?pal.data:yTint(q.y.id); };
-  const kindOf=()=>st.kind?PLOT_DLG_KINDS.find(q=>q[0]===st.kind)||null:null;
-  const showKind=()=>{ const K=kindOf(); box.querySelector(".psu-kic").innerHTML=K?plotKindIcon(K[0]):plotKindIcon(st.curves.some(q=>q.type==="tmap")?"tmap":"linesym"); $("#psuKindN").textContent=K?K[1]:"As drawn now"; };
+  const tplOfKind=()=>st.kind&&String(st.kind).startsWith("tpl:")?allTemplates().find(q=>"tpl:"+q.id===st.kind)||null:null;
+  const kindOf=()=>{ const t=tplOfKind(); if(t) return [st.kind,t.name,"tpl"]; return st.kind?PLOT_DLG_KINDS.find(q=>q[0]===st.kind)||null:null; };
+  const showKind=()=>{ const K=kindOf(), T=tplOfKind(); box.querySelector(".psu-kic").innerHTML=T?plotKindIcon(PLOT_DLG_KINDS.some(q=>q[0]===T.kind)?T.kind:"line"):K?plotKindIcon(K[0]):plotKindIcon(st.curves.some(q=>q.type==="tmap")?"tmap":"linesym"); $("#psuKindN").textContent=K?K[1]:"As drawn now"; };
   // The grid: a row per column of the sheet (or every sheet), a box per role.
   const sideSel=(cid,u)=>{ const s=u.endsWith("+")?"+":u.endsWith("-")?"-":""; return `<select class="psu-side" data-pside="${cid}" aria-label="Which way the bars go"><option value=""${s?"":" selected"}>±</option><option value="+"${s==="+"?" selected":""}>+</option><option value="-"${s==="-"?" selected":""}>−</option></select>`; };
   const colsHtml=()=>{ const ids=st.sheet==="all"?ss.map(s=>s.id):[st.sheet], q=st.q.trim().toLowerCase(), shown=[];
@@ -39981,8 +40148,8 @@ async function openPlotDlg(cids,o){
   // The kind: the gallery in the pickers' slot, cards drawn with the curves; hovering or focusing one previews it.
   const kbtn=box.querySelector("#psuKind");
   const openKinds=()=>{ closeFontPicker(); const el=document.createElement("div"); el.className="fpick kindpick"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Kind of plot");
-    el.innerHTML=`<div class="fp-l"><div class="pdlg-kinds pgal" role="radiogroup" aria-label="Kind of plot">${PLOT_DLG_KINDS.map(([k,l],i)=>{ const off=g0&&k==="hist", K=PLOT_DLG_KINDS[i]; return `${PLOT_DLG_SEP[k]?`<div class="pdlg-sep" role="presentation">${PLOT_DLG_SEP[k]}</div>`:""}<button type="button" role="radio" data-pk="${k}" aria-checked="${k===st.kind}" title="${esc(off?"A histogram is a column of its own: Plot setup… makes one":K[3]||l)}"${off?" disabled":""}><span class="pgt"></span><span class="pgl">${esc(l)}</span></button>`; }).join("")}</div></div>`;
-    document.body.appendChild(el); const cur=st.curves, ser=cur.length?plotDlgSer({x:cur[0].x?cur[0].x.id:"",ys:cur.map(q=>q.y.id)}):[]; el.querySelectorAll("[data-pk]").forEach(b=>{ b.querySelector(".pgt").innerHTML=plotDlgCard(b.dataset.pk,ser); });
+    el.innerHTML=`<div class="fp-l"><div class="pdlg-kinds pgal" role="radiogroup" aria-label="Kind of plot">${PLOT_DLG_KINDS.map(([k,l],i)=>{ const off=g0&&k==="hist", K=PLOT_DLG_KINDS[i]; return `${PLOT_DLG_SEP[k]?`<div class="pdlg-sep" role="presentation">${PLOT_DLG_SEP[k]}</div>`:""}<button type="button" role="radio" data-pk="${k}" aria-checked="${k===st.kind}" title="${esc(off?"A histogram is a column of its own: Plot setup… makes one":K[3]||l)}"${off?" disabled":""}><span class="pgt"></span><span class="pgl">${esc(l)}</span></button>`; }).join("")}${g0?"":[["Templates in this project",projTemplates()],["Templates in this browser",tplLib()]].filter(q=>q[1].length).map(([h,ts])=>`<div class="pdlg-sep" role="presentation">${h}</div>`+ts.map(t=>`<button type="button" role="radio" data-pk="tpl:${esc(t.id)}" data-ptpl="${esc(t.id)}" aria-checked="${"tpl:"+t.id===st.kind}" title="${esc(tplSummary(t))}"><span class="pgt"></span><span class="pgl">${esc(t.name)}</span></button>`).join("")).join("")}</div></div>`;
+    document.body.appendChild(el); const cur=st.curves, ser=cur.length?plotDlgSer({x:cur[0].x?cur[0].x.id:"",ys:cur.map(q=>q.y.id)}):[]; el.querySelectorAll("[data-pk]").forEach(b=>{ const t=b.dataset.ptpl?allTemplates().find(q=>q.id===b.dataset.ptpl):null; b.querySelector(".pgt").innerHTML=plotDlgCard(t?(PLOT_DLG_KINDS.some(q=>q[0]===t.kind)?t.kind:"line"):b.dataset.pk,ser); });
     placePop(el,kbtn); kbtn.setAttribute("aria-expanded","true");
     const bs=[...el.querySelectorAll("[data-pk]:not(:disabled)")];
     bs.forEach(b=>{ const on=()=>sk(b.dataset.pk), off=()=>sk(); b.addEventListener("pointerenter",on); b.addEventListener("pointerleave",off); b.addEventListener("focus",on); b.addEventListener("blur",off); });
@@ -40050,6 +40217,7 @@ async function openPlotDlg(cids,o){
 function psuApply(st,o){ const g0=o.g0||null, into=o.into;
   const curves=st.curves.filter(q=>colById(q.y.id)); if(!curves.length) return;
   if(g0&&!graphOf(g0.id)) return;
+  if(!g0&&st.kind&&String(st.kind).startsWith("tpl:")){ const t=allTemplates().find(q=>"tpl:"+q.id===st.kind); if(t) plotIntoTemplate(t,curves.map(q=>q.y.id)); return; }
   if(st.kind) S.plotDlgKind=st.kind;
   if(!g0) psuRemember(st);
   const kind=st.kind?PLOT_DLG_KINDS.find(q=>q[0]===st.kind)||PLOT_DLG_KINDS[0]:null, ids=curves.map(q=>q.y.id);
@@ -40180,6 +40348,7 @@ function graphWinItems(id){
       return {label:specName(c), checked:shown, enabled:!ro&&!(shown&&on.length<2), run:()=>toggleGraphCol(id,c.id)}; })},
     {label:"What it plots…", enabled:!ro, title:"Its curves: add, replace, take off and order them, and what each draws", run:()=>plotsOf(id)},
     {label:"Duplicate", enabled:!ro, run:()=>duplicateGraph(id)},
+    {label:"Save as a template…", title:"Its look and what it plots, to make other graphs from (Plot › Templates)", run:()=>saveTemplateAs(id)},
     drawGraphIds().length>1?{label:"Link the X zoom of the graphs", checked:S.linkX, title:"Zooming one graph shows the same X range on the others", run:()=>setLinkX(!S.linkX)}:null,
     {label:"Combine", sub:()=>combineMenuItems(id).slice(1)},
     {label:"Put in a figure", enabled:!ro, title:"As a panel of a figure, its plot area lined up with the others'", sub:()=>{ const figs=deskGraphIds().filter(k=>isFigId(k));
@@ -40472,6 +40641,7 @@ function plotMenu(){
     {label:"What this graph plots…", run:()=>plotsOf(), enabled:edit&&g&&!isFigId(GID()), title:"Its curves: add, replace, take off and order them, and what each draws"},
     {label:"Plot the selected columns", sub:()=>plotItems(wsSelColIds()), enabled:!!p&&!S.readOnly},
     {label:"Plot a matrix", title:"A matrix drawn as a map: an image, filled contours or contour lines", sub:()=>matPlotItems(), enabled:!!p&&!S.readOnly},
+    {label:"Templates", title:"Graphs saved with their look and what they plot: plot the selected columns into one", sub:()=>templateItems(wsSelColIds()), enabled:!!p},
     {label:"New graph", sub:()=>newGraphItems(), enabled:edit},
     "-",
     {label:"Plot type", sub:()=>plotTypeItems(act,!edit), enabled:g},
@@ -40491,6 +40661,7 @@ function figureMenu(){
       (ax.yo||{}).on?{label:"Second Y axis…", run:()=>openPlotDetails(null,"ax:yo")}:null,
       {label:"Frame and grid…", run:()=>openPlotDetails(null,"frame")},{label:"Text and fonts…", run:()=>openPlotDetails(null,"text")},
       {label:"Legend…", run:()=>openPlotDetails(null,"legend")},{label:"Lines and symbols…", run:()=>openPlotDetails(act&&act.id,"series")}]},
+    {label:"Templates", enabled:!!p, title:"The graph's look and what it plots, kept to make other graphs from", sub:()=>[{label:"Save this graph as a template…",enabled:g,run:()=>saveTemplateAs(GID())}].concat(allTemplates().length?[{label:"Rename, copy or delete a template",sub:()=>tplManageItems()},{label:"Plot the selected columns into one",sub:()=>templateItems(wsSelColIds()).filter(q=>q&&q.run&&!/^Save this graph/.test(q.label))}]:[])},
     {label:"Saved styles", enabled:g, sub:()=>formatMenuItems(f=>useFormat(f,false),()=>GP()).concat(multiGraph()?["-",{label:"Give every graph a style",sub:()=>allFormats().map(f=>({label:f.name,enabled:edit,run:()=>useFormat(f,true)}))}]:[])},
     "-",
     {label:"Axes", enabled:g, sub:()=>[

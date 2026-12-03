@@ -3250,3 +3250,30 @@ right-click, every point within 0.1 px of its line through its axis, the fourth 
 undone, a range typed in the Format pane and undone, What it plots…, a click on the pressure on the right axis moving nothing, the
 Mask tool's rectangle masking its own points, a waterfall clicked keeping its order, Publish's SVG, a reload, 390 px); `tools/plot2-drive.mjs`
 7.6 (18); the other flows, the plot, plot2, fit and review drives.
+
+## Plots, wave 7, slice 7.7: graph templates (2026-12-02)
+
+`ux/spec/PLOT2_SPEC.md` slice 7.7, a flow first (QUALITY_SPEC §3).
+- **Save as a template…** (a graph's or a figure's ⋯ menu, Figure › Templates): the graph's look and what it plots, without its
+  data: its settings (frame, axes and their scales, text, legend, layout, colours), and each curve by its place with its style, Y
+  axis, group, and the columns it reads beside its Y by their names; a figure's grid and each panel's. Kept in the project or in
+  this browser, and the default for its kind of graph if asked.
+- **Plotting into one** (Plot › Templates, the worksheet's Plot › Into a template, Plot setup's Kind gallery, which has a row of the
+  project's templates and one of the browser's, drawn with the columns selected): each curve takes the selected column of its name,
+  else the next by place; the columns it reads are found by name on that column's sheet; what is missing is said before anything
+  is made, with *Plot what there is*; one undo step. A figure's template makes its panels and the figure together.
+- **Kept and managed**: renamed, made the default, copied between the project and the browser, deleted (with Undo); a new graph of a
+  kind with a default template takes it, said in the message; templates from storage are cleaned on opening (what does not read
+  left out, each id and name once, one default a kind).
+- **Found on the way:** a new graph made by a kind's default template took its columns in the selection's order rather than the
+  template's; a template's kind was read from its first curve's type rather than the graph's; a saved style or Use on every graph
+  dropped the third and fourth Y axes' settings, and kept none of their style (`styleFrom` and `fmtOf` rebuilt the axes from the
+  five they knew), and every axis alike (the axis menu's, the Format pane's quick styles) missed them: one list of axes now,
+  `AX_ALL`.
+
+Checked: `tools/flows/templates.mjs` (23: three files of three sensors imported, the first sample's graph formatted and saved as a
+template from its ⋯ menu, the second plotted into it equal setting by setting with its curves by name, a template lacking a column
+said and undone, the default for line graphs taking the third sample, renamed, copied to the browser, deleted and undone, a figure
+of two panels saved and plotted into, Plot setup's gallery, a reload); `tools/plot2-drive.mjs` 7.7 (10: a template of four axes,
+the second sample plotted into it, an export and its PDF, undo, this browser's and the project's templates from storage in every
+broken form, a template of junk settings); the other flows, the plot, plot2 and review drives; the menu crawl.

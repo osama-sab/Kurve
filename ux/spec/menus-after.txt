@@ -245,8 +245,15 @@ Plot
     Vectors to a point  ## new (PLOT2_SPEC 7.5)
     Add to a graph
       (each graph)
+    Into a template  ## new (PLOT2_SPEC 7.7); ↓ until there is a template
+      (the project's templates; this browser's; Save this graph as a template…; Rename, copy or delete a template)
   Plot a matrix  ## new (SHEET_SPEC 3.6): a matrix drawn as a map on a graph of its own
     (each matrix, then how it is drawn; "No matrix yet" until there is one)
+  Templates  ## new (PLOT2_SPEC 7.7): the selected columns plotted into a graph saved with its look and what it plots
+    (the project's templates; this browser's; "No template yet" until there is one)
+    Save this graph as a template…
+    Rename, copy or delete a template  ## ↓ until there is a template
+      (each template: Rename…; The default for its kind of graphs; Keep it in this browser too or Put it in this project; Delete)
   New graph  ## ← Window
     With (the active column)
     With every column  ## ~ "With every spectrum"
@@ -444,6 +451,12 @@ Figure  ## new (DS2): the graph's look, from Plot and the Graph menu; greyed wit
     Text and fonts…  ## + "More fonts, and each element's own…" (Plot › Font)
     Legend…
     Lines and symbols…
+  Templates  ## new (PLOT2_SPEC 7.7)
+    Save this graph as a template…
+    Rename, copy or delete a template  ## ↓ until there is a template
+      (each template, as in Plot › Templates)
+    Plot the selected columns into one  ## ↓ until there is a template
+      (each template)
   Saved styles  ## ~ "Formats"; ← Plot
     (Kurve's own; Journal; Classic; Slides; Minimal; the project's; this browser's)
     Save this style…  ## ~ "Save this format…"

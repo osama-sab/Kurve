@@ -3248,7 +3248,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   cell by cell, and the original-data record goes on from what is there. `after` has the step's
   other parts too (`afterK`), and each is put back by `undoMergeKey(k, after, step, now)`: as it was
   when nobody else changed it; thing by thing for the lists of things with ids (`UNDO_BYID`: graphs,
-  annotations, sheets, trend graphs, functions, fit settings, line lists, formats; `mergeById`:
+  annotations, sheets, trend graphs, functions, fit settings, line lists, formats, templates; `mergeById`:
   this window's changes undone, another's kept, a thing changed since elsewhere theirs with each field this change made put
   back where nobody changed it since (matrices, compared as values, whole), in the order as it is now unless this change was a
   reordering, `mergeOrder`); the log
@@ -3905,6 +3905,29 @@ graph first, with the taskbar kept at the bottom of the screen.
   colours page chooses the curves' scheme from a gallery too (`schemeCard(k)`: the graph's
   curves, eight at most, in the scheme's colours; `SCHEME_SHORT` the cards' names, the scheme's
   `name` the tooltip; `[data-pdscheme]`, hovered or focused it previews, a click is `pdSet`). `txtAuto(cfg, el)` is a kind of text's automatic style.
+  **Templates** (PLOT2_SPEC 7.7, Origin's graph templates; before `setupPlotDetails`): a graph's look and what it plots, without
+  its data. `tplOfGraph(gid)` (`{kind, fig, panels}`, no name or id yet; a figure's `fig` its grid, `{rows, cols, shareX, shareY,
+  gap, letters, w, h, cells [{k, r, c, rs, cs}]}`, and a panel a cell), `tplPanelOf(g)` (`{look, curves, grps?, distBy?}`),
+  `tplLook(pl)` (the graph's settings less `TPL_DROP`: annotations, the list, titles, use, groups, series, a matrix, the polar
+  ranges; each axis less `TPL_AXDROP`: its title, range, breaks and names), `tplCurveOf(pl, c, ids)` (`{name, unit, st (its
+  series style less the columns it reads), refs (each column it reads by name: `TPL_REFS` colour, size, a ternary's B and C, the
+  labels, a vector's, `fillTo` by place), ax, grp, hid}`), `tplKindOf(P)` (its layout, else the graph's plot type, else its first
+  curve's; "auto"), `tplKindName`, `tplOk` (what reads); stores `p.templates` (in `UNDO_KEYS` and `UNDO_BYID`; `projTemplates`,
+  `saveProjTemplates(list, log, undoLabel)`, one undo step) and `kurve.templates` (`tplLib`, `tplLibSave`), `allTemplates()` the
+  project's first, `tplWhere`, `tplSummary`, `tplCurveCount`; `saveTemplateAs(gid)` (`#tpN`, `#tpKP`/`#tpKB` project or browser,
+  `#tpD` the default for its kind; a name already there replaced), `renameTemplate` (`#tpR`), `copyTemplate(t, to)`,
+  `deleteTemplate` (a toast with Undo), `setTplDefault(t, on)` (one a kind), `tplDefault(kind)`. **Plotting into one**:
+  `tplPlan(t, ys)` (`{flat, as, extra, missing}`: each curve the selected Y of its name, else the next by place; columns past them
+  `extra`; what is missing in words), `tplFindRef(y, name)` (a column read beside a Y: that name on its sheet, nearest, the right
+  first), `tplPlotOf(P, cs, extra)` (`{ids, pl}` a panel's settings for those columns), `plotIntoTemplate(t, cids)` (a missing
+  part said by `confirmDlg` with *Plot what there is*; one panel through `plotCols(ids, {base: pl, undo, note})`; a figure's graphs
+  and the figure in one save and undo step), `templateItems(cids)` (Plot › Templates, the worksheet's Plot › Into a template),
+  `tplManageItems()` (Rename, the default, Keep it in this browser too / Put it in this project, Delete). `plotCols` takes a
+  kind's default template for a new graph (its curves in the template's order; `o.base` and `o.into` skip it). Plot setup's Kind
+  gallery has a row of the project's and one of this browser's (`data-pk="tpl:<id>"`, `data-ptpl`; `tplOfKind`, the preview by
+  `tplPlotOf` on a graph `__psu`), and OK with one is `plotIntoTemplate`. `migrate` keeps what reads, each id and name once (a
+  name again gets " (2)"), one default a kind and none a figure's; `projCheck` checks those. `fmtOf`/`styleFrom` know every axis
+  (`x2`, `yo`, `y3`, `y4` too).
   `renderTop`, `renderWs`, `renderPlot` (+ `renderStatusBar`), `renderStages` (now the graph
   window's stage chip and its Original/Processed/Both, `renderViewSeg`), `renderFit` (it also refreshes
   `renderResults`, `renderTabMarks` and the status bar), `renderFlow`, `renderTool`,
@@ -4182,7 +4205,11 @@ files onto a sheet that holds data, sharing its X; Read by itself…; files drop
 clicked, a column of another sheet clicked with the graph in front staying, a graph opened, the arrow keys, nothing to undo);
 `axes.mjs` more Y axes' (a logger's four quantities each on an axis of its own from its right-click, a further axis moved and made
 logarithmic from its numbers, a range typed in the Format pane, What it plots…, a click on a curve on the right axis moving nothing,
-the Mask tool through its axis, a waterfall keeping its order, an export, a reload, 390 px). A read may call `RegExp` too, and the
+the Mask tool through its axis, a waterfall keeping its order, an export, a reload, 390 px); `templates.mjs` graph templates' (three
+files of three sensors, the first sample's graph formatted and saved as a template from its ⋯ menu, the second plotted into it equal
+setting by setting with its curves found by name, a template lacking a column said before anything is made and undone, the default
+for line graphs taking the third sample, renamed, copied to the browser, deleted and undone, a figure of two panels saved and plotted
+into, Plot setup's gallery rows, a reload). A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -4863,9 +4890,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 
 - **A copy made key by key drops the next key.** `plotCfg` rebuilt `ax` from x, y and y2, so
   the second X axis, saved and undone like any setting, was never drawn. It happened again with the ternary graph's corners
-  (`ax.ta`, `tb`, `tc`): a title typed was saved and never drawn, until the drive typed one. Grep for the list of
-  axes (`["x","y","y2"]`, `ax:{x:`) when adding one: `setAxisKeys("all")`, `allax.`, the
-  quick styles and `fmtOf`/`styleFrom` had it too.
+  (`ax.ta`, `tb`, `tc`): a title typed was saved and never drawn, until the drive typed one. And a third time with the third and
+  fourth Y axes: a saved style applied dropped them, and every axis alike missed them, as `styleFrom`, `setAxisKeys("all")`,
+  `allax.` and the quick styles each kept a list of five. There is one list now, `AX_ALL`, which an axis is added to; `plotCfg`
+  copies every axis the settings name.
 - **The first branch that matches wins.** `pdSet` sent `ax.x.brk.0.1` to its general `ax.`
   branch, which wrote a key called "brk" of value 0.1's parent. A specific path goes before the
   general one.
@@ -6269,7 +6297,12 @@ fourth axis, each on its side and set off outward, with its own range, scale, ti
 What it plots… and the Format pane); its flow (`tools/flows/axes.mjs`, the first slice of a wave under QUALITY_SPEC §3) found that
 S.5's choosing by a click and the rule "the active curve stays on the left" disagreed, and the class was fixed: choosing a curve
 changes nothing drawn but its emphasis (any curve on any axis, its fit and handles drawn and dragged through its axis; the legend,
-a waterfall and a heat map in the graph's own order).
+a waterfall and a heat map in the graph's own order). Slice 7.7 done 02.12: graph templates, as Origin's: a graph's or a figure's
+look and what it plots (each curve's style, axis and group, the columns it reads by name), kept in the project or the browser, a
+second sample plotted into it from Plot › Templates, the worksheet's Plot or Plot setup's gallery (each curve by its column's name,
+else by place, anything missing said first), and a template the default for its kind of graph; its flow (`tools/flows/templates.mjs`)
+found a new graph made by a kind's default template taking its columns in the selection's order rather than the template's, and
+a template's kind read from its first curve's type rather than the graph's.
 
 ## Known gaps
 
@@ -6601,8 +6634,12 @@ a waterfall and a heat map in the graph's own order).
   the legend lists every curve of a group, not one entry for the group; groups are a graph's, not
   across the panels of a figure
 - Remembered setups are this browser's, per project and sheet (not in the project, so a colleague
-  starts afresh), the last one only (no list of setups by name, as Origin's templates), and only
+  starts afresh), the last one only (a look kept by name is a template), and only
   for a new graph (What it plots… starts from the graph)
+- Templates: a curve is matched by its column's name, else its place (not by unit or by a pattern); the columns a curve reads
+  beside its Y are found by name on its sheet only; a template keeps no annotations, titles, typed ranges or breaks (a template
+  of a figure keeps its grid, not the panels' shared ranges); it is plotted into, not applied to a graph that exists (a saved
+  style does that); a figure cannot be a kind's default; no template files (`.otpu`), and Origin's are not read
 - Kinds with another column: a bubble's size and a colour come from one column per curve (no
   second size column for another curve on one Add: each curve's own is marked beside it); an
   error box needs both errors of a point, and a point with one is drawn with a bar

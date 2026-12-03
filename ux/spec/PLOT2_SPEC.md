@@ -153,8 +153,10 @@ remembered, and the points to check in Origin itself are marked *(to confirm)*:
 - More axes (7.6): `use[id].ax` `"r"`, `"y3"`, `"y4"`; `ax.y3`, `ax.y4` as `ax.y2` with `side`
   (`l`, `r`) and `off`.
 - Templates (7.7): `p.templates` (in `UNDO_KEYS`) and the browser's `kurve.templates`, each `{id,
-  name, at, by, fmt (a saved style), kind, layout, roles [{role, by: "name"|"place", name, place}],
-  curves [{y, x, e, ax, grp, type}], fig {rows, cols, shareX, shareY} | null}`.
+  name, at, by, def, kind, fig {rows, cols, shareX, shareY, gap, letters, w, h, cells [{k, r, c, rs,
+  cs}]} | null, panels [{look (the graph's settings less its data), curves [{name, unit, st, refs,
+  ax, grp, hid}], grps, distBy}]}` (as built: a curve's style and the columns it reads by name, not
+  roles of their own).
 - 3D (7.8): layout `"3d"` with `g.plot.d3 = {az, el, persp, box, wire, proj}` and the curves' or
   the matrix's data; its spec, `ux/spec/D3_SPEC.md`, written when it starts.
 
@@ -334,6 +336,13 @@ y4, each left or right, set off outward, its own range, scale, ticks, title and 
 Axis column and the curve's right-click list them; the Format pane has a page each.
 
 ## 7.7 Graph templates
+
+Done 02.12, as below, with this change of plan: a template keeps a graph's own settings (less its data, titles, typed ranges and
+annotations) and each curve's style and axis, not a saved style and a separate mapping, so a graph plotted into one is the graph it
+was saved from, setting by setting; the columns a curve reads beside its Y (a colour, a size, labels, a ternary's parts, an
+arrow's) are kept by their names and found on the new Y's sheet. A template can be a figure's (its grid and each panel's). Measured:
+a graph made from a template equal to its source in every setting kept (`tools/flows/templates.mjs`, through the interface; and
+`tools/plot2-drive.mjs` 7.7, four axes, an export, junk from storage).
 
 **What.** *Save as a template…* (a graph's ⋯ menu, Figure › Templates): its saved style, kind,
 layout and mapping, in the project or the browser; *Plot into a template* (Plot › Templates, Plot

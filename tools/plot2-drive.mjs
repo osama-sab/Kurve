@@ -1007,6 +1007,17 @@ if (section("7.6")) {
     check("an axis from storage Kurve has not got: the curve on the left axis", await p.evaluate(() => S.geo.yAxes.map(e => e.k).join()) === "y4");
     await p.evaluate(() => undo()); await p.waitForTimeout(150);
     await p.evaluate(id => setCurveUse([id], { ax: "y3" }, "t"), F); await p.waitForTimeout(200);
+    // A saved style keeps the further axes: their side, set off and range are the graph's (styleFrom once rebuilt five axes).
+    await p.evaluate(() => { setAxisKeys("y4", { side: "r", min: 1, max: 100 }, "t"); }); await p.waitForTimeout(150);
+    await p.evaluate(() => { useFormat(FMT_BUILTIN.find(f => /journal/i.test(f.name)) || FMT_BUILTIN[1], false); }); await p.waitForTimeout(250);
+    const fs = await p.evaluate(() => ({ axes: S.geo.yAxes.map(e => [e.k, e.side, e.y0, e.y1]), y4: GP().ax.y4 }));
+    check("a saved style applied keeps the third and fourth axes, the fourth's side and range", JSON.stringify(fs.axes) === JSON.stringify([["y3", "r", fs.axes[0][2], fs.axes[0][3]], ["y4", "r", 1, 100]]), JSON.stringify(fs));
+    await p.evaluate(() => { undo(); undo(); }); await p.waitForTimeout(200);
+    // Every axis alike (the axis menu's, the Format pane's quick styles) reaches the further axes too: one list of axes, AX_ALL.
+    await p.evaluate(() => setAxisKeys("all", { color: "#7a3fa1" }, "t")); await p.waitForTimeout(200);
+    const ac = await p.evaluate(() => [...document.querySelectorAll("#plot [data-yaxis] path")].map(e => e.getAttribute("stroke")));
+    check("every axis given one colour: the third and fourth too", ac.length >= 2 && ac.every(c => c === "#7a3fa1"), JSON.stringify(ac));
+    await p.evaluate(() => undo()); await p.waitForTimeout(150);
     await p.reload(); await ready(p); await p.waitForTimeout(600);
     check("after a reload the third and fourth axes are there", await p.evaluate(() => (S.geo.yAxes || []).map(e => e.k).join()) === "y3,y4");
   }, { name: "7.6 more axes", timeout: 120000 });
@@ -1023,6 +1034,58 @@ if (section("7.6")) {
     await p.evaluate(() => undo()); await p.waitForTimeout(200);
     check("…undone", await p.evaluate(id => !curveUse(id).ax, cs[2].id));
   }, { name: "7.6 Plot setup's Axis" });
+}
+
+/* 7.7 Graph templates: a graph of four quantities on four axes kept as a template, a second sample plotted into it, exports,
+   and templates from storage in every broken form (the flow tools/flows/templates.mjs is the person's story). */
+if (section("7.7")) {
+  console.log("7.7 Graph templates");
+  await page(async p => {
+    const cs = await axesData(p), [T, Pr, F, Sg] = cs.map(c => c.id);
+    await p.evaluate(({ Pr, F, Sg }) => { setCurveUse([Pr], { ax: "r" }, "t"); setCurveUse([F], { ax: "y3" }, "t"); setCurveUse([Sg], { ax: "y4" }, "t");
+      const g = graphOf(GID()); savePlot({ series: Object.assign({}, g.plot.series, { [F]: { color: "#b8336a", lw: 2.5 }, [Sg]: { type: "scatter", sym: "sq" } }), legendPos: "tl", legend: "tl" }, "t"); }, { Pr, F, Sg });
+    await p.waitForTimeout(300);
+    const t = await p.evaluate(() => { const t = Object.assign({ id: "tA", name: "Four sensors", at: 1 }, tplOfGraph(GID())); saveProjTemplates([t], "saved a template", "t"); return t; });
+    check("a template of four curves: each its name, its axis and its style, no column ids in it", t.panels[0].curves.map(q => [q.name, q.ax || ""].join(":")).join() === "Temperature:,Pressure:r,Flow:y3,Signal:y4" && !JSON.stringify(t).includes(F) && t.panels[0].curves[2].st.color === "#b8336a", JSON.stringify(t.panels[0].curves));
+    // A second sample on a sheet of its own, its columns in another order, and one more column.
+    const ids2 = await p.evaluate(() => { const p0 = P(), sid = "s2", t = [], a = [], b = [], c = [], d = [], e = []; for (let i = 0; i < 40; i++) { t.push(i); a.push(22 + Math.sin(i / 6)); b.push(990 + 20 * Math.cos(i / 7)); c.push(0.003 * i); d.push(40 * Math.exp(-i / 15)); e.push(i % 3); }
+      const mk = (r, n, u, dd) => Object.assign(makeCol(r, n, u, dd), { sheet: sid }, r === "y" ? { pipe: [], mask: [] } : {});
+      const cols = [mk("x", "Time", "min", t), mk("y", "Signal", "mV", d), mk("y", "Flow", "L/s", c), mk("y", "Temperature", "°C", a), mk("y", "Pressure", "hPa", b), mk("y", "Humidity", "%", e)];
+      pushUndo("t"); save({ sheets: sheetList(p0).concat([{ id: sid, name: "Sample 2" }]), cols: p0.cols.concat(cols) }, "t"); return cols.slice(1).map(c => c.id); });
+    const g1 = await p.evaluate(() => GID());
+    await p.evaluate(async ids => { await plotIntoTemplate(projTemplates()[0], ids); }, ids2); await p.waitForTimeout(500);
+    const r = await p.evaluate(({ g1, ids2 }) => { const g = graphOf(GID()), a = tplOfGraph(g1).panels[0], b = tplOfGraph(GID()).panels[0];
+      return { other: GID() !== g1, cols: g.cols.map(id => colById(id).name), same: JSON.stringify(a.look) === JSON.stringify(b.look), cur: JSON.stringify(a.curves) === JSON.stringify(b.curves.slice(0, 4)), axes: S.geo.yAxes.map(e => e.k).join(), sheet: g.cols.every(id => ids2.includes(id)) }; }, { g1, ids2 });
+    check("plotted into it: a graph of the second sample's columns, each curve by its name, the fifth after them", r.other && r.sheet && r.cols.join() === "Temperature,Pressure,Flow,Signal,Humidity", JSON.stringify(r));
+    check("…its look and its four curves the template's, setting by setting; the third and fourth axes drawn", r.same && r.cur && r.axes === "y3,y4", JSON.stringify(r));
+    const ex = await p.evaluate(async () => { const svg = buildPlot(800, 500, readPalette(true), true); const v = await svgToVector(svg, { kind: "pdf", wPt: 480, hPt: 300, title: "tpl", embed: false }); const t = await v.blob.text();
+      return { axes: (svg.match(/data-yaxis/g) || []).length, flow: svg.includes("#b8336a"), pdf: t.slice(0, 5), miss: v.miss || [] }; });
+    check("an export of it draws both further axes and the flow's colour; its PDF misses no character", ex.axes === 2 && ex.flow && ex.pdf === "%PDF-" && ex.miss.length === 0, JSON.stringify(ex));
+    await p.evaluate(() => undo()); await p.waitForTimeout(250);
+    check("one undo takes the graph away", await p.evaluate(g1 => GID() === g1 && P().graphs.filter(g => !g.fig).length === 1, g1));
+    // This browser's templates in every broken form: what reads is offered, the rest left out, the menus never throw.
+    const lib = await p.evaluate(t => { const out = [], items = () => templateItems([]).filter(q => q && q.label).map(q => q.label);
+      for (const v of ["not json", "{\"a\":1}", "null", "42", JSON.stringify([null, 3, "x", { id: "z" }, { id: "y", name: "No panels", panels: [] }, { id: "w", name: "Bad curve", panels: [{ look: {}, curves: [null] }] }, Object.assign({}, t, { id: "L1", name: "In the browser" })])]) {
+        localStorage.setItem("kurve.templates", v); let r; try { r = [tplLib().map(q => q.name).join(), items().join("|")]; } catch (e) { r = ["threw " + e.message]; } out.push(r); }
+      localStorage.removeItem("kurve.templates"); return out; }, t);
+    check("this browser's templates from storage: junk read as none, the one that reads offered", lib.slice(0, 4).every(r => r[0] === "" && /Four sensors/.test(r[1])) && lib[4][0] === "In the browser" && /In the browser/.test(lib[4][1]), JSON.stringify(lib));
+    // The project's from storage: duplicates of id and name, two defaults of a kind, a figure as a default, junk.
+    await p.evaluate(async t => { const tm = Object.assign({}, t), j = [tm, Object.assign({}, tm), Object.assign({}, tm, { id: "tB" }), { id: "tX", name: "Junk", panels: "no" }, 7,
+        Object.assign({}, tm, { id: "tC", name: "D1", def: true, kind: "line" }), Object.assign({}, tm, { id: "tD", name: "D2", def: true, kind: "line" }), Object.assign({}, tm, { id: "tE", name: "Fig", def: true, kind: "figure", fig: { cells: [] } })];
+      await createProject(Object.assign(blankProject("Junk templates"), { templates: j }), "test"); await new Promise(r => setTimeout(r, 200)); }, t);
+    const rd = async () => p.evaluate(() => { const ts = P().templates || []; return { ids: ts.map(q => q.id).join(), names: ts.map(q => q.name).join("|"), defs: ts.filter(q => q.def).map(q => q.id).join(), check: projCheck() }; });
+    let jr = await rd();
+    check("the project's templates from storage: one an id, one a name, one default a kind, none a figure's, junk gone; the document's rules hold", jr.ids === "tA,tB,tC,tD,tE" && jr.names === "Four sensors|Four sensors (2)|D1|D2|Fig" && jr.defs === "tC" && !jr.check.length, JSON.stringify(jr));
+    await p.evaluate(() => { const ts = projTemplates(); saveProjTemplates(ts.slice(0, 3), "t", "t"); }); await p.waitForTimeout(200);
+    await p.reload(); await ready(p); await p.waitForTimeout(500);
+    jr = await rd();
+    check("…and after a save and a reload, as saved", jr.ids === "tA,tB,tC" && jr.defs === "tC" && !jr.check.length, JSON.stringify(jr));
+    // A template whose look is junk still plots, as a graph from storage would.
+    const jk = await p.evaluate(async () => { const cols = [makeCol("x", "Time", "s", [0, 1, 2, 3]), Object.assign(makeCol("y", "Temperature", "°C", [1, 3, 2, 4]), { pipe: [], mask: [] })];
+      pushUndo("t"); save({ cols: P().cols.concat(cols), templates: [{ id: "tJ", name: "Odd", kind: "line", panels: [{ look: { layout: "nonsense", ax: { y: "no", x: { scale: 7 } }, legend: 5 }, curves: [{ name: "Temperature", st: { color: 3, type: "nope" }, ax: "y9", refs: "x" }] }] }] }, "t");
+      await plotIntoTemplate(projTemplates()[0], [cols[1].id]); await new Promise(r => setTimeout(r, 200)); renderPlot(); return { n: graphOf(GID()).cols.length, drawn: !!document.querySelector("#plot g[data-ser]") }; });
+    check("a template of junk settings plots its column and the graph draws", jk.n === 1 && jk.drawn, JSON.stringify(jk));
+  }, { name: "7.7 templates", timeout: 120000 });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

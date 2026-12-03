@@ -910,6 +910,26 @@ them all at once is slice 2.
 - All three are kept on the graph (`use`), undone with it, left out of saved styles and of a new
   graph's look, and dropped on opening when they no longer read.
 
+### 2026-12-02: graph templates (PLOT2_SPEC 7.7)
+
+A template is a graph's look and what it plots, kept by name to make the next graph of the same kind of data: Origin's graph
+templates, which people use for the same plot of every sample. Decided:
+
+- **A template is the graph's own settings, less its data**, not a saved style and a mapping kept apart: whatever a later slice
+  adds to a graph is kept without the template knowing it, and a graph plotted into one is equal to its source setting by setting
+  (the flow compares them). What is the data's (titles, typed ranges, breaks, names along an axis, annotations, a matrix) is left
+  out.
+- **Curves by name, else by place.** The columns of a second sample are called what the first's were; each curve takes the
+  selected column of its name, the rest by their order, and columns past the template's curves come after them. The columns a
+  curve reads beside its Y are found by name on that Y's sheet, nearest first, so a sample's colour column is its own.
+- **What is missing is said before anything is made**, with *Plot what there is*: a graph that quietly lacked a curve would be
+  taken for one that has it.
+- **Kept where saved styles are kept**: in the project (undone and carried with it) or in this browser (every project), as the
+  person chooses; a kind's default is offered for a kind of graph (line, symbols, a box chart…), not for a figure, and Plot takes
+  it for a new graph of that kind, said in its message.
+- **Where people look**: the graph's ⋯ menu and Figure › Templates to save; Plot › Templates, the worksheet's Plot and Plot setup's
+  Kind gallery, where the templates are a row of cards drawn with the columns selected, to use.
+
 ### 2026-12-02: more Y axes, and choosing a curve never moves it (PLOT2_SPEC 7.6)
 
 Up to four Y axes: any overlaid curve on the left axis, the right one, or a third or a fourth of its own, each fitted to its
