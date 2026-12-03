@@ -243,6 +243,7 @@ Plot
     Radar  ## new (PLOT2_SPEC 7.5): each row a spoke, each column a polygon
     Vectors: angle and length  ## new (PLOT2_SPEC 7.5): arrows from a curve's points
     Vectors to a point  ## new (PLOT2_SPEC 7.5)
+    3D points  ## new (D3_SPEC 7.8b): each two columns a curve and its height
     Add to a graph
       (each graph)
     Into a template  ## new (PLOT2_SPEC 7.7); ↓ until there is a template

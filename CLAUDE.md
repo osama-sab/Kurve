@@ -2207,11 +2207,34 @@ graph first, with the taskbar kept at the bottom of the screen.
   450 ms, the first view; the wheel does nothing there; `graphKey`'s arrows turn it 5° (Shift 15°) as a drag would, 0 the first view;
   `onGraphDouble` the first view. `plotCfg` keeps a matrix's layout `3d`; `MAT_KINDS`' *A 3D surface* (`plotMatrix(sid, "3d")`, the matrix
   window's Plot button, Plot › Plot a matrix), the map's *A 3D surface*; the Format pane's Layout page (`#pdD3az`, `#pdD3el`, `#pdD3s`,
-  `#pdD3f`, `#pdD3c`, `#pdD3b`, `#pdD3g`, `#pdD3p`; `pdSet`'s `d3.` paths), the layout list offering 3D for a matrix's graph alone; `d3` in
+  `#pdD3f`, `#pdD3c`, `#pdD3b`, `#pdD3g`, `#pdD3p`; `pdSet`'s `d3.` paths), the layout list offering 3D for any graph (7.8b); `d3` in
   `FMT_KEYS`, `z` in `AX_ALL` (`ax.z` its title and typed range), `AXN`, `helpFor` (`d3`). `graphDrawable()` (a matrix or points) is what the
   exports, *Copy the graph as a picture* and a graph's ⋯ menu ask (they asked the active column's points, so a matrix's graph could not be
   exported from a project with no column). `tools/ref/plot2_d3.py` → `fixtures/plot2-d3.json`; ref-test's `d3Proj`, `d3Depth`, `d3Cells`,
-  `d3CellVal`, `d3Order`; the fuzzer's `d3Flat`.
+  `d3CellVal`, `d3Order`; the fuzzer's `d3Flat`. **Points and traces** (7.8b; before `d3Svg`): `d3Curves(o, dv, cfg, pal, forExport)` (the
+  curves `buildPlot` hands over, `o.curves` `[{c, act, pts}]` (the active curve and those drawn with it): each with a Z column (its series'
+  `zcol`) its points `{x, y, z, i}` (`pts`), or for a `tmap` curve `triMapOf`'s triangles (`tri`); with none on any curve each a trace
+  of the waterfall at `mapRows`' place (its order, or the series variable at real spacing, `rows`); one rule: a graph with a Z column on any
+  curve is a graph of points, and a curve without one is left out (`left`, said under the graph `[data-d3left]`); `anyZ`, `sty` each
+  curve's style and name, the ranges `x`, `y`, `z`, `zc`), `d3Items(F, K, dv, nrm, pj, sc)` (each piece with its depth: `poly` a
+  triangle coloured by its corners' mean Z, `seg` a segment of a line (joining the points in the order the curve's line joins them in 2D)
+  or a drop line to the floor (`dv.drop`), `sym` a symbol in the curve's colour or by Z (`dv.zcolor`), `trace` a waterfall's line with
+  its curtain to the floor (`dv.fill`, `base`)), `D3SYM` (a symbol's path per kind and size), `d3DrawItem`/`d3SvgItem` (`path[data-d3sym]`,
+  `[data-d3trace]`, `[data-d3curtain]`). `d3Opts` reads `drop`, `zcolor`, `fill` (true only). `d3Svg` takes `curves`: the cells and the
+  items in one painter's order (`sc.nc` cells first, then `sc.items`), the axes' titles from the curve's X and Y and its Z column's name,
+  or for a waterfall the series (`seriesLabel`) or *Column* up the side, its Y numbered by the columns' names in their order
+  (`catY`, `tlab`), a colour bar for a surface through points or points coloured by Z, a legend of the curves past one
+  (`[data-legd3]`, a symbol or a line as drawn); `d3Draw` while turned puts round symbols of one colour one after another into one path
+  (20 000 points at 30 ms a frame). `d3Hit` finds a point (within its radius) or a trace's point (6 px) first: the readout says its column,
+  its values in their units and its row, and `seriesAt` gives its curve (its right-click). `d3MenuItems` adds, without a matrix, *Drop
+  lines*, *Colour by Z*, *Filled to the floor* and *Up the side* (`MAP_Y` and `mapSeriesItem(cfg, ro)`, the series variable's submenu the
+  map's menu shares); the Format pane's Layout page offers 3D for any graph (`#pdD3dr`, `#pdD3zc`, `#pdD3fl`). Plot setup's kinds under
+  *3D* (`PLOT_DLG_SEP`): `scatter3`, `line3`, `surf3`, `wfall3` (`D3_KINDS` their curves' type; `MORE_KINDS` the three needing a Z;
+  `PSU_KROLES` X, Y, Z or X, Y); one rule for a kind's type and layout, `psuType(k)` and `psuLayout(k)` (a layout's own, `3d` for the 3D
+  kinds, none for a plot type), read by the preview, `psuApply`, `psuTrellis` and `psuSetGraph`; `psuTm(st)` (a column marked for a
+  curve's third column is its Z where the kind has a Z, a map's or a 3D graph's, else its colour; the grid and `tmOn` read it: ticking Z
+  for a 3D kind had marked a colour). Plot › Plot the selected columns' *3D points* (`d3From(cids)`: each two columns a curve and its
+  height, else Plot setup on the kind) and, with several, *3D waterfall*.
 - **Worksheet** (`renderWs`, `setupWs`): a spreadsheet grid as in Excel, with Origin's label
   rows. Columns have fixed widths (`WS_W`, 100 px; `p.wsw[colId]` when dragged or autofitted by
   a double click on the header's edge, `wsSetWidth`, `wsAutofit`), never stretched to the
@@ -4251,7 +4274,10 @@ for line graphs taking the third sample, renamed, copied to the browser, deleted
 into, Plot setup's gallery rows, a reload); `d3.mjs` 3D graphs' (qudi's NV scan imported into last week's project and drawn as a 3D
 surface from its matrix window's Plot button, the readout on a cell, turned by a drag, undone and redone, by the arrow keys in one step,
 back by a double-click, a mesh and the contour lines on the floor and perspective from its right-click, Z's range typed, the azimuth
-in the Format pane, exported as SVG and PDF, F1's article, a reload, 390 px). A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+in the Format pane, exported as SVG and PDF, F1's article, a reload, 390 px; 7.8b: a profilometer's points from Plot setup's *3D points*
+with the height marked Z, the readout on a point, coloured by Z, drop lines undone, Plot setup remembering the Z for a *3D surface*
+through the points exported as triangles, the Plot menu's *3D points*, five spectra as a *3D waterfall* named by their columns, at the series variable from the
+numbers in their names, filled to the floor, the readout on a trace, a reload). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6254,7 +6280,8 @@ Next, in order:
    of 40-digit mpmath), done 27.11; slice 7.4, ternary graphs (each row's three parts, B and C a curve's columns as a colour is,
    fractions or percentages, either way round, the rows with no place said; within the doubles' last bit of 40-digit mpmath and
    python-ternary's projection), done 27.11; slice 7.5, vectors and radar charts (a curve's points as arrows by angle and length at
-   one scale with a key, or to a second point; radar charts by rows or by curves, one range or each spoke its own), done 27.11
+   one scale with a key, or to a second point; radar charts by rows or by curves, one range or each spoke its own), done 27.11;
+   slices 7.6 to 7.8 after the stabilisation (below: more Y axes and templates 02.12, 3D 03.12): wave 7's eight slices are done
 
 Then, 19.11, the user's request: qudi's confocal files read with their positions, and ImageJ's statistics on them; the plan is
 `ux/spec/QUDI_SPEC.md` (eight decisions, four slices: Q.1 reading qudi's files, Q.2 a TIFF ImageJ opens with its calibration, Q.3
@@ -6350,7 +6377,12 @@ with its hidden lines taken away or see-through, its contour lines or colour map
 and ranges typed; drawn back to front, on screen into a canvas (a surface of 200 × 200 cells in 84 ms, turned at 20 ms a frame), out
 as polygons up to 40 000 and an image past them; the box and its labels fitted together so they stay on the graph at 390 px; every
 place within 2.3e-13 of a pixel of 40-digit mpmath. Its flow (`tools/flows/d3.mjs`) found a matrix's graph that could not be exported
-in a project with no column (the exports asked the active column), fixed for every matrix graph (`graphDrawable`).
+in a project with no column (the exports asked the active column), fixed for every matrix graph (`graphDrawable`). Slice 7.8b done
+03.12: points at their X, Y and a third column's value (symbols, coloured by Z, drop lines to the floor, a line in 3D), a surface of
+triangles through scattered points, a series of curves as a 3D waterfall in their order or at the series variable, filled to the floor;
+Plot setup's *3D* kinds and Plot's *3D points* and *3D waterfall*; the readout and right-click on a point; 20 000 points turned at 30 ms a
+frame. Its flow found Plot setup marking a column ticked as Z for a 3D kind as a colour (one rule now, `psuTm`); wave 7's eight slices
+are done.
 
 ## Known gaps
 
@@ -6684,8 +6716,10 @@ in a project with no column (the exports asked the active column), fixed for eve
 - Remembered setups are this browser's, per project and sheet (not in the project, so a colleague
   starts afresh), the last one only (a look kept by name is a template), and only
   for a new graph (What it plots… starts from the graph)
-- 3D graphs (7.8a): a matrix's surface only (points, scattered surfaces and the waterfall of a series are 7.8b); no lighting or
-  shading, no transparency, no 3D bars or pies, projections on the floor only (not the walls), linear axes only, no error bars in 3D;
+- 3D graphs: a matrix's surface, points with a Z column (a symbol, a line, or a surface of triangles through them) and a waterfall of
+  curves; on a graph of points a curve without a Z column is left out, and curves on another X than the active curve's are not drawn
+  (as in an overlay); no lighting or shading, no transparency, no 3D bars or pies, no symbols sized by a column in 3D, projections on the
+  floor only (not the walls), linear axes only, no error bars in 3D (a Z error column is kept and not drawn);
   the ranges are typed, not zoomed by the pointer; the painter's algorithm is exact for one surface seen from one side, so a surface
   that folds over itself can draw a far piece over a near one where their depths cross; a picture of a 3D graph not in front, and the
   window of its own on another display, draw it as an image; the readout names the cell, not a point between the cells' centres

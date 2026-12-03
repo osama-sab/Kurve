@@ -122,6 +122,14 @@ not), Plot setup's kinds, the readout on a point. **Checks**: the flow grown (th
 from Plot setup, coloured by Z, drop lines, a series of spectra as a waterfall at the series variable, a reload); the drive's
 section grown; the bench's projection of points.
 
+**Done 03.12**, as above, with these additions: a curve without a Z column on a graph of points left out and said (decision 8's
+one rule: points or traces, not both); the waterfall's Y named by its columns in their order; Plot › Plot the selected columns'
+*3D points* and *3D waterfall*; the readout and the right-click on a point or a trace; while turned, round symbols of one colour one
+path (20 000 points 30 ms a frame, 116 before). The bench's places already put scattered points in data units through `d3Fwd`
+(`d3Flat`, within 2.3e-13 of a pixel), and the drive checks every symbol, drop line and trace against `d3Fwd` to 1e-9 of a pixel. Its
+flow found Plot setup marking a column ticked as Z for a 3D kind as a colour: which kinds read a third column as Z is one rule now
+(`psuTm`).
+
 ## References
 
 | What | Outside reference | Tolerance |

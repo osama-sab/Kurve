@@ -3296,6 +3296,29 @@ broken form, a template of junk settings); the other flows, the plot, plot2 and 
 - **Figure › Templates** is greyed with no graph on the desk, as the rest of Figure is (7.7 left it on; `tools/ds-test.mjs` found it);
   Plot › Templates keeps every template's commands.
 
+## Plots, wave 7, slice 7.8b: points and traces in 3D (2026-12-03)
+
+`ux/spec/D3_SPEC.md` slice 7.8b, its flow first (QUALITY_SPEC §3). Wave 7's eight slices are done.
+- **3D points**: Plot setup's *3D points*, *3D line* and *3D surface* (a new row, *3D*), a column marked as Z beside each curve; Plot ›
+  Plot the selected columns › *3D points* (each two columns a curve and its height). Symbols in the curve's colour or coloured by Z
+  (*3D › Colour by Z*, a colour bar), drop lines to the floor (*3D › Drop lines*), a line joining them in the order the curve's line
+  would, or a surface of Delaunay's triangles through them coloured by height. The axes titled by the columns.
+- **3D waterfall**: several curves, each a trace in its row along Y, named by their columns, or at the series variable at real
+  spacing (*3D › Up the side*, with the same choice of series as the heat map), filled to the floor (*3D › Filled to the floor*);
+  Plot setup's *3D waterfall*, Plot's *3D waterfall*.
+- **Read**: over a point the status bar says its column, its X, Y and Z in their units and its row; over a trace its column, X and
+  value; a right-click on a point opens its curve's menu. A legend names the curves when there are two or more.
+- **Fast**: 20 000 points turned at 30 ms a frame (round symbols of one colour one path while turning, 116 ms before).
+- **Found on the way:** Plot setup marked a column ticked as Z for a 3D kind as a colour (a Colour column appeared and the Z stayed
+  empty): one rule now decides when a third column is a Z (`psuTm`). The flows' `page()` takes `ONLY="words"`.
+
+Checked: `tools/flows/d3.mjs` grown (its second page, 17: a profilometer's points in 3D from Plot setup, the readout, colour by Z, drop
+lines undone, Plot setup remembering the Z, a surface through the points exported, Plot's menu's *3D points*, five spectra as a waterfall at the series, filled,
+the readout on a trace, a reload); `tools/plot2-drive.mjs` 7.8b (12: each symbol where `d3Fwd` puts it, one order never behind, drop
+lines to the floor, a line of 299 segments, triMapOf's every triangle, exports and a PDF, a curve without Z left out, junk options,
+20 000 points turned, the waterfall's traces at their rows and at the series, curtains exported); `perf.mjs` (*3D points: 20 000
+turned*, 33 ms); the bench's places (`d3Flat`, scattered points in data units) as in 7.8a.
+
 Checked: `tools/flows/d3.mjs` (23, through the interface: the NV scan imported into last week's project, plotted as a surface,
 the readout, turned by a drag, undone, redone, the keys in one step, a double-click, its look from the right-click, Z's range, the
 Format pane, SVG and PDF, F1, a reload, 390 px); `tools/plot2-drive.mjs` 7.8 (9: holes, corners where d3Fwd puts them, the order,

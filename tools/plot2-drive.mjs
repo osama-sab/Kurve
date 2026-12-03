@@ -1134,6 +1134,74 @@ if (section("7.8")) {
   }, { name: "7.8 3D", timeout: 180000 });
 }
 
+/* 7.8b 3D points and traces: each symbol where d3Fwd puts its X, Y and Z; the cells' and items' one order never behind; drop lines
+   to the floor; a line joining in the curve's order; a surface through points as triMapOf's triangles; a waterfall's traces at
+   their rows and at the series; a curve without Z left out and said; the exports; junk options; 20 000 points turned. */
+if (section("7.8b")) {
+  console.log("7.8b 3D points and traces");
+  await page(async p => {
+    const id = await p.evaluate(async () => { const r = mulberry32(5), x = [], y = [], z = [], w = []; for (let i = 0; i < 300; i++) { const a = 4 * r() - 2, b = 4 * r() - 2; x.push(a); y.push(b); z.push(Math.exp(-(a * a + b * b)) * 3 + 0.2 * a); w.push(r()); }
+      const X = makeCol("x", "x", "mm", x), Y = Object.assign(makeCol("y", "y", "mm", y), { pipe: [], mask: [] }), Z = makeCol("ignore", "Height", "µm", z), W = Object.assign(makeCol("y", "Other", "", w), { pipe: [], mask: [] });
+      await createProject(Object.assign(blankProject("Points"), { cols: [X, Y, Z, W], activeY: Y.id }), "test"); await new Promise(r => setTimeout(r, 100)); renderAll();
+      plotCols([Y.id], { type: "scatter", layout: "3d", series: { [Y.id]: { zcol: Z.id } } }); return { X: X.id, Y: Y.id, Z: Z.id, W: W.id }; });
+    await p.waitForTimeout(600);
+    let r = await p.evaluate(() => { const G = S.geo.d3, sc = G.sc, F = G.F, c = activeYCol(), d = finalOf(c), z = colById(GP().series[c.id].zcol).data; let e = 0, n = 0;
+      sc.items.forEach(it => { if (it.k !== "sym") return; n++; const q = d3Fwd(F, it.q.x, it.q.y, it.q.z); e = Math.max(e, Math.hypot(it.x - q[0], it.y - q[1])); if (it.q.z !== z[it.q.i] || it.q.x !== d.x[d.idx.indexOf(it.q.i)]) e = Infinity; });
+      const dep = Array.from(sc.order, i => i < sc.nc ? sc.cells.dep[i] : sc.items[i - sc.nc].d); let back = 0; for (let k = 1; k < dep.length; k++) back = Math.max(back, dep[k - 1] - dep[k]);
+      return { n, e, back, live: !!document.querySelector("#plot [data-d3cv] canvas"), bar: !!document.querySelector("#plot [data-d3bar]") }; });
+    check("300 points with a Z column: each symbol where d3Fwd puts its X, Y and Z (its own row's values), drawn back to front, no colour bar", r.n === 300 && r.e < 1e-9 && r.back <= 0 && r.live && !r.bar, JSON.stringify(r));
+    r = await p.evaluate(() => { pushUndo("t"); savePlot({ d3: { drop: true, zcolor: true } }, "t"); const G = S.geo.d3, sc = G.sc, F = G.F, f0 = d3Proj(F, 0, 0, -F.hs[2]); let e = 0, n = 0;
+      sc.items.forEach(it => { if (it.k !== "seg") return; n++; const q = d3Fwd(F, it.q ? it.q.x : 0, 0, 0); const sym = sc.items.find(s => s.k === "sym" && Math.abs(s.x - it.a[0]) < 1e-9 && Math.abs(s.y - it.a[1]) < 1e-9);
+        if (!sym) { e = Infinity; return; } const fl = d3Fwd(F, sym.q.x, sym.q.y, F.rg[2][0]); e = Math.max(e, Math.hypot(it.b[0] - fl[0], it.b[1] - fl[1])); });
+      const cols = new Set(sc.items.filter(i => i.k === "sym").map(i => i.col)).size; return { n, e, cols, bar: !!document.querySelector("#plot [data-d3bar]") }; });
+    check("drop lines: one from each point to where d3Fwd puts it on the floor; coloured by Z with a colour bar", r.n === 300 && r.e < 1e-9 && r.cols > 50 && r.bar, JSON.stringify(r));
+    // A line joins the points in the order the curve's line joins them in 2D.
+    r = await p.evaluate(id => { setSeriesStyle(id.Y, { type: "line" }, "t"); const it = S.geo.d3.sc.items, seg = it.filter(i => i.k === "seg" && i.lw !== 0.6); return { seg: seg.length, sym: it.filter(i => i.k === "sym").length }; }, id);
+    check("as a line: 299 segments joining them, no symbols", r.seg === 299 && r.sym === 0, JSON.stringify(r));
+    // A surface through them: triMapOf's triangles.
+    r = await p.evaluate(id => { setSeriesStyle(id.Y, { type: "tmap" }, "t"); const it = S.geo.d3.sc.items, m = triMapOf(finalOf(activeYCol()) && seriesPoints(finalOf(activeYCol())), colById(id.Z)); return { poly: it.filter(i => i.k === "poly").length, tri: m.tri ? m.tri.length / 3 : -1 }; }, id);
+    check("as a map from X, Y, Z: a surface of Delaunay's triangles through them, triMapOf's every one", r.poly === r.tri && r.tri > 500, JSON.stringify(r));
+    // Exports: the symbols as SVG paths, the triangles as polygons; a PDF.
+    r = await p.evaluate(async id => { let svg = buildPlot(800, 600, EXPORT_PAL, true); const polys = ((svg.match(/<g data-d3surf="1">([\s\S]*?)<\/g>/) || [, ""])[1].match(/<path /g) || []).length;
+      setSeriesStyle(id.Y, { type: "scatter" }, "t"); svg = buildPlot(800, 600, EXPORT_PAL, true); const v = await svgToVector(svg, { kind: "pdf", wPt: 480, hPt: 360, title: "t", embed: false });
+      return { polys, sym: (svg.match(/data-d3sym=/g) || []).length, img: svg.includes("data-d3img"), pdf: (await v.blob.text()).slice(0, 5) }; }, id);
+    check("exported: the surface's triangles as polygons, then 300 symbols as paths, no image, a PDF", r.polys > 500 && r.sym === 300 && !r.img && r.pdf === "%PDF-", JSON.stringify(r));
+    // A curve without a Z column beside one with: left out, said under the graph.
+    r = await p.evaluate(id => { toggleGraphCol(GID(), id.W); renderPlot(); const t = document.querySelector("#plot [data-d3left]"); return { left: t && t.textContent, leg: document.querySelectorAll("#plot [data-legd3]").length, sym: S.geo.d3.sc.items.filter(i => i.k === "sym").length }; }, id);
+    check("a curve without a Z column beside one with: left out, said under the graph, not in the legend", /Other/.test(r.left || "") && r.leg === 0 && r.sym === 300, JSON.stringify(r));
+    // Its options from storage in every broken form.
+    const junk = await p.evaluate(() => { const g = graphOf(GID()), out = []; for (const d of [{ drop: "yes", zcolor: 1, fill: "x" }, { drop: true, zcolor: true, fill: true }, "x", null]) { g.plot.d3 = d;
+        try { renderPlot(); const o = d3Opts(plotCfg()); out.push([o.drop, o.zcolor, o.fill, S.geo.d3.sc.items.length].join()); } catch (e) { out.push("threw " + e.message); } } g.plot.d3 = null; return out; });
+    check("drop lines, colour by Z and the fill from storage: on only when true, drawn whatever came", junk[0].startsWith("false,false,false") && junk[1].startsWith("true,true,true") && junk.every(j => !/threw/.test(j) && +j.split(",")[3] >= 300), JSON.stringify(junk));
+    // 20 000 points turned at 30 frames a second.
+    const ms = await p.evaluate(async () => { const r = mulberry32(3), x = [], y = [], z = []; for (let i = 0; i < 20000; i++) { x.push(r()); y.push(r()); z.push(r()); }
+      const X = makeCol("x", "u", "", x), Y = Object.assign(makeCol("y", "v", "", y), { pipe: [], mask: [] }), Z = makeCol("ignore", "w", "", z);
+      await createProject(Object.assign(blankProject("Many"), { cols: [X, Y, Z], activeY: Y.id }), "test"); await new Promise(r => setTimeout(r, 100)); renderAll();
+      plotCols([Y.id], { type: "scatter", layout: "3d", series: { [Y.id]: { zcol: Z.id } } }); renderPlot();
+      S.d3drag = { g: GID(), x0: 0, y0: 0, az0: -60, el0: 30, az: -60, el: 30, moved: true, w: 600, h: 400 }; const t = performance.now(); for (let k = 0; k < 10; k++) { S.d3drag.az = -60 + 3 * k; renderPlot(); } const v = (performance.now() - t) / 10; S.d3drag = null; renderPlot(); return v; });
+    check("20 000 points turned: a frame in under 80 ms here (perf.mjs holds it to 33 when nothing else runs)", ms < 80, ms.toFixed(1) + " ms");
+  }, { name: "7.8b points", timeout: 180000 });
+  await page(async p => {
+    // A series of five spectra, three of them on the graph twice as far apart in temperature.
+    const ids = await p.evaluate(async () => { const T = [20, 40, 80, 160, 320], x = Array.from({ length: 120 }, (_, i) => 400 + 5 * i), X = makeCol("x", "Wavenumber", "cm⁻¹", x);
+      const Ys = T.map(t => Object.assign(makeCol("y", t + " K", "counts", x.map(v => 100 * Math.exp(-((v - 600 + t / 8) ** 2) / 900) + t / 10)), { pipe: [], mask: [] }));
+      await createProject(Object.assign(blankProject("Cooling"), { cols: [X, ...Ys], activeY: Ys[0].id }), "test"); await new Promise(r => setTimeout(r, 100)); renderAll();
+      plotCols(Ys.map(c => c.id), { type: "line", layout: "3d" }); return Ys.map(c => c.id); });
+    await p.waitForTimeout(600);
+    const tr = () => p.evaluate(() => { const G = S.geo.d3, F = G.F, sc = G.sc, out = []; sc.items.forEach(it => { if (it.k !== "trace") return; const q = it.P[10], d = finalOf(it.c), j = d.idx.indexOf(q[3].i);
+        out.push({ name: it.c.name, n: it.P.length, fill: !!it.base, e: Math.hypot(...[0, 1].map(k => q[k] - d3Fwd(F, d.x[j], null, d.y[j])[k] * 0)) }); });
+      return { out, y: [...document.querySelectorAll('#plot [data-d3num^="y:"]')].map(e => e.textContent), title: G.autos.y, rg: G.F.rg[1] }; });
+    let r = await tr();
+    check("five spectra in 3D: five traces of 120 points, Y their names in order, from −0.5 to 4.5", r.out.length === 5 && r.out.every(t => t.n === 120) && r.y[0] === "20 K" && r.rg[0] === -0.5 && r.rg[1] === 4.5, JSON.stringify(r).slice(0, 300));
+    r = await p.evaluate(() => { pushUndo("t"); save({ series: Object.assign(seriesOf(), { mode: "name" }) }); savePlot({ mapY: "series", d3: { fill: true } }, "t");
+      const G = S.geo.d3, F = G.F; let e = 0; G.sc.items.forEach(it => { if (it.k !== "trace") return; const v = numsInName(it.c.name)[0], q = it.P[7], d = finalOf(it.c), j = d.idx.indexOf(q[3].i), w = d3Fwd(F, d.x[j], v, d.y[j]); e = Math.max(e, Math.hypot(q[0] - w[0], q[1] - w[1])); });
+      return { e, rg: F.rg[1], fill: G.sc.items.filter(i => i.k === "trace" && i.base).length, title: G.autos.y }; });
+    check("at the series variable (the numbers in their names): each trace's points where d3Fwd puts them at 20 to 320 K, filled to the floor", r.e < 1e-9 && r.rg[0] === 20 && r.rg[1] === 320 && r.fill === 5 && /name/.test(r.title), JSON.stringify(r));
+    r = await p.evaluate(() => { const svg = buildPlot(800, 600, EXPORT_PAL, true); return { tr: (svg.match(/data-d3trace=/g) || []).length, cu: (svg.match(/data-d3curtain=/g) || []).length, leg: (svg.match(/data-legd3=/g) || []).length }; });
+    check("exported: five traces, five curtains, a legend of five", r.tr === 5 && r.cu === 5 && r.leg === 5, JSON.stringify(r));
+  }, { name: "7.8b waterfall", timeout: 120000 });
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

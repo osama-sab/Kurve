@@ -101,6 +101,7 @@ const BUDGET = {
   "Ternary: 50 000 rows": [60, "a ternary graph of 50 000 rows drawn as symbols (PLOT2_SPEC 7.4's budget)"],
   "3D surface: 200 × 200": [120, "a matrix of 201 × 201 drawn as a 3D surface, 40 000 cells back to front (D3_SPEC's budget)"],
   "3D surface: a frame turned": [33, "the same surface turned by a drag, a frame (coarser past 20 000 cells; D3_SPEC's budget)"],
+  "3D points: 20 000 turned": [33, "20 000 points with a Z column in 3D, a frame turned by a drag (round symbols of one colour one path while it turns; D3_SPEC's budget)"],
   "PCA: 300 curves × 2000": [2400, "principal components of 300 curves of 2000 points, centred, ten kept, T² and Q (in the worker in the app; MULTI_SPEC 6.2)"],
 };
 const got = {};
@@ -310,6 +311,12 @@ await withPage(async (p) => {
     const s = matSheetNew(m, "Wave", {}); matSaveNew([matBookNew(s, "Wave")], { undo: "t", log: "t" }); plotMatrix(s.id, "3d"); }); await p.waitForTimeout(600);
   got["3D surface: 200 × 200"] = await draw();
   got["3D surface: a frame turned"] = await best(() => p.evaluate(() => { S.d3drag = { g: GID(), x0: 0, y0: 0, az0: -60, el0: 30, az: -48, el: 33, moved: true, w: 600, h: 400 };
+    const a = performance.now(); renderPlot(); const ms = performance.now() - a; S.d3drag = null; return ms; }));
+  { const n = 20000, x = [], y = [], z = []; let s = 3; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < n; i++) { x.push(rnd()); y.push(rnd()); z.push(rnd()); }
+    await mk("Points", [["x", "u", x], ["y", "v", y], ["ignore", "w", z]], 1); }
+  await p.evaluate(() => { const c = yCols()[0], w = P().cols.find(q => q.name === "w"); plotCols([c.id], { type: "scatter", layout: "3d", series: { [c.id]: { zcol: w.id } } }); }); await p.waitForTimeout(500);
+  got["3D points: 20 000 turned"] = await best(() => p.evaluate(() => { S.d3drag = { g: GID(), x0: 0, y0: 0, az0: -60, el0: 30, az: -48, el: 33, moved: true, w: 600, h: 400 };
     const a = performance.now(); renderPlot(); const ms = performance.now() - a; S.d3drag = null; return ms; }));
 });
 

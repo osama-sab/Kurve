@@ -355,7 +355,7 @@ used as the default for a kind.
 Its own spec (`ux/spec/D3_SPEC.md`): surfaces from matrices (coloured, wireframe, contours under
 them), 3D scatter with drop lines, the 3D waterfall of a series; turned by dragging; exported as
 decision 8 says. In two slices: 7.8a (the box and a matrix's surface) done 03.12, 7.8b (points, scattered surfaces and the
-waterfall) next.
+waterfall) done 03.12. Wave 7's eight slices are done.
 
 ## Left out of the wave
 

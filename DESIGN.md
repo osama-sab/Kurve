@@ -910,6 +910,23 @@ them all at once is slice 2.
 - All three are kept on the graph (`use`), undone with it, left out of saved styles and of a new
   graph's look, and dropped on opening when they no longer read.
 
+### 2026-12-03: points and traces in 3D (PLOT2_SPEC 7.8b, D3_SPEC)
+
+The same box holds points at their X, Y and a third column's value, a surface through scattered points and a series of curves
+standing in depth, as Origin's 3D scatter, 3D surface from XYZ and 3D waterfall. Decided:
+
+- **A curve's third column is its Z wherever the kind has a Z**: the map's, a 3D kind's, a 3D graph's; else it is a colour. One
+  rule (`psuTm`) for Plot setup's grid and its marks: ticking Z for 3D points had marked a colour, and a Colour column appeared
+  beside the Z the person ticked.
+- **A graph is of points or of traces, not both**: with a Z column on any curve, the curves without one are left out and the
+  graph says which under it, since a waterfall's rows and the points' Y are two different axes.
+- **The waterfall's Y says what it is**: the columns' names in their order, or the series variable's values at their real spacing
+  with its name, as the heat map's side does (and shares its menu for what the series is).
+- **One painter's order for everything in the box**: the matrix's cells, triangles, segments, drop lines, symbols and traces drawn
+  back to front together, so a point behind the surface is hidden by it.
+- **Turning stays smooth with many points**: while turned, round symbols one after another in one colour are drawn as one path and
+  without their edges; let go, each is drawn whole.
+
 ### 2026-12-03: 3D graphs, the box and a matrix's surface (PLOT2_SPEC 7.8a, D3_SPEC)
 
 A matrix drawn as a surface in a box with three axes, turned by dragging, as Origin's and matplotlib's 3D graphs are. Decided:

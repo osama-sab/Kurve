@@ -39,6 +39,7 @@ export async function start() {
   };
   const ready = async p => { await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj && S.projects && S.projects.length, null, { timeout: 20000 }); await p.waitForTimeout(200); };
   async function page(name, fn, opt = {}) {
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) return;   // ONLY="words" runs the pages so named
     console.log(name);
     const ctx = await browser.newContext({ viewport: opt.vw || { width: 1600, height: 950 }, acceptDownloads: true });
     if (opt.setup) await opt.setup(ctx);

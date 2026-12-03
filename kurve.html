@@ -17757,14 +17757,16 @@ function mapMenuItems(){
       {label:"Levels",enabled:!ro&&kind!=="image",note:String(numOr(cfg.mapLevels,8)),sub:()=>[4,6,8,10,12,16,20].map(n=>({label:`About ${n}`,radio:true,checked:numOr(cfg.mapLevels,8)===n,run:()=>setPlotKey("mapLevels",n,`drew about ${n} contour levels`)}))},
       {label:"Colour map",sub:()=>CMAP_LIST.map(([k,l])=>({label:l,radio:true,checked:(cfg.cmap||"viridis")===k,enabled:!ro,run:()=>setPlotKey("cmap",k,`coloured the map ${l.toLowerCase()}`)}))},
       "-",{label:m?`Show the matrix ${m.name}`:"The matrix has gone",enabled:!!m,run:()=>matOpen(b.id,m.id)}]); }
-  const s=seriesOf(), ks=metaKeys(yCols());
-  const modes=[["order","Their order"],["name","A number in their names"],["typed","Values you type"]].concat(ks.map(q=>["meta:"+q.k,q.k]));
   return [{group:"Drawn as"}].concat(MAP_KINDS.map(([k,l])=>({label:l,radio:true,checked:kind===k,enabled:!ro,run:()=>setPlotKey("mapKind",k,`drew the map as ${l.toLowerCase()}`)})),
     ["-",{group:"Up the side"}],MAP_Y.map(([k,l])=>({label:l,radio:true,checked:(cfg.mapY||"index")===k,enabled:!ro,run:()=>setPlotKey("mapY",k,`put ${k==="series"?"the series variable":"the columns in their order"} up the side of the map`)})),
-    [{label:"The series variable",enabled:!ro&&cfg.mapY==="series",note:seriesLabel(s),sub:()=>modes.map(([v,l])=>({label:l,radio:true,checked:v.startsWith("meta:")?s.mode==="meta"&&s.key===v.slice(5):s.mode===v,run:()=>{ if(v==="typed") openWin("batch",{render:true}); pickSeriesMode(v); renderPlot(); }}))},
+    [mapSeriesItem(cfg,ro),
     "-",{label:"Number the contour lines",checked:cfg.mapLab!==false,enabled:!ro&&kind!=="image"&&kind!=="filled",run:()=>setPlotKey("mapLab",cfg.mapLab===false,cfg.mapLab===false?"numbered the contour lines":"left the contour lines unnumbered")},
     {label:"Levels",enabled:!ro&&kind!=="image",note:String(numOr(cfg.mapLevels,8)),sub:()=>[4,6,8,10,12,16,20].map(n=>({label:`About ${n}`,radio:true,checked:numOr(cfg.mapLevels,8)===n,run:()=>setPlotKey("mapLevels",n,`drew about ${n} contour levels`)}))},
     {label:"Colour map",sub:()=>CMAP_LIST.map(([k,l])=>({label:l,radio:true,checked:(cfg.cmap||"viridis")===k,enabled:!ro,run:()=>setPlotKey("cmap",k,`coloured the map ${l.toLowerCase()}`)}))}]); }
+// What the series variable is, for a map's side or a 3D waterfall's Y: the order, a number in the names, values typed, a header field.
+function mapSeriesItem(cfg,ro){ const s=seriesOf(), ks=metaKeys(yCols());
+  const modes=[["order","Their order"],["name","A number in their names"],["typed","Values you type"]].concat(ks.map(q=>["meta:"+q.k,q.k]));
+  return {label:"The series variable",enabled:!ro&&cfg.mapY==="series",note:seriesLabel(s),sub:()=>modes.map(([v,l])=>({label:l,radio:true,checked:v.startsWith("meta:")?s.mode==="meta"&&s.key===v.slice(5):s.mode===v,run:()=>{ if(v==="typed") openWin("batch",{render:true}); pickSeriesMode(v); renderPlot(); }}))}; }
 // The graph menu's Box chart / Violin plot: which, the whiskers, the values shown.
 const DIST_WHISK=[["tukey","To 1.5 IQR, the rest as outliers"],["range","To the smallest and largest"]];
 const DIST_LNAME={box:"a box chart",violin:"a violin plot",dot:"a dot plot",mean:"means with their intervals",catbar:"columns by category"};
@@ -19210,7 +19212,7 @@ function d3Opts(cfg){ const d=cfg&&cfg.d3&&typeof cfg.d3==="object"&&!Array.isAr
   const az=num(d.az)?d3Wrap(+d.az):D3_AZ, el=num(d.el)?Math.max(-90,Math.min(90,+d.el)):D3_EL;
   const asp=Array.isArray(d.asp)&&d.asp.length===3&&d.asp.every(num)?d.asp.map(v=>Math.max(0.2,Math.min(3,+v))):D3_ASP.slice();
   const one=(v,L,def)=>L.some(q=>q[0]===v)?v:def;
-  return {az,el,persp:d.persp===true,box:one(d.box,D3_BOX,"full"),surf:one(d.surf,D3_SURF,"map"),proj:one(d.proj,D3_PROJ,"none"),grid:d.grid!==false,asp}; }
+  return {az,el,persp:d.persp===true,box:one(d.box,D3_BOX,"full"),surf:one(d.surf,D3_SURF,"map"),proj:one(d.proj,D3_PROJ,"none"),grid:d.grid!==false,asp,drop:d.drop===true,zcolor:d.zcolor===true,fill:d.fill===true}; }
 // The colour map's 1024 colours as strings, for the canvas and the polygons.
 const D3COL={};
 function d3Cols(cm){ if(!D3COL[cm]){ const L=cmapLut(cm), a=[]; for(let i=0;i<1024;i++) a.push(`rgb(${L[3*i]},${L[3*i+1]},${L[3*i+2]})`); D3COL[cm]=a; } return D3COL[cm]; }
@@ -19223,18 +19225,25 @@ function d3Draw(ctx,sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor;
   ctx.lineJoin="round";
   if(fl&&fl.cells){ const P=fl.cells.P; for(let i=0;i<fl.cells.n;i++){ const o=i*8, c=d3ColOf(C,fl.cells.val[i],lo,hi); ctx.beginPath(); ctx.moveTo(P[o],P[o+1]); for(let j=1;j<4;j++) ctx.lineTo(P[o+2*j],P[o+2*j+1]); ctx.closePath(); ctx.fillStyle=c; ctx.strokeStyle=c; ctx.lineWidth=0.5; ctx.fill(); ctx.stroke(); } }
   if(fl&&fl.lines){ ctx.lineWidth=1; fl.lines.forEach(l=>{ ctx.strokeStyle=l.col; ctx.beginPath(); l.pts.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.stroke(); }); }
-  const cs=sc.cells; if(!cs) return; const P=cs.P, ord=sc.order, mode=sc.surf;
-  for(let k=0;k<ord.length;k++){ const i=ord[k], o=i*8, nv=cs.nv[i]; ctx.beginPath(); ctx.moveTo(P[o],P[o+1]); for(let j=1;j<nv;j++) ctx.lineTo(P[o+2*j],P[o+2*j+1]); ctx.closePath();
+  const cs=sc.cells, nc=sc.nc||0, P=cs?cs.P:null, ord=sc.order, mode=sc.surf;
+  // While turned, round symbols one after another in one colour are one path, filled once (20 000 points at 30 frames a second).
+  let run=null; const flush=()=>{ if(run!=null){ ctx.fill(); run=null; } };
+  for(let k=0;k<ord.length;k++){ const i=ord[k];
+    if(i>=nc){ const it=sc.items[i-nc];
+      if(sc.fast&&it.k==="sym"&&(!it.sym||it.sym==="circle")){ if(run!==it.col){ flush(); run=it.col; ctx.beginPath(); ctx.fillStyle=it.col; } ctx.moveTo(it.x+it.r,it.y); ctx.arc(it.x,it.y,it.r,0,6.283185307179586); continue; }
+      flush(); d3DrawItem(ctx,it,sc); continue; }
+    flush(); const o=i*8, nv=cs.nv[i]; ctx.beginPath(); ctx.moveTo(P[o],P[o+1]); for(let j=1;j<nv;j++) ctx.lineTo(P[o+2*j],P[o+2*j+1]); ctx.closePath();
     if(mode==="map"||mode==="mapmesh"){ const c=d3ColOf(C,cs.val[i],lo,hi); ctx.fillStyle=c; ctx.fill(); if(mode==="map"){ if(!sc.fast){ ctx.strokeStyle=c; ctx.lineWidth=0.5; ctx.stroke(); } } else { ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.5; ctx.stroke(); } }
     else if(mode==="mesh"){ ctx.fillStyle=sc.bg; ctx.fill(); ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.7; ctx.stroke(); }
-    else { ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.7; ctx.stroke(); } } }
+    else { ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.7; ctx.stroke(); } }
+  flush(); }
 // The same as SVG: one path a polygon (an export's), the floor's lines one path a level.
 function d3SvgOf(sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor, f2=v=>(+v).toFixed(2); let s="";
   const poly=(P,o,nv)=>{ let d="M"+f2(P[o])+","+f2(P[o+1]); for(let j=1;j<nv;j++) d+="L"+f2(P[o+2*j])+","+f2(P[o+2*j+1]); return d+"Z"; };
   if(fl&&fl.cells) for(let i=0;i<fl.cells.n;i++){ const c=d3ColOf(C,fl.cells.val[i],lo,hi); s+=`<path data-d3floor="1" d="${poly(fl.cells.P,i*8,4)}" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
   if(fl&&fl.lines) fl.lines.forEach(l=>{ s+=`<path data-d3floor="1" d="${l.pts.map((q,j)=>(j?"L":"M")+f2(q[0])+","+f2(q[1])).join("")}" fill="none" stroke="${l.col}" stroke-width="1"/>`; });
-  const cs=sc.cells; if(!cs) return s; const ord=sc.order, mode=sc.surf;
-  for(let k=0;k<ord.length;k++){ const i=ord[k], d=poly(cs.P,i*8,cs.nv[i]);
+  const cs=sc.cells, nc=sc.nc||0, ord=sc.order, mode=sc.surf;
+  for(let k=0;k<ord.length;k++){ const i=ord[k]; if(i>=nc){ s+=d3SvgItem(sc.items[i-nc],sc); continue; } const d=poly(cs.P,i*8,cs.nv[i]);
     if(mode==="map"){ const c=d3ColOf(C,cs.val[i],lo,hi); s+=`<path d="${d}" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
     else if(mode==="mapmesh") s+=`<path d="${d}" fill="${d3ColOf(C,cs.val[i],lo,hi)}" stroke="${sc.mesh}" stroke-width="0.5"/>`;
     else s+=`<path d="${d}" fill="${mode==="mesh"?sc.bg:"none"}" stroke="${sc.mesh}" stroke-width="0.7"/>`; }
@@ -19248,9 +19257,14 @@ function d3PaintLive(){ const g=S.geo, sc=g&&g.d3&&g.d3.sc, cv=document.querySel
 /* The thing under a point of the screen, the frontmost: a cell of the surface, with its X, Y and Z at that point
    (bilinear from its corners at the point found by inverting the cell's projection; in a folded cell's triangle, by its
    barycentric coordinates), or null. */
-function d3Hit(G,x,y){ const sc=G&&G.sc, cs=sc&&sc.cells; if(!cs||!G.mat) return null; const m=matOf(G.mat); if(!m) return null;
-  const {X,Y}=matXYOf(m), Z=m.z, nx=m.nx, P=cs.P, ord=sc.order;
-  for(let k=ord.length-1;k>=0;k--){ const i=ord[k], o=i*8, nv=cs.nv[i]; if(!d3Inside(P,o,nv,x,y)) continue;
+function d3Hit(G,x,y){ const sc=G&&G.sc; if(!sc) return null; const cs=sc.cells, nc=sc.nc||0, ord=sc.order;
+  const m=G.mat?matOf(G.mat):null, mx=m?matXYOf(m):null, X=mx&&mx.X, Y=mx&&mx.Y, Z=m&&m.z, nx=m&&m.nx, P=cs&&cs.P;
+  for(let k=ord.length-1;k>=0;k--){ const i=ord[k];
+    if(i>=nc){ const it=sc.items[i-nc];
+      if(it.k==="sym"&&Math.hypot(it.x-x,it.y-y)<=it.r+3) return {c:it.c,x:it.q.x,y:it.q.y,z:it.q.z,row:it.q.i};
+      if(it.k==="trace"){ const q=it.P.find(p=>Math.hypot(p[0]-x,p[1]-y)<=6); if(q) return {c:it.c,trace:true,x:q[3].x,z:q[3].y,row:q[3].i}; }
+      continue; }
+    if(!cs||!m) continue; const o=i*8, nv=cs.nv[i]; if(!d3Inside(P,o,nv,x,y)) continue;
     const r0=cs.ri[i], c0=cs.ci[i], r1=cs.ri1[i], c1=cs.ci1[i], z=(r,c)=>Z[r*nx+c];
     const corners=[[X[c0],Y[r0],z(r0,c0),r0,c0],[X[c1],Y[r0],z(r0,c1),r0,c1],[X[c1],Y[r1],z(r1,c1),r1,c1],[X[c0],Y[r1],z(r1,c0),r1,c0]];
     let w=null;
@@ -19261,18 +19275,83 @@ function d3Hit(G,x,y){ const sc=G&&G.sc, cs=sc&&sc.cells; if(!cs||!G.mat) return
     const at=j=>corners.reduce((s,q,n)=>s+w[n]*q[j],0), near=corners.reduce((b,q,n)=>w[n]>w[b]?n:b,0);
     return {x:at(0),y:at(1),z:at(2),row:corners[near][3],col:corners[near][4],v:corners[near][2]}; }
   return null; }
+/* 7.8b: the curves in 3D. Each curve with a third column (series' zcol, Plot setup's Z) its points in the box: as symbols, a
+   line through them in the order its line would join them in 2D, or for a tmap curve the surface through them (Delaunay's
+   triangles, as its map); each curve without one a trace of the series' waterfall at its place along Y (mapRows: its order or the
+   series variable), its line and, with d3.fill, a curtain down to the floor. Each piece an item {k, d, …}, drawn back to front
+   with the matrix's cells (d3Draw). */
+function d3Curves(o,dv,cfg,pal,forExport){ const out={pts:[],traces:[],tri:[],sty:[],rows:null,x:[Infinity,-Infinity],y:[Infinity,-Infinity],z:[Infinity,-Infinity],zc:[Infinity,-Infinity]};
+  const grow=(r,v)=>{ if(v<r[0]) r[0]=v; if(v>r[1]) r[1]=v; };
+  const tr=[];
+  o.curves.forEach(z=>{ const st=serStyle(z.c.id,z.act,pal,forExport,cfg), zid=((cfg.series||{})[z.c.id]||{}).zcol, zc=zid&&zid!==z.c.id?colById(zid):null;
+    out.sty.push({c:z.c,st,name:specName(z.c),zc});
+    if(zc&&Array.isArray(zc.data)){ out.anyZ=true; const P=[]; z.pts.forEach(q=>{ const v=zc.data[q.i]; if(v==null||!Number.isFinite(+v)||!Number.isFinite(q.x)||!Number.isFinite(q.y)) return; P.push({x:q.x,y:q.y,z:+v,i:q.i}); grow(out.x,q.x); grow(out.y,q.y); grow(out.z,+v); grow(out.zc,+v); });
+      if(st.type==="tmap"){ const m=triMapOf(z.pts,zc); if(!m.fail) out.tri.push({c:z.c,st,m}); else out.pts.push({c:z.c,st,P,why:m.fail}); }
+      else out.pts.push({c:z.c,st,P}); }
+    else tr.push({c:z.c,st,pts:z.pts}); });
+  if(out.anyZ) out.left=tr.map(r=>specName(r.c));
+  else if(tr.length){ const mr=mapRows(cfg,tr); out.rows=mr; mr.rows.forEach(r=>{ r.pts.forEach(q=>{ if(Number.isFinite(q.x)&&Number.isFinite(q.y)){ grow(out.x,q.x); grow(out.z,q.y); } }); out.traces.push(r); });
+    out.y=[mr.lo,mr.hi]; }
+  return out; }
+/* The items of the curves for a frame: symbols, segments, drop lines, triangles and curtains, each with its depth on the screen. */
+function d3Items(F,K,dv,nrm,pj,sc){ const items=[], fz=nrm(2,F.rg[2][0]), g=F.rg, inR=(v,k)=>v>=g[k][0]-1e-9*(g[k][1]-g[k][0])&&v<=g[k][1]+1e-9*(g[k][1]-g[k][0]);
+  const at=(x,y,z)=>pj(nrm(0,x),nrm(1,y),nrm(2,z)), C=sc.C;
+  K.tri.forEach(T=>{ const {tri,X,Y,Z}=T.m; for(let t=0;t+2<tri.length;t+=3){ const a=tri[t], b=tri[t+1], c=tri[t+2];
+      if(![a,b,c].every(i=>inR(X[i],0)&&inR(Y[i],1)&&inR(Z[i],2))) continue; const pa=at(X[a],Y[a],Z[a]), pb=at(X[b],Y[b],Z[b]), pc=at(X[c],Y[c],Z[c]);
+      items.push({k:"poly",P:[pa[0],pa[1],pb[0],pb[1],pc[0],pc[1]],d:(pa[2]+pb[2]+pc[2])/3,v:(Z[a]+Z[b]+Z[c])/3,c:T.c}); } });
+  K.pts.forEach(Q=>{ const st=Q.st, line=["line","linesym","step","area","spline"].includes(st.type), sym=!line||st.type==="linesym", r=st.ss!=null?st.ss:3.2;
+    const S2=Q.P.filter(q=>inR(q.x,0)&&inR(q.y,1)&&inR(q.z,2)).map(q=>{ const p=at(q.x,q.y,q.z); return {q,p}; });
+    if(line) for(let j=1;j<S2.length;j++){ const a=S2[j-1].p, b=S2[j].p; items.push({k:"seg",a,b,d:(a[2]+b[2])/2,col:st.color,lw:st.lw,dash:DASHES[st.dash]||""}); }
+    S2.forEach(({q,p})=>{ if(dv.drop){ const f=at(q.x,q.y,F.rg[2][0]); items.push({k:"seg",a:p,b:f,d:(p[2]+f[2])/2-1e-9,col:st.color,lw:0.6,op:0.55}); }
+      if(sym) items.push({k:"sym",x:p[0],y:p[1],d:p[2],r,sym:st.sym,col:dv.zcolor?d3ColOf(C,q.z,sc.lo,sc.hi):st.color,q,c:Q.c}); }); });
+  if(K.rows) K.traces.forEach(T=>{ const st=T.st, y=T.v; if(!inR(y,1)) return; const P=[]; T.pts.forEach(q=>{ if(Number.isFinite(q.x)&&Number.isFinite(q.y)&&inR(q.x,0)&&inR(q.y,2)){ const p=at(q.x,y,q.y); P.push([p[0],p[1],p[2],q]); } });
+    if(P.length<2) return; let d=0; P.forEach(p=>{ d+=p[2]; }); d/=P.length;
+    const base=dv.fill?[at(T.pts.length?P[P.length-1][3].x:0,y,F.rg[2][0]),at(P[0][3].x,y,F.rg[2][0])]:null;
+    items.push({k:"trace",P,base,d,col:st.color,lw:st.lw,dash:DASHES[st.dash]||"",c:T.c}); });
+  return items; }
+// An item of the curves drawn on a canvas (d3Draw's), in its place in the painter's order.
+const D3SYM=new Map();
+function d3DrawItem(ctx,it,sc){
+  if(it.k==="poly"){ const c=d3ColOf(sc.C,it.v,sc.lo,sc.hi), P=it.P; ctx.beginPath(); ctx.moveTo(P[0],P[1]); ctx.lineTo(P[2],P[3]); ctx.lineTo(P[4],P[5]); ctx.closePath(); ctx.fillStyle=c; ctx.fill(); if(!sc.fast){ ctx.strokeStyle=c; ctx.lineWidth=0.5; ctx.stroke(); } return; }
+  if(it.k==="seg"){ ctx.beginPath(); ctx.moveTo(it.a[0],it.a[1]); ctx.lineTo(it.b[0],it.b[1]); ctx.strokeStyle=it.col; ctx.lineWidth=it.lw; if(it.op) ctx.globalAlpha=it.op; if(it.dash) ctx.setLineDash(it.dash.split(/[ ,]+/).map(Number)); ctx.stroke(); ctx.globalAlpha=1; ctx.setLineDash([]); return; }
+  // A symbol: its path made once for its kind and size (D3SYM), moved into place; while turned, no edge round it.
+  if(it.k==="sym"){ const k=(it.sym||"circle")+"|"+it.r; let p=D3SYM.get(k); if(!p){ p=new Path2D(symD(it.sym||"circle",0,0,it.r)); if(D3SYM.size>64) D3SYM.clear(); D3SYM.set(k,p); }
+    const open=symOpen(it.sym); ctx.translate(it.x,it.y);
+    if(open){ ctx.strokeStyle=it.col; ctx.lineWidth=1.2; ctx.stroke(p); } else { ctx.fillStyle=it.col; ctx.fill(p); if(!sc.fast){ ctx.strokeStyle=sc.edge; ctx.lineWidth=0.6; ctx.stroke(p); } }
+    ctx.translate(-it.x,-it.y); return; }
+  if(it.k==="trace"){ const P=it.P; if(it.base){ ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]); for(let j=1;j<P.length;j++) ctx.lineTo(P[j][0],P[j][1]); ctx.lineTo(it.base[0][0],it.base[0][1]); ctx.lineTo(it.base[1][0],it.base[1][1]); ctx.closePath();
+      ctx.fillStyle=sc.bg; ctx.fill(); ctx.fillStyle=it.col; ctx.globalAlpha=0.16; ctx.fill(); ctx.globalAlpha=1; }
+    ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]); for(let j=1;j<P.length;j++) ctx.lineTo(P[j][0],P[j][1]); ctx.strokeStyle=it.col; ctx.lineWidth=it.lw; if(it.dash) ctx.setLineDash(it.dash.split(/[ ,]+/).map(Number)); ctx.lineJoin="round"; ctx.stroke(); ctx.setLineDash([]); } }
+// The same as SVG.
+function d3SvgItem(it,sc){ const f2=v=>(+v).toFixed(2);
+  if(it.k==="poly"){ const c=d3ColOf(sc.C,it.v,sc.lo,sc.hi), P=it.P; return `<path d="M${f2(P[0])},${f2(P[1])}L${f2(P[2])},${f2(P[3])}L${f2(P[4])},${f2(P[5])}Z" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
+  if(it.k==="seg") return `<path d="M${f2(it.a[0])},${f2(it.a[1])}L${f2(it.b[0])},${f2(it.b[1])}" stroke="${it.col}" stroke-width="${it.lw}"${it.op?` stroke-opacity="${it.op}"`:""}${it.dash?` stroke-dasharray="${it.dash}"`:""} fill="none"/>`;
+  if(it.k==="sym"){ const open=symOpen(it.sym); return `<path data-d3sym="1" d="${symD(it.sym||"circle",it.x,it.y,it.r)}" fill="${open?"none":it.col}" stroke="${open?it.col:sc.edge}" stroke-width="${open?1.2:0.6}"/>`; }
+  if(it.k==="trace"){ const P=it.P, d="M"+P.map(q=>f2(q[0])+","+f2(q[1])).join("L"); let s="";
+    if(it.base){ const cd=`${d}L${f2(it.base[0][0])},${f2(it.base[0][1])}L${f2(it.base[1][0])},${f2(it.base[1][1])}Z`; s+=`<path data-d3curtain="1" d="${cd}" fill="${sc.bg}" stroke="none"/><path d="${cd}" fill="${it.col}" fill-opacity="0.16" stroke="none"/>`; }
+    return s+`<path data-d3trace="1" d="${d}" fill="none" stroke="${it.col}" stroke-width="${it.lw}" stroke-linejoin="round"${it.dash?` stroke-dasharray="${it.dash}"`:""}/>`; }
+  return ""; }
 /* A 3D graph: the box with its walls, their grid and three axes, the surface, the front edges, a colour bar. Set out as
    the polar graph is (polarSvg); the box is sized by the sphere about it, so it keeps its size while it turns. */
 function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1=v=>(+v).toFixed(1), f2=v=>(+v).toFixed(2);
   const live=!forExport&&!S.gctx, dv=d3Opts(cfg), dr=live&&S.d3drag&&S.d3drag.g===GID()?S.d3drag:null; if(dr){ dv.az=dr.az; dv.el=dr.el; }
   let X=null, Y=null, Z=null, nx=0, ny=0, zr={lo:0,hi:1,n:0};
   if(MAT){ const m=matXYOf(MAT); X=m.X; Y=m.Y; Z=MAT.z; nx=MAT.nx; ny=MAT.ny; zr=matRangeOf(Z); }
+  // The curves (7.8b): points with a third column, a surface through them, the waterfall's traces.
+  const K=MAT?null:d3Curves(o,dv,cfg,pal,forExport), fin=r=>r&&r[1]>=r[0];
+  if(K&&fin(K.z)) zr={lo:K.z[0],hi:K.z[1],n:1};
+  const zcr=K&&fin(K.zc)?K.zc:K?[zr.lo,zr.hi]:null, kbar=!!(K&&(K.tri.length||(dv.zcolor&&K.pts.length))&&fin(zcr));
   const ax=cfg.ax||{}, typed=(k,w,def)=>{ const v=(ax[k]||{})[w]; return v!=null&&v!==""&&typeof v!=="boolean"&&Number.isFinite(+v)?+v:def; };
   const r0=(k,a,b)=>{ let lo=typed(k,"min",a), hi=typed(k,"max",b); if(!(hi>lo)){ if(hi<lo){ const t=lo; lo=hi; hi=t; } else { const h=Math.abs(lo)*1e-6||0.5; lo-=h; hi+=h; } } return [lo,hi]; };
   // With a projection on the floor, the floor goes half the values' height below them (unless Z's range is typed), so it shows.
   const zlo=zr.n?zr.lo:0, zhi=zr.n?zr.hi:1, fdrop=MAT&&dv.proj!=="none"&&dv.el>=0?0.5*(zhi-zlo):0;
-  const rx=r0("x",MAT&&nx?amin(X):0,MAT&&nx?amax(X):1), ry=r0("y",MAT&&ny?amin(Y):0,MAT&&ny?amax(Y):1), rz=r0("z",zlo-fdrop,zhi);
-  const autos={x:MAT?axisLabel(MAT.xname||"X",MAT.xunit||""):"X",y:MAT?axisLabel(MAT.yname||"Y",MAT.yunit||""):"Y",z:MAT?axisLabel(MAT.zname||"Z",MAT.zunit||""):"Z"};
+  const kx=K&&fin(K.x)?K.x:[0,1], ky=K&&fin(K.y)?K.y:[0,1];
+  const rx=r0("x",MAT&&nx?amin(X):kx[0],MAT&&nx?amax(X):kx[1]), ry=r0("y",MAT&&ny?amin(Y):ky[0],MAT&&ny?amax(Y):ky[1]), rz=r0("z",zlo-fdrop,zhi);
+  // The axes' titles: a matrix's names; a curve's X and values, its third column's or, for the waterfall, the series up the side.
+  const zc0=K&&K.sty.find(q=>q.zc), d0=ps.d||{};
+  const autos=MAT?{x:axisLabel(MAT.xname||"X",MAT.xunit||""),y:axisLabel(MAT.yname||"Y",MAT.yunit||""),z:axisLabel(MAT.zname||"Z",MAT.zunit||"")}:
+    zc0?{x:axisLabel(d0.xn,d0.xu,"X"),y:axisLabel(d0.yn,d0.yu,"Y"),z:axisLabel(zc0.zc.name||colLetter(zc0.zc),zc0.zc.unit,"Z")}:
+    {x:axisLabel(d0.xn,d0.xu,"X"),y:K&&K.rows&&K.rows.series?seriesLabel():"Column",z:autoYTitle(d0,(K?K.sty:[]).map(q=>q.c).filter(c=>c!==(o.curves.find(z=>z.act)||{}).c),"overlay")};
   const tt=k=>{ const t=(ax[k]||{}).title; return t!=null&&t!==""?t:autos[k]; }, tshow=k=>(ax[k]||{}).tshow!==false;
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
   const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
@@ -19280,22 +19359,26 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
   if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
     s+=richText(cfg.title,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
   // The colour bar's room: its numbers' widest.
-  const TK=TS.ticks, clo=cfg.matRng?cfg.matRng[0]:zr.lo, chi=cfg.matRng?cfg.matRng[1]:zr.hi;
-  const CB=MAT&&zr.n?{w:14,lw:Math.max(24,...niceTicks(clo,chi,5).ticks.map(v=>textW(fmt(v,4),TK)))+8}:null; if(CB) R+=CB.w+CB.lw+12;
+  const TK=TS.ticks, clo=cfg.matRng?cfg.matRng[0]:kbar?zcr[0]:zr.lo, chi=cfg.matRng?cfg.matRng[1]:kbar?zcr[1]:zr.hi;
+  const CB=(MAT&&zr.n)||kbar?{w:14,lw:Math.max(24,...niceTicks(clo,chi,5).ticks.map(v=>textW(fmt(v,4),TK)))+8}:null; if(CB) R+=CB.w+CB.lw+12;
+  // The legend of the curves, at the right, when there are two or more (or asked).
+  const LS=TS.legend, lh=LS.size*numOr(cfg.legendSp,1)+5, lpad=6, ents=K?K.sty.filter(q=>q.st.leg!==false&&!(K.anyZ&&!q.zc)).map(q=>({label:q.st.label||q.name,st:q.st})):[], legOn=cfg.legend!=="off"&&ents.length>(cfg.legend==="auto"||cfg.legend==null?1:0);
+  const legW=lpad*2+ents.reduce((m,e)=>Math.max(m,richW(e.label,LS)),20)+30, legH=ents.length*lh+lpad; if(legOn) R+=legW+10;
   const pw=Math.max(40,W-L-R), mh=Math.max(40,H-T-B);
   const F=d3Frame({az:dv.az,el:dv.el,persp:dv.persp,asp:dv.asp,rx,ry,rz},L,T,pw,mh), E=d3Edges(F), hs=F.hs;
   const nrm=(k,v)=>{ const g=F.rg[k]; return hs[k]*(2*(v-g[0])/(g[1]-g[0])-1); }, pj=(u,v,w)=>d3Proj(F,u,v,w);
   /* Each axis's numbers: as many as its edge on the screen has room for (a number's extent along the edge, its width and height
      weighed by the edge's direction), and a number that would come too near the last one kept left out. */
+  const catY=K&&K.rows&&!K.rows.series&&K.traces.length&&K.traces.length<=20?K.traces:null, tlab=(k,v)=>{ if(k===1&&catY){ const r=catY.find(q=>q.v===v); if(r) return specName(r.c); } return fmt(v,6); };
   const ticksOf=()=>[0,1,2].map(k=>{ const A=E[["x","y","z"][k]], a=pj(...A.E[0]), b=pj(...A.E[1]), len=Math.hypot(b[0]-a[0],b[1]-a[1]), tx=len?(b[0]-a[0])/len:1, ty=len?(b[1]-a[1])/len:0, g=F.rg[k];
-    const ext=t=>Math.abs(tx)*textW(t,TK)+Math.abs(ty)*TK.size*1.1, w0=ext(fmt(g[1],6)), n=Math.max(2,Math.min(7,Math.floor(len/(w0+12))));
-    const all=niceTicks(g[0],g[1],n).ticks.filter(v=>v>=g[0]-1e-9*(g[1]-g[0])&&v<=g[1]+1e-9*(g[1]-g[0])), keep=[]; let last=null;
-    all.forEach(v=>{ const at=len*(v-g[0])/(g[1]-g[0]); if(last!=null&&at-last<(ext(fmt(v,6))+ext(fmt(keep[keep.length-1],6)))/2+8) return; keep.push(v); last=at; }); return keep; });
+    const ext=t=>Math.abs(tx)*textW(t,TK)+Math.abs(ty)*TK.size*1.1, w0=ext(tlab(k,g[1])), n=Math.max(2,Math.min(7,Math.floor(len/(w0+12))));
+    const all=(k===1&&catY?catY.map(r=>r.v):niceTicks(g[0],g[1],n).ticks).filter(v=>v>=g[0]-1e-9*(g[1]-g[0])&&v<=g[1]+1e-9*(g[1]-g[0])), keep=[]; let last=null;
+    all.forEach(v=>{ const at=len*(v-g[0])/(g[1]-g[0]); if(last!=null&&at-last<(ext(tlab(k,v))+ext(tlab(k,keep[keep.length-1])))/2+8) return; keep.push(v); last=at; }); return keep; });
   /* Each axis's numbers beyond its edge and its title further out, as boxes on the screen: ap the point each hangs from (a tick
      on the edge, the edge's middle), so the box can be fitted by moving those points in. */
   const anc=ox=>ox>0.35?"start":ox<-0.35?"end":"middle";
   const labsOf=TX=>{ const out=[]; ["x","y","z"].forEach((k,ki)=>{ const A=E[k], o=A.out, a=A.E[0], b=A.E[1]; let maxW=0;
-      TX[ki].forEach(v=>{ const q=a.slice(); q[ki]=nrm(ki,v); const p=pj(...q), t=fmt(v,6), w=textW(t,TK), an=anc(o[0]), tx=p[0]+o[0]*9, ty=p[1]+o[1]*9+TK.size*0.35+o[1]*TK.size*0.3; maxW=Math.max(maxW,w);
+      TX[ki].forEach(v=>{ const q=a.slice(); q[ki]=nrm(ki,v); const p=pj(...q), t=tlab(ki,v), w=textW(t,TK), an=anc(o[0]), tx=p[0]+o[0]*9, ty=p[1]+o[1]*9+TK.size*0.35+o[1]*TK.size*0.3; maxW=Math.max(maxW,w);
         const x0=an==="start"?tx:an==="end"?tx-w:tx-w/2; out.push({num:true,k,v,t,ap:p,o,tx,ty,an,x0,x1:x0+w,y0:ty-TK.size*0.85,y1:ty+TK.size*0.25}); });
       if(!tshow(k)) return; const pa=pj(...a), pb=pj(...b), mx=(pa[0]+pb[0])/2, my=(pa[1]+pb[1])/2, st=Object.assign({},TS.axis), w=richW(tt(k),st), h=st.size*1.2;
       // The title along its edge, upright (an edge standing up reads from below), beyond the numbers: their extent along the way
@@ -19310,7 +19393,7 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
      drag's start is kept, so the box does not breathe under the pointer. */
   let TX=ticksOf(), LB=labsOf(TX);
   if(dr&&dr.fit){ Object.assign(F,dr.fit); TX=ticksOf(); LB=labsOf(TX); }
-  else { const B0=[3,T], B1=[CB?W-R+2:W-3,H-3], k0=F.k, c0=[F.cx,F.cy];
+  else { const B0=[3,T], B1=[CB||legOn?W-R+2:W-3,H-3], k0=F.k, c0=[F.cx,F.cy];
     for(let it=0;it<2;it++){ const items=[]; for(const a of [-1,1]) for(const b of [-1,1]) for(const c of [-1,1]){ const q=pj(a*hs[0],b*hs[1],c*hs[2]); items.push({ap:q,x0:q[0],x1:q[0],y0:q[1],y1:q[1]}); }
       const f=d3Fit(items.concat(LB),F.k,[F.cx,F.cy],k0,c0,B0,B1); F.k=f.k; F.cx=f.c[0]; F.cy=f.c[1]; TX=ticksOf(); LB=labsOf(TX); }
     if(dr) dr.fit={k:F.k,cx:F.cx,cy:F.cy}; }
@@ -19343,8 +19426,11 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
         for(let i=0;i<n;i++){ const key=cs.ri[i]*nx+cs.ci[i]; if(seen.has(key)) continue; seen.add(key); const rr=[cs.ri[i],cs.ri[i],cs.ri1[i],cs.ri1[i]], cc=[cs.ci[i],cs.ci1[i],cs.ci1[i],cs.ci[i]];
           let ok=true, z=0; for(let j=0;j<4;j++){ const v=Z[rr[j]*nx+cc[j]], p=pj(nrm(0,X[cc[j]]),nrm(1,Y[rr[j]]),fz); P[m*8+2*j]=p[0]; P[m*8+2*j+1]=p[1]; if(v==null) ok=false; else z+=v; } if(!ok) continue; val[m]=z/4; m++; }
         sc.floor={cells:{n:m,P,val}}; } } }
-  sc.fast=!!dr; geo.d3.sc=sc;
-  const nprim=(sc.cells?sc.cells.n:0)+(sc.floor&&sc.floor.cells?sc.floor.cells.n:0);
+  // The curves' pieces, back to front with the cells (one order over both: the cells first, then the items).
+  sc.edge=esc(pal.bg); sc.nc=sc.cells?sc.cells.n:0; sc.items=K?d3Items(F,K,dv,nrm,pj,Object.assign(sc,kbar&&!cfg.matRng?{lo:zcr[0],hi:zcr[1]}:{})):[];
+  if(sc.items.length){ const dep=new Float64Array(sc.nc+sc.items.length); if(sc.cells) dep.set(sc.cells.dep); sc.items.forEach((it,j)=>{ dep[sc.nc+j]=it.d; }); sc.order=d3Order(dep); }
+  sc.fast=!!dr; geo.d3.curves=!!K; geo.d3.sc=sc;
+  const nprim=(sc.cells?sc.cells.n:0)+(sc.floor&&sc.floor.cells?sc.floor.cells.n:0)+sc.items.length;
   if(live) s+=`<foreignObject data-d3cv="1" x="0" y="0" width="${W}" height="${H}" style="pointer-events:none"><canvas width="${W}" height="${H}" style="display:block;width:${W}px;height:${H}px"></canvas></foreignObject>`;
   else if(colEx&&nprim<=D3_BUDGET) s+=`<g data-d3surf="1">${d3SvgOf(sc)}</g>`;
   else if(nprim){ const k=colEx?Math.max(1,Math.min(3,Math.sqrt(2.4e7/(W*H)))):Math.min(2,window.devicePixelRatio||1), url=d3Raster(sc,W,H,k); geo.d3.raster=!!colEx;
@@ -19361,11 +19447,20 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
     const l=LB.find(q=>!q.num&&q.k===k); if(!l) return;
     s+=richText(tt(k),{attrs:ed(k),tf:`translate(${f1(l.tx)},${f1(l.ty)}) rotate(${f1(l.ang)}) translate(0,${f1(l.st.size*0.35)})`,anchor:"middle",st:l.st,fill:pal.ink}); });
   // The colour bar of the surface's values, at the right.
-  if(CB){ const TKs=TS.ticks, bx=W-R+8, by=T+12, bh=Math.max(40,mh-24), bu=heatImage(256,1,(r)=>hi-(hi-lo)*(r+0.5)/256,lo,hi,cm,false);
+  if(CB){ const lo=clo, hi=chi, TKs=TS.ticks, bx=W-(CB.w+CB.lw+12)+8, by=T+12, bh=Math.max(40,mh-24), bu=heatImage(256,1,(r)=>hi-(hi-lo)*(r+0.5)/256,lo,hi,cm,false);
     if(bu) s+=`<image x="${f1(bx)}" y="${f1(by)}" width="${CB.w}" height="${f1(bh)}" href="${bu}" preserveAspectRatio="none"/>`;
     s+=`<rect data-d3bar="1" x="${f1(bx)}" y="${f1(by)}" width="${CB.w}" height="${f1(bh)}" fill="none" stroke="${pal.ink}" stroke-width="0.8"/>`;
     niceTicks(lo,hi,5).ticks.forEach(v=>{ const yy=by+bh*(hi-v)/((hi-lo)||1); if(yy<by-0.5||yy>by+bh+0.5) return; s+=`<line x1="${f1(bx+CB.w)}" x2="${f1(bx+CB.w+4)}" y1="${f1(yy)}" y2="${f1(yy)}" stroke="${pal.ink}" stroke-width="0.8"/><text x="${f1(bx+CB.w+6)}" y="${f1(yy+TKs.size*0.35)}"${tAt(TKs,pal.ink)}>${esc(fmt(v,4))}</text>`; }); }
-  if(!MAT) s+=`<text x="${f1(F.cx)}" y="${f1(F.cy)}" text-anchor="middle"${tAt(TS.labels,pal.muted)}>Nothing to draw in 3D yet</text>`;
+  if(K&&K.left&&K.left.length) s+=`<text data-d3left="1" x="${f1(L)}" y="${f1(H-5)}"${tAt(TS.ticks,pal.muted)}>${esc("Without a Z column, left out: "+K.left.slice(0,4).join(", ")+(K.left.length>4?` and ${K.left.length-4} more`:""))}</text>`;
+  if(!MAT&&!sc.items.length) s+=`<text x="${f1(F.cx)}" y="${f1(F.cy)}" text-anchor="middle"${tAt(TS.labels,pal.muted)}>${K&&K.pts.some(q=>q.why)?esc(K.pts.find(q=>q.why).why):"No values to place in 3D"}</text>`;
+  if(legOn){ let bx=W-R+(CB?0:4)+6, by=T+12; if(CB) bx=W-legW-8-(CB.w+CB.lw+12); if(!forExport) geo.legend={x:bx,y:by,w:legW,h:legH};
+    s+=`<g class="legend"${forExport?"":` data-legbox="1"`}>`;
+    if(cfg.legendFrame!==false) s+=`<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(legW)}" height="${f1(legH)}" fill="${esc(cfg.legendFill||pal.bg)}" fill-opacity="${numOr(cfg.legendOp,0.85)}" stroke="${esc(cfg.legendBd||pal.grid)}" stroke-width="${numOr(cfg.legendLw,0.8)}" rx="${numOr(cfg.legendR,3)}"/>`;
+    ents.forEach((e,i)=>{ const yy=by+lpad/2+lh*i+lh/2, st=e.st, ln=!K.anyZ||["line","linesym","step","area","spline"].includes(st.type), sy=K.anyZ&&st.type!=="line"&&st.type!=="tmap", op=symOpen(st.sym);
+      s+=`<g data-legd3="${i}">`+(ln?`<line x1="${f1(bx+lpad)}" x2="${f1(bx+lpad+18)}" y1="${f1(yy)}" y2="${f1(yy)}" stroke="${st.color}" stroke-width="${st.lw}"${DASHES[st.dash]?` stroke-dasharray="${DASHES[st.dash]}"`:""}/>`:"")
+        +(st.type==="tmap"?`<rect x="${f1(bx+lpad+2)}" y="${f1(yy-5)}" width="14" height="10" fill="${st.color}" fill-opacity="0.5" stroke="${st.color}"/>`:"")
+        +(sy&&st.type!=="tmap"?`<path d="${symD(st.sym||"circle",bx+lpad+9,yy,Math.min(5,st.ss!=null?st.ss:3.2))}" fill="${op?"none":st.color}" stroke="${op?st.color:esc(pal.bg)}" stroke-width="${op?1.2:0.6}"/>`:"")+richText(e.label,{x:bx+lpad+24,y:yy+LS.size*0.35,anchor:"start",st:LS,fill:pal.ink})+`</g>`; });
+    s+=`</g>`; }
   s+=annoSvg("lines",annoCtx)+annoSvg("top",annoCtx);
   if(cfg.figLetter){ const ls=Math.round(TS.title.size); s+=`<text x="${(L+7).toFixed(1)}" y="${(T+ls+3).toFixed(1)}"${tAt(Object.assign({},TS.title,{size:ls,b:true,i:false,u:false}),pal.ink)} stroke="${pal.bg}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(cfg.figLetter)}</text>`; }
   return s+`</svg>`; }
@@ -19389,6 +19484,10 @@ function d3MenuItems(){ const cfg=plotCfg(), ro=S.readOnly||!P(), o=d3Opts(cfg);
     {label:"Perspective",checked:o.persp,enabled:!ro,title:"Nearer things larger, as a camera sees them; off, every part at one scale",run:()=>setD3Key("persp",o.persp?null:true,o.persp?"drew the 3D graph without perspective":"drew the 3D graph in perspective")},
     "-",cfg.mat?{label:"Surface",note:(D3_SURF.find(q=>q[0]===o.surf)||[,""])[1].toLowerCase(),sub:()=>D3_SURF.map(([k,l])=>({label:l,radio:true,checked:o.surf===k,enabled:!ro,run:()=>setD3Key("surf",k==="map"?null:k,`drew the surface ${l.toLowerCase()}`)}))}:null,
     cfg.mat?{label:"On the floor",note:(D3_PROJ.find(q=>q[0]===o.proj)||[,""])[1].toLowerCase(),title:"The surface's contour lines or its colour map under it, seen from above",sub:()=>D3_PROJ.map(([k,l])=>({label:l,radio:true,checked:o.proj===k,enabled:!ro,run:()=>setD3Key("proj",k==="none"?null:k,k==="none"?"took the projection off the floor":`drew ${l.toLowerCase()} on the floor`)}))}:null,
+    !cfg.mat?{label:"Drop lines",checked:o.drop,enabled:!ro,title:"A line from each point down to the floor",run:()=>setD3Key("drop",o.drop?null:true,o.drop?"took the drop lines off":"drew drop lines to the floor")}:null,
+    !cfg.mat?{label:"Colour by Z",checked:o.zcolor,enabled:!ro,title:"Each point coloured by its Z through the colour map, with a colour bar",run:()=>setD3Key("zcolor",o.zcolor?null:true,o.zcolor?"coloured the points as their curves":"coloured the points by Z")}:null,
+    !cfg.mat?{label:"Filled to the floor",checked:o.fill,enabled:!ro,title:"Each trace of the waterfall filled down to the floor, so it hides those behind it",run:()=>setD3Key("fill",o.fill?null:true,o.fill?"took the fill off the traces":"filled each trace down to the floor")}:null,
+    !cfg.mat?{label:"Up the side",note:(MAP_Y.find(q=>q[0]===(cfg.mapY||"index"))||[,""])[1].toLowerCase(),title:"Where each trace of the waterfall goes along Y",sub:()=>MAP_Y.map(([k,l])=>({label:l,radio:true,checked:(cfg.mapY||"index")===k,enabled:!ro,run:()=>setPlotKey("mapY",k,`put ${k==="series"?"the series variable":"the columns in their order"} along the 3D graph's Y`)})).concat(["-",mapSeriesItem(cfg,ro)])}:null,
     {label:"Box",note:(D3_BOX.find(q=>q[0]===o.box)||[,""])[1].toLowerCase(),sub:()=>D3_BOX.map(([k,l])=>({label:l,radio:true,checked:o.box===k,enabled:!ro,run:()=>setD3Key("box",k==="full"?null:k,`drew ${l.toLowerCase()}`)}))},
     {label:"Grid on the walls",checked:o.grid,enabled:!ro&&o.box!=="none",run:()=>setD3Key("grid",o.grid?false:null,o.grid?"took the grid off the walls":"drew the grid on the walls")},
     {label:"Proportions and ranges…",enabled:!ro,title:"The box's width, depth and height, and each axis's range",run:d3BoxDlg},
@@ -19465,7 +19564,8 @@ function buildPlot(W,H,pal,colEx,opt){
   if(layout==="polar"&&!ins&&(MAT||act)){ const curves=MAT?[]:yCols().filter(c=>c===act||oser.some(o=>o.c===c)).map(c=>({c,act:c===act,pts:c===act?pts:oser.find(o=>o.c===c).pts}));
     return polarSvg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,curves,MAT}); }
   // A 3D graph: a box turned by two angles, a matrix's surface in it (PLOT2_SPEC 7.8, D3_SPEC).
-  if(layout==="3d"&&!ins&&(MAT||act)) return d3Svg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,MAT});
+  if(layout==="3d"&&!ins&&(MAT||act)){ const curves=MAT?[]:yCols().filter(c=>c===act||oser.some(o=>o.c===c)).map(c=>({c,act:c===act,pts:c===act?pts:oser.find(o=>o.c===c).pts}));
+    return d3Svg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,MAT,curves}); }
   // A radar chart: rows and curves as spokes and polygons (PLOT2_SPEC 7.5).
   if(layout==="radar"&&!ins&&!MAT&&act){ const curves=yCols().filter(c=>c===act||oser.some(o=>o.c===c)).map(c=>({c,act:c===act,pts:c===act?pts:oser.find(o=>o.c===c).pts}));
     return radarSvg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,curves}); }
@@ -21142,6 +21242,8 @@ function seriesAt(ev){
   const leg=ev.target&&ev.target.closest?ev.target.closest("[data-leg]"):null; if(leg) return leg.dataset.leg;
   const g=ev.target&&ev.target.closest?ev.target.closest("[data-ser]"):null; if(g) return g.dataset.ser;
   const geo=S.geo, act=activeYCol(); if(!geo||!act) return act?act.id:null;
+  // In 3D the curve under the pointer is its frontmost point or trace (d3Hit), else none: the plot's own menu.
+  if(geo.d3){ const [x,y]=localXY(ev), h=d3Hit(geo.d3,x,y); return h&&h.c?h.c.id:null; }
   const [x,y]=localXY(ev), cfg=plotCfg(); let best=null, bd=14*14;
   const test=(id,pts,Yf)=>{ const step=Math.max(1,Math.floor(pts.length/3000)); for(let i=0;i<pts.length;i+=step){ const q=pts[i], dx=geo.X(q.x)-x, dy=Yf(q.y)-y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=id; } } };
   test(act.id,S.shownPts||[],yfOf(geo,act.id));
@@ -21812,7 +21914,7 @@ function renderPlotDetails(o){
     if(activeFit()){ const f=cfg.series.__fit||{}; t+=`<tr><td><input type="checkbox" data-pd="series.__fit.leg" data-bool${f.leg!==false?" checked":""} aria-label="List the fit"${ro}></td><td><div class="pd-ent"><span class="sw" style="background:${f.color||pal.fit}"></span><input type="text" data-pd="series.__fit.label" value="${esc(f.label||"")}" placeholder="fit" aria-label="Label of the fit"${ro}></div></td></tr>`; }
     h+=grp("What it lists",wide(t+`</tbody></table>`));
   } else if(page==="layout"){
-    h+=grp("Several curves",`<label for="pdLay">Layout</label>${sel("pdLay",LAYOUTS.filter(([k])=>k!=="3d"||cfg.mat||cfg.layout==="3d"),cfg.layout,"layout")}`
+    h+=grp("Several curves",`<label for="pdLay">Layout</label>${sel("pdLay",LAYOUTS,cfg.layout,"layout")}`
       +(cfg.layout==="offset"?`<label for="pdOff">Offset</label>${cmb("pdOff",cfg.offset,"offset",0,2,CMB.offs)}`:"")
       +(cfg.layout==="heat"?`<label for="pdCm">Colour map</label>${sel("pdCm",CMAP_LIST,cfg.cmap,"cmap")}<label for="pdMy">Up the side</label>${sel("pdMy",MAP_Y,cfg.mapY||"index","mapY")}<label for="pdMk">Drawn as</label>${sel("pdMk",MAP_KINDS,cfg.mapKind||"image","mapKind")}`
         +((cfg.mapKind||"image")!=="image"?`<label for="pdMl">Levels</label>${cmb("pdMl",numOr(cfg.mapLevels,8),"mapLevels",3,30,CMB.lev)}`+chk("pdMlb","mapLab",cfg.mapLab!==false,"Number the contour lines"):""):"")
@@ -21835,6 +21937,7 @@ function renderPlotDetails(o){
         +`<label for="pdRg">Grid</label>${sel("pdRg",[["poly","Polygons"],["circle","Circles"]],o.grid,"radarGrid")}`+chk("pdRf","radarFill",o.fill,"Filled"); })():"")
       +(cfg.layout==="3d"?(()=>{ const o=d3Opts(cfg); return `<label for="pdD3az">Azimuth (°)</label>${cmb("pdD3az",o.az,"d3.az",-180,180,[-90,-60,-45,0,45,90])}<label for="pdD3el">Elevation (°)</label>${cmb("pdD3el",o.el,"d3.el",-90,90,[0,15,30,45,60,90])}`
         +(cfg.mat?`<label for="pdD3s">Surface</label>${sel("pdD3s",D3_SURF,o.surf,"d3.surf")}<label for="pdD3f">On the floor</label>${sel("pdD3f",D3_PROJ,o.proj,"d3.proj")}<label for="pdD3c">Colour map</label>${sel("pdD3c",CMAP_LIST,cfg.cmap||"viridis","cmap")}`:"")
+        +(!cfg.mat?chk("pdD3dr","d3.drop",o.drop,"Drop lines")+chk("pdD3zc","d3.zcolor",o.zcolor,"Colour by Z")+chk("pdD3fl","d3.fill",o.fill,"Filled to the floor"):"")
         +`<label for="pdD3b">Box</label>${sel("pdD3b",D3_BOX,o.box,"d3.box")}`+chk("pdD3g","d3.grid",o.grid,"Grid on the walls")+chk("pdD3p","d3.persp",o.persp,"Perspective"); })():"")
       +(cfg.layout==="ternary"?(()=>{ const o=ternOpts(cfg); return `<label for="pdTs">Each row adds up to</label>${sel("pdTs",[["1","1"],["100","100 (percentages)"]],String(o.sum),"ternSum")}`
         +chk("pdTcw","ternCw",o.cw,"Clockwise")+chk("pdTg","ternGrid",o.grid,"Grid lines"); })():"")
@@ -22537,8 +22640,11 @@ function setupGraph(){
       else if(g.radar){ const h=g.radar.verts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=10&&(!b||r<b.r)?{r,q}:b; },null); ro.textContent=h?h.q.txt:""; }
       else if(g.tern){ const G=g.tern, f=ternInv(G.F,x,y), ok=f.every(v=>v>=-1e-9);
         ro.textContent=ok?f.map((v,i)=>`${texPlain(G.names[i])} ${fmt(Math.max(0,v)*G.o.sum,5)}${G.o.sum===100?" %":""}`).join("   "):""; }
-      else if(g.d3){ const h=S.d3drag?null:d3Hit(g.d3,x,y), m=g.d3.mat?matOf(g.d3.mat):null;
-        ro.textContent=h&&m?`x ${fmt(h.x,6)}${m.xunit?" "+m.xunit:""}   y ${fmt(h.y,6)}${m.yunit?" "+m.yunit:""}   ${m.zname||"value"} ${fmt(h.z,6)}${m.zunit?" "+m.zunit:""}   (row ${h.row+1}, column ${h.col+1})`:S.d3drag?ro.textContent:""; }
+      else if(g.d3){ const h=S.d3drag?null:d3Hit(g.d3,x,y), m=g.d3.mat?matOf(g.d3.mat):null, A=g.d3.autos||{};
+        if(h&&h.c){ const d=finalOf(h.c)||{}, u=(v,un)=>fmt(v,6)+(un?" "+un:""), zc=colById(((GP().series||{})[h.c.id]||{}).zcol);
+          ro.textContent=h.trace?`${specName(h.c)}   ${d.xn||"x"} ${u(h.x,d.xu)}   ${d.yn||"value"} ${u(h.z,d.yu)}   (row ${h.row+1})`
+            :`${specName(h.c)}   ${d.xn||"x"} ${u(h.x,d.xu)}   ${d.yn||"y"} ${u(h.y,d.yu)}   ${zc?zc.name||colLetter(zc):"z"} ${u(h.z,zc&&zc.unit)}   (row ${h.row+1})`; }
+        else ro.textContent=h&&m?`x ${fmt(h.x,6)}${m.xunit?" "+m.xunit:""}   y ${fmt(h.y,6)}${m.yunit?" "+m.yunit:""}   ${m.zname||"value"} ${fmt(h.z,6)}${m.zunit?" "+m.zunit:""}   (row ${h.row+1}, column ${h.col+1})`:S.d3drag?ro.textContent:""; }
       else if(g.polar){ const G=g.polar, iv=polarInv(G.F,x,y), inside=iv.rho>=G.F.hole-1e-9&&iv.rho<=1+1e-9&&!!polarFwd(G.F,iv.th,iv.r), m=G.mat?matOf(G.mat):null, z=inside&&G.z?G.z(iv.th,iv.r):null;
         const tu=G.po.unit==="deg"?"°":G.po.unit==="rad"?" rad":" grad", ru=m?(m.yunit||""):G.po.map==="theta-r"?yu:xu;
         ro.textContent=inside?`θ ${fmt(iv.th,6)}${tu}   r ${fmt(iv.r,6)}${ru?" "+ru:""}${m?`   ${m.zname||"value"} ${z==null?"empty":fmt(z,6)}${m.zunit?" "+m.zunit:""}`:""}`:""; }
@@ -37133,16 +37239,20 @@ ${DL([["Coordinates","X is the angle and Y the radius (the usual), or X the radi
 <p>The wheel changes the radius at the rim (closer in or further out); a drag with the <em>Pan</em> tool turns the whole circle about its centre, the zero with it; a double-click shows everything again and turns it back.</p>
 <h2 id="map">A matrix as a polar map</h2>
 <p>A matrix whose X is an angle and whose Y a radius (a scan in polar coordinates, a radiation pattern) is drawn as a polar map: its map's right-click menu › <em>A polar map</em>, and <em>As a rectangular map</em> back. Each pixel takes the cell holding its angle and radius; the readout names the cell's value.</p>`},
-{id:"d3", g:"Graph", t:"3D graphs", kw:"3d 3-d three dimensional three-dimensional surface surface plot 3d surface landscape mesh wireframe wire frame hidden lines contour projection floor turn rotate rotation spin azimuth elevation view angle perspective orthographic box walls proportions aspect matrix surface plot_surface",
- lead:"A matrix drawn as a surface in a box with three axes, turned by dragging.",
+{id:"d3", g:"Graph", t:"3D graphs", kw:"3d 3-d three dimensional three-dimensional surface surface plot 3d surface landscape mesh wireframe wire frame hidden lines contour projection floor turn rotate rotation spin azimuth elevation view angle perspective orthographic box walls proportions aspect matrix surface plot_surface scatter3d 3d scatter points xyz 3d line drop lines waterfall 3d waterfall spectra in depth curtain trisurf triangulated surface",
+ lead:"A matrix as a surface, points at their X, Y and Z, or a series of curves in depth, in a box with three axes turned by dragging.",
  body:`<h2>Making one</h2>
 <p>From a matrix: its window's <em>Plot</em> button › <em>A 3D surface</em>, or ${MP("Plot › Plot a matrix")} › the matrix › <em>A 3D surface</em>; a map of a matrix becomes one from its right-click menu, <em>Map</em> › <em>A 3D surface</em>, and the surface a map again from <em>3D</em> › <em>As a map</em>. The surface goes through the middle of every cell at the height of its value; a cell missing leaves a hole. Each piece of it is coloured by the mean of its four corners through the colour map, and the colour bar beside it says the values. Pieces are drawn from the back to the front, so nearer ones hide farther ones.</p>
+<h2 id="points">Points, and a surface through them</h2>
+<p>Select a curve's column and choose <em>Plot setup…</em>: under <em>3D</em>, <em>3D points</em>, <em>3D line</em> or <em>3D surface</em>, and mark the column of heights as <em>Z</em> beside the curve; or select the two columns, the curve's and then the heights', and choose ${MP("Plot › Plot the selected columns")} › <em>3D points</em>. Each row is a point at its X, its Y and that column's value: a symbol, a line joining the points in the order the curve's line would join them, or a surface of triangles through them (Delaunay's, as the map from X, Y and Z draws them) coloured by height. On a graph of points, a curve without a Z column is left out, and the graph says so under it.</p>
+<h2 id="waterfall">A series in depth</h2>
+<p>Select several curves and choose <em>3D waterfall</em> under <em>3D</em> in <em>Plot setup…</em>, or in ${MP("Plot › Plot the selected columns")}: each curve stands in its own row along Y, in their order and named by their columns, or with ${MP("3D › Up the side")} › <em>The series variable, at real spacing</em> at its value of the series (a number in their names, a header field, or values you type). A legend names them.</p>
 <h2 id="turn">Turning it</h2>
 <p>Drag on the graph to turn it: across turns it about the vertical axis (the azimuth), up and down tilts it (the elevation); Shift holds the angles to steps of 15°. The arrow keys turn it 5° a press (Shift 15°), as a drag would; a double-click or 0 puts back the first view, an azimuth of −60° and an elevation of 30°. Each turn is one step to undo, and a run of key presses one step. ${MP("3D › View")} in the graph's right-click menu has a few views and <em>Angles…</em> to type them. A large surface is drawn from every second or third row and column while it turns, and whole when let go.</p>
 <h2 id="set">Its settings</h2>
 <p>In the graph's right-click menu under <em>3D</em>, and in the Format pane's Layout page:</p>
-${DL([["Perspective","Nearer things larger, as a camera sees them; off, every part at one scale, so lengths along an axis can be compared."],["Surface","Coloured by its values; coloured with a mesh over it; a mesh with the hidden lines taken away; or a see-through mesh."],["On the floor","The surface's contour lines (at the map's levels, in their colours) or its colour map, drawn on the floor under it. The floor then goes half the values' height below them, so it shows; seen from below, it is left out."],["Box","The whole box, its back walls only, or no box (the three axes' edges then)."],["Grid on the walls","Lines on the back walls at the axes' numbers."],["Proportions and ranges…","The box's width, depth and height (1 : 1 : 0.75 at first), and each axis's range: a piece with a corner outside a range typed is left out, not cut."]])}
-<p>The axes' numbers go along the floor's edges nearest you and up the edge furthest left, as many as each edge has room for; their titles go beyond them (double-click one to type another). The status bar says the X, Y and value under the pointer, and the cell's row and column.</p>
+${DL([["Perspective","Nearer things larger, as a camera sees them; off, every part at one scale, so lengths along an axis can be compared."],["Surface","Coloured by its values; coloured with a mesh over it; a mesh with the hidden lines taken away; or a see-through mesh."],["On the floor","The surface's contour lines (at the map's levels, in their colours) or its colour map, drawn on the floor under it. The floor then goes half the values' height below them, so it shows; seen from below, it is left out."],["Box","The whole box, its back walls only, or no box (the three axes' edges then)."],["Grid on the walls","Lines on the back walls at the axes' numbers."],["Proportions and ranges…","The box's width, depth and height (1 : 1 : 0.75 at first), and each axis's range: a piece with a corner outside a range typed is left out, not cut."],["Drop lines","For points: a line from each point straight down to the floor, so its place over X and Y can be read."],["Colour by Z","For points: each in the colour map's colour of its height, with a colour bar."],["Filled to the floor","For a waterfall: each trace a curtain down to the floor, hiding the traces behind it."]])}
+<p>The axes' numbers go along the floor's edges nearest you and up the edge furthest left, as many as each edge has room for; their titles go beyond them (double-click one to type another). The status bar says the X, Y and value under the pointer, and the cell's row and column; over a point or a trace, its column, its values and its row.</p>
 <h2 id="export">Exporting</h2>
 <p>An export draws the surface as polygons, back to front, up to 40 000 of them; a larger surface goes into the SVG, PDF or EPS as an image, and the export says so. The box, the axes and the text are lines and letters either way.</p>`},
 {id:"ternary", g:"Graph", t:"Ternary graphs", kw:"ternary triangle triangular three parts composition compositions mixture mixtures phase diagram gibbs triangle barycentric fractions percentages sum to one sum to 100 soil texture sand silt clay alloy three components de finetti",
@@ -40077,8 +40187,9 @@ function plotItems(cids){
     {label:"Ternary", enabled:!ro, title:"Three columns as the parts of a whole, each row a point in a triangle: the first a curve, the next two its B and C", run:()=>ternaryFrom(cids)},
     {label:"Radar", enabled:!ro, title:"Each row a spoke and each column a polygon round them", run:()=>plotCols(cids,{layout:"radar"})},
     {label:"Vectors: angle and length", enabled:!ro, title:"An arrow from each point: three columns, the first a curve, the next its angle and its length", run:()=>vectorsFrom(cids,"vecam")},
-    {label:"Vectors to a point", enabled:!ro, title:"An arrow from each point to a second one: three columns, the first a curve, the next the second point's X and Y", run:()=>vectorsFrom(cids,"vecxy")});
-  if(many) out.push("-",{label:"Stacked panels", enabled:!ro, run:()=>plotCols(cids,{layout:"stack"})},{label:"Offset (waterfall)", enabled:!ro, run:()=>plotCols(cids,{layout:"offset"})},{label:"Contour map against the series", enabled:!ro, title:"Each column at its value of the series variable, with contour lines over the colours", run:()=>plotCols(cids,{layout:"heat",plot:{mapKind:"both",mapY:"series"}})},{label:"Heat map", enabled:!ro, run:()=>plotCols(cids,{layout:"heat"})});
+    {label:"Vectors to a point", enabled:!ro, title:"An arrow from each point to a second one: three columns, the first a curve, the next the second point's X and Y", run:()=>vectorsFrom(cids,"vecxy")},
+    {label:"3D points", enabled:!ro, title:"Each point at its X, Y and a height, in a box turned by dragging: two columns, the first a curve, the next its height", run:()=>d3From(cids)});
+  if(many) out.push("-",{label:"Stacked panels", enabled:!ro, run:()=>plotCols(cids,{layout:"stack"})},{label:"Offset (waterfall)", enabled:!ro, run:()=>plotCols(cids,{layout:"offset"})},{label:"3D waterfall", enabled:!ro, title:"Each column a trace standing in its row of a box turned by dragging", run:()=>plotCols(cids,{type:"line",layout:"3d"})},{label:"Contour map against the series", enabled:!ro, title:"Each column at its value of the series variable, with contour lines over the colours", run:()=>plotCols(cids,{layout:"heat",plot:{mapKind:"both",mapY:"series"}})},{label:"Heat map", enabled:!ro, run:()=>plotCols(cids,{layout:"heat"})});
   const gs=drawGraphIds(), shut=id=>{ const f=figOf(id); return graphShut(f?f.id:id); };
   if(gs.length) out.push("-",{label:"Add to a graph", enabled:!ro, sub:()=>gs.map(id=>({label:graphTitle(id), note:shut(id)?"closed":"", run:()=>plotCols(cids,{into:id})}))});
   return out;
@@ -40092,19 +40203,26 @@ const PLOT_DLG_KINDS=[
   ["line","Line","type"],["scatter","Symbols","type"],["linesym","Line + symbols","type"],["column","Columns","type"],["area","Area","type"],["step","Steps","type"],["stick","Drop lines","type"],
   ["stack","Stacked panels","layout"],["offset","Offset (waterfall)","layout"],["dy","Two Y axes","layout"],["heat","Heat map","layout"],["box","Box chart","layout"],["violin","Violin plot","layout"],["hist","Histogram","hist"],
   ["bubble","Bubbles","more","Symbols sized by a column"],["cmap","Colour by value","more","Symbols coloured by a column, with a colour bar"],["labels","Labelled points","more","Each point labelled with a column's value in its row"],["errbox","Error boxes","more","X and Y errors drawn as a box round each point"],["tmap","Map from X, Y, Z","more","A colour map between the points, of a column's values at each, by triangles"],["vecam","Vectors: angle and length","more","An arrow from each point, by an angle and a length from two columns"],["vecxy","Vectors to a point","more","An arrow from each point to a second point, its X and Y from two columns"],
-  ["dot","Dot plot","layout","Every value a dot, in a column for each curve or each group of a column"],["mean","Means with intervals","layout","Each curve's or group's mean with its SD, SE or confidence interval"],["catbar","Columns by category","layout","A column for each curve or group: its mean, median, sum or count"],["pie","Pie chart","layout","Each value a slice: its share of the whole, named by its row's X or labels"],["polar","Polar","layout","Each curve's X as the angle and Y as the radius (or the other way round)"],["ternary","Ternary","layout","Three columns as the parts of a whole: each row a point in a triangle"],["radar","Radar","layout","Each row a spoke and each curve a polygon (or the other way round)"]];
+  ["dot","Dot plot","layout","Every value a dot, in a column for each curve or each group of a column"],["mean","Means with intervals","layout","Each curve's or group's mean with its SD, SE or confidence interval"],["catbar","Columns by category","layout","A column for each curve or group: its mean, median, sum or count"],["pie","Pie chart","layout","Each value a slice: its share of the whole, named by its row's X or labels"],["polar","Polar","layout","Each curve's X as the angle and Y as the radius (or the other way round)"],["ternary","Ternary","layout","Three columns as the parts of a whole: each row a point in a triangle"],["radar","Radar","layout","Each row a spoke and each curve a polygon (or the other way round)"],
+  ["scatter3","3D points","d3","Each point at its X, Y and a third column's value, in a box turned by dragging"],["line3","3D line","d3","A line through the points at their X, Y and a third column's value"],["surf3","3D surface","d3","A surface through scattered points: X, Y and a third column, joined in triangles"],["wfall3","3D waterfall","d3","Each curve a trace standing in its row of a box, in their order or by the series"]];
 // Where the gallery's kinds start a new row, and its heading.
-const PLOT_DLG_SEP={stack:"With several columns",bubble:"With another column",dot:"Categories",polar:"Coordinates"};
+const PLOT_DLG_SEP={stack:"With several columns",bubble:"With another column",dot:"Categories",polar:"Coordinates",scatter3:"3D"};
 // What each kind that needs another column draws, and what it needs beside every curve.
 const MORE_KINDS={bubble:{need:"scol",words:"bubbles",say:"Bubbles take their size from a column: mark one as Size beside each curve, and Add."},
   cmap:{need:"zcol",words:"symbols coloured by a column",say:"The colour comes from a column: mark one as Colour beside each curve, and Add."},
   labels:{need:"lab",words:"labelled points",say:"The labels come from a column: mark one as Labels beside each curve, and Add."},
   tmap:{need:"zcol",words:"a map of a column's values over X and Y",say:"The map's values come from a column: mark one as Z beside each curve, and Add."},
+  scatter3:{need:"zcol",words:"points in 3D",say:"A point in 3D takes its height from a column: mark one as Z beside each curve, and Add."},
+  line3:{need:"zcol",words:"a line in 3D",say:"A line in 3D takes its height from a column: mark one as Z beside each curve, and Add."},
+  surf3:{need:"zcol",words:"a surface in 3D through the points",say:"A surface takes its height from a column: mark one as Z beside each curve, and Add."},
   vecam:{need:"vam",words:"arrows by angle and length",say:"An arrow needs an angle and a length: mark a column as Angle and one as Length beside each curve, and Add."},
   vecxy:{need:"vxy",words:"arrows to a second point",say:"An arrow needs its second point: mark a column as X₂ and one as Y₂ beside each curve, and Add."},
   errbox:{need:"xy",eb:"box",words:"error boxes",say:"A box needs errors in X and in Y: mark an X error and a Y error beside each curve, and Add."}};
 // The plot type a kind gives each curve: its own for a type, symbols for one that needs more columns, none for a layout.
-const psuType=k=>{ const K=PLOT_DLG_KINDS.find(q=>q[0]===k); return !K?null:K[2]==="type"?k:K[2]==="more"?(k==="tmap"?"tmap":"scatter"):null; };
+const D3_KINDS={scatter3:"scatter",line3:"line",surf3:"tmap",wfall3:"line"};
+const psuType=k=>{ const K=PLOT_DLG_KINDS.find(q=>q[0]===k); return !K?null:K[2]==="type"?k:K[2]==="more"?(k==="tmap"?"tmap":"scatter"):K[2]==="d3"?D3_KINDS[k]:null; };
+// The layout a kind gives the graph: a layout's own, 3D for the 3D kinds, none for a plot type (the graph keeps its own).
+const psuLayout=k=>{ const K=PLOT_DLG_KINDS.find(q=>q[0]===k); return !K?null:K[2]==="d3"?"3d":psuType(k)?null:k; };
 // A curve's arrows from its parts: by angle and length, or to a second point (the kind chosen first, else whichever it has both of).
 function psuVec(q,kind){ const am=q.va&&q.vm?{kind:"am",a:q.va.id,m:q.vm.id}:null, xy=q.vx2&&q.vy2?{kind:"xy",x2:q.vx2.id,y2:q.vy2.id}:null;
   return kind==="vecam"?am:kind==="vecxy"?xy:kind?null:am||xy; }
@@ -40121,7 +40239,12 @@ function psuNeed(st){ if(st.kind==="ternary"&&st.curves.length){ const lack=st.c
 // A small picture of each kind of plot, drawn in the text colour.
 function plotKindIcon(k){
   const P0="M4 30 L10 22 L16 25 L22 12 L28 17 L36 8";
-  const body={line:`<path d="${P0}" fill="none" stroke="currentColor" stroke-width="2"/>`,
+  const BX=`<path d="M6 14L20 8L34 14V30L20 36L6 30Z" fill="none" stroke="currentColor" stroke-width=".9" stroke-opacity=".55" stroke-linejoin="round"/><path d="M6 14L20 20L34 14M20 20V36" stroke="currentColor" stroke-width=".7" stroke-opacity=".35"/>`;
+  const body={scatter3:BX+[[12,24],[16,19],[21,26],[25,17],[28,23],[18,29],[24,12]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.9" fill="currentColor"/>`).join(""),
+    line3:BX+`<path d="M10 28C13 18 18 30 21 21S28 14 30 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
+    surf3:BX+`<path d="M8 22L14 15L22 19L32 13L32 22L24 28L14 26Z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M14 15L14 26L22 19L24 28M22 19L32 22" stroke="currentColor" stroke-width=".7"/>`,
+    wfall3:BX+`<path d="M8 27L12 26L14 19L16 26L20 25M12 30L16 29L18 23L20 29L24 28M16 33L20 32L22 26L24 32L28 31" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>`,
+    line:`<path d="${P0}" fill="none" stroke="currentColor" stroke-width="2"/>`,
     scatter:[[5,29],[10,22],[16,25],[22,13],[28,17],[35,9]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="currentColor"/>`).join(""),
     linesym:`<path d="${P0}" fill="none" stroke="currentColor" stroke-width="1.5"/>`+[[4,30],[10,22],[16,25],[22,12],[28,17],[36,8]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="currentColor"/>`).join(""),
     column:[[5,18],[12,10],[19,22],[26,6],[33,14]].map(([x,h])=>`<rect x="${x}" y="${32-h-6}" width="5" height="${h+6}" fill="currentColor"/>`).join(""),
@@ -40166,6 +40289,23 @@ function plotDraw(ser,kind,L,T,pw,ph,max){
   if(kind==="hist"){ const b=histBins(ser[0].Y,{rule:"fd"}); if(b.fail) return "";
     const K=b.counts.length, top=Math.max(...b.counts)||1, w=pw/K;
     out.push(`<path d="${b.counts.map((n,i)=>`M${f1(L+i*w+w*0.08)},${f1(T+ph)}V${f1(T+ph-n/top*ph*0.92)}`).join("")}" stroke="${ser[0].col}" stroke-width="${f1(Math.max(1,w*0.84))}"/>`); return out.join(""); }
+  // A 3D card: the box seen from a corner; the first series against the second (its height) for points, a line or a surface, each series a
+  // trace in its row for the waterfall.
+  if(D3_KINDS[kind]){ const F=d3Frame({az:D3_AZ,el:D3_EL,persp:false,asp:D3_ASP,rx:[0,1],ry:[0,1],rz:[0,1]},L,T,pw,ph), E=d3Edges(F), hs=F.hs, P=(u,v,w)=>d3Proj(F,hs[0]*(2*u-1),hs[1]*(2*v-1),hs[2]*(2*w-1));
+    const ln=pts=>pts.map((q,i)=>(i?"L":"M")+f1(q[0])+","+f1(q[1])).join("");
+    const bk=E.back, wl=[[[bk.x,-hs[1],-hs[2]],[bk.x,hs[1],-hs[2]],[bk.x,hs[1],hs[2]],[bk.x,-hs[1],hs[2]]],[[-hs[0],bk.y,-hs[2]],[hs[0],bk.y,-hs[2]],[hs[0],bk.y,hs[2]],[-hs[0],bk.y,hs[2]]],[[-hs[0],-hs[1],bk.z],[hs[0],-hs[1],bk.z],[hs[0],hs[1],bk.z],[-hs[0],hs[1],bk.z]]];
+    out.push(`<path d="${wl.map(w=>ln(w.map(q=>d3Proj(F,...q)))+"Z").join("")}" fill="${pal.grid}" fill-opacity=".12" stroke="${pal.grid}" stroke-width=".7"/>`);
+    const nrm=(a)=>{ const lo2=amin(a), hi2=amax(a), s2=hi2>lo2?hi2-lo2:1; return a.map(v=>(v-lo2)/s2); };
+    if(kind==="wfall3"){ ser.slice(0,6).forEach((z,k,arr)=>{ const n=Math.min(z.Y.length,max||200), st=Math.max(1,Math.floor(z.Y.length/n)), X=[], Y=[]; for(let i=0;i<z.Y.length;i+=st){ X.push(z.X[i]); Y.push(z.Y[i]); }
+        const u=nrm(X), w=nrm(Y), v=arr.length>1?k/(arr.length-1):0.5; out.push(`<path d="${ln(u.map((q,i)=>P(q,v,w[i]*0.9)))}" fill="none" stroke="${z.col}" stroke-width="1.2"/>`); }); }
+    else { const a=ser[0], b=ser[1]||ser[0], n=Math.min(a.Y.length,b.Y.length,max||200), st=Math.max(1,Math.floor(n/60)), xs=[], ys=[], zs=[];
+      for(let i=0;i<n;i+=st){ xs.push(a.X[i]); ys.push(a.Y[i]); zs.push(b===a?a.Y[i]:b.Y[i]); }
+      const u=nrm(xs), v=nrm(ys), w=nrm(zs), q=u.map((_,i)=>P(u[i],v[i],w[i]));
+      if(kind==="line3") out.push(`<path d="${ln(q)}" fill="none" stroke="${a.col}" stroke-width="1.4"/>`);
+      else if(kind==="surf3") q.forEach((p,i)=>{ if(i>1) out.push(`<path d="M${f1(q[i-2][0])},${f1(q[i-2][1])}L${f1(q[i-1][0])},${f1(q[i-1][1])}L${f1(p[0])},${f1(p[1])}Z" fill="${a.col}" fill-opacity=".25" stroke="${a.col}" stroke-width=".4"/>`); });
+      else out.push(`<path d="${q.map(p=>`M${f1(p[0]-1.4)},${f1(p[1])}a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0`).join("")}" fill="${a.col}"/>`); }
+    out.push(`<path d="${E.front.map(w=>ln(w.map(q=>d3Proj(F,...q)))).join("")}" fill="none" stroke="${pal.ink}" stroke-width=".7" stroke-opacity=".6"/>`);
+    return out.join(""); }
   // A radar card: the first curves' first rows round six spokes.
   if(kind==="radar"){ const cx=L+pw/2, cy=T+ph/2, Rr=Math.min(pw,ph)*0.44, K=Math.max(3,Math.min(8,(ser[0]||{Y:[]}).Y.length||6)), pt=(k,r)=>[cx+Rr*r*Math.cos((90-360*k/K)*Math.PI/180),cy-Rr*r*Math.sin((90-360*k/K)*Math.PI/180)];
     out.push(`<path d="${Array.from({length:K+1},(_,k)=>{ const q=pt(k%K,1); return (k?"L":"M")+f1(q[0])+","+f1(q[1]); }).join("")}" fill="none" stroke="${pal.grid}"/>`);
@@ -40246,14 +40386,16 @@ const PSU_USES=[["","—"],["x","X"],["y","Y"],["e:y","Y error ±"],["e:y+","Y e
    its tooltip, in the grid's order. Z is the colour column of a map from X, Y, Z, so the two are one use. */
 const PSU_ROLE={x:["X","x","What the curves after it are plotted against"],y:["Y","y","A curve"],ey:["Y error","e:y","Error bars in Y, of the nearest Y to its left"],ex:["X error","e:x","Error bars in X, of the nearest Y to its left"],
   lab:["Labels","lab","Each point labelled with its value in the row"],tb:["B","tb","A ternary curve's second part (its values are the first), read in the same rows"],tc:["C","tc","A ternary curve's third part, read in the same rows"],va:["Angle","va","Each arrow's angle, counterclockwise from the X axis, read in the same rows"],vm:["Length","vm","Each arrow's length, read in the same rows"],vx2:["X₂","vx2","Each arrow's end: its X, read in the same rows"],vy2:["Y₂","vy2","Each arrow's end: its Y, read in the same rows"],size:["Size","size","The symbols sized by its values"],col:["Colour","col","The symbols coloured by its values"],z:["Z","col","The map's values"],ez:["Z error","e:z","The error of the map's values"]};
-const PSU_KROLES={polar:["x","y","ey"],ternary:["y","tb","tc"],vecam:["x","y","va","vm"],vecxy:["x","y","vx2","vy2"],tmap:["x","y","z","ez"],bubble:["x","y","size","ey","ex"],cmap:["x","y","col","ey","ex"],labels:["x","y","lab"],errbox:["x","y","ey","ex"],box:["y"],violin:["y"],dot:["y"],mean:["y"],catbar:["y"],pie:["x","y","lab"],hist:["y"],heat:["x","y"]};
+const PSU_KROLES={scatter3:["x","y","z"],line3:["x","y","z"],surf3:["x","y","z"],wfall3:["x","y"],polar:["x","y","ey"],ternary:["y","tb","tc"],vecam:["x","y","va","vm"],vecxy:["x","y","vx2","vy2"],tmap:["x","y","z","ez"],bubble:["x","y","size","ey","ex"],cmap:["x","y","col","ey","ex"],labels:["x","y","lab"],errbox:["x","y","ey","ex"],box:["y"],violin:["y"],dot:["y"],mean:["y"],catbar:["y"],pie:["x","y","lab"],hist:["y"],heat:["x","y"]};
 const useRole=(u,tm)=>!u?"":u==="x"||u==="y"||u==="lab"||u==="size"||u==="tb"||u==="tc"||u==="va"||u==="vm"||u==="vx2"||u==="vy2"?u:u.startsWith("e:y")?"ey":u.startsWith("e:x")?"ex":u==="e:z"?"ez":u==="col"?(tm?"z":"col"):"";
 const roleUse=(k,u)=>k==="ey"||k==="ex"?(u&&u.startsWith("e:"+k[1])?u:"e:"+k[1]):PSU_ROLE[k][1];
 // The grid's roles: the kind's, and any a column shown is marked with besides (so nothing marked is hidden).
-function psuRoles(st,cols){ const tm=st.kind==="tmap"||!st.kind&&st.curves.some(q=>q.type==="tmap"), base=(st.kind&&PSU_KROLES[st.kind])||(tm?PSU_KROLES.tmap:["x","y","ey","ex","lab"]), all=new Set(base);
+// One rule: a column marked for a curve's third column is its Z (a map's, a 3D kind's) where the kind has a Z, else its colour.
+const psuTm=st=>st.kind?(PSU_KROLES[st.kind]||[]).includes("z"):st.curves.some(q=>q.type==="tmap")||!!(st.gid&&(plotOf(st.gid)||{}).layout==="3d");
+function psuRoles(st,cols){ const tm=psuTm(st), base=(st.kind&&PSU_KROLES[st.kind])||(tm?PSU_KROLES.tmap:["x","y","ey","ex","lab"]), all=new Set(base);
   cols.forEach(c=>{ const r=useRole(st.use[c.id],tm); if(r) all.add(r); }); return {keys:Object.keys(PSU_ROLE).filter(k=>all.has(k)),tm}; }
 // The kinds that draw each point as a symbol, so a curve's symbol is shown to choose.
-const PSU_SYMK=new Set(["scatter","linesym","bubble","cmap","labels","errbox"]);
+const PSU_SYMK=new Set(["scatter","linesym","bubble","cmap","labels","errbox","scatter3"]);
 // Why a column cannot be used so here, or "": its role changes only where nothing is lost.
 function psuWhyNot(c,u){
   if(!u||u==="lab"||u==="col"||u==="size"||u==="tb"||u==="tc"||u==="va"||u==="vm"||u==="vx2"||u==="vy2") return "";
@@ -40321,7 +40463,7 @@ function plotSetupPv(st,kind,W,H){
   const keep=[], put=(o,k,v)=>{ keep.push([o,k,Object.prototype.hasOwnProperty.call(o,k),o[k]]); if(v===undefined) delete o[k]; else o[k]=v; };
   const g0=st.gid?graphOf(st.gid):null, into=!g0&&st.into&&graphOf(st.into)&&!graphOf(st.into).fig?graphOf(st.into):null, base=g0||into, tp=base?clone(base.plot||{}):plotBase(GP()), ids=cur.map(q=>q.y.id);
   tp.use=Object.assign({},tp.use); tp.series=Object.assign({},tp.series); delete tp.shut;
-  if(K){ if(psuType(kind)){ if(!base) tp.style=psuType(kind); } else tp.layout=kind; if(kind==="heat") Object.assign(tp,{mapKind:"both",mapY:"series"}); }
+  if(K){ if(psuType(kind)&&!base) tp.style=psuType(kind)==="tmap"?"scatter":psuType(kind); if(psuLayout(kind)) tp.layout=psuLayout(kind); if(kind==="heat") Object.assign(tp,{mapKind:"both",mapY:"series"}); }
   const id="__psu"; let svg="";
   try{
     // Roles first (a data column made a Y, an X or error bars), then each curve's X.
@@ -40448,7 +40590,7 @@ async function openPlotDlg(cids,o){
   const partCol=(q,role)=>role==="ey"||role==="ex"?((q.e.find(e=>e.k[0]===role[1])||{}).c||null):role==="tb"?q.tb:role==="tc"?q.tc:role==="va"||role==="vm"||role==="vx2"||role==="vy2"?q[role]:role==="lab"?q.lab:role==="size"?q.scol:role==="col"||role==="z"?q.zcol:role==="ez"?q.ez:null;
   const partSide=(q,role)=>{ const e=q.e.find(e=>e.k[0]===role[1]); return e?e.k.slice(1):""; };
   // The parts a curve's line shows: those it has, and (for a kind that needs one) the one it lacks.
-  const tmOn=()=>st.kind==="tmap"||!st.kind&&st.curves.some(q=>q.type==="tmap");
+  const tmOn=()=>psuTm(st);
   const ternOn=()=>st.kind==="ternary"||!st.kind&&g0&&(g0.plot||{}).layout==="ternary";
   const partsOf=q=>{ const tm=tmOn(), need=(MORE_KINDS[st.kind]||{}).need, out=ternOn()?["tb","tc"]:[q.tb?"tb":null,q.tc?"tc":null].filter(Boolean);
     (need==="vam"?["va","vm"]:need==="vxy"?["vx2","vy2"]:[]).concat(["va","vm","vx2","vy2"].filter(r=>q[r])).forEach(r=>{ if(!out.includes(r)) out.push(r); });
@@ -40581,7 +40723,7 @@ function psuApply(st,o){ const g0=o.g0||null, into=o.into;
   const say=(said.length?`${capFirst(andList(said))}, on every graph.`:"")+(split?(said.length?" ":"")+capFirst(split)+".":"");
   if(split) said.push(split);
   if(split&&o.byAs==="panels"&&!into){ psuTrellis(curves,{ids:ids2,lv:(()=>{ const lv=catLevels(by,by.cat||{order:"first"}); return lv.map(q=>typeof q.v==="number"?fmt(q.v,8):String(q.v)); })()},use,series,st.kind,by); return; }
-  plotCols(ids2,Object.assign({into,noUndo:true,use,series,grps,say,note:said.length?andList(said):""},psuType(st.kind)?{type:psuType(st.kind)}:{layout:st.kind},st.kind==="heat"?{plot:{mapKind:"both",mapY:"series"}}:{}));
+  plotCols(ids2,Object.assign({into,noUndo:true,use,series,grps,say,note:said.length?andList(said):""},psuType(st.kind)?{type:psuType(st.kind)}:{},psuLayout(st.kind)?{layout:psuLayout(st.kind)}:{},st.kind==="heat"?{plot:{mapKind:"both",mapY:"series"}}:{}));
 }
 // The columns Group by can split by: text or categorical columns of the curves' sheets, each with
 // its number of values, or why not (more than a column of groups has).
@@ -40605,7 +40747,7 @@ function psuSplit(curves,by,use,series){ const p=P(), lv=catLevels(by,by.cat||{o
 function psuTrellis(curves,sp,use,series,kind,by){ const p=P(); if(!p) return; const nl=sp.lv.length, nc=curves.length, graphs=(p.graphs||[]).slice(), base=graphBase(GID()), made=[], typ=psuType(kind);
   sp.lv.forEach((nm,li)=>{ const ids=curves.map((q,qi)=>sp.ids[qi*nl+li]).filter(Boolean), pl=clone(base), u={}, se={};
     ids.forEach((k,qi)=>{ if(use[k]){ u[k]=Object.assign({},use[k]); delete u[k].grp; } se[k]=Object.assign({},series[k]||{},typ?{type:typ}:{},nc>1&&!(series[k]&&series[k].color)?{color:yTint(curves[qi].y.id,true)}:{}); });
-    pl.use=u; pl.series=se; delete pl.grps; if(!typ&&kind) pl.layout=kind; if(typ) pl.style=typ==="tmap"?"scatter":typ;
+    pl.use=u; pl.series=se; delete pl.grps; if(psuLayout(kind)) pl.layout=psuLayout(kind); if(typ) pl.style=typ==="tmap"?"scatter":typ;
     const g={id:newGid(),name:uniqueGraphName(graphs,nm),cols:ids,plot:pl}; graphs.push(g); made.push(g.id); });
   save({cols:p.cols,graphs},`plotted ${andList(curves.map(q=>specName(q.y)))} for each value of ${by.name||colRef(by)}, ${nl} graphs`);
   makeFigure(made,{noUndo:true,shareX:true,shareY:true,log:`put the ${nl} values of ${by.name||colRef(by)} in panels of a figure`}); }
@@ -40640,6 +40782,13 @@ function vectorsFrom(cids,kind){ const p=P(); if(!p||S.readOnly) return;
   const ids=[], series={}; for(let i=0;i<cs.length;i+=3){ ids.push(cs[i].id); series[cs[i].id]={type:"scatter",vec:kind==="vecam"?{kind:"am",a:cs[i+1].id,m:cs[i+2].id}:{kind:"xy",x2:cs[i+1].id,y2:cs[i+2].id}}; }
   const parts=[]; for(let i=0;i<cs.length;i+=3) parts.push(`${specName(cs[i])} by ${kind==="vecam"?`${specName(cs[i+1])} and ${specName(cs[i+2])}`:`to ${specName(cs[i+1])}, ${specName(cs[i+2])}`}`);
   plotCols(ids,{series,say:`Arrows: ${parts.join("; ")}.`}); }
+// 3D points from columns chosen: each two, in the sheet's order, a curve (the first) and its height (its Z); else Plot setup on the kind.
+function d3From(cids){ const p=P(); if(!p||S.readOnly) return;
+  const all=allCols(), cs=(cids||[]).map(colById).filter(c=>c&&!c.src&&hasVals(c)).sort((a,b)=>all.indexOf(a)-all.indexOf(b));
+  const ok=cs.length&&cs.length%2===0&&cs.every((c,i)=>i%2||c.role==="y"||c.role==="ignore");
+  if(!ok){ S.plotDlgKind="scatter3"; openPlotDlg(cids); return; }
+  const ids=[], series={}, parts=[]; for(let i=0;i<cs.length;i+=2){ ids.push(cs[i].id); series[cs[i].id]={type:"scatter",zcol:cs[i+1].id}; parts.push(`${specName(cs[i])} at the heights of ${specName(cs[i+1])}`); }
+  plotCols(ids,{series,layout:"3d",say:`In 3D: ${parts.join("; ")}.`}); }
 // A ternary graph from columns chosen: each three, in the sheet's order, a curve (the first) and its B and C; else Plot setup on the kind.
 function ternaryFrom(cids){ const p=P(); if(!p||S.readOnly) return;
   const cs=(cids||[]).map(colById).filter(c=>c&&!c.src&&(c.role==="y"||c.role==="ignore")&&hasVals(c)), all=allCols(); cs.sort((a,b)=>all.indexOf(a)-all.indexOf(b));
@@ -40663,7 +40812,7 @@ function psuSetGraph(gid,curves,st,kind,ov,said){
     if(st.sym[y.id]) s.sym=st.sym[y.id]; if(st.ss[y.id]!=null) s.ss=st.ss[y.id];
     if(kind&&psuType(st.kind)) s.type=psuType(st.kind); if(kind&&MORE_KINDS[st.kind]&&MORE_KINDS[st.kind].eb) s.eb=MORE_KINDS[st.kind].eb; if(Object.keys(s).length) ser[y.id]=s; else delete ser[y.id]; });
   tp.use=use; tp.series=ser; g.cols=ids; tp.grps=clone(st.grps||{}); grpClean(tp); grpShareTypes(tp,ids);
-  if(kind&&!psuType(st.kind)){ tp.layout=st.kind; if(st.kind==="heat") Object.assign(tp,{mapKind:"both",mapY:"series"}); }
+  if(kind&&psuLayout(st.kind)){ tp.layout=psuLayout(st.kind); if(st.kind==="heat") Object.assign(tp,{mapKind:"both",mapY:"series"}); }
   const added=ids.filter(k=>!was.includes(k)), gone=was.filter(k=>!ids.includes(k)), same=was.filter(k=>ids.includes(k)), moved=same.join()!==ids.filter(k=>was.includes(k)).join();
   const nm=k=>specName(colById(k)), parts=[];
   if(added.length) parts.push(`added ${andList(added.map(nm))}`); if(gone.length) parts.push(`took off ${andList(gone.map(nm))}`); if(moved) parts.push("put the curves in a new order");
