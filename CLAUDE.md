@@ -148,7 +148,7 @@ choices: plotted at once when dropped on a graph, else into the worksheet (or a 
 Explorer) with Plot in the message, and "Read it differently" to undo and open the dialog. Error bars are Y or X,
 both ways or one side, drawn as bars or a band; an axis can be linear, log, ln, log₂, 1/x,
 1/(x + c), √x or a probability scale, numbered as dates and times, and have a second Y axis in
-other units. A series of spectra can be drawn as a **map** (the heat map layout) against its
+other units. A matrix can be drawn as a **3D surface** in a box turned by dragging (D3_SPEC). A series of spectra can be drawn as a **map** (the heat map layout) against its
 series variable at real spacing, as an image, filled contours or contour lines with their
 levels, and cut at one X or one value; points can be joined by splines, symbols coloured or
 sized by a third column (with a legend of the sizes), the area between two spectra filled,
@@ -2173,6 +2173,45 @@ graph first, with the taskbar kept at the bottom of the screen.
   `ANA_FORMS.pls` (`#aPy` with `aPy_<id>` ticks, the last column ticked by default, `#aPs` how many curves have a value, `#aPa`,
   `#aPk`, `#aPm`, `#aPc`, `#aPf`), `plsPlot(id, "mp"|"rmse"|"coef"|"vip"|"scores")`. Analyze › Statistics › Multivariate › PLS
   regression…, and Analyze › Fit › PLS regression….
+- **3D graphs** (PLOT2_SPEC 7.8, `ux/spec/D3_SPEC.md`): the pure `==D3:START/END==` block (after MV; loaded by `tools/ref/run.mjs`):
+  `D3_AZ` (−60), `D3_EL` (30), `D3_ASP` (1, 1, 0.75), `D3_DIST` (3), `d3Basis(az, el)` (the screen's right `r`, up `u` and towards the
+  viewer `e`, the rows of Rx(el − 90°)·Rz(−az − 90°)), `d3Frame(o, L, T, pw, ph)` (`o` {az, el, persp, asp, rx, ry, rz}: the box's half sizes
+  `hs` (a half diagonal of 1), the scale `k` that fits the circle about the floor across and its tilt with the height up, so the box keeps
+  its size while it turns about the vertical, smaller by D/(D − d) in perspective; `{k, cx, cy, B, hs, rg, persp, D, az, el}`), `d3Norm`,
+  `d3Proj(F, u, v, w)` (`[x, y, depth]`, the depth larger towards the viewer, perspective s = D/(D − depth)), `d3Fwd`, `d3Edges(F)` (X and Y
+  numbered along the floor's edges nearer the viewer, Z up the vertical edge furthest left on the screen, each with `out`, the unit vector
+  away from the box's middle; the back walls `back {x, y, z}`; the edges on two back walls `rear`, the rest `front`), `d3Cells(F, X, Y, Z,
+  nx, ny, step)` (the vertices at the cells' centres, every step-th row and column; a cell with a corner missing or outside the ranges left
+  out; one whose projection is not convex split along its first diagonal; `{n, P (4 pairs a polygon), nv, dep, val, ri, ci, ri1, ci1, tri}`),
+  `d3Fit(items, k, c, kmax, c0, B0, B1)` (the largest scale, at most kmax, and the centre nearest c0 at which every box hanging from a
+  point c + k·a is inside the area), `d3Order(dep)` (the painter's order, ties in their order), `d3InvBilin`, `d3Inside`, `d3Flat` (the
+  bench's). The page (before `buildPlot`): `D3_SURF` (map, mapmesh, mesh, lines), `D3_PROJ` (none, lines, map), `D3_BOX` (full, back, none),
+  `D3_VIEWS`, `D3_BUDGET` (40 000), `D3_LIVE` (20 000), `d3Wrap` (an angle into [−180°, 180°), left alone when it is), `d3Opts(cfg)` (the
+  graph's `d3` `{az, el, persp, box, surf, proj, grid, asp}`, junk read as the defaults or held to its range), `d3Cols`/`d3ColOf` (the colour
+  map's colours as strings), `d3Svg(o)` (from `buildPlot` for the layout `3d` with a matrix: the title, the colour bar (its room its
+  numbers' widest), the frame, each axis's numbers as many as its edge has room for (`ticksOf`) and its title along its edge (`labsOf`),
+  fitted with the box by `d3Fit` (the fit of a drag's start kept while it lasts, `S.d3drag.fit`); the back walls `[data-d3wall]` and their
+  grid `[data-d3grid]`, `[data-d3rear]`; the scene `sc` (the floor's contour lines or colour map when `proj` and seen from above, the floor
+  then half the values' height below them unless Z is typed; the cells from `d3Cells`, every k-th row and column while turned past
+  `D3_LIVE`, `geo.d3.coarse`; their order) drawn live into a canvas in a `foreignObject[data-d3cv]`, in a picture (another graph's, the
+  away window's: `S.gctx`) as `image[data-d3img]` by `d3Raster`, in an export as `g[data-d3surf]` of paths up to `D3_BUDGET` and past it an
+  image (`S.d3Rasterised`, `d3Note()` in the export's message); the front edges `[data-d3front]` (or the axes' `[data-d3axes]`), the ticks
+  `[data-d3ticks]`, the numbers `text[data-d3num="k:v"]`, the titles `[data-axtitle="x|y|z"]`, the bar `[data-d3bar]`; `geo.d3 {F, dv, rx,
+  ry, rz, mat, autos, coarse, sc}` with `heat` and `dist`), `d3Draw(ctx, sc)` (each cell stroked in its own colour against seams, not while
+  turned: `sc.fast`), `d3SvgOf`, `d3PaintLive` (after `renderPlot`'s innerHTML), `d3Hit(G, x, y)` (the frontmost cell under a point, its X,
+  Y and Z bilinear from its corners, or barycentric in a folded cell's triangle; the readout), `d3SetView(az, el, how, burst)` (one undo
+  step, a burst of keys one, a log line), `setD3Key`, `d3DragTo` (the angles follow the pointer a frame at a time, Shift to 15°),
+  `d3MenuItems` (the graph menu's *3D*: View with `D3_VIEWS` and *Angles…* `d3AnglesDlg` (`#d3Az`, `#d3El`), Perspective, Surface, On the
+  floor, Box, Grid on the walls, *Proportions and ranges…* `d3BoxDlg` (`#d3Pa`, `#d3Pb`, `#d3Pc`, `#d3xa`…`#d3zb`), Colour map, As a map). The
+  plot's pointerdown starts `S.d3drag` on a 3D graph in the tools that read or zoom, its pointerup saves the turn or, a second click within
+  450 ms, the first view; the wheel does nothing there; `graphKey`'s arrows turn it 5° (Shift 15°) as a drag would, 0 the first view;
+  `onGraphDouble` the first view. `plotCfg` keeps a matrix's layout `3d`; `MAT_KINDS`' *A 3D surface* (`plotMatrix(sid, "3d")`, the matrix
+  window's Plot button, Plot › Plot a matrix), the map's *A 3D surface*; the Format pane's Layout page (`#pdD3az`, `#pdD3el`, `#pdD3s`,
+  `#pdD3f`, `#pdD3c`, `#pdD3b`, `#pdD3g`, `#pdD3p`; `pdSet`'s `d3.` paths), the layout list offering 3D for a matrix's graph alone; `d3` in
+  `FMT_KEYS`, `z` in `AX_ALL` (`ax.z` its title and typed range), `AXN`, `helpFor` (`d3`). `graphDrawable()` (a matrix or points) is what the
+  exports, *Copy the graph as a picture* and a graph's ⋯ menu ask (they asked the active column's points, so a matrix's graph could not be
+  exported from a project with no column). `tools/ref/plot2_d3.py` → `fixtures/plot2-d3.json`; ref-test's `d3Proj`, `d3Depth`, `d3Cells`,
+  `d3CellVal`, `d3Order`; the fuzzer's `d3Flat`.
 - **Worksheet** (`renderWs`, `setupWs`): a spreadsheet grid as in Excel, with Origin's label
   rows. Columns have fixed widths (`WS_W`, 100 px; `p.wsw[colId]` when dragged or autofitted by
   a double click on the header's edge, `wsSetWidth`, `wsAutofit`), never stretched to the
@@ -4209,7 +4248,10 @@ the Mask tool through its axis, a waterfall keeping its order, an export, a relo
 files of three sensors, the first sample's graph formatted and saved as a template from its ⋯ menu, the second plotted into it equal
 setting by setting with its curves found by name, a template lacking a column said before anything is made and undone, the default
 for line graphs taking the third sample, renamed, copied to the browser, deleted and undone, a figure of two panels saved and plotted
-into, Plot setup's gallery rows, a reload). A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+into, Plot setup's gallery rows, a reload); `d3.mjs` 3D graphs' (qudi's NV scan imported into last week's project and drawn as a 3D
+surface from its matrix window's Plot button, the readout on a cell, turned by a drag, undone and redone, by the arrow keys in one step,
+back by a double-click, a mesh and the contour lines on the floor and perspective from its right-click, Z's range typed, the azimuth
+in the Format pane, exported as SVG and PDF, F1's article, a reload, 390 px). A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6302,7 +6344,13 @@ look and what it plots (each curve's style, axis and group, the columns it reads
 second sample plotted into it from Plot › Templates, the worksheet's Plot or Plot setup's gallery (each curve by its column's name,
 else by place, anything missing said first), and a template the default for its kind of graph; its flow (`tools/flows/templates.mjs`)
 found a new graph made by a kind's default template taking its columns in the selection's order rather than the template's, and
-a template's kind read from its first curve's type rather than the graph's.
+a template's kind read from its first curve's type rather than the graph's. Slice 7.8a done 03.12 (`ux/spec/D3_SPEC.md`): a matrix as a
+3D surface in a box with three axes, turned by dragging and the arrow keys (each turn one undo step), coloured, with a mesh, as a mesh
+with its hidden lines taken away or see-through, its contour lines or colour map on the floor, in perspective or not, its proportions
+and ranges typed; drawn back to front, on screen into a canvas (a surface of 200 × 200 cells in 84 ms, turned at 20 ms a frame), out
+as polygons up to 40 000 and an image past them; the box and its labels fitted together so they stay on the graph at 390 px; every
+place within 2.3e-13 of a pixel of 40-digit mpmath. Its flow (`tools/flows/d3.mjs`) found a matrix's graph that could not be exported
+in a project with no column (the exports asked the active column), fixed for every matrix graph (`graphDrawable`).
 
 ## Known gaps
 
@@ -6636,6 +6684,11 @@ a template's kind read from its first curve's type rather than the graph's.
 - Remembered setups are this browser's, per project and sheet (not in the project, so a colleague
   starts afresh), the last one only (a look kept by name is a template), and only
   for a new graph (What it plots… starts from the graph)
+- 3D graphs (7.8a): a matrix's surface only (points, scattered surfaces and the waterfall of a series are 7.8b); no lighting or
+  shading, no transparency, no 3D bars or pies, projections on the floor only (not the walls), linear axes only, no error bars in 3D;
+  the ranges are typed, not zoomed by the pointer; the painter's algorithm is exact for one surface seen from one side, so a surface
+  that folds over itself can draw a far piece over a near one where their depths cross; a picture of a 3D graph not in front, and the
+  window of its own on another display, draw it as an image; the readout names the cell, not a point between the cells' centres
 - Templates: a curve is matched by its column's name, else its place (not by unit or by a pattern); the columns a curve reads
   beside its Y are found by name on its sheet only; a template keeps no annotations, titles, typed ranges or breaks (a template
   of a figure keeps its grid, not the panels' shared ranges); it is plotted into, not applied to a graph that exists (a saved

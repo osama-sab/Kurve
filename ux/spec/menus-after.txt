@@ -132,7 +132,7 @@ Data
       X, Y and Z columns
       Z as a block, a column for each X
     Plot  ## ↓
-      (the kinds: Image, Filled contours, Contour lines, Image with lines)
+      (the kinds: Image, Filled contours, Contour lines, Image with lines, A 3D surface)  ## + A 3D surface (D3_SPEC 7.8a)
     Lookup table  ## ↓; new (IMAGE_SPEC I.3): the colours its image is shown in
       (the tables: ImageJ's Grays, Fire, Ice, Spectrum, 3-3-2 RGB, Red, Green, Blue, Cyan, Magenta, Yellow, Red/Green, HiLo; Kurve's Viridis, Magma, Cool to warm, Grey; Inverted)
     Brightness and contrast  ## ↓; new (IMAGE_SPEC I.3): the panel beside the image, as ImageJ's B&C
@@ -248,7 +248,7 @@ Plot
     Into a template  ## new (PLOT2_SPEC 7.7); ↓ until there is a template
       (the project's templates; this browser's; Save this graph as a template…; Rename, copy or delete a template)
   Plot a matrix  ## new (SHEET_SPEC 3.6): a matrix drawn as a map on a graph of its own
-    (each matrix, then how it is drawn; "No matrix yet" until there is one)
+    (each matrix, then how it is drawn, a 3D surface among them; "No matrix yet" until there is one)
   Templates  ## new (PLOT2_SPEC 7.7): the selected columns plotted into a graph saved with its look and what it plots
     (the project's templates; this browser's; "No template yet" until there is one)
     Save this graph as a template…

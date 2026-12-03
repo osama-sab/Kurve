@@ -153,6 +153,21 @@
  "radarPlace": {
   "tol": 4e-13
  },
+ "d3Proj": {
+  "tol": 1e-12
+ },
+ "d3Depth": {
+  "tol": 1e-15
+ },
+ "d3Cells": {
+  "tol": 1e-12
+ },
+ "d3CellVal": {
+  "tol": 1e-15
+ },
+ "d3Order": {
+  "tol": 1e-15
+ },
  "regShift.shift": {
   "tol": 1e-12
  },
@@ -1295,5 +1310,6 @@
   "polarFlat": {"tol": 4e-15},
   "ternFlat": {"tol": 1.5e-15},
   "vecFlat": {"tol": 1.5e-15},
-  "radarFlat": {"tol": 1.5e-15}
+  "radarFlat": {"tol": 1.5e-15},
+  "d3Flat": {"tol": 2e-15}
 }

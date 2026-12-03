@@ -3277,3 +3277,28 @@ said and undone, the default for line graphs taking the third sample, renamed, c
 of two panels saved and plotted into, Plot setup's gallery, a reload); `tools/plot2-drive.mjs` 7.7 (10: a template of four axes,
 the second sample plotted into it, an export and its PDF, undo, this browser's and the project's templates from storage in every
 broken form, a template of junk settings); the other flows, the plot, plot2 and review drives; the menu crawl.
+
+## Plots, wave 7, slice 7.8a: 3D graphs, the box and a matrix's surface (2026-12-03)
+
+`ux/spec/D3_SPEC.md` (written when 7.8 started), slice 7.8a, a flow first (QUALITY_SPEC §3).
+- **A 3D surface** (a matrix window's Plot button, Plot › Plot a matrix, a map's right-click › Map): the matrix's values as heights
+  over its X and Y in a box with three axes, its back walls and their grid, a colour bar; coloured, with a mesh, as a mesh with its
+  hidden lines taken away, or see-through; the contour lines or the colour map on the floor, the floor then below the surface; in
+  perspective or not; the box's proportions and each axis's range typed (*3D › Proportions and ranges…*).
+- **Turned** by dragging (Shift to 15°), the arrow keys (5° a press, Shift 15°), *3D › View* and *Angles…*, the Format pane's Layout
+  page; a double-click or 0 the first view; each turn one undo step. A large surface drawn coarser while it turns.
+- **Read**: the status bar names the X, Y and value under the pointer, and the cell; F1 opens the article *3D graphs*.
+- **Out**: an export writes the surface as polygons up to 40 000, an image past that (said); the numbers, titles and box as vectors.
+- **Found on the way:** a matrix's graph could not be exported or copied as a picture in a project with no column (the exports
+  asked the active column for points), now asked of the graph (`graphDrawable`); 3D's own first versions: a box sized by a sphere
+  left two fifths of the area empty, level titles took a phone's width, the floor's contours hid under the surface, an azimuth came
+  back from storage 1e-14 off by being wrapped when it needed no wrapping.
+- **Figure › Templates** is greyed with no graph on the desk, as the rest of Figure is (7.7 left it on; `tools/ds-test.mjs` found it);
+  Plot › Templates keeps every template's commands.
+
+Checked: `tools/flows/d3.mjs` (23, through the interface: the NV scan imported into last week's project, plotted as a surface,
+the readout, turned by a drag, undone, redone, the keys in one step, a double-click, its look from the right-click, Z's range, the
+Format pane, SVG and PDF, F1, a reload, 390 px); `tools/plot2-drive.mjs` 7.8 (9: holes, corners where d3Fwd puts them, the order,
+the export under and past the budget, turned coarser, a picture, junk from storage, a saved style and a template keeping the view);
+the bench (`plot2-d3.json`: places within 2.3e-13 of a pixel of 40-digit mpmath, cells, folds, order) and the fuzzer (`d3Flat`,
+1.05e-15); `perf.mjs` (84 ms drawn, 20 ms a turned frame).

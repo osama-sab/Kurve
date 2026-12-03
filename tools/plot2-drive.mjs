@@ -1088,6 +1088,52 @@ if (section("7.7")) {
   }, { name: "7.7 templates", timeout: 120000 });
 }
 
+/* 7.8 3D (D3_SPEC 7.8a): a matrix's surface drawn, against the pure functions; holes; the export's polygons and its image past the
+   budget; a picture of a 3D graph not in front; its settings from storage in every broken form; a saved style and a template carrying
+   the view (the flow tools/flows/d3.mjs is the person's story). */
+if (section("7.8")) {
+  console.log("7.8 3D");
+  await page(async p => {
+    const mk = (n, miss, name) => p.evaluate(({ n, miss, name }) => { const m = matNew({ nx: n, ny: n, x: { a: -3, b: 3 }, y: { a: -2, b: 2 }, fn: (x, y) => Math.exp(-(x * x + y * y)) + 0.1 * x });
+      miss.forEach(i => { m.z[i] = null; }); const s = matSheetNew(m, name, { xname: "x", xunit: "mm", yname: "y", yunit: "mm", zname: "Height", zunit: "nm" });
+      matSaveNew([matBookNew(s, name)], { undo: "t", log: "t" }); plotMatrix(s.id, "3d"); return s.id; }, { n, miss, name });
+    const sid = await mk(21, [5 * 21 + 7, 12 * 21 + 3], "Bump"); await p.waitForTimeout(600);
+    let r = await p.evaluate(() => { const G = S.geo.d3, cs = G.sc.cells, F = G.F, keys = new Set(); for (let i = 0; i < cs.n; i++) keys.add(cs.ri[i] + "," + cs.ci[i]);
+      // each drawn corner where d3Fwd puts its data point
+      const m = matOf(G.mat), { X, Y } = matXYOf(m); let e = 0; for (let i = 0; i < cs.n; i++) if (cs.nv[i] === 4) { const q = d3Fwd(F, X[cs.ci[i]], Y[cs.ri[i]], m.z[cs.ri[i] * m.nx + cs.ci[i]]); e = Math.max(e, Math.hypot(cs.P[i * 8] - q[0], cs.P[i * 8 + 1] - q[1])); }
+      const ord = d3Order(cs.dep); let back = 0; for (let k = 1; k < ord.length; k++) back = Math.max(back, cs.dep[ord[k - 1]] - cs.dep[ord[k]]);
+      return { cells: keys.size, e, back, live: !!document.querySelector("#plot [data-d3cv] canvas"), holes: ["5,7", "5,6", "4,7", "4,6", "12,3", "12,2", "11,3", "11,2"].filter(k => keys.has(k)) }; });
+    check("a 21 × 21 matrix with two cells missing: 400 cells less the eight that touch them, none of those drawn", r.cells === 400 - 8 && !r.holes.length, JSON.stringify(r));
+    check("…each corner where d3Fwd puts its data point, drawn back to front, on screen into its canvas", r.e < 1e-9 && r.back <= 0 && r.live, JSON.stringify(r));
+    // An export: polygons under the budget; past it an image, said.
+    r = await p.evaluate(() => { const svg = buildPlot(800, 600, EXPORT_PAL, true); return { polys: ((svg.match(/<g data-d3surf="1">([\s\S]*?)<\/g>/) || [, ""])[1].match(/<path /g) || []).length, img: svg.includes("data-d3img"), note: d3Note(), nums: (svg.match(/data-d3num=/g) || []).length }; });
+    check("an export of it: the cells as polygons, the numbers as text, no image, nothing said", r.polys >= 392 && !r.img && r.note === "" && r.nums >= 6, JSON.stringify(r));
+    await mk(205, [], "Big"); await p.waitForTimeout(800);
+    r = await p.evaluate(async () => { const svg = buildPlot(800, 600, EXPORT_PAL, true), v = await svgToVector(svg, { kind: "pdf", wPt: 480, hPt: 360, title: "t", embed: false }), t = await v.blob.text();
+      return { img: svg.includes("data-d3img"), surf: svg.includes("data-d3surf"), note: d3Note(), pdf: t.slice(0, 5), image: /\/Subtype\s*\/Image/.test(t), miss: (v.miss || []).length, nums: (svg.match(/data-d3num=/g) || []).length }; });
+    check("a 205 × 205 surface exported: past 40 000 polygons, an image inside the SVG and the PDF, said in the export's message, the numbers still text", r.img && !r.surf && /went in as an image \(past 40000\)/.test(r.note) && r.pdf === "%PDF-" && r.image && !r.miss && r.nums >= 6, JSON.stringify(r));
+    const fr = await p.evaluate(() => { S.d3drag = { g: GID(), x0: 0, y0: 0, az0: -60, el0: 30, az: -40, el: 35, moved: true, w: 600, h: 400 }; const t = performance.now(); renderPlot(); const ms = performance.now() - t, n = S.geo.d3.sc.cells.n, c = S.geo.d3.coarse; S.d3drag = null; renderPlot(); return { ms, n, c, full: S.geo.d3.sc.cells.n }; });
+    check("…turned, drawn from every second row and column (under 20 000 cells), whole again when let go", fr.c && fr.n <= 20000 && fr.full >= 41616 - 1, JSON.stringify(fr));
+    // A picture of a 3D graph not in front: an image of its surface.
+    await p.evaluate(sid => { const g = P().graphs.find(q => q.plot && q.plot.mat === sid), o = P().graphs.find(q => q.plot && q.plot.mat !== sid && q.plot.layout === "3d"); openWin(g.id, { render: true }); activateGraph(o.id); scheduleSnaps(0); }, sid); await p.waitForTimeout(1500);
+    r = await p.evaluate(sid => { const g = P().graphs.find(q => q.plot && q.plot.mat === sid), w = document.querySelector(`#w-${g.id} .gsnap`); return { img: !!(w && w.querySelector("[data-d3img]")), cv: !!(w && w.querySelector("canvas")) }; }, sid);
+    check("the graph not in front shows a picture with its surface as an image, no canvas", r.img && !r.cv, JSON.stringify(r));
+    // Its settings from storage in every broken form: drawn with the defaults, nothing thrown.
+    const junk = await p.evaluate(sid => { const g = P().graphs.find(q => q.plot && q.plot.mat === sid), out = [];
+      for (const d of ["x", [1, 2], 7, null, { az: "abc", el: 900, persp: "yes", asp: [0, -1, "x"], box: 7, surf: "x", proj: {}, grid: 0 }, { az: 1e300, el: -1e300, asp: [5, 5, 5] }, { az: -540, el: -90 }]) {
+        g.plot.d3 = d; try { activateGraph(g.id); renderPlot(); const o = d3Opts(plotCfg()); out.push([o.az, o.el, o.persp, o.asp.join(":"), o.box, o.surf, o.proj, S.geo && S.geo.d3 ? S.geo.d3.sc.cells.n : -1].join()); } catch (e) { out.push("threw " + e.message); } }
+      g.plot.d3 = null; return out; }, sid);
+    const okj = j => { const q = j.split(","); return !/threw/.test(j) && +q[7] > 0 && +q[0] >= -180 && +q[0] < 180 && +q[1] >= -90 && +q[1] <= 90 && q[3].split(":").every(v => +v >= 0.2 && +v <= 3); };
+    check("3D settings from storage in every broken form: read as the defaults or held to their ranges, the surface drawn", junk.every(okj) && junk[4].startsWith("-60,90,false,1:1:0.75,full,map,none") && junk[5].split(",")[3] === "3:3:3" && junk[6].startsWith("-180,-90"), JSON.stringify(junk));
+    // A saved style and a template keep the view; Use on every graph turns the other 3D graph.
+    r = await p.evaluate(sid => { const g = P().graphs.find(q => q.plot && q.plot.mat === sid); activateGraph(g.id); pushUndo("t"); savePlot({ d3: { az: 25, el: 70, surf: "mesh", persp: true } }, "t");
+      const f = fmtOf(plotOf(g.id)), t = tplOfGraph(g.id), other = P().graphs.find(q => q.plot && q.plot.mat && q.plot.mat !== sid && q.plot.layout === "3d"), st = styleFrom(f, plotOf(other.id));
+      return { f: f.d3, t: t.panels[0].look.d3, st: st.d3, layout: t.kind }; }, sid);
+    check("a saved style and a template made from it keep its view and look", r.f && r.f.az === 25 && r.t && r.t.surf === "mesh" && r.st && r.st.el === 70, JSON.stringify(r));
+    await p.evaluate(() => undo()); await p.waitForTimeout(300);
+  }, { name: "7.8 3D", timeout: 180000 });
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

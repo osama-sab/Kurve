@@ -553,6 +553,31 @@ if (fixtures["plot2-vectors"]) {
     note("radarPlace", e, at); }
 }
 
+/* ---- 3D graphs (PLOT2_SPEC 7.8, D3_SPEC): d3Frame and d3Proj (through d3Flat) against mpmath at 40 digits, the rotation by its
+   matrices (tools/ref/plot2_d3.py): views from every side, perspective, proportions, ranges far from zero; places in pixels, depths in
+   the box's units. d3Cells against the same: which cells are drawn (holes, ranges), which fold (unless the reference marks a cell
+   either way), each polygon's corners in pixels, its depth, its value relative to the largest; d3Order against a stable sort of the
+   reference's depths: how far a polygon drawn later is behind one drawn before it. ---- */
+if (fixtures["plot2-d3"]) {
+  const DF = get("d3Flat"), DFr = get("d3Frame"), DC = get("d3Cells"), DO = get("d3Order");
+  for (const c of fixtures["plot2-d3"].places) { const r = DF(c.o, ...c.box, c.pts); let e = 0, ed = 0, at = c.name;
+    for (let i = 0; i < c.pts.length; i++) { const d = Math.max(Math.abs(r[3 * i] - c.want[3 * i]), Math.abs(r[3 * i + 1] - c.want[3 * i + 1])); if (!(d <= e)) { e = d; at = `${c.name}: (${c.pts[i]})`; }
+      ed = Math.max(ed, Math.abs(r[3 * i + 2] - c.want[3 * i + 2])); }
+    note("d3Proj", e, at); note("d3Depth", ed, c.name); }
+  for (const g of fixtures["plot2-d3"].grids) { const F = DFr(g.o, ...g.box), cs = DC(F, g.X, g.Y, g.Z, g.nx, g.ny, 1), by = new Map(), zmax = Math.max(...g.Z.filter(v => v != null).map(Math.abs)) || 1;
+    for (let i = 0; i < cs.n; i++) { const k = cs.ri[i] + "," + cs.ci[i]; if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+    let e = by.size === g.cells.length ? 0 : Infinity, ev = 0, at = `${g.name}: ${by.size} cells drawn against ${g.cells.length}`; const refdep = new Array(cs.n);
+    for (const q of g.cells) { const mine = by.get(q.r + "," + q.c); if (!mine) { e = Infinity; at = `${g.name}: cell ${q.r}, ${q.c} not drawn`; continue; }
+      const fold = mine.length === 2; if (fold !== q.fold && !q.either) { e = Infinity; at = `${g.name}: cell ${q.r}, ${q.c} ${fold ? "split" : "whole"} against ${q.fold ? "split" : "whole"}`; continue; }
+      const want = fold ? q.tris : [q.quad];
+      mine.forEach((i, t) => { const w = want[t], nv = cs.nv[i]; refdep[i] = +w.depx;
+        for (let j = 0; j < nv; j++) { const d = Math.hypot(cs.P[i * 8 + 2 * j] - w.P[j][0], cs.P[i * 8 + 2 * j + 1] - w.P[j][1]); if (!(d <= e)) { e = d; at = `${g.name}: cell ${q.r}, ${q.c}`; } }
+        e = Math.max(e, Math.abs(cs.dep[i] - w.dep) * 100); ev = Math.max(ev, Math.abs(cs.val[i] - w.val) / zmax); }); }
+    note("d3Cells", e, at); note("d3CellVal", ev, g.name);
+    const ord = DO(cs.dep); let back = 0; for (let k = 1; k < ord.length; k++) back = Math.max(back, refdep[ord[k - 1]] - refdep[ord[k]]);
+    note("d3Order", back, `${g.name}: ${cs.n} polygons`); }
+}
+
 /* ---- The shift between two scans (QUDI_SPEC Q.8): Guizar-Sicairos, Thurman and Fienup's registration written again in NumPy,
    tools/ref/shift_fixtures.py; the shift the same grid point, the correlation at it to the rounding ---- */
 if (fixtures.shift) {

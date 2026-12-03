@@ -99,6 +99,8 @@ const BUDGET = {
   "Dot plot: 50 000 in 20": [60, "a dot plot of 50 000 values in 20 categories drawn, the dots scattered (PLOT2_SPEC 7.1's budget)"],
   "Polar: 200 000 points": [60, "a polar graph of 200 000 points drawn as a line, eight turns (PLOT2_SPEC 7.3's budget)"],
   "Ternary: 50 000 rows": [60, "a ternary graph of 50 000 rows drawn as symbols (PLOT2_SPEC 7.4's budget)"],
+  "3D surface: 200 × 200": [120, "a matrix of 201 × 201 drawn as a 3D surface, 40 000 cells back to front (D3_SPEC's budget)"],
+  "3D surface: a frame turned": [33, "the same surface turned by a drag, a frame (coarser past 20 000 cells; D3_SPEC's budget)"],
   "PCA: 300 curves × 2000": [2400, "principal components of 300 curves of 2000 points, centred, ten kept, T² and Q (in the worker in the app; MULTI_SPEC 6.2)"],
 };
 const got = {};
@@ -304,6 +306,11 @@ await withPage(async (p) => {
     await mk("Ternary", [["x", "Row", a.map((_, i) => i)], ["y", "A", a], ["y", "B", b], ["y", "C", c]], 1); }
   await p.evaluate(() => { ternaryFrom(yCols().map((c) => c.id)); }); await p.waitForTimeout(400);
   got["Ternary: 50 000 rows"] = await draw();
+  await p.evaluate(() => { const n = 201, m = matNew({ nx: n, ny: n, x: { a: -3, b: 3 }, y: { a: -3, b: 3 }, fn: (x, y) => Math.exp(-(x * x + y * y)) * Math.cos(2 * x) + 0.2 * Math.sin(3 * y) });
+    const s = matSheetNew(m, "Wave", {}); matSaveNew([matBookNew(s, "Wave")], { undo: "t", log: "t" }); plotMatrix(s.id, "3d"); }); await p.waitForTimeout(600);
+  got["3D surface: 200 × 200"] = await draw();
+  got["3D surface: a frame turned"] = await best(() => p.evaluate(() => { S.d3drag = { g: GID(), x0: 0, y0: 0, az0: -60, el0: 30, az: -48, el: 33, moved: true, w: 600, h: 400 };
+    const a = performance.now(); renderPlot(); const ms = performance.now() - a; S.d3drag = null; return ms; }));
 });
 
 await browser.close(); server.close();

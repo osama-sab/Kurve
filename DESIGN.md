@@ -910,6 +910,26 @@ them all at once is slice 2.
 - All three are kept on the graph (`use`), undone with it, left out of saved styles and of a new
   graph's look, and dropped on opening when they no longer read.
 
+### 2026-12-03: 3D graphs, the box and a matrix's surface (PLOT2_SPEC 7.8a, D3_SPEC)
+
+A matrix drawn as a surface in a box with three axes, turned by dragging, as Origin's and matplotlib's 3D graphs are. Decided:
+
+- **3D is a layout of a graph like any other**, not a window of its own: templates, saved styles, figures, the Explorer and undo
+  know it already. A turn is a change of the graph, one step to undo, so a figure keeps the view it was given.
+- **Turned by what is under the hand.** A drag turns it in the tools that read or zoom (a 3D graph has no box zoom or pan);
+  the arrow keys turn it as a drag would; a double-click or 0 goes back to the first view (matplotlib's, −60° and 30°). Shift
+  holds the angles to steps of 15°.
+- **The box keeps its size while it turns about the vertical**, and is fitted together with its numbers and titles, so nothing
+  leaves the graph and nothing breathes under the pointer while it is dragged (the fit of the drag's start is kept).
+- **The axes are read where they are seen**: numbers on the edges nearest the viewer, as many as the edge has room for; titles
+  set along their edges, upright, as matplotlib and Origin set them (level titles took a phone's width).
+- **Back to front, stated**: every cell drawn by the depth of its middle (the painter's algorithm), exact for one surface seen
+  from one side. A cell is coloured by the mean of its corners; a cell missing leaves a hole.
+- **Exports keep vectors where they can**: the surface as polygons up to 40 000, an image past that, said in the export's
+  message; the box, the axes and the text always vectors.
+- **The floor goes below the surface** when it carries the contour lines or the colour map, half the values' height, unless Z's
+  range is typed: under a surface covering the whole floor the projection could not be seen.
+
 ### 2026-12-02: graph templates (PLOT2_SPEC 7.7)
 
 A template is a graph's look and what it plots, kept by name to make the next graph of the same kind of data: Origin's graph

@@ -13841,6 +13841,92 @@ ANA_KINDS.pls={label:"PLS regression", base:"PLS", cats:true, resIn:true, pts:p=
     const method=`${lay==="curves"?`Each curve a sample and its ${m} points the variables, the response ${ynames[0]}`:`${m} columns the variables and ${n} rows the samples, ${q===1?"the response "+ynames[0]:"the responses "+mvAnd(ynames)}`}; ${mvScaleWord(how)}, the response${q>1?"s":""} the same way; ${algo==="simpls"?"SIMPLS (de Jong 1993)":"NIPALS (as scikit-learn's PLSRegression, iterated to its limit)"}, each weight vector turned so that its entry of largest magnitude is positive; cross-validated ${cvw}, each fold's model made again on the rest; ${used} component${used===1?"":"s"}, ${by}. RMSEC and RMSECV are √(Σ residual²/n); R² and Q² are 1 − Σ residual²/Σ(y − ȳ)²; VIP is Wold's.`;
     return {tables:[{cols}],report:{sections:secs,method,pls:{A,used,lay,q,ynames,curves:lay==="curves",vids:T.vids,npred:pobs.length,rows,prow,two}},notes}; }};
 /* ==MV:END== */
+/* ==D3:START== 3D graphs (ux/spec/D3_SPEC.md, PLOT2_SPEC 7.8), pure: the view by two angles, the box fitted to the plot
+   area, a data point to the screen, which edges carry the numbers, a matrix's cells as polygons with their depths, and the
+   painter's order. No DOM; tools/ref/run.mjs loads it for the bench. */
+// The default view, matplotlib's (and its box's proportions).
+const D3_AZ=-60, D3_EL=30, D3_ASP=[1,1,0.75], D3_DIST=3;
+/* The screen's right r, up u and towards the viewer e, unit vectors in the box's coordinates, for an azimuth about the
+   vertical axis from +X towards +Y and an elevation above the floor, in degrees. They are the rows of
+   Rx(el − 90°)·Rz(−az − 90°). */
+function d3Basis(az,el){ const a=(+az||0)*Math.PI/180, b=(+el||0)*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a), cb=Math.cos(b), sb=Math.sin(b);
+  return {r:[-sa,ca,0], u:[-sb*ca,-sb*sa,cb], e:[cb*ca,cb*sa,sb]}; }
+/* The frame: o {az, el, persp, asp, rx: [a, b], ry, rz} (the data's ranges), and the plot area L, T, pw, ph. The box's half
+   sizes from its proportions, scaled so its half diagonal is 1; the scale k that fits the box in the plot area whatever its
+   azimuth: across, the circle about its floor (√(hx² + hy²)); up, that circle's tilt and the box's height, hz|cos el| +
+   √(hx² + hy²)|sin el|. So it keeps its size while it turns about the vertical, and grows or shrinks smoothly as it tilts.
+   With perspective smaller by D/(D − d), d the nearest a corner can come. */
+function d3Frame(o,L,T,pw,ph){ const asp=(Array.isArray(o.asp)&&o.asp.length===3&&o.asp.every(v=>v>0&&Number.isFinite(v)))?o.asp:D3_ASP;
+  const n=Math.hypot(asp[0],asp[1],asp[2]), hs=asp.map(v=>v/n), B=d3Basis(o.az,o.el), persp=!!o.persp, D=D3_DIST;
+  const rxy=Math.hypot(hs[0],hs[1]), ce=Math.abs(Math.cos((+o.el||0)*Math.PI/180)), se=Math.abs(Math.sin((+o.el||0)*Math.PI/180));
+  let k=Math.min(pw/2/rxy,ph/2/(hs[2]*ce+rxy*se)); if(persp) k/=D/(D-(hs[2]*se+rxy*ce));
+  const rg=[o.rx,o.ry,o.rz].map(r=>{ let a=+r[0], b=+r[1]; if(!(b>a)){ const m=Number.isFinite(a)?a:0, h=Math.abs(m)*1e-6||0.5; a=m-h; b=m+h; } return [a,b]; });
+  return {k, cx:L+pw/2, cy:T+ph/2, B, hs, rg, persp, D, az:+o.az||0, el:+o.el||0}; }
+// A data point to the box's coordinates, each from −hs to hs over its range.
+function d3Norm(F,x,y,z){ const g=F.rg, h=F.hs; return [h[0]*(2*(x-g[0][0])/(g[0][1]-g[0][0])-1), h[1]*(2*(y-g[1][0])/(g[1][1]-g[1][0])-1), h[2]*(2*(z-g[2][0])/(g[2][1]-g[2][0])-1)]; }
+// A point of the box to the screen: [x, y, depth], the depth larger towards the viewer.
+function d3Proj(F,u,v,w){ const B=F.B, sx=u*B.r[0]+v*B.r[1]+w*B.r[2], sy=u*B.u[0]+v*B.u[1]+w*B.u[2], d=u*B.e[0]+v*B.e[1]+w*B.e[2];
+  const s=F.persp?F.D/(F.D-d):1; return [F.cx+F.k*sx*s, F.cy-F.k*sy*s, d]; }
+const d3Fwd=(F,x,y,z)=>{ const p=d3Norm(F,x,y,z); return d3Proj(F,p[0],p[1],p[2]); };
+/* Which edges carry the numbers and which walls are at the back. X along the floor's edge parallel to X nearer the viewer,
+   Y the same, Z up the vertical edge furthest left on the screen; the floor is the bottom (z the range's lower end). A wall
+   is at the back when its outward normal points away from the viewer; the box's edges in front are those not on two back
+   walls (drawn over everything when the box is drawn whole). Each edge [[u, v, w], [u, v, w]] in the box's coordinates, and
+   out, the unit vector on the screen pointing away from the box's middle at the edge's middle (where its numbers go). */
+function d3Edges(F){ const h=F.hs, e=F.B.e, sg=v=>v>=0?1:-1;
+  const yN=sg(e[1])*h[1], xN=sg(e[0])*h[0];   // the floor's edges nearer the viewer
+  const xE=[[-h[0],yN,-h[2]],[h[0],yN,-h[2]]], yE=[[xN,-h[1],-h[2]],[xN,h[1],-h[2]]];
+  let zE=null, best=Infinity; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{ const p=d3Proj(F,a*h[0],b*h[1],0); if(p[0]<best-1e-9){ best=p[0]; zE=[[a*h[0],b*h[1],-h[2]],[a*h[0],b*h[1],h[2]]]; } });
+  const o=d3Proj(F,0,0,0), out=E=>{ const a=d3Proj(F,...E[0]), b=d3Proj(F,...E[1]), mx=(a[0]+b[0])/2-o[0], my=(a[1]+b[1])/2-o[1], n=Math.hypot(mx,my)||1; return [mx/n,my/n]; };
+  // The back walls: x = xb, y = yb, z = zb (the floor seen from above, the ceiling from below).
+  const xb=-sg(e[0])*h[0], yb=-sg(e[1])*h[1], zb=-sg(e[2])*h[2];
+  const corners=[]; for(const a of [-1,1]) for(const b of [-1,1]) for(const c of [-1,1]) corners.push([a*h[0],b*h[1],c*h[2]]);
+  const edges=[]; for(let i=0;i<8;i++) for(let j=i+1;j<8;j++){ const p=corners[i], q=corners[j], diff=[0,1,2].filter(t=>p[t]!==q[t]); if(diff.length===1) edges.push([p,q]); }
+  const onBack=E=>{ let n=0; if(E[0][0]===xb&&E[1][0]===xb) n++; if(E[0][1]===yb&&E[1][1]===yb) n++; if(E[0][2]===zb&&E[1][2]===zb) n++; return n; };
+  return {x:{E:xE,out:out(xE)}, y:{E:yE,out:out(yE)}, z:{E:zE,out:out(zE)}, back:{x:xb,y:yb,z:zb}, front:edges.filter(E=>onBack(E)<2), rear:edges.filter(E=>onBack(E)===2)}; }
+/* A matrix's cells as polygons: the vertices at the cells' centres (X along columns, Y along rows, z row-major, null where
+   missing), every step-th row and column (the last kept). A cell with a corner missing or outside the ranges is left out;
+   one whose projection folds (not convex) is split along its first diagonal into two triangles. Each polygon: its corners
+   on the screen (P, up to 4 pairs), how many (nv), its depth (the corners' mean), its value (the corners' mean Z), the
+   cell's first and last row and column (ri, ci, ri1, ci1), and tri: 0 a quadrilateral, 1 or 2 the first or second
+   triangle of a folded cell. */
+function d3Cells(F,X,Y,Z,nx,ny,step){ step=Math.max(1,step|0);
+  const cs=[], rs=[]; for(let c=0;c<nx;c+=step) cs.push(c); if(cs[cs.length-1]!==nx-1) cs.push(nx-1); for(let r=0;r<ny;r+=step) rs.push(r); if(rs[rs.length-1]!==ny-1) rs.push(ny-1);
+  const g=F.rg, inR=(v,k)=>v>=g[k][0]-1e-9*(g[k][1]-g[k][0])&&v<=g[k][1]+1e-9*(g[k][1]-g[k][0]);
+  const m=cs.length, q=rs.length, VX=new Float64Array(m*q), VY=new Float64Array(m*q), VD=new Float64Array(m*q), VZ=new Float64Array(m*q), ok=new Uint8Array(m*q);
+  for(let a=0;a<q;a++) for(let b=0;b<m;b++){ const r=rs[a], c=cs[b], z=Z[r*nx+c], i=a*m+b, x=X[c], y=Y[r];
+    if(z==null||!Number.isFinite(z)||!inR(x,0)||!inR(y,1)||!inR(z,2)) continue; const p=d3Fwd(F,x,y,z); VX[i]=p[0]; VY[i]=p[1]; VD[i]=p[2]; VZ[i]=z; ok[i]=1; }
+  const nc=Math.max(0,(m-1)*(q-1)), P=new Float64Array(nc*2*8), nv=new Uint8Array(nc*2), dep=new Float64Array(nc*2), val=new Float64Array(nc*2), ri=new Int32Array(nc*2), ci=new Int32Array(nc*2), ri1=new Int32Array(nc*2), ci1=new Int32Array(nc*2), tri=new Uint8Array(nc*2);
+  let n=0; const cr=(i,j,k)=>(VX[j]-VX[i])*(VY[k]-VY[j])-(VY[j]-VY[i])*(VX[k]-VX[j]);
+  const put=(ids,a,b,t)=>{ const o=n*8; let d=0, z=0; ids.forEach((i,t)=>{ P[o+2*t]=VX[i]; P[o+2*t+1]=VY[i]; d+=VD[i]; z+=VZ[i]; }); nv[n]=ids.length; dep[n]=d/ids.length; val[n]=z/ids.length; ri[n]=rs[a]; ci[n]=cs[b]; ri1[n]=rs[a+1]; ci1[n]=cs[b+1]; tri[n]=t; n++; };
+  for(let a=0;a+1<q;a++) for(let b=0;b+1<m;b++){ const i0=a*m+b, i1=i0+1, i2=i1+m, i3=i0+m;
+    if(!ok[i0]||!ok[i1]||!ok[i2]||!ok[i3]) continue;
+    const s=[cr(i0,i1,i2),cr(i1,i2,i3),cr(i2,i3,i0),cr(i3,i0,i1)], tol=1e-12*(F.k*F.k+1), pos=s.some(v=>v>tol), neg=s.some(v=>v<-tol);
+    if(pos&&neg){ put([i0,i1,i2],a,b,1); put([i0,i2,i3],a,b,2); } else put([i0,i1,i2,i3],a,b,0); }
+  return {n, P:P.subarray(0,n*8), nv:nv.subarray(0,n), dep:dep.subarray(0,n), val:val.subarray(0,n), ri:ri.subarray(0,n), ci:ci.subarray(0,n), ri1:ri1.subarray(0,n), ci1:ci1.subarray(0,n), tri:tri.subarray(0,n), rows:rs, cols:cs}; }
+/* Fitting a drawing into an area by its scale and centre: each item a box [x0, x1] × [y0, y1] hanging from a point ap that is
+   c + k·a (a the point's place at scale 1 about the centre c), its box's offsets from that point fixed. The largest k, no more
+   than kmax, at which some centre puts every box inside [B0, B1] (on each axis, k(a_i − a_j) ≤ (B1 − B0) − (off1_i − off0_j) for
+   every pair), and the centre nearest c0 that does. */
+function d3Fit(items,k,c,kmax,c0,B0,B1){ let kk=kmax; const P=items.map(q=>({a:[(q.ap[0]-c[0])/k,(q.ap[1]-c[1])/k],o0:[q.x0-q.ap[0],q.y0-q.ap[1]],o1:[q.x1-q.ap[0],q.y1-q.ap[1]]}));
+  for(let d=0;d<2;d++){ const span=B1[d]-B0[d]; for(const i of P) for(const j of P){ const da=i.a[d]-j.a[d]; if(da>1e-12){ const lim=(span-(i.o1[d]-j.o0[d]))/da; if(lim<kk) kk=lim; } } }
+  kk=Math.max(kmax*0.25,kk); const cc=[0,1].map(d=>{ let lo=-Infinity, hi=Infinity; P.forEach(q=>{ lo=Math.max(lo,B0[d]-kk*q.a[d]-q.o0[d]); hi=Math.min(hi,B1[d]-kk*q.a[d]-q.o1[d]); });
+    return lo<=hi?Math.max(lo,Math.min(hi,c0[d])):(lo+hi)/2; });
+  return {k:kk,c:cc}; }
+// The painter's order: indices by depth, back (the smallest) first, ties in their order.
+function d3Order(dep){ const n=dep.length, ix=new Uint32Array(n); for(let i=0;i<n;i++) ix[i]=i; ix.sort((a,b)=>(dep[a]-dep[b])||(a-b)); return ix; }
+/* The point (s, t) of a quadrilateral's bilinear patch P(s, t) = (1−s)(1−t)p0 + s(1−t)p1 + st p2 + (1−s)t p3 at a screen
+   point, by Newton's method from its middle; null when it does not settle inside. */
+function d3InvBilin(P,o,x,y){ let s=0.5, t=0.5; const X=i=>P[o+2*i], Y=i=>P[o+2*i+1];
+  for(let it=0;it<20;it++){ const fx=(1-s)*(1-t)*X(0)+s*(1-t)*X(1)+s*t*X(2)+(1-s)*t*X(3)-x, fy=(1-s)*(1-t)*Y(0)+s*(1-t)*Y(1)+s*t*Y(2)+(1-s)*t*Y(3)-y;
+    const as=(1-t)*(X(1)-X(0))+t*(X(2)-X(3)), at=(1-s)*(X(3)-X(0))+s*(X(2)-X(1)), bs=(1-t)*(Y(1)-Y(0))+t*(Y(2)-Y(3)), bt=(1-s)*(Y(3)-Y(0))+s*(Y(2)-Y(1)), det=as*bt-at*bs;
+    if(!Number.isFinite(det)||Math.abs(det)<1e-12) return null; const ds=(fx*bt-at*fy)/det, dt=(as*fy-fx*bs)/det; s-=ds; t-=dt; if(Math.abs(ds)+Math.abs(dt)<1e-12) break; }
+  return s>=-1e-6&&s<=1+1e-6&&t>=-1e-6&&t<=1+1e-6?[s,t]:null; }
+// Whether a screen point is inside a polygon of nv corners at P[o…] (crossings, even–odd).
+function d3Inside(P,o,nv,x,y){ let c=false; for(let i=0,j=nv-1;i<nv;j=i++){ const xi=P[o+2*i], yi=P[o+2*i+1], xj=P[o+2*j], yj=P[o+2*j+1]; if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; }
+// The bench's: every point's place and depth, flat.
+function d3Flat(o,L,T,pw,ph,pts){ const F=d3Frame(o,L,T,pw,ph), out=[]; pts.forEach(q=>{ const p=d3Fwd(F,q[0],q[1],q[2]); out.push(p[0],p[1],p[2]); }); return out; }
+/* ==D3:END== */
 
 /* ============================================================
    Formatting helpers
@@ -16686,7 +16772,7 @@ const PLOT_DEF={style:"auto",logY:false,logX:false,grid:false,gridMinor:false,re
 // The settings as drawn: the saved ones, or the Format dialog's while it
 // is open, with defaults filled in.
 // Every axis a graph has, for what sets them all alike (quick styles, every axis, a saved style): a list left short drops one.
-const AX_ALL=["x","y","y2","x2","yo","y3","y4"];
+const AX_ALL=["x","y","y2","x2","yo","y3","y4","z"];
 function plotCfg(){
   // S.hoverPv: a gallery's card on the graph while it is hovered (hoverPreview); S.plotPreview: the Format pane's burst.
   const p=P(), id=GID(), pv=S.hoverPv||S.plotPreview, src=pv||GP()||{};
@@ -16698,7 +16784,7 @@ function plotCfg(){
   const g=pv?null:graphOf(id), on=g?g.cols:pv?null:[]; if(on) o.hidden=o.hidden.concat(yCols().filter(c=>!on.includes(c.id)).map(c=>c.id));
   o.gcols=g?g.cols:null;
   // A graph of a matrix draws it as a map, whatever the layout says.
-  if(o.mat){ const ms=matOf(o.mat,p); if(ms){ o.layout=o.layout==="polar"?"polar":"heat"; if(src.cmap==null&&ms.disp){ const d=matDispOf(ms); o.cmap=(d.inv?"~":"")+d.lut; o.matRng=[d.lo,d.hi]; } } else delete o.mat; }
+  if(o.mat){ const ms=matOf(o.mat,p); if(ms){ o.layout=o.layout==="polar"||o.layout==="3d"?o.layout:"heat"; if(src.cmap==null&&ms.disp){ const d=matDispOf(ms); o.cmap=(d.inv?"~":"")+d.lut; o.matRng=[d.lo,d.hi]; } } else delete o.mat; }
   o.annos=((pv?src.annos:(p&&p.annos))||[]).filter(a=>annoInGraph(a,id));
   // A panel of a figure: its shared axes' inner numbers and titles give way, the
   // panels sharing an axis show the same range of it, it carries its letter, and
@@ -17135,11 +17221,11 @@ function histCurve(c,kind){
   const u=out.xu?" "+out.xu:"", f=(v,e)=>fmtPM(v,e).replace(/<[^>]+>/g,"");
   const nm=(DIST_KINDS.find(q=>q[0]===kind)||[,kind])[1], ps=fit.names.map((n,i)=>`${n} = ${f(fit.p[i],fit.e[i])}${kind==="normal"?u:""}`).join(", ")+(kind==="exp"?` (mean ${fmt(fit.mean,4)}${u})`:"");
   return m[key]={fit,y,kind,text:`${nm}: ${ps}`,tip:`${nm} fitted to the ${fit.n} values by maximum likelihood: ${ps}. Kolmogorov–Smirnov D = ${fmt(fit.ks,3)}, p ≈ ${fmt(fit.pks,2)}.`}; }
-const LAYOUTS=[["overlay","Overlay"],["offset","Offset (waterfall)"],["stack","Stacked panels"],["dy","Two Y axes"],["heat","Heat map"],["box","Box chart"],["violin","Violin plot"],["dot","Dot plot"],["mean","Means with intervals"],["catbar","Columns by category"],["pie","Pie chart"],["polar","Polar"],["ternary","Ternary"],["radar","Radar"]];
+const LAYOUTS=[["overlay","Overlay"],["offset","Offset (waterfall)"],["stack","Stacked panels"],["dy","Two Y axes"],["heat","Heat map"],["box","Box chart"],["violin","Violin plot"],["dot","Dot plot"],["mean","Means with intervals"],["catbar","Columns by category"],["pie","Pie chart"],["polar","Polar"],["ternary","Ternary"],["radar","Radar"],["3d","3D"]];
 // The charts of categories (PLOT2_SPEC 7.1): every curve, or every group of a column, a category along X.
 const DIST_LAYOUTS=["box","violin","dot","mean","catbar"], isDistLayout=l=>DIST_LAYOUTS.includes(l);
 // Kinds that are not curves against X and Y: the layouts only one curve list can be drawn as.
-const KIND_LAYOUTS=DIST_LAYOUTS.concat(["pie","polar","ternary","radar"]), isKindLayout=l=>KIND_LAYOUTS.includes(l);
+const KIND_LAYOUTS=DIST_LAYOUTS.concat(["pie","polar","ternary","radar","3d"]), isKindLayout=l=>KIND_LAYOUTS.includes(l);
 /* What a chart of means or of columns by category shows (cfg.distStat, distErr, distConf) and its words. */
 const DIST_STATS=[["mean","Mean"],["median","Median"],["sum","Sum"],["count","Count"]];
 const DIST_ERRS={mean:[["none","None"],["sd","± SD"],["se","± SE"],["ci","Confidence interval"]],median:[["none","None"],["iqr","Quartiles"],["ci","Confidence interval"]],sum:[["none","None"]],count:[["none","None"]]};
@@ -17335,7 +17421,7 @@ function zMapOf(cid,pts,cmap,kind){
 function zColOptions(c){ const x=xColFor(c); return [["","Nothing"]].concat(allCols().filter(o=>o!==c&&o!==x&&Array.isArray(o.data)&&anyVal(o.data)).map(o=>[o.id,`${colRef(o)||"?"} ${o.name||""}`.trim()])); }
 // The graph as a picture on the clipboard, for a document or slides; a panel copies its figure.
 async function copyGraphPicture(){
-  const p=P(); if(!p||!pointsAll().length){ toast("There is nothing on the graph to copy."); return; }
+  const p=P(); if(!p||!graphDrawable()){ toast("There is nothing on the graph to copy."); return; }
   const pic=handPic(820,residOn(GP(),activeFit())?640:540), k=2.5;
   const make=async()=>{ const url=URL.createObjectURL(new Blob([await embedFonts(pic.svg)],{type:"image/svg+xml;charset=utf-8"}));
     try{ const img=new Image(); await new Promise((res,rej)=>{ img.onload=res; img.onerror=()=>rej(new Error("render")); img.src=url; });
@@ -17665,7 +17751,8 @@ function mapMenuItems(){
   // A graph of a matrix: how it is drawn, its levels and colours, and the matrix itself.
   if(cfg.mat){ const m=matOf(cfg.mat), b=matBookOf(cfg.mat);
     return [{group:"Drawn as"}].concat(MAP_KINDS.map(([k,l])=>({label:l,radio:true,checked:kind===k,enabled:!ro,run:()=>setPlotKey("mapKind",k,`drew the map as ${l.toLowerCase()}`)})),
-      [{label:"A polar map",title:"The matrix's X the angle and its Y the radius",enabled:!ro,run:()=>setPlotKey("layout","polar","drew the matrix as a polar map")}],
+      [{label:"A polar map",title:"The matrix's X the angle and its Y the radius",enabled:!ro,run:()=>setPlotKey("layout","polar","drew the matrix as a polar map")},
+       {label:"A 3D surface",title:"Its values as heights over X and Y, in a box turned by dragging",enabled:!ro,run:()=>setPlotKey("layout","3d","drew the matrix as a 3D surface")}],
       ["-",{label:"Number the contour lines",checked:cfg.mapLab!==false,enabled:!ro&&kind!=="image"&&kind!=="filled",run:()=>setPlotKey("mapLab",cfg.mapLab===false,cfg.mapLab===false?"numbered the contour lines":"left the contour lines unnumbered")},
       {label:"Levels",enabled:!ro&&kind!=="image",note:String(numOr(cfg.mapLevels,8)),sub:()=>[4,6,8,10,12,16,20].map(n=>({label:`About ${n}`,radio:true,checked:numOr(cfg.mapLevels,8)===n,run:()=>setPlotKey("mapLevels",n,`drew about ${n} contour levels`)}))},
       {label:"Colour map",sub:()=>CMAP_LIST.map(([k,l])=>({label:l,radio:true,checked:(cfg.cmap||"viridis")===k,enabled:!ro,run:()=>setPlotKey("cmap",k,`coloured the map ${l.toLowerCase()}`)}))},
@@ -19105,6 +19192,225 @@ function radarSvg(o){ const {W,H,pal,colEx,cfg,TS,forExport}=o, f1=v=>(+v).toFix
     ents.forEach((e,i)=>{ const yy=by+lpad/2+lh*i+lh/2; s+=`<g data-legradar="${i}"><rect x="${f1(bx+lpad)}" y="${f1(yy-5)}" width="18" height="10" fill="${e.st.color}" fill-opacity="${ro.fill?0.25:0}" stroke="${e.st.color}" stroke-width="${e.st.lw||1.3}"/>`+richText(e.st.label||e.name,{x:bx+lpad+24,y:yy+lfs*0.35,st:LS,fill:pal.ink})+`</g>`; });
     s+=`</g>`; }
   return s+`</svg>`; }
+/* ---- 3D graphs (ux/spec/D3_SPEC.md, PLOT2_SPEC 7.8) ------------------------------------------
+   The layout "3d": a box with three axes seen from two angles (cfg.d3.az, el), and in it a matrix's surface (7.8a).
+   Every polygon is drawn back to front (d3Order). On screen into a canvas inside the graph's SVG (d3PaintLive after
+   renderPlot), in a picture of another graph as an image, in an export as polygons up to D3_BUDGET and past it as an
+   image inside the vector file. A drag turns it (d3drag), saved when let go; while turned past D3_LIVE cells the
+   surface is drawn from every k-th row and column. */
+const D3_SURF=[["map","Coloured by its values"],["mapmesh","Coloured, with a mesh"],["mesh","A mesh, hidden lines taken away"],["lines","A mesh, see-through"]];
+const D3_PROJ=[["none","Nothing"],["lines","The contour lines"],["map","The colour map"]];
+const D3_BOX=[["full","The whole box"],["back","The back walls"],["none","No box"]];
+const D3_VIEWS=[["Front",-90,0],["Side",0,0],["From above",-90,90],["Turned (the default)",D3_AZ,D3_EL]];
+const D3_BUDGET=40000, D3_LIVE=20000;
+// An angle in degrees within [−180°, 180°): left as it is when it already is, so a value saved comes back to the last bit.
+const d3Wrap=a=>a>=-180&&a<180?a:((((a+180)%360)+360)%360)-180;
+// A graph's 3D settings, what does not read taken as the default.
+function d3Opts(cfg){ const d=cfg&&cfg.d3&&typeof cfg.d3==="object"&&!Array.isArray(cfg.d3)?cfg.d3:{}, num=v=>v!=null&&v!==""&&typeof v!=="boolean"&&Number.isFinite(+v);
+  const az=num(d.az)?d3Wrap(+d.az):D3_AZ, el=num(d.el)?Math.max(-90,Math.min(90,+d.el)):D3_EL;
+  const asp=Array.isArray(d.asp)&&d.asp.length===3&&d.asp.every(num)?d.asp.map(v=>Math.max(0.2,Math.min(3,+v))):D3_ASP.slice();
+  const one=(v,L,def)=>L.some(q=>q[0]===v)?v:def;
+  return {az,el,persp:d.persp===true,box:one(d.box,D3_BOX,"full"),surf:one(d.surf,D3_SURF,"map"),proj:one(d.proj,D3_PROJ,"none"),grid:d.grid!==false,asp}; }
+// The colour map's 1024 colours as strings, for the canvas and the polygons.
+const D3COL={};
+function d3Cols(cm){ if(!D3COL[cm]){ const L=cmapLut(cm), a=[]; for(let i=0;i<1024;i++) a.push(`rgb(${L[3*i]},${L[3*i+1]},${L[3*i+2]})`); D3COL[cm]=a; } return D3COL[cm]; }
+// A value's colour: its place between lo and hi through the map.
+const d3ColOf=(C,v,lo,hi)=>{ let t=(v-lo)/((hi-lo)||1); t=t<0?0:t>1?1:t; return C[Math.round(t*1023)]; };
+/* What a 3D graph draws in its box, back to front: the floor's contours or map (seen from above), then the surface's cells
+   in the painter's order. ctx a canvas's context in the graph's coordinates. Each cell is stroked in its own colour too, so
+   the antialiased edges of neighbours leave no seam; not while it is turned (sc.fast), when a frame has 33 ms. */
+function d3Draw(ctx,sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor;
+  ctx.lineJoin="round";
+  if(fl&&fl.cells){ const P=fl.cells.P; for(let i=0;i<fl.cells.n;i++){ const o=i*8, c=d3ColOf(C,fl.cells.val[i],lo,hi); ctx.beginPath(); ctx.moveTo(P[o],P[o+1]); for(let j=1;j<4;j++) ctx.lineTo(P[o+2*j],P[o+2*j+1]); ctx.closePath(); ctx.fillStyle=c; ctx.strokeStyle=c; ctx.lineWidth=0.5; ctx.fill(); ctx.stroke(); } }
+  if(fl&&fl.lines){ ctx.lineWidth=1; fl.lines.forEach(l=>{ ctx.strokeStyle=l.col; ctx.beginPath(); l.pts.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.stroke(); }); }
+  const cs=sc.cells; if(!cs) return; const P=cs.P, ord=sc.order, mode=sc.surf;
+  for(let k=0;k<ord.length;k++){ const i=ord[k], o=i*8, nv=cs.nv[i]; ctx.beginPath(); ctx.moveTo(P[o],P[o+1]); for(let j=1;j<nv;j++) ctx.lineTo(P[o+2*j],P[o+2*j+1]); ctx.closePath();
+    if(mode==="map"||mode==="mapmesh"){ const c=d3ColOf(C,cs.val[i],lo,hi); ctx.fillStyle=c; ctx.fill(); if(mode==="map"){ if(!sc.fast){ ctx.strokeStyle=c; ctx.lineWidth=0.5; ctx.stroke(); } } else { ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.5; ctx.stroke(); } }
+    else if(mode==="mesh"){ ctx.fillStyle=sc.bg; ctx.fill(); ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.7; ctx.stroke(); }
+    else { ctx.strokeStyle=sc.mesh; ctx.lineWidth=0.7; ctx.stroke(); } } }
+// The same as SVG: one path a polygon (an export's), the floor's lines one path a level.
+function d3SvgOf(sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor, f2=v=>(+v).toFixed(2); let s="";
+  const poly=(P,o,nv)=>{ let d="M"+f2(P[o])+","+f2(P[o+1]); for(let j=1;j<nv;j++) d+="L"+f2(P[o+2*j])+","+f2(P[o+2*j+1]); return d+"Z"; };
+  if(fl&&fl.cells) for(let i=0;i<fl.cells.n;i++){ const c=d3ColOf(C,fl.cells.val[i],lo,hi); s+=`<path data-d3floor="1" d="${poly(fl.cells.P,i*8,4)}" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
+  if(fl&&fl.lines) fl.lines.forEach(l=>{ s+=`<path data-d3floor="1" d="${l.pts.map((q,j)=>(j?"L":"M")+f2(q[0])+","+f2(q[1])).join("")}" fill="none" stroke="${l.col}" stroke-width="1"/>`; });
+  const cs=sc.cells; if(!cs) return s; const ord=sc.order, mode=sc.surf;
+  for(let k=0;k<ord.length;k++){ const i=ord[k], d=poly(cs.P,i*8,cs.nv[i]);
+    if(mode==="map"){ const c=d3ColOf(C,cs.val[i],lo,hi); s+=`<path d="${d}" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
+    else if(mode==="mapmesh") s+=`<path d="${d}" fill="${d3ColOf(C,cs.val[i],lo,hi)}" stroke="${sc.mesh}" stroke-width="0.5"/>`;
+    else s+=`<path d="${d}" fill="${mode==="mesh"?sc.bg:"none"}" stroke="${sc.mesh}" stroke-width="0.7"/>`; }
+  return s; }
+// The scene as an image: a canvas k times the graph's size, drawn and written as PNG.
+function d3Raster(sc,W,H,k){ try{ const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k)); const g=cv.getContext("2d"); g.setTransform(k,0,0,k,0,0); d3Draw(g,sc); return cv.toDataURL("image/png"); }catch(e){ return ""; } }
+// On screen: the canvas the SVG holds, at the screen's pixels, drawn after the SVG is in place.
+function d3PaintLive(){ const g=S.geo, sc=g&&g.d3&&g.d3.sc, cv=document.querySelector("#plot [data-d3cv] canvas"); if(!sc||!cv) return;
+  const k=window.devicePixelRatio||1, W=g.W, H=g.H; cv.width=Math.round(W*k); cv.height=Math.round(H*k); cv.style.width=W+"px"; cv.style.height=H+"px";
+  const ctx=cv.getContext("2d"); ctx.setTransform(k,0,0,k,0,0); ctx.clearRect(0,0,W,H); d3Draw(ctx,sc); }
+/* The thing under a point of the screen, the frontmost: a cell of the surface, with its X, Y and Z at that point
+   (bilinear from its corners at the point found by inverting the cell's projection; in a folded cell's triangle, by its
+   barycentric coordinates), or null. */
+function d3Hit(G,x,y){ const sc=G&&G.sc, cs=sc&&sc.cells; if(!cs||!G.mat) return null; const m=matOf(G.mat); if(!m) return null;
+  const {X,Y}=matXYOf(m), Z=m.z, nx=m.nx, P=cs.P, ord=sc.order;
+  for(let k=ord.length-1;k>=0;k--){ const i=ord[k], o=i*8, nv=cs.nv[i]; if(!d3Inside(P,o,nv,x,y)) continue;
+    const r0=cs.ri[i], c0=cs.ci[i], r1=cs.ri1[i], c1=cs.ci1[i], z=(r,c)=>Z[r*nx+c];
+    const corners=[[X[c0],Y[r0],z(r0,c0),r0,c0],[X[c1],Y[r0],z(r0,c1),r0,c1],[X[c1],Y[r1],z(r1,c1),r1,c1],[X[c0],Y[r1],z(r1,c0),r1,c0]];
+    let w=null;
+    if(nv===4){ const st=d3InvBilin(P,o,x,y); if(st){ const [s,t]=st; w=[(1-s)*(1-t),s*(1-t),s*t,(1-s)*t]; } }
+    else { const ids=cs.tri[i]===1?[0,1,2]:[0,2,3], a=[P[o],P[o+1]], b=[P[o+2],P[o+3]], c=[P[o+4],P[o+5]], det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+      if(Math.abs(det)>1e-12){ const l0=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/det, l1=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/det; w=[0,0,0,0]; w[ids[0]]=l0; w[ids[1]]=l1; w[ids[2]]=1-l0-l1; } }
+    if(!w) w=[0.25,0.25,0.25,0.25];
+    const at=j=>corners.reduce((s,q,n)=>s+w[n]*q[j],0), near=corners.reduce((b,q,n)=>w[n]>w[b]?n:b,0);
+    return {x:at(0),y:at(1),z:at(2),row:corners[near][3],col:corners[near][4],v:corners[near][2]}; }
+  return null; }
+/* A 3D graph: the box with its walls, their grid and three axes, the surface, the front edges, a colour bar. Set out as
+   the polar graph is (polarSvg); the box is sized by the sphere about it, so it keeps its size while it turns. */
+function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1=v=>(+v).toFixed(1), f2=v=>(+v).toFixed(2);
+  const live=!forExport&&!S.gctx, dv=d3Opts(cfg), dr=live&&S.d3drag&&S.d3drag.g===GID()?S.d3drag:null; if(dr){ dv.az=dr.az; dv.el=dr.el; }
+  let X=null, Y=null, Z=null, nx=0, ny=0, zr={lo:0,hi:1,n:0};
+  if(MAT){ const m=matXYOf(MAT); X=m.X; Y=m.Y; Z=MAT.z; nx=MAT.nx; ny=MAT.ny; zr=matRangeOf(Z); }
+  const ax=cfg.ax||{}, typed=(k,w,def)=>{ const v=(ax[k]||{})[w]; return v!=null&&v!==""&&typeof v!=="boolean"&&Number.isFinite(+v)?+v:def; };
+  const r0=(k,a,b)=>{ let lo=typed(k,"min",a), hi=typed(k,"max",b); if(!(hi>lo)){ if(hi<lo){ const t=lo; lo=hi; hi=t; } else { const h=Math.abs(lo)*1e-6||0.5; lo-=h; hi+=h; } } return [lo,hi]; };
+  // With a projection on the floor, the floor goes half the values' height below them (unless Z's range is typed), so it shows.
+  const zlo=zr.n?zr.lo:0, zhi=zr.n?zr.hi:1, fdrop=MAT&&dv.proj!=="none"&&dv.el>=0?0.5*(zhi-zlo):0;
+  const rx=r0("x",MAT&&nx?amin(X):0,MAT&&nx?amax(X):1), ry=r0("y",MAT&&ny?amin(Y):0,MAT&&ny?amax(Y):1), rz=r0("z",zlo-fdrop,zhi);
+  const autos={x:MAT?axisLabel(MAT.xname||"X",MAT.xunit||""):"X",y:MAT?axisLabel(MAT.yname||"Y",MAT.yunit||""):"Y",z:MAT?axisLabel(MAT.zname||"Z",MAT.zunit||""):"Z"};
+  const tt=k=>{ const t=(ax[k]||{}).title; return t!=null&&t!==""?t:autos[k]; }, tshow=k=>(ax[k]||{}).tshow!==false;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
+  const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
+  let T=10, L=10, R=10, B=10;
+  if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
+    s+=richText(cfg.title,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  // The colour bar's room: its numbers' widest.
+  const TK=TS.ticks, clo=cfg.matRng?cfg.matRng[0]:zr.lo, chi=cfg.matRng?cfg.matRng[1]:zr.hi;
+  const CB=MAT&&zr.n?{w:14,lw:Math.max(24,...niceTicks(clo,chi,5).ticks.map(v=>textW(fmt(v,4),TK)))+8}:null; if(CB) R+=CB.w+CB.lw+12;
+  const pw=Math.max(40,W-L-R), mh=Math.max(40,H-T-B);
+  const F=d3Frame({az:dv.az,el:dv.el,persp:dv.persp,asp:dv.asp,rx,ry,rz},L,T,pw,mh), E=d3Edges(F), hs=F.hs;
+  const nrm=(k,v)=>{ const g=F.rg[k]; return hs[k]*(2*(v-g[0])/(g[1]-g[0])-1); }, pj=(u,v,w)=>d3Proj(F,u,v,w);
+  /* Each axis's numbers: as many as its edge on the screen has room for (a number's extent along the edge, its width and height
+     weighed by the edge's direction), and a number that would come too near the last one kept left out. */
+  const ticksOf=()=>[0,1,2].map(k=>{ const A=E[["x","y","z"][k]], a=pj(...A.E[0]), b=pj(...A.E[1]), len=Math.hypot(b[0]-a[0],b[1]-a[1]), tx=len?(b[0]-a[0])/len:1, ty=len?(b[1]-a[1])/len:0, g=F.rg[k];
+    const ext=t=>Math.abs(tx)*textW(t,TK)+Math.abs(ty)*TK.size*1.1, w0=ext(fmt(g[1],6)), n=Math.max(2,Math.min(7,Math.floor(len/(w0+12))));
+    const all=niceTicks(g[0],g[1],n).ticks.filter(v=>v>=g[0]-1e-9*(g[1]-g[0])&&v<=g[1]+1e-9*(g[1]-g[0])), keep=[]; let last=null;
+    all.forEach(v=>{ const at=len*(v-g[0])/(g[1]-g[0]); if(last!=null&&at-last<(ext(fmt(v,6))+ext(fmt(keep[keep.length-1],6)))/2+8) return; keep.push(v); last=at; }); return keep; });
+  /* Each axis's numbers beyond its edge and its title further out, as boxes on the screen: ap the point each hangs from (a tick
+     on the edge, the edge's middle), so the box can be fitted by moving those points in. */
+  const anc=ox=>ox>0.35?"start":ox<-0.35?"end":"middle";
+  const labsOf=TX=>{ const out=[]; ["x","y","z"].forEach((k,ki)=>{ const A=E[k], o=A.out, a=A.E[0], b=A.E[1]; let maxW=0;
+      TX[ki].forEach(v=>{ const q=a.slice(); q[ki]=nrm(ki,v); const p=pj(...q), t=fmt(v,6), w=textW(t,TK), an=anc(o[0]), tx=p[0]+o[0]*9, ty=p[1]+o[1]*9+TK.size*0.35+o[1]*TK.size*0.3; maxW=Math.max(maxW,w);
+        const x0=an==="start"?tx:an==="end"?tx-w:tx-w/2; out.push({num:true,k,v,t,ap:p,o,tx,ty,an,x0,x1:x0+w,y0:ty-TK.size*0.85,y1:ty+TK.size*0.25}); });
+      if(!tshow(k)) return; const pa=pj(...a), pb=pj(...b), mx=(pa[0]+pb[0])/2, my=(pa[1]+pb[1])/2, st=Object.assign({},TS.axis), w=richW(tt(k),st), h=st.size*1.2;
+      // The title along its edge, upright (an edge standing up reads from below), beyond the numbers: their extent along the way
+      // out, then the title's own half across it.
+      let ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0])*180/Math.PI; if(ang>=90) ang-=180; if(ang<-90) ang+=180; if(ang>=89) ang=-90;
+      const ca=Math.cos(ang*Math.PI/180), sa=Math.sin(ang*Math.PI/180), half=Math.abs(o[0]*ca+o[1]*sa)*w/2+Math.abs(-o[0]*sa+o[1]*ca)*h/2;
+      const dd=11+maxW*Math.abs(o[0])+TK.size*1.1*Math.abs(o[1])+half, tx=mx+o[0]*dd, ty=my+o[1]*dd, ex=Math.abs(ca)*w/2+Math.abs(sa)*h/2, ey=Math.abs(sa)*w/2+Math.abs(ca)*h/2;
+      out.push({num:false,k,st,ang,ap:[mx,my],tx,ty,x0:tx-ex,x1:tx+ex,y0:ty-ey,y1:ty+ey}); });
+    return out; };
+  /* The box and its labels fitted together (d3Fit): the largest scale, no larger than the box alone takes, at which every corner,
+     number and title is on the graph, the box kept in the middle unless they need it moved. While it is turned the fit of the
+     drag's start is kept, so the box does not breathe under the pointer. */
+  let TX=ticksOf(), LB=labsOf(TX);
+  if(dr&&dr.fit){ Object.assign(F,dr.fit); TX=ticksOf(); LB=labsOf(TX); }
+  else { const B0=[3,T], B1=[CB?W-R+2:W-3,H-3], k0=F.k, c0=[F.cx,F.cy];
+    for(let it=0;it<2;it++){ const items=[]; for(const a of [-1,1]) for(const b of [-1,1]) for(const c of [-1,1]){ const q=pj(a*hs[0],b*hs[1],c*hs[2]); items.push({ap:q,x0:q[0],x1:q[0],y0:q[1],y1:q[1]}); }
+      const f=d3Fit(items.concat(LB),F.k,[F.cx,F.cy],k0,c0,B0,B1); F.k=f.k; F.cx=f.c[0]; F.cy=f.c[1]; TX=ticksOf(); LB=labsOf(TX); }
+    if(dr) dr.fit={k:F.k,cx:F.cx,cy:F.cy}; }
+  const pathOf=list=>list.map(E2=>{ const a=pj(...E2[0]), b=pj(...E2[1]); return `M${f2(a[0])},${f2(a[1])}L${f2(b[0])},${f2(b[1])}`; }).join("");
+  const geo={L,pw,T,mh,v:{x0:rx[0],x1:rx[1],y0:ry[0],y1:ry[1],xu:null},full:!!colEx,logY:false,logX:false,W,H,X:x=>L+x*pw,Y:y=>T+mh-y*mh,revX:false,handles:[],heat:true,dist:true,axes:null,
+    d3:{F,dv,rx,ry,rz,mat:MAT?MAT.id:null,autos,coarse:false,sc:null}};
+  if(!forExport&&!S.gctx){ S.geo=geo; S.shownPts=[]; S.ps=ps; }
+  const annoCtx={cfg,pal,X:geo.X,Y:geo.Y,ps,forExport,colEx,fs:o.fs,sans:o.sans,L,pw,T,mh,heat:true,dist:true,TS,ptsAll:[],tk};
+  const gcol=esc(cfg.gridColor||pal.grid), glw=numOr(cfg.gridLw,0.8), ink=esc(cfg.frameColor||pal.ink);
+  // The back walls, filled faintly, and their grid at the axes' numbers.
+  if(dv.box!=="none"){ const b=E.back, wall=(pts,k)=>{ const q=pts.map(p=>pj(...p)); s+=`<path data-d3wall="${k}" d="M${q.map(p=>f2(p[0])+","+f2(p[1])).join("L")}Z" fill="${gcol}" fill-opacity="0.3" stroke="${gcol}" stroke-width="${glw}"/>`; };
+    wall([[b.x,-hs[1],-hs[2]],[b.x,hs[1],-hs[2]],[b.x,hs[1],hs[2]],[b.x,-hs[1],hs[2]]],"x");
+    wall([[-hs[0],b.y,-hs[2]],[hs[0],b.y,-hs[2]],[hs[0],b.y,hs[2]],[-hs[0],b.y,hs[2]]],"y");
+    wall([[-hs[0],-hs[1],b.z],[hs[0],-hs[1],b.z],[hs[0],hs[1],b.z],[-hs[0],hs[1],b.z]],"z");
+    if(dv.grid){ const L2=[]; TX[1].forEach(v=>{ const q=nrm(1,v); L2.push([[b.x,q,-hs[2]],[b.x,q,hs[2]]],[[-hs[0],q,b.z],[hs[0],q,b.z]]); });
+      TX[0].forEach(v=>{ const q=nrm(0,v); L2.push([[q,b.y,-hs[2]],[q,b.y,hs[2]]],[[q,-hs[1],b.z],[q,hs[1],b.z]]); });
+      TX[2].forEach(v=>{ const q=nrm(2,v); L2.push([[b.x,-hs[1],q],[b.x,hs[1],q]],[[-hs[0],b.y,q],[hs[0],b.y,q]]); });
+      s+=`<path data-d3grid="1" d="${pathOf(L2)}" fill="none" stroke="${gcol}" stroke-width="${glw}"/>`; }
+    s+=`<path data-d3rear="1" d="${pathOf(E.rear)}" fill="none" stroke="${gcol}" stroke-width="${glw}"/>`; }
+  // The scene: the floor seen from above, the surface's cells in the painter's order.
+  const cm=cfg.cmap||"viridis", lo=cfg.matRng?cfg.matRng[0]:zr.lo, hi=cfg.matRng?cfg.matRng[1]:zr.hi, sc={C:d3Cols(cm),lo,hi,surf:dv.surf,mesh:dv.surf==="mapmesh"?"rgba(20,24,32,0.45)":ink,bg:esc(cfg.plotBg||pal.bg),floor:null,cells:null,order:[]};
+  if(MAT&&nx>1&&ny>1){ const ncell=(nx-1)*(ny-1), step=dr&&ncell>D3_LIVE?Math.ceil(Math.sqrt(ncell/D3_LIVE)):1; geo.d3.coarse=step>1;
+    sc.cells=d3Cells(F,X,Y,Z,nx,ny,step); sc.order=d3Order(sc.cells.dep);
+    const inX=v=>v>=rx[0]-1e-9*(rx[1]-rx[0])&&v<=rx[1]+1e-9*(rx[1]-rx[0]), inY=v=>v>=ry[0]-1e-9*(ry[1]-ry[0])&&v<=ry[1]+1e-9*(ry[1]-ry[0]);
+    if(dv.proj!=="none"&&dv.el>=0){ const fz=nrm(2,rz[0]);
+      if(dv.proj==="lines"){ const f=[]; for(let r=0;r<ny;r++){ const row=[]; for(let c=0;c<nx;c++){ const v=Z[r*nx+c]; row.push(v==null||!Number.isFinite(v)?null:v); } f.push(row); }
+        const lines=[]; mapLevels(lo,hi,numOr(cfg.mapLevels,8)).forEach(lev=>{ contourLines(f,lev,c=>X[c],r=>Y[r]).forEach(pl=>{ const pts=pl.filter(q=>inX(q[0])&&inY(q[1])).map(q=>pj(nrm(0,q[0]),nrm(1,q[1]),fz)); if(pts.length>1) lines.push({col:d3ColOf(sc.C,lev,lo,hi),pts,lev}); }); });
+        sc.floor={lines}; }
+      else { const cs=sc.cells, n=cs.n, P=new Float64Array(n*8), val=new Float64Array(n); let m=0, seen=new Set();
+        for(let i=0;i<n;i++){ const key=cs.ri[i]*nx+cs.ci[i]; if(seen.has(key)) continue; seen.add(key); const rr=[cs.ri[i],cs.ri[i],cs.ri1[i],cs.ri1[i]], cc=[cs.ci[i],cs.ci1[i],cs.ci1[i],cs.ci[i]];
+          let ok=true, z=0; for(let j=0;j<4;j++){ const v=Z[rr[j]*nx+cc[j]], p=pj(nrm(0,X[cc[j]]),nrm(1,Y[rr[j]]),fz); P[m*8+2*j]=p[0]; P[m*8+2*j+1]=p[1]; if(v==null) ok=false; else z+=v; } if(!ok) continue; val[m]=z/4; m++; }
+        sc.floor={cells:{n:m,P,val}}; } } }
+  sc.fast=!!dr; geo.d3.sc=sc;
+  const nprim=(sc.cells?sc.cells.n:0)+(sc.floor&&sc.floor.cells?sc.floor.cells.n:0);
+  if(live) s+=`<foreignObject data-d3cv="1" x="0" y="0" width="${W}" height="${H}" style="pointer-events:none"><canvas width="${W}" height="${H}" style="display:block;width:${W}px;height:${H}px"></canvas></foreignObject>`;
+  else if(colEx&&nprim<=D3_BUDGET) s+=`<g data-d3surf="1">${d3SvgOf(sc)}</g>`;
+  else if(nprim){ const k=colEx?Math.max(1,Math.min(3,Math.sqrt(2.4e7/(W*H)))):Math.min(2,window.devicePixelRatio||1), url=d3Raster(sc,W,H,k); geo.d3.raster=!!colEx;
+    if(url) s+=`<image data-d3img="1" x="0" y="0" width="${W}" height="${H}" href="${url}" preserveAspectRatio="none"/>`; }
+  if(colEx&&nprim>D3_BUDGET) S.d3Rasterised=nprim;
+  // The box's edges in front, over everything; or only the three axes' edges.
+  if(dv.box==="full") s+=`<path data-d3front="1" d="${pathOf(E.front)}" fill="none" stroke="${ink}" stroke-width="${numOr(cfg.frameLw,1)}"/>`;
+  else s+=`<path data-d3axes="1" d="${pathOf([E.x.E,E.y.E,E.z.E])}" fill="none" stroke="${ink}" stroke-width="${numOr(cfg.frameLw,1)}"/>`;
+  // Each axis's numbers beyond its edge, a short tick towards them, its title further out.
+  ["x","y","z"].forEach(k=>{ let tk="", txt=""; const o=E[k].out;
+    LB.filter(l=>l.num&&l.k===k).forEach(l=>{ tk+=`M${f2(l.ap[0])},${f2(l.ap[1])}l${f2(o[0]*5)},${f2(o[1]*5)}`;
+      txt+=`<text data-d3num="${k}:${fmt(l.v,8)}" x="${f1(l.tx)}" y="${f1(l.ty)}" text-anchor="${l.an}"${tAt(TK,pal.ink)}>${esc(l.t)}</text>`; });
+    s+=`<path data-d3ticks="${k}" d="${tk}" stroke="${ink}" stroke-width="0.8" fill="none"/>`+txt;
+    const l=LB.find(q=>!q.num&&q.k===k); if(!l) return;
+    s+=richText(tt(k),{attrs:ed(k),tf:`translate(${f1(l.tx)},${f1(l.ty)}) rotate(${f1(l.ang)}) translate(0,${f1(l.st.size*0.35)})`,anchor:"middle",st:l.st,fill:pal.ink}); });
+  // The colour bar of the surface's values, at the right.
+  if(CB){ const TKs=TS.ticks, bx=W-R+8, by=T+12, bh=Math.max(40,mh-24), bu=heatImage(256,1,(r)=>hi-(hi-lo)*(r+0.5)/256,lo,hi,cm,false);
+    if(bu) s+=`<image x="${f1(bx)}" y="${f1(by)}" width="${CB.w}" height="${f1(bh)}" href="${bu}" preserveAspectRatio="none"/>`;
+    s+=`<rect data-d3bar="1" x="${f1(bx)}" y="${f1(by)}" width="${CB.w}" height="${f1(bh)}" fill="none" stroke="${pal.ink}" stroke-width="0.8"/>`;
+    niceTicks(lo,hi,5).ticks.forEach(v=>{ const yy=by+bh*(hi-v)/((hi-lo)||1); if(yy<by-0.5||yy>by+bh+0.5) return; s+=`<line x1="${f1(bx+CB.w)}" x2="${f1(bx+CB.w+4)}" y1="${f1(yy)}" y2="${f1(yy)}" stroke="${pal.ink}" stroke-width="0.8"/><text x="${f1(bx+CB.w+6)}" y="${f1(yy+TKs.size*0.35)}"${tAt(TKs,pal.ink)}>${esc(fmt(v,4))}</text>`; }); }
+  if(!MAT) s+=`<text x="${f1(F.cx)}" y="${f1(F.cy)}" text-anchor="middle"${tAt(TS.labels,pal.muted)}>Nothing to draw in 3D yet</text>`;
+  s+=annoSvg("lines",annoCtx)+annoSvg("top",annoCtx);
+  if(cfg.figLetter){ const ls=Math.round(TS.title.size); s+=`<text x="${(L+7).toFixed(1)}" y="${(T+ls+3).toFixed(1)}"${tAt(Object.assign({},TS.title,{size:ls,b:true,i:false,u:false}),pal.ink)} stroke="${pal.bg}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(cfg.figLetter)}</text>`; }
+  return s+`</svg>`; }
+// A turn kept: the angles saved on the graph, one undo step (a burst of keys one step), said in the log.
+function d3SetView(az,el,how,burst){ const p=P(); if(!p||S.readOnly||!GID()) return; const cur=d3Opts(plotCfg());
+  az=Math.round(d3Wrap(+az)*100)/100; if(az===180) az=-180; el=Math.round(Math.max(-90,Math.min(90,+el))*100)/100;
+  if(Math.abs(az-cur.az)<1e-9&&Math.abs(el-cur.el)<1e-9){ renderPlot(); return; }
+  if(burst) kbBurst("d3view","turning the graph"); else pushUndo("turning the graph");
+  savePlot({d3:Object.assign({},(GP()||{}).d3||{},{az,el})},`${how||"turned the graph"} to azimuth ${fmt(az,4)}°, elevation ${fmt(el,4)}°`);
+  renderPlot(); $("#plotSay").textContent=`Azimuth ${fmt(az,4)}°, elevation ${fmt(el,4)}°.`; }
+// One of the 3D settings set: one undo step and a log line.
+function setD3Key(k,v,log){ const p=P(); if(!p||S.readOnly) return; pushUndo("changing the 3D graph"); const d=Object.assign({},(GP()||{}).d3||{}); if(v==null) delete d[k]; else d[k]=v; savePlot({d3:d},log||null); renderPlot(); }
+// A drag turning the graph: the angles follow the pointer, a frame at a time; Shift holds them to steps of 15°.
+function d3DragTo(x,y,snap){ const dr=S.d3drag; if(!dr) return; const dx=x-dr.x0, dy=y-dr.y0; if(Math.abs(dx)+Math.abs(dy)>3) dr.moved=true; if(!dr.moved) return;
+  let az=dr.az0-dx*180/Math.max(60,dr.w), el=dr.el0+dy*180/Math.max(60,dr.h); if(snap){ az=Math.round(az/15)*15; el=Math.round(el/15)*15; }
+  dr.az=d3Wrap(az); dr.el=Math.max(-90,Math.min(90,el));
+  if(!S.d3raf){ S.d3raf=requestAnimationFrame(()=>{ S.d3raf=0; if(!S.d3drag) return; renderPlot(); const ro=$("#readout"); if(ro){ ro._sig=null; ro.textContent=`azimuth ${fmt(S.d3drag.az,4)}°   elevation ${fmt(S.d3drag.el,4)}°${S.geo&&S.geo.d3&&S.geo.d3.coarse?"   (drawn coarser while it turns)":""}`; } }); } }
+// The graph menu's 3D: the view, the box, the surface's look and the floor, the box's proportions, perspective.
+function d3MenuItems(){ const cfg=plotCfg(), ro=S.readOnly||!P(), o=d3Opts(cfg);
+  return [{label:"View",note:`${fmt(o.az,4)}°, ${fmt(o.el,4)}°`,sub:()=>D3_VIEWS.map(([l,a,e])=>({label:l,radio:true,checked:Math.abs(o.az-a)<1e-9&&Math.abs(o.el-e)<1e-9,enabled:!ro,run:()=>d3SetView(a,e,`turned the graph (${l.toLowerCase()})`)})).concat(["-",{label:"Angles…",enabled:!ro,run:d3AnglesDlg}])},
+    {label:"Perspective",checked:o.persp,enabled:!ro,title:"Nearer things larger, as a camera sees them; off, every part at one scale",run:()=>setD3Key("persp",o.persp?null:true,o.persp?"drew the 3D graph without perspective":"drew the 3D graph in perspective")},
+    "-",cfg.mat?{label:"Surface",note:(D3_SURF.find(q=>q[0]===o.surf)||[,""])[1].toLowerCase(),sub:()=>D3_SURF.map(([k,l])=>({label:l,radio:true,checked:o.surf===k,enabled:!ro,run:()=>setD3Key("surf",k==="map"?null:k,`drew the surface ${l.toLowerCase()}`)}))}:null,
+    cfg.mat?{label:"On the floor",note:(D3_PROJ.find(q=>q[0]===o.proj)||[,""])[1].toLowerCase(),title:"The surface's contour lines or its colour map under it, seen from above",sub:()=>D3_PROJ.map(([k,l])=>({label:l,radio:true,checked:o.proj===k,enabled:!ro,run:()=>setD3Key("proj",k==="none"?null:k,k==="none"?"took the projection off the floor":`drew ${l.toLowerCase()} on the floor`)}))}:null,
+    {label:"Box",note:(D3_BOX.find(q=>q[0]===o.box)||[,""])[1].toLowerCase(),sub:()=>D3_BOX.map(([k,l])=>({label:l,radio:true,checked:o.box===k,enabled:!ro,run:()=>setD3Key("box",k==="full"?null:k,`drew ${l.toLowerCase()}`)}))},
+    {label:"Grid on the walls",checked:o.grid,enabled:!ro&&o.box!=="none",run:()=>setD3Key("grid",o.grid?false:null,o.grid?"took the grid off the walls":"drew the grid on the walls")},
+    {label:"Proportions and ranges…",enabled:!ro,title:"The box's width, depth and height, and each axis's range",run:d3BoxDlg},
+    cfg.mat?"-":null,cfg.mat?{label:"Colour map",sub:()=>CMAP_LIST.map(([k,l])=>({label:l,radio:true,checked:(cfg.cmap||"viridis")===k,enabled:!ro,run:()=>setPlotKey("cmap",k,`coloured the surface ${l.toLowerCase()}`)}))}:null,
+    cfg.mat?{label:"As a map",enabled:!ro,run:()=>setPlotKey("layout","heat","drew the matrix as a map")}:null].filter(Boolean); }
+async function d3AnglesDlg(){ const o=d3Opts(plotCfg());
+  const r=await formDlg({title:"The view",html:`<div class="fdlg"><div class="grid2"><label for="d3Az" class="tipd" title="About the vertical axis, from X towards Y; −180° to 180°">Azimuth (°)</label><input id="d3Az" type="text" inputmode="decimal" value="${esc(fmt(o.az,6))}">
+    <label for="d3El" class="tipd" title="Above the floor: 0° from the side, 90° from above, below 0° from underneath">Elevation (°)</label><input id="d3El" type="text" inputmode="decimal" value="${esc(fmt(o.el,6))}"></div></div>`,ok:"Turn",focus:"#d3Az",
+    valid:x=>{ const a=parseNum(x.d3Az), e=parseNum(x.d3El); return x.d3Az!==""&&x.d3El!==""&&Number.isFinite(a)&&Number.isFinite(e)&&e>=-90&&e<=90; }});
+  if(r) d3SetView(parseNum(r.d3Az),parseNum(r.d3El),"turned the graph"); }
+async function d3BoxDlg(){ const cfg=plotCfg(), o=d3Opts(cfg), ax=cfg.ax||{}, v=(k,w)=>{ const q=(ax[k]||{})[w]; return q==null?"":String(q); };
+  const row=(k,l)=>`<label for="d3${k}a" class="tipd" title="Empty: the data's">${l} from</label><span class="d3rg"><input id="d3${k}a" type="text" inputmode="decimal" placeholder="automatic" value="${esc(v(k,"min"))}"> to <input id="d3${k}b" type="text" inputmode="decimal" placeholder="automatic" aria-label="${l} to" value="${esc(v(k,"max"))}"></span>`;
+  const r=await formDlg({title:"The box",html:`<div class="fdlg"><div class="grid2"><label for="d3Pa" class="tipd" title="The box's width along X, its depth along Y and its height along Z, in proportion; each 0.2 to 3">Proportions</label><span class="d3rg"><input id="d3Pa" type="text" inputmode="decimal" value="${esc(fmt(o.asp[0],4))}"> : <input id="d3Pb" type="text" inputmode="decimal" aria-label="Depth" value="${esc(fmt(o.asp[1],4))}"> : <input id="d3Pc" type="text" inputmode="decimal" aria-label="Height" value="${esc(fmt(o.asp[2],4))}"></span>
+    ${row("x","X")}${row("y","Y")}${row("z","Z")}</div></div>`,ok:"Done",
+    valid:x=>{ if(!["d3Pa","d3Pb","d3Pc"].every(id=>{ const q=parseNum(x[id]); return q>=0.2&&q<=3; })) return false;
+      return ["x","y","z"].every(k=>{ const a=x["d3"+k+"a"].trim(), b=x["d3"+k+"b"].trim(), na=parseNum(a), nb=parseNum(b); return (a===""||Number.isFinite(na))&&(b===""||Number.isFinite(nb))&&!(a!==""&&b!==""&&!(nb>na)); }); }});
+  if(!r) return; const p=P(); if(!p||S.readOnly) return; const gp=GP(), axn=Object.assign({},gp.ax||{}), num=t=>{ t=t.trim(); return t===""?null:parseNum(t); };
+  ["x","y","z"].forEach(k=>{ axn[k]=Object.assign({},axn[k]||{},{min:num(r["d3"+k+"a"]),max:num(r["d3"+k+"b"])}); });
+  const asp=["d3Pa","d3Pb","d3Pc"].map(id=>parseNum(r[id])), same=asp.every((q,i)=>Math.abs(q-D3_ASP[i])<1e-12), d=Object.assign({},gp.d3||{}); if(same) delete d.asp; else d.asp=asp;
+  pushUndo("changing the 3D box"); savePlot({ax:axn,d3:d},`set the 3D box's proportions to ${asp.map(q=>fmt(q,4)).join(" : ")}`); renderPlot(); }
+// An export's word on a surface too large for polygons (D3_SPEC 4), said once.
+function d3Note(){ const n=S.d3Rasterised; S.d3Rasterised=0; return n?` The surface's ${n} polygons went in as an image (past ${D3_BUDGET}).`:""; }
 function buildPlot(W,H,pal,colEx,opt){
   const ins=opt&&opt.inset||null, forExport=colEx||!!ins;
   const p=P(), cfg=plotCfg(), logY=!!cfg.logY, logX=!!cfg.logX;
@@ -19158,6 +19464,8 @@ function buildPlot(W,H,pal,colEx,opt){
   // A polar graph: θ and r, or a matrix as a polar map (PLOT2_SPEC 7.3).
   if(layout==="polar"&&!ins&&(MAT||act)){ const curves=MAT?[]:yCols().filter(c=>c===act||oser.some(o=>o.c===c)).map(c=>({c,act:c===act,pts:c===act?pts:oser.find(o=>o.c===c).pts}));
     return polarSvg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,curves,MAT}); }
+  // A 3D graph: a box turned by two angles, a matrix's surface in it (PLOT2_SPEC 7.8, D3_SPEC).
+  if(layout==="3d"&&!ins&&(MAT||act)) return d3Svg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,MAT});
   // A radar chart: rows and curves as spokes and polygons (PLOT2_SPEC 7.5).
   if(layout==="radar"&&!ins&&!MAT&&act){ const curves=yCols().filter(c=>c===act||oser.some(o=>o.c===c)).map(c=>({c,act:c===act,pts:c===act?pts:oser.find(o=>o.c===c).pts}));
     return radarSvg({W,H,pal,colEx,cfg,TS,ps,forExport,fs,sans,tk,curves}); }
@@ -20133,6 +20441,7 @@ function renderPlot0(){ scheduleAway();
   const str=buildPlot(W,H,readPalette(),false);
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
   svg.innerHTML=str.replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
+  d3PaintLive();
   const sub=document.querySelector(`#w-${winOfGraph(S.gid)} .win-sub`); if(sub){ const c=activeYCol(), ps=S.ps, mg=matGraph(S.gid); sub.textContent=mg?mg.name:c?specName(c)+(ps&&!ps.final?" · "+stageName(ps):""):""; }
   drawReaders(); renderRdCard();
   if(multiGraph()) scheduleSnaps();
@@ -20475,7 +20784,7 @@ function inlineEditTitle(k){
   const el=document.querySelector(`#plot [data-axtitle="${CSS.escape(k)}"]`);
   const gp=GP(), cur=k==="title"?(gp.title||""):(((gp.ax||{})[k]||{}).title||""), d=plotState().d;
   const tn={ta:0,tb:1,tc:2}[k], auto=tn!=null?((S.geo&&S.geo.tern&&S.geo.tern.autos)||["A","B","C"])[tn]:k==="x"?axisLabel(d.xn,d.xu,"X"):k==="y"?autoYOf():k==="title"?"Graph title":k==="x2"?x2AutoTitle():k==="yo"?yoAutoTitle():"Right axis title";
-  inlineBox({el,cur,ph:auto,aria:k==="title"?"Graph title":`Title of the ${AXN(k)}`,max:160,st:titleStyleOf(k),
+  inlineBox({el,cur,ph:(S.geo&&S.geo.d3&&S.geo.d3.autos&&S.geo.d3.autos[k])||auto,aria:k==="title"?"Graph title":`Title of the ${AXN(k)}`,max:160,st:titleStyleOf(k),
     keep:v=>{ if(v!==cur) setAxisTitle(k,v); else unfocusPlot(); },
     more:{title:"Font, size and position",run:()=>openPlotDetails(null,k==="title"?"text":"ax:"+k)}});
 }
@@ -20720,7 +21029,7 @@ function editAxisTitle(k){ inlineEditTitle(k); }
 /* ---- Axes and titles from the graph -------------------------------------------
    Right-click an axis's numbers or a title for its menu; drag them to move them;
    a double click types over a title, or opens an axis's page of the Format dialog. */
-const AXN=k=>k==="x"?"X axis":k==="y"?"Y axis":k==="x2"?"second X axis":k==="yo"?"second Y axis":k==="y3"?"third Y axis":k==="y4"?"fourth Y axis":k==="ta"?"top corner":k==="tb"?"bottom left corner":k==="tc"?"bottom right corner":"right Y axis";
+const AXN=k=>k==="x"?"X axis":k==="y"?"Y axis":k==="x2"?"second X axis":k==="yo"?"second Y axis":k==="y3"?"third Y axis":k==="y4"?"fourth Y axis":k==="ta"?"top corner":k==="tb"?"bottom left corner":k==="tc"?"bottom right corner":k==="z"?"Z axis":"right Y axis";
 function setAxisKeys(k,patch,log){ const p=P(); if(!p||S.readOnly) return; const ax=Object.assign({},GP().ax||{});
   (k==="all"?AX_ALL:[k]).forEach(q=>{ ax[q]=Object.assign({},ax[q]||{},patch); }); setPlotKey("ax",ax,log||null); }
 function setTxtKey(el,patch,log){ const p=P(); if(!p||S.readOnly) return; const txt=Object.assign({},GP().txt||{}), o=Object.assign({},txt[el]||{},patch);
@@ -20951,9 +21260,10 @@ function graphMenuItems(id,at){
     cfg.layout==="polar"?{label:"Polar",sub:()=>polMenuItems()}:null,
     cfg.layout==="ternary"?{label:"Ternary",sub:()=>ternMenuItems()}:null,
     cfg.layout==="radar"?{label:"Radar",sub:()=>radarMenuItems()}:null,
+    cfg.layout==="3d"?{label:"3D",sub:()=>d3MenuItems()}:null,
     {label:"What it plots…",run:()=>plotsOf(),enabled:!ro&&!!GID(),title:"Its curves: add, replace, take off and order them, and what each draws"},
     {label:"Format graph…",run:()=>openPlotDetails(id||(act&&act.id),id&&id!=="__fit"?"series":"frame")},
-    {label:"Copy the graph as a picture",run:copyGraphPicture,enabled:has,title:"A PNG on the clipboard, to paste into a document or slides"},
+    {label:"Copy the graph as a picture",run:copyGraphPicture,enabled:has||graphDrawable(),title:"A PNG on the clipboard, to paste into a document or slides"},
     {label:"Export",sub:exportItems});
   // A pie draws no lines, symbols or axes: what styles them is not offered there.
   if(cfg.layout==="pie") return items.filter(it=>!(it&&(it.swatches||PIE_DROP.has(it.label))));
@@ -21215,6 +21525,7 @@ function pdSet(path,val){
       if("ang" in patch){ patch.rot=false; if(a.t==="label") patch.dy=null; }
       if("mk" in patch) patch.dy=null;
       return Object.assign({},a,patch); }); }
+  else if(k[0]==="d3"){ wk.d3=Object.assign({},wk.d3||{}); if(val==null||val==="") delete wk.d3[k[1]]; else wk.d3[k[1]]=val; }
   else if(k[0]==="hidden"){ const h=new Set(wk.hidden||[]); if(val) h.delete(k[1]); else h.add(k[1]); wk.hidden=[...h]; }
   else wk[k[0]]=val;
   renderPlot();
@@ -21501,7 +21812,7 @@ function renderPlotDetails(o){
     if(activeFit()){ const f=cfg.series.__fit||{}; t+=`<tr><td><input type="checkbox" data-pd="series.__fit.leg" data-bool${f.leg!==false?" checked":""} aria-label="List the fit"${ro}></td><td><div class="pd-ent"><span class="sw" style="background:${f.color||pal.fit}"></span><input type="text" data-pd="series.__fit.label" value="${esc(f.label||"")}" placeholder="fit" aria-label="Label of the fit"${ro}></div></td></tr>`; }
     h+=grp("What it lists",wide(t+`</tbody></table>`));
   } else if(page==="layout"){
-    h+=grp("Several curves",`<label for="pdLay">Layout</label>${sel("pdLay",LAYOUTS,cfg.layout,"layout")}`
+    h+=grp("Several curves",`<label for="pdLay">Layout</label>${sel("pdLay",LAYOUTS.filter(([k])=>k!=="3d"||cfg.mat||cfg.layout==="3d"),cfg.layout,"layout")}`
       +(cfg.layout==="offset"?`<label for="pdOff">Offset</label>${cmb("pdOff",cfg.offset,"offset",0,2,CMB.offs)}`:"")
       +(cfg.layout==="heat"?`<label for="pdCm">Colour map</label>${sel("pdCm",CMAP_LIST,cfg.cmap,"cmap")}<label for="pdMy">Up the side</label>${sel("pdMy",MAP_Y,cfg.mapY||"index","mapY")}<label for="pdMk">Drawn as</label>${sel("pdMk",MAP_KINDS,cfg.mapKind||"image","mapKind")}`
         +((cfg.mapKind||"image")!=="image"?`<label for="pdMl">Levels</label>${cmb("pdMl",numOr(cfg.mapLevels,8),"mapLevels",3,30,CMB.lev)}`+chk("pdMlb","mapLab",cfg.mapLab!==false,"Number the contour lines"):""):"")
@@ -21522,6 +21833,9 @@ function renderPlotDetails(o){
         +chk("pdQcw","polCw",o.cw,"Clockwise")+chk("pdQgr","polGridR",o.gridR,"Circles")+chk("pdQgt","polGridT",o.gridT,"Spokes"); })():"")
       +(cfg.layout==="radar"?(()=>{ const o=radarOpts(cfg); return `<label for="pdRb">Spokes</label>${sel("pdRb",RADAR_BY,o.by,"radarBy")}<label for="pdRs">Range</label>${sel("pdRs",[["one","One for every spoke"],["own","Each spoke its own"]],o.scale,"radarScale")}`
         +`<label for="pdRg">Grid</label>${sel("pdRg",[["poly","Polygons"],["circle","Circles"]],o.grid,"radarGrid")}`+chk("pdRf","radarFill",o.fill,"Filled"); })():"")
+      +(cfg.layout==="3d"?(()=>{ const o=d3Opts(cfg); return `<label for="pdD3az">Azimuth (°)</label>${cmb("pdD3az",o.az,"d3.az",-180,180,[-90,-60,-45,0,45,90])}<label for="pdD3el">Elevation (°)</label>${cmb("pdD3el",o.el,"d3.el",-90,90,[0,15,30,45,60,90])}`
+        +(cfg.mat?`<label for="pdD3s">Surface</label>${sel("pdD3s",D3_SURF,o.surf,"d3.surf")}<label for="pdD3f">On the floor</label>${sel("pdD3f",D3_PROJ,o.proj,"d3.proj")}<label for="pdD3c">Colour map</label>${sel("pdD3c",CMAP_LIST,cfg.cmap||"viridis","cmap")}`:"")
+        +`<label for="pdD3b">Box</label>${sel("pdD3b",D3_BOX,o.box,"d3.box")}`+chk("pdD3g","d3.grid",o.grid,"Grid on the walls")+chk("pdD3p","d3.persp",o.persp,"Perspective"); })():"")
       +(cfg.layout==="ternary"?(()=>{ const o=ternOpts(cfg); return `<label for="pdTs">Each row adds up to</label>${sel("pdTs",[["1","1"],["100","100 (percentages)"]],String(o.sum),"ternSum")}`
         +chk("pdTcw","ternCw",o.cw,"Clockwise")+chk("pdTg","ternGrid",o.grid,"Grid lines"); })():"")
       +(cfg.layout==="overlay"||!cfg.layout?`<label for="pdCs">Columns</label>${sel("pdCs",COL_STACK,cfg.colStack==="stack"||cfg.colStack==="pct"?cfg.colStack:"side","colStack")}`:"")
@@ -21642,7 +21956,7 @@ function pdAnnoEditor(a,o){
 }
 // Every graph takes this one's frame, axes, text, legend and colours; data,
 // ranges, titles and annotations stay their own.
-const FMT_KEYS=["frame","frameLw","frameColor","grid","gridMinor","gridColor","gridLw","gridDash","gridX","gridY","plotBg","mL","mR","mT","mB","txt","font","fontFam","fontName","titleItalic","legend","legendPos","legendText","legendFrame","legendCols","legendLine","legendSp","legendFill","legendOp","legendBd","legendLw","legendR","scheme","peakScheme","peakLab","peakLabRot","peakLabDec","peakLabShow","peakLabTpl","peakLabErr","peakLabUnit","peakLabSep","peakLabPos","peakLabMk","peakLabCol","peakLabBox","axisMatch","resid","bandConf","bandPred","sizeLeg","distWhisk","distPts","distNotch","colStack","distStat","distErr","distConf","distJoin","dotKind","dotLine","pieStart","pieCw","pieHole","pieLab","pieLabPos","pieDec","pieSort","polMap","polUnit","polZero","polCw","polHole","polGridR","polGridT","ternSum","ternCw","ternGrid","vecHead","vecHs","vecKey","radarFill","radarGrid","radarScale"];
+const FMT_KEYS=["frame","frameLw","frameColor","grid","gridMinor","gridColor","gridLw","gridDash","gridX","gridY","plotBg","mL","mR","mT","mB","txt","font","fontFam","fontName","titleItalic","legend","legendPos","legendText","legendFrame","legendCols","legendLine","legendSp","legendFill","legendOp","legendBd","legendLw","legendR","scheme","peakScheme","peakLab","peakLabRot","peakLabDec","peakLabShow","peakLabTpl","peakLabErr","peakLabUnit","peakLabSep","peakLabPos","peakLabMk","peakLabCol","peakLabBox","axisMatch","resid","bandConf","bandPred","sizeLeg","distWhisk","distPts","distNotch","colStack","distStat","distErr","distConf","distJoin","dotKind","dotLine","pieStart","pieCw","pieHole","pieLab","pieLabPos","pieDec","pieSort","polMap","polUnit","polZero","polCw","polHole","polGridR","polGridT","ternSum","ternCw","ternGrid","vecHead","vecHs","vecKey","radarFill","radarGrid","radarScale","d3"];
 const FMT_AX=["tst","ticks","tlen","mlen","tw","mirror","mticks","mlabs","labs","lrot","color","lw","pos","at","off","talign","line","fmt","dec","minor","tshow"];
 /* A graph's settings with another's format laid over them: frame, grid, text,
    legend, colours and each axis's style; a key the format lacks goes back to
@@ -22158,7 +22472,9 @@ function onGraphDouble(tg){ tg=tg||$("#plot"); const an=tg.closest&&tg.closest("
     if(tg.closest&&tg.closest("[data-legbox]")) return;
     // A pie's slice is pulled out, or put back.
     const sl=tg.closest&&tg.closest("[data-slice]"), rg=sl&&sl.closest("[data-ser]"); if(sl&&rg){ pieTogglePull(rg.dataset.ser,+sl.dataset.slice); return; }
-    if(tg.closest&&tg.closest("[data-h]")) return; S.view=null; renderPlot(); afterView();
+    if(tg.closest&&tg.closest("[data-h]")) return;
+    if(S.geo&&S.geo.d3){ d3SetView(D3_AZ,D3_EL,"put the graph back to its first view"); return; }
+    S.view=null; renderPlot(); afterView();
 }
 function setupGraph(){
   const svg=$("#plot"), zr=$("#zrect");
@@ -22199,6 +22515,9 @@ function setupGraph(){
     const lgb=ev.target&&ev.target.closest?ev.target.closest("[data-legbox]"):null;
     if(lgb&&canMove&&S.geo.legend){ ev.preventDefault(); svg.setPointerCapture(ev.pointerId); const le=ev.target.closest("[data-leg]");
       S.lgdrag={x0:x,y0:y,box:Object.assign({},S.geo.legend),moved:false,hit:le?"leg:"+le.dataset.leg:ev.target.closest("[data-legtitle]")?"title":"box"}; return; }
+    // A 3D graph turns under a drag, in the tools that read or zoom (it has no box zoom, pan or mask; D3_SPEC 5).
+    if(S.geo.d3&&(ev.button===0||ev.button===1)&&["zoom","pan","reader","cross","mask","range"].includes(S.mode)){ ev.preventDefault(); svg.setPointerCapture(ev.pointerId); const o=S.geo.d3.dv;
+      S.d3drag={g:GID(),x0:x,y0:y,az0:o.az,el0:o.el,az:o.az,el:o.el,moved:false,w:S.geo.pw,h:S.geo.mh}; return; }
     const pan=S.mode==="pan"||ev.button===1;
     // A pie has no axes to zoom, pan or mask along: a press there selects its curve, through the click.
     if((S.geo.pie||S.geo.tern||S.geo.radar)&&(pan||S.mode==="zoom"||S.mode==="mask"||S.mode==="range"||S.mode==="reader"||S.mode==="cross")) return;
@@ -22218,6 +22537,8 @@ function setupGraph(){
       else if(g.radar){ const h=g.radar.verts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=10&&(!b||r<b.r)?{r,q}:b; },null); ro.textContent=h?h.q.txt:""; }
       else if(g.tern){ const G=g.tern, f=ternInv(G.F,x,y), ok=f.every(v=>v>=-1e-9);
         ro.textContent=ok?f.map((v,i)=>`${texPlain(G.names[i])} ${fmt(Math.max(0,v)*G.o.sum,5)}${G.o.sum===100?" %":""}`).join("   "):""; }
+      else if(g.d3){ const h=S.d3drag?null:d3Hit(g.d3,x,y), m=g.d3.mat?matOf(g.d3.mat):null;
+        ro.textContent=h&&m?`x ${fmt(h.x,6)}${m.xunit?" "+m.xunit:""}   y ${fmt(h.y,6)}${m.yunit?" "+m.yunit:""}   ${m.zname||"value"} ${fmt(h.z,6)}${m.zunit?" "+m.zunit:""}   (row ${h.row+1}, column ${h.col+1})`:S.d3drag?ro.textContent:""; }
       else if(g.polar){ const G=g.polar, iv=polarInv(G.F,x,y), inside=iv.rho>=G.F.hole-1e-9&&iv.rho<=1+1e-9&&!!polarFwd(G.F,iv.th,iv.r), m=G.mat?matOf(G.mat):null, z=inside&&G.z?G.z(iv.th,iv.r):null;
         const tu=G.po.unit==="deg"?"°":G.po.unit==="rad"?" rad":" grad", ru=m?(m.yunit||""):G.po.map==="theta-r"?yu:xu;
         ro.textContent=inside?`θ ${fmt(iv.th,6)}${tu}   r ${fmt(iv.r,6)}${ru?" "+ru:""}${m?`   ${m.zname||"value"} ${z==null?"empty":fmt(z,6)}${m.zunit?" "+m.zunit:""}`:""}`:""; }
@@ -22230,6 +22551,7 @@ function setupGraph(){
       else { const ze=d&&d.inside&&g.tmapErr?g.tmapErr(x,y):null, tz=ze?null:d&&d.inside&&g.tmapZ?g.tmapZ(x,y):null, va=g.vecPts&&d&&d.inside?g.vecPts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=8&&(!b||r<b.r)?{r,q}:b; },null):null;
         ro.textContent=d&&d.inside?`x ${fmt(d.x,6)}${xu?" "+xu:""}   y ${fmt(d.y,5)}${yu?" "+yu:""}${ze?`   value ${fmtPM(ze.z,ze.e)}`:tz!=null?`   value ${fmt(tz,5)}`:""}${va?"   "+va.q.txt:""}`:""; } }
     if(S.xhdrag){ xhMove(x,y); return; }
+    if(S.d3drag){ d3DragTo(x,y,ev.shiftKey); return; }
     if(S.polyDraft&&S.mode==="shape"&&!drag){ S.polyDraft.cur=[x,y]; renderPlot(); return; }
     if(S.andrag){ dragAnno(x,y); return; }
     if(S.fldrag){ const fd=S.fldrag; fd.cur=[fd.d0[0]+x-fd.x0,fd.d0[1]+y-fd.y0]; if(Math.abs(x-fd.x0)+Math.abs(y-fd.y0)>3) fd.moved=true; if(fd.moved) renderPlot(); return; }
@@ -22274,6 +22596,10 @@ function setupGraph(){
   svg.addEventListener("pointercancel",()=>{ drag=null; S.hdrag=null; S.xhdrag=null; S.andrag=null; if(S.fldrag){ S.fldrag=null; renderPlot(); } S.lgdrag=null; S.bdrag=null; if(S.prdrag){ S.prdrag=null; renderPlot(); } S.ttdrag=null; S.axdrag=null; S.arrowDraft=null; S.shapeDraft=null; S.guides=null; S.snapRing=null; zr.style.display="none"; svg.classList.remove("panning"); });
   svg.addEventListener("pointerup",ev=>{
     if(S.xhdrag){ S.xhdrag=null; return; }
+    // A 3D graph turned: the angles kept, one undo step; two clicks put back the first view.
+    if(S.d3drag){ const dr=S.d3drag; S.d3drag=null; if(S.d3raf){ cancelAnimationFrame(S.d3raf); S.d3raf=0; } const now=Date.now(); S.noDbl=now;
+      if(dr.moved){ S.d3Click=0; d3SetView(dr.az,dr.el,"turned the graph"); return; }
+      const lc=S.d3Click; S.d3Click=now; if(lc&&now-lc<450){ S.d3Click=0; d3SetView(D3_AZ,D3_EL,"put the graph back to its first view"); } return; }
     if(S.prdrag){ const pd=S.prdrag; S.prdrag=null; hideTip(); S.noDbl=Date.now(); if(pd.moved){ commitRegionDrag(pd); return; }
       S.pkReg=pd.id; renderPlot(); if(winOpen("peaks")) renderPeaks(); return; }
     if(S.bdrag){ const bd=S.bdrag; S.bdrag=null; hideTip(); S.noDbl=Date.now(); if(bd.moved){ commitBandDrag(bd); return; }
@@ -22363,7 +22689,7 @@ function setupGraph(){
   // calls this, and the event stays as a fallback.
   svg.addEventListener("dblclick",ev=>{ if(Date.now()-(S.noDbl||0)<600) return; onGraphDouble(downEl&&document.contains(downEl)?downEl:ev.target); });
   svg.addEventListener("contextmenu",ev=>{ const an=ev.target.closest&&ev.target.closest("[data-anc]"); if(an&&anchorStep()&&!S.readOnly){ ev.preventDefault(); removeAnchor(+an.dataset.anc); return; } hideTip(); openGraphMenu(ev); });
-  svg.addEventListener("wheel",ev=>{ if(S.geo&&S.geo.polar&&P()){ ev.preventDefault(); const v=S.geo.v, k=ev.deltaY>0?1.18:1/1.18; S.view=Object.assign({},v,{pol:true,y1:v.y0+(v.y1-v.y0)*k}); renderPlot(); return; }
+  svg.addEventListener("wheel",ev=>{ if(S.geo&&S.geo.d3) return; if(S.geo&&S.geo.polar&&P()){ ev.preventDefault(); const v=S.geo.v, k=ev.deltaY>0?1.18:1/1.18; S.view=Object.assign({},v,{pol:true,y1:v.y0+(v.y1-v.y0)*k}); renderPlot(); return; }
     if(!S.geo||!P()||S.geo.pie||S.geo.tern||S.geo.radar) return; ev.preventDefault(); const [x,y]=localXY(ev); const c=toData(x,y); const v=S.geo.v; const k=ev.deltaY>0?1.18:1/1.18;
     if(S.geo.fx||S.geo.fy){ const g=S.geo, sx=axScale(v.x0,v.x1,g.fx||g.logX,[],0), sy=axScale(v.y0,v.y1,g.fy||g.logY,[],0), tx=sx.f(c.x), ty=sy.f(c.y);
       const nx=[sx.inv(tx-tx*k),sx.inv(tx+(1-tx)*k)], ny=[sy.inv(ty-ty*k),sy.inv(ty+(1-ty)*k)], okx=nx.every(q=>Number.isFinite(q)&&(!g.fx||g.fx.ok(q))), oky=ny.every(q=>Number.isFinite(q)&&(!g.fy||g.fy.ok(q)));
@@ -22459,6 +22785,10 @@ function graphKey(ev){
   // Tab through what can be moved, and the arrows move it (roadmap 6, slice 3).
   if(ev.key==="Tab"&&kbTab(ev.shiftKey)){ ev.preventDefault(); return; }
   if(kbNudgeKey(ev)) return;
+  // A 3D graph: the arrows turn it as a drag would, 5° a press (Shift 15°); 0 puts back the first view (D3_SPEC 5).
+  if(S.geo.d3&&(/^Arrow/.test(ev.key)||ev.key==="0")){ ev.preventDefault(); const o=S.geo.d3.dv, st=ev.shiftKey?15:5;
+    if(ev.key==="0"){ d3SetView(D3_AZ,D3_EL,"put the graph back to its first view"); return; }
+    d3SetView(o.az+(ev.key==="ArrowLeft"?st:ev.key==="ArrowRight"?-st:0),o.el+(ev.key==="ArrowDown"?st:ev.key==="ArrowUp"?-st:0),"turned the graph",true); return; }
   // A matrix's map: + and − zoom both axes about the middle, 0 shows it all (IMAGE_SPEC I.1)
   if(S.geo.mat&&["+","=","-","_","0"].includes(ev.key)){ ev.preventDefault(); if(ev.key==="0") S.view=null; else mapZoomBy(ev.key==="-"||ev.key==="_"?2:0.5);
     renderPlot(); $("#plotSay").textContent=ev.key==="0"?"Showing all of it.":ev.key==="-"||ev.key==="_"?"Zoomed out.":"Zoomed in."; return; }
@@ -27186,12 +27516,12 @@ async function matDeleteBook(bid,o){ o=o||{}; const b=matBooks().find(q=>q.id===
   toast(`${b.name} is deleted.`,{action:"Undo",run:undo}); }
 /* ---- Plotting: a graph of a matrix, drawn as a map (plot.mat, the heat layout). ---- */
 function plotMatrix(sid,kind){ const p=P(), s=matOf(sid); if(!p||!s||S.readOnly) return;
-  const graphs=(p.graphs||[]).slice(), base=Object.assign(plotBase(GID()?plotOf(GID()):{}),{layout:"heat",mat:sid,mapKind:kind||"image"});
+  const d3=kind==="3d", graphs=(p.graphs||[]).slice(), base=Object.assign(plotBase(GID()?plotOf(GID()):{}),{layout:d3?"3d":"heat",mat:sid,mapKind:d3?"image":kind||"image"});
   const g={id:newGid(),name:nextGraphName({graphs}),cols:[],plot:base}; graphs.push(g);
-  pushUndo("plotting a matrix"); save({graphs},`made ${g.name}, a map of the matrix ${s.name}`); xNew(["g:"+g.id]);
+  pushUndo("plotting a matrix"); save({graphs},`made ${g.name}, ${d3?"a 3D surface":"a map"} of the matrix ${s.name}`); xNew(["g:"+g.id]);
   const from=winOfGraph(S.gid)||mxWinId(matBookOf(sid).id); renderAll(); splitInto(from,g.id); activateGraph(g.id);
-  toast(`${g.name} draws ${s.name}.`,{action:"Undo",run:undo}); }
-const MAT_KINDS=[["image","Image"],["filled","Filled contours"],["lines","Contour lines"],["both","Image with lines"]];
+  toast(d3?`${g.name} draws ${s.name} as a surface: drag it to turn it.`:`${g.name} draws ${s.name}.`,{action:"Undo",run:undo}); }
+const MAT_KINDS=[["image","Image"],["filled","Filled contours"],["lines","Contour lines"],["both","Image with lines"],["3d","A 3D surface"]];
 const matGraph=id=>{ const pl=id?plotOf(id):null; return pl&&pl.mat?matOf(pl.mat):null; };
 // What a graph of a matrix reads: memoised per values and axes.
 const MATXY=new WeakMap(), MATRG=new WeakMap();
@@ -33579,9 +33909,9 @@ async function svgToVector(svg,o){
 async function exportVec(kind,all){
   const p=P(); if(!p) return; let svg, nm;
   if(all){ const r=allGraphsSvg(560,380); if(!r){ toast("There is no data to export."); return; } svg=r.svg; nm=safeName(p.name,"_graphs."+kind); }
-  else { if(!pointsAll().length){ toast("There is no data to export."); return; } svg=handPic(820,residOn(GP(),activeFit())?640:540).svg; nm=safeName(figName(),"."+kind); }
+  else { if(!graphDrawable()){ toast("There is no data to export."); return; } svg=handPic(820,residOn(GP(),activeFit())?640:540).svg; nm=safeName(figName(),"."+kind); }
   try{ const res=await svgToVector(svg,{kind,title:p.name}), ok=await saveFile(nm,res.blob,kind==="pdf"?"application/pdf":"application/postscript");
-    if(ok) toast((ok==="dialog"?"Figure saved.":`Sent ${nm} to your downloads.`)+vecFontNote(res)+vecMissNote(res.miss)); }
+    if(ok) toast((ok==="dialog"?"Figure saved.":`Sent ${nm} to your downloads.`)+vecFontNote(res)+vecMissNote(res.miss)+d3Note()); }
   catch(e){ toast(`The figure could not be written as ${kind.toUpperCase()}: ${e.message}`); } }
 // What the fonts of a PDF are: the graph's own embedded, or the standard ones standing in.
 const vecFontNote=res=>res&&res.fell&&res.fell.length?` ${andList([...new Set(res.fell.map(f=>f.replace(/ (bold|italic)/g,"")))])} could not be fetched, so the standard fonts stand in for ${res.fell.length===1?"it":"them"}.`:res&&res.emb&&res.emb.length?` ${andList(res.emb)} embedded.`:"";
@@ -33653,7 +33983,7 @@ function expInfo(o,r){
   return {pxW,pxH,pt:tickPt,text:`${size}${raster&&o.unit!=="px"?` · ${pxW} × ${pxH} px at ${o.dpi} dpi`:""} · tick numbers ${tickPt} pt`,big:raster&&(pxW>16000||pxH>16000||pxW*pxH>2.5e8)};
 }
 function openExportFigure(){
-  const p=P(); if(!p||!pointsAll().length){ toast("There is no data to export."); return; }
+  const p=P(); if(!p||!graphDrawable()){ toast("There is no data to export."); return; }
   S.exp=expLoad(); if(!multiGraph()) S.exp.which="this";
   const m=$("#expModal"); m._cancel=()=>closeModal(m);
   renderExportFigure(); openModal(m,$("#expSize"));
@@ -33687,7 +34017,7 @@ async function doExportFigure(){
   const tag=o.size==="custom"||o.size==="screen"?"":`_${o.size}`, base=safeName((o.which==="all"&&multiGraph()?p.name+"_graphs":figName())+tag,"");
   if(o.fmt==="pdf"||o.fmt==="eps"){ const toPt=v=>o.unit==="mm"?v/25.4*72:o.unit==="in"?v*72:v*0.75;
     try{ const res=await svgToVector(expDress(r.svg,o,r.W,r.H),{kind:o.fmt,wPt:toPt(+o.w),hPt:toPt(+o.h),title:p.name||"Figure"}), nm=base+"."+o.fmt, okk=await saveFile(nm,res.blob,o.fmt==="pdf"?"application/pdf":"application/postscript");
-      if(okk) toast((okk==="dialog"?"Figure saved.":`Sent ${nm} to your downloads.`)+vecFontNote(res)+vecMissNote(res.miss)); }
+      if(okk) toast((okk==="dialog"?"Figure saved.":`Sent ${nm} to your downloads.`)+vecFontNote(res)+vecMissNote(res.miss)+d3Note()); }
     catch(e){ toast(`The figure could not be written as ${o.fmt.toUpperCase()}: ${e.message}`); }
     return; }
   let svg=expDress(await embedFonts(r.svg),o,r.W,r.H);
@@ -33761,7 +34091,7 @@ function copyResults(){ const t=resultsText(String.fromCharCode(9)); if(!t){ toa
 async function exportSvg(){
   const str=await embedFonts(handPic(820,residOn(GP(),P().fit)?640:540).svg);
   const oks=await saveFile(safeName(figName(),".svg"),new Blob([str],{type:"image/svg+xml"}));
-  if(oks) toast(oks==="dialog"?"Figure saved.":`Sent ${safeName(figName(),".svg")} to your downloads.`);
+  if(oks) toast((oks==="dialog"?"Figure saved.":`Sent ${safeName(figName(),".svg")} to your downloads.`)+d3Note());
 
 }
 /* Every graph in one figure, lettered (a), (b)… in the order of the graphs,
@@ -35983,13 +36313,13 @@ function moveBar(dir){
   openMenu(nb,menuItems(nb.dataset.menu),{bar:true,label:nb.textContent});
 }
 function exportItems(){
-  const p=P(), has=!!(p&&pointsAll().length)&&!!graphOf(GID()), f=p?activeFit():null;
+  const p=P(), has=!!(p&&pointsAll().length)&&!!graphOf(GID()), hg=!!(p&&graphOf(GID())&&graphDrawable()), f=p?activeFit():null;
   return [
-    {label:"Graph for a paper or slides…", title:"At a size in mm or inches with the text in points: SVG, PNG, TIFF, PDF or EPS", run:openExportFigure, enabled:has},
-    {label:"Graph as SVG", title:"Vector, for papers", run:exportSvg, enabled:has},
-    {label:"Graph as PDF", title:"Vector, in the graph's own font, embedded", run:()=>exportVec("pdf"), enabled:has},
-    {label:"Graph as EPS", title:"Vector, in the standard fonts", run:()=>exportVec("eps"), enabled:has},
-    {label:"Graph as PNG", title:"An image, for slides", run:exportPng, enabled:has},
+    {label:"Graph for a paper or slides…", title:"At a size in mm or inches with the text in points: SVG, PNG, TIFF, PDF or EPS", run:openExportFigure, enabled:hg},
+    {label:"Graph as SVG", title:"Vector, for papers", run:exportSvg, enabled:hg},
+    {label:"Graph as PDF", title:"Vector, in the graph's own font, embedded", run:()=>exportVec("pdf"), enabled:hg},
+    {label:"Graph as EPS", title:"Vector, in the standard fonts", run:()=>exportVec("eps"), enabled:hg},
+    {label:"Graph as PNG", title:"An image, for slides", run:exportPng, enabled:hg},
     multiGraph()?{label:"All graphs as one figure", sub:()=>[{label:"As SVG (vector, for papers)",run:exportAllSvg},{label:"As PDF",run:()=>exportVec("pdf",true)},{label:"As EPS",run:()=>exportVec("eps",true)},{label:"As PNG (image, for slides)",run:exportAllPng}]}:null,
     "-",
     {label:"Processed data and fit as CSV", run:exportCsv, enabled:has},
@@ -36803,6 +37133,18 @@ ${DL([["Coordinates","X is the angle and Y the radius (the usual), or X the radi
 <p>The wheel changes the radius at the rim (closer in or further out); a drag with the <em>Pan</em> tool turns the whole circle about its centre, the zero with it; a double-click shows everything again and turns it back.</p>
 <h2 id="map">A matrix as a polar map</h2>
 <p>A matrix whose X is an angle and whose Y a radius (a scan in polar coordinates, a radiation pattern) is drawn as a polar map: its map's right-click menu › <em>A polar map</em>, and <em>As a rectangular map</em> back. Each pixel takes the cell holding its angle and radius; the readout names the cell's value.</p>`},
+{id:"d3", g:"Graph", t:"3D graphs", kw:"3d 3-d three dimensional three-dimensional surface surface plot 3d surface landscape mesh wireframe wire frame hidden lines contour projection floor turn rotate rotation spin azimuth elevation view angle perspective orthographic box walls proportions aspect matrix surface plot_surface",
+ lead:"A matrix drawn as a surface in a box with three axes, turned by dragging.",
+ body:`<h2>Making one</h2>
+<p>From a matrix: its window's <em>Plot</em> button › <em>A 3D surface</em>, or ${MP("Plot › Plot a matrix")} › the matrix › <em>A 3D surface</em>; a map of a matrix becomes one from its right-click menu, <em>Map</em> › <em>A 3D surface</em>, and the surface a map again from <em>3D</em> › <em>As a map</em>. The surface goes through the middle of every cell at the height of its value; a cell missing leaves a hole. Each piece of it is coloured by the mean of its four corners through the colour map, and the colour bar beside it says the values. Pieces are drawn from the back to the front, so nearer ones hide farther ones.</p>
+<h2 id="turn">Turning it</h2>
+<p>Drag on the graph to turn it: across turns it about the vertical axis (the azimuth), up and down tilts it (the elevation); Shift holds the angles to steps of 15°. The arrow keys turn it 5° a press (Shift 15°), as a drag would; a double-click or 0 puts back the first view, an azimuth of −60° and an elevation of 30°. Each turn is one step to undo, and a run of key presses one step. ${MP("3D › View")} in the graph's right-click menu has a few views and <em>Angles…</em> to type them. A large surface is drawn from every second or third row and column while it turns, and whole when let go.</p>
+<h2 id="set">Its settings</h2>
+<p>In the graph's right-click menu under <em>3D</em>, and in the Format pane's Layout page:</p>
+${DL([["Perspective","Nearer things larger, as a camera sees them; off, every part at one scale, so lengths along an axis can be compared."],["Surface","Coloured by its values; coloured with a mesh over it; a mesh with the hidden lines taken away; or a see-through mesh."],["On the floor","The surface's contour lines (at the map's levels, in their colours) or its colour map, drawn on the floor under it. The floor then goes half the values' height below them, so it shows; seen from below, it is left out."],["Box","The whole box, its back walls only, or no box (the three axes' edges then)."],["Grid on the walls","Lines on the back walls at the axes' numbers."],["Proportions and ranges…","The box's width, depth and height (1 : 1 : 0.75 at first), and each axis's range: a piece with a corner outside a range typed is left out, not cut."]])}
+<p>The axes' numbers go along the floor's edges nearest you and up the edge furthest left, as many as each edge has room for; their titles go beyond them (double-click one to type another). The status bar says the X, Y and value under the pointer, and the cell's row and column.</p>
+<h2 id="export">Exporting</h2>
+<p>An export draws the surface as polygons, back to front, up to 40 000 of them; a larger surface goes into the SVG, PDF or EPS as an image, and the export says so. The box, the axes and the text are lines and letters either way.</p>`},
 {id:"ternary", g:"Graph", t:"Ternary graphs", kw:"ternary triangle triangular three parts composition compositions mixture mixtures phase diagram gibbs triangle barycentric fractions percentages sum to one sum to 100 soil texture sand silt clay alloy three components de finetti",
  lead:"Three columns as the parts of a whole: each row divided by its sum and drawn as a point in a triangle, each corner one part.",
  body:`<h2>Making one</h2>
@@ -37570,6 +37912,7 @@ function helpFor(win){
   if(graphOfWin(win)&&(plotOf(graphOfWin(win))||{}).layout==="polar") return "polar";
   if(graphOfWin(win)&&(plotOf(graphOfWin(win))||{}).layout==="ternary") return "ternary";
   if(graphOfWin(win)&&(plotOf(graphOfWin(win))||{}).layout==="radar") return "radar";
+  if(graphOfWin(win)&&(plotOf(graphOfWin(win))||{}).layout==="3d") return "d3";
   if(matGraph(graphOfWin(win))) return "matrices";
   if(graphOfWin(win)) return multiGraph()?"graphs":"graph";
   if(WINS[win]&&WINS[win].trend) return "batch#desk";
@@ -39141,6 +39484,8 @@ function figSvgAt(g,fid,W,H,colEx,k){
 function figH(fid,W){ const lay=(S.figLay||{})[fid], a=lay&&lay.W>0?lay.H/lay.W:0.7; return Math.round(Math.max(0.3,Math.min(2.2,a))*W); }
 /* The graph in hand as a still picture W wide: a panel brings its whole
    figure, at the figure's proportions; any other graph is H high. */
+// Whether the graph in hand has something to draw: its matrix, or points (a matrix's graph has no column of its own).
+const graphDrawable=()=>!!(matGraph(GID())||pointsAll().length);
 function handPic(W,H,k){ const f=figOf(GID());
   if(f){ const h=figH(f.id,W), r=figSvg(f.id,W,h,true,k); if(r) return {svg:r.svg,W,H:h,fig:f}; }
   return {svg:buildPlot(W,H,EXPORT_PAL,true,k&&k!==1?{k}:null),W,H}; }
@@ -40341,7 +40686,7 @@ function graphsMenuItems(){ const cur=S.gid;
 // A graph window's ⋯ menu.
 function graphWinItems(id){
   if(isFigId(id)) return figMenuItems(id);
-  const p=P(), ro=S.readOnly||!p, ys=yCols(), on=graphCols(id), has=!!(p&&pointsAll().length);
+  const p=P(), ro=S.readOnly||!p, ys=yCols(), on=graphCols(id), has=!!(p&&(pointsAll().length||matGraph(id)));
   return [{group:graphName(id),plain:true},
     {label:"Rename…", enabled:!ro, run:()=>renameGraph(id)},
     {label:"Curves on it", enabled:!!ys.length, sub:()=>ys.map(c=>{ const shown=on.includes(c);
@@ -40661,7 +41006,7 @@ function figureMenu(){
       (ax.yo||{}).on?{label:"Second Y axis…", run:()=>openPlotDetails(null,"ax:yo")}:null,
       {label:"Frame and grid…", run:()=>openPlotDetails(null,"frame")},{label:"Text and fonts…", run:()=>openPlotDetails(null,"text")},
       {label:"Legend…", run:()=>openPlotDetails(null,"legend")},{label:"Lines and symbols…", run:()=>openPlotDetails(act&&act.id,"series")}]},
-    {label:"Templates", enabled:!!p, title:"The graph's look and what it plots, kept to make other graphs from", sub:()=>[{label:"Save this graph as a template…",enabled:g,run:()=>saveTemplateAs(GID())}].concat(allTemplates().length?[{label:"Rename, copy or delete a template",sub:()=>tplManageItems()},{label:"Plot the selected columns into one",sub:()=>templateItems(wsSelColIds()).filter(q=>q&&q.run&&!/^Save this graph/.test(q.label))}]:[])},
+    {label:"Templates", enabled:!!(p&&g), title:"The graph's look and what it plots, kept to make other graphs from (Plot › Templates with no graph)", sub:()=>[{label:"Save this graph as a template…",enabled:g,run:()=>saveTemplateAs(GID())}].concat(allTemplates().length?[{label:"Rename, copy or delete a template",sub:()=>tplManageItems()},{label:"Plot the selected columns into one",sub:()=>templateItems(wsSelColIds()).filter(q=>q&&q.run&&!/^Save this graph/.test(q.label))}]:[])},
     {label:"Saved styles", enabled:g, sub:()=>formatMenuItems(f=>useFormat(f,false),()=>GP()).concat(multiGraph()?["-",{label:"Give every graph a style",sub:()=>allFormats().map(f=>({label:f.name,enabled:edit,run:()=>useFormat(f,true)}))}]:[])},
     "-",
     {label:"Axes", enabled:g, sub:()=>[

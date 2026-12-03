@@ -1655,6 +1655,30 @@ def radar_post(c, out):
         if q is not None: e = max(e, math.hypot(val(q[0]) - wq[0], val(q[1]) - wq[1]))
     return e / w["sc"], f"{e / w['sc']:.2e} of the largest coordinate"
 POST["radarFlat"] = radar_post
+# 3D graphs (PLOT2_SPEC 7.8): a random view (any azimuth, of several turns, any elevation, perspective or not), proportions, ranges
+# of any scale and offset, a plot area; points in and a little out of the box; against plot2_d3.py's mpmath (the rotation by its
+# matrices), places relative to the largest coordinate, depths absolutely (the box's half diagonal is 1).
+@gen("d3Flat", 2e-15, 0.3)
+def _():
+    import plot2_d3 as PD
+    o = dict(az=float(rng.uniform(-400, 400)), el=float(rng.uniform(-90, 90)), persp=bool(rng.random() < 0.5), asp=[float(rng.uniform(0.2, 3)) for _ in range(3)])
+    for q in ("rx", "ry", "rz"):
+        off = float(rng.choice([0.0, 1.0, -1.0])) * float(lognum(-3, 9)); sc = float(lognum(-8, 8))
+        sc = max(sc, abs(off) * 1e-9); o[q] = [off, off + sc]
+    box = [float(rng.uniform(-50, 80)), float(rng.uniform(-50, 80)), float(lognum(1, 3.5)), float(lognum(1, 3.5))]
+    F = PD.frame(o, box); pts = [[float(r[0] + u * (r[1] - r[0])) for r, u in zip((o["rx"], o["ry"], o["rz"]), rng.uniform(-0.2, 1.2, 3))] for _ in range(int(rng.integers(1, 40)))]
+    want = []
+    for q in pts: want += [float(v) for v in PD.proj(F, PD.norm(F, *q))]
+    sc = max(abs(v) for i, v in enumerate(want) if i % 3 != 2)
+    return [o, *box, pts], {"w": want, "sc": sc}
+def d3_post(c, out):
+    w = c["want"]
+    if not isinstance(out, list) or len(out) != len(w["w"]): return float("inf"), f"refused: {str(out)[:80]}"
+    e = 0.0
+    for i, (a, b) in enumerate(zip(out, w["w"])):
+        d = abs(val(a) - b) / (1 if i % 3 == 2 else w["sc"]); e = max(e, d)
+    return e, f"{e:.2e} of the largest coordinate (or of the depth)"
+POST["d3Flat"] = d3_post
 
 cases = []
 ONLY = os.environ.get("ONLY")  # ONLY=name,name: those generators alone
