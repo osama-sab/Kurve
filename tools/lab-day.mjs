@@ -154,6 +154,12 @@ const ACTIONS = [
   [4, "a pointer tool", async () => { const b = await plot(); if (!b) return "no graph"; const m = pick(["zoom", "pan", "mask", "label", "arrow", "shape", "reader", "cross", "zoom", "zoom"]), t = await vis(`.toolbar [data-mode="${m}"]`); if (!t.length) return "no " + m;
     await clickAt(...mid(t[0].b)); const p = () => [b.x + b.width * between(.2, .8), b.y + b.height * between(.2, .8)];
     if (R() < .5) await drag(...p(), ...p()); else await clickAt(...p()); if (R() < .3) await key(pick(["ArrowLeft", "ArrowRight", "Delete", "Escape", "Enter"]), 3); return m; }],
+  // The user's report of 07.12: a drag held while the wheel turns (the Pan tool, the middle button, a box, a shape).
+  [3, "a drag with the wheel turned", async () => { const b = await plot(); if (!b) return "no graph"; const m = pick(["pan", "pan", "zoom", "mask", "shape", "arrow"]), t = await vis(`.toolbar [data-mode="${m}"]`);
+    if (t.length) await clickAt(...mid(t[0].b)); const p = () => [b.x + b.width * between(.15, .85), b.y + b.height * between(.15, .85)], btn = R() < .2 ? "middle" : "left";
+    await moveTo(...p()); await page.mouse.down({ button: btn });
+    for (let i = 0; i < 2 + R() * 6; i++) { await page.mouse.move(...p(), { steps: 3 }); if (R() < .6) await page.mouse.wheel(0, between(-240, 240)); await page.waitForTimeout(40); }
+    await page.mouse.up({ button: btn }); if (R() < .3) await key("Escape"); return m + (btn === "middle" ? " (middle)" : ""); }],
   [4, "right-click the graph", async () => { const b = await plot(); if (!b) return "no graph"; await clickAt(b.x + b.width * between(.1, .9), b.y + b.height * between(.1, .9), { button: "right" }); await pause(200, 400); return pickFromMenu(); }],
   [10, "the menu bar", () => menuWalk(".menubar .mb")],
   [3, "the graph's menus", () => menuWalk("#gRibbon button")],

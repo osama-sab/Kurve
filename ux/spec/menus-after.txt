@@ -475,6 +475,8 @@ Figure  ## new (DS2): the graph's look, from Plot and the Graph menu; greyed wit
     (Kurve's; Source Sans 3; Source Serif 4; Inter; STIX Two Text; Arial; Helvetica; Times New Roman; Calibri; Courier New)
     Text and fonts…  ## ~ "More fonts, and each element's own…"
     (heading: "Size of all the text") Small; Normal; Large; Larger; Largest
+  Colours  ## new (07.12): a profile for every curve of the graph; also the graph's Curves › Colour every curve
+    (Each column's own colour; Distinct, then dashed; Okabe–Ito, then dashed; A hue for each file; Viridis along the curves; Black and greys, dashed)
   Legend  ## ← Plot
     Place
       (Emptiest corner; Top right; Top left; Bottom right; Bottom left; Outside, right; Below the graph; No legend)

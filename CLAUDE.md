@@ -3776,7 +3776,17 @@ graph first, with the taskbar kept at the bottom of the screen.
   `PEAK_SCHEMES`; `yTint(id, light, scheme)` (the scheme passed by `serStyle`, else read from `plotCfg()`) and `peakColor(k)` read them, so the graph, the legend, the
   worksheet header, the fit panel and the results table change together. Every scheme colours
   by table order, so a colour stays with its spectrum; the analysed one is drawn heavier, never
-  recoloured. On two Y axes with one
+  recoloured. **Colour profiles** (the user's request of 07.12): `plot.colBy` (in `FMT_KEYS`; none, each column its place in the
+  table; `"graph"`, the curves counted along the graph's `gcols`, hidden ones too; `"file"`, a hue for each file, `c.fid`, `c.file` or
+  the sheet, its curves stepping the line style), `COL_BY`, `profPlaces(cfg)` (each curve's place, memoised per settings in `PROFM`),
+  `profOf(cfg, id, light)` (`{color, dash, sym}` or null: past a scheme's colours the line style steps through `DASH_STEP`, a symbol
+  plot's symbol through `SYM_STEP`; greys step the style first; `tintAt`'s fourth argument spreads viridis over the graph's curves),
+  read by `serStyle` (own style, then the profile, then a group's steps, then the table's colour), the chips of a graph not in front
+  and `schemeCard`; `COL_PROFILES` (`[key, label, scheme, colBy, tooltip]`: column, graph, okabe, file, viridis, mono),
+  `colProfileOf(cfg)`, `colourItems(gid)` (Figure › Colours, the graph's Curves › Colour every curve; the heading counts the curves
+  drawn alike), `colourEvery(gid, key)` (the scheme and how it counts, the curves' own colours and dashes taken off, one undo step, a
+  log line), `curvesAlike(gid)` (curves drawn in another's colour and line style, through `withGraph`; combining says it in its
+  message), `clearOwnColours(gid)` (the Format pane's Colours: *Counted* `#pdCb`, and *Give them the scheme's* `data-pdcolown`). On two Y axes with one
   other spectrum each axis's numbers and title take its spectrum's colour (`axisMatch`).
   **Annotations** (`p.annos`, each tagged `g` with its graph's id, `{id, t, x, y, x2, text, color, lw, dash, size, unit,
   rot, bold, font, ser, dx, dy, xu, yu}`, and on labels `mk`, plus `grp`, `lab`, `pk`,
@@ -4277,7 +4287,9 @@ back by a double-click, a mesh and the contour lines on the floor and perspectiv
 in the Format pane, exported as SVG and PDF, F1's article, a reload, 390 px; 7.8b: a profilometer's points from Plot setup's *3D points*
 with the height marked Z, the readout on a point, coloured by Z, drop lines undone, Plot setup remembering the Z for a *3D surface*
 through the points exported as triangles, the Plot menu's *3D points*, five spectra as a *3D waterfall* named by their columns, at the series variable from the
-numbers in their names, filled to the floor, the readout on a trace, a reload). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+numbers in their names, filled to the floor, the readout on a trace, a reload); `colours.mjs` the user's reports of 07.12 (four runs plotted
+and combined into twelve curves drawn alike, then a colour profile from the Curves button and Figure › Colours, Ctrl+Z, the Format pane,
+a reload; the Pan tool and the middle button held through wheel turns, a zoom box and a polygon through one). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -5333,6 +5345,14 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   reset per wait, and a wheel waits for its scroll. And a click that enters a value still in
   its box over a locked cell opens the correction dialog: what the harness typed next was the
   reason. Read the trail, and the harness, before the app.
+- **A drag remembers where it began, and the view can move under it.** The Pan tool worked out each move from the view its
+  press began with, so a wheel turned while panning was undone by the next move (the user's report of 07.12); a zoom box kept
+  its first corner in pixels while the data under it moved, and a polygon's corners clicked before a zoom moved off their points.
+  Whatever a drag or a draft holds in screen pixels is read in the data before the view changes (`heldBefore`) and put back after
+  (`heldAfter`), around every zoom by the wheel and the keys; a new kind of drag that keeps a start in pixels goes there too.
+- **A ninth colour made up is no colour.** Eight hues by the table's order drew twelve curves combined from four graphs as four
+  pairs alike. Past a scheme's colours the line style steps (`profOf`); and a command that chooses colours for every curve takes
+  off the colours the curves had of their own, or it looks like it does nothing.
 - **A name is taken, once more.** `fpMemo`, the fingerprint's cache, nearly became the fit
   points' too: a `let` collides as a function does, and the syntax check caught it.
   `grep -oE '^(const|let) [A-Za-z0-9_]+' kurve.html | sort | uniq -d` finds them.
@@ -6384,8 +6404,18 @@ Plot setup's *3D* kinds and Plot's *3D points* and *3D waterfall*; the readout a
 frame. Its flow found Plot setup marking a column ticked as Z for a 3D kind as a colour (one rule now, `psuTm`); wave 7's eight slices
 are done.
 
+Then, 07.12, the user's reports: panning with the left button held while zooming out with the wheel jumped back at every move (a pan
+worked from the view its press began with), fixed for everything a drag or a draft holds in pixels (`heldBefore`, `heldAfter`: a pan
+carries on from the wheel's view, a box's corner stays on its data point, a polygon's corners on theirs, a text or band moved carries
+on from where it is); and a graph of twelve curves combined from four graphs drew its colours twice over (eight hues by the table's
+order): colour profiles for every curve of a graph (Figure › Colours, Curves › Colour every curve; along the graph or a hue for each
+file, then dashed; colours of their own taken off), `tools/flows/colours.mjs` the story.
+
 ## Known gaps
 
+- Colour profiles: a ninth curve along the graph is dashed, not a new hue (by design); a profile counting along the graph repaints
+  the curves after one taken off the graph (hiding keeps them); a hue for each file knows the file a column came from by its import
+  (`fid`, `file`), else its sheet; Plot setup's kind cards show each column's own colour
 - Workbooks (QUALITY_SPEC S.3): sheet names are the project's (two workbooks cannot each have a Sheet1, as Excel's can), so a
   formula reads any sheet by its name alone; books are not reordered (the first is the worksheet window's); a book's window is
   never closed, only minimised; a book cannot be saved alone as a file

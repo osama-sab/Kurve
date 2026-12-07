@@ -3325,3 +3325,31 @@ Format pane, SVG and PDF, F1, a reload, 390 px); `tools/plot2-drive.mjs` 7.8 (9:
 the export under and past the budget, turned coarser, a picture, junk from storage, a saved style and a template keeping the view);
 the bench (`plot2-d3.json`: places within 2.3e-13 of a pixel of 40-digit mpmath, cells, folds, order) and the fuzzer (`d3Flat`,
 1.05e-15); `perf.mjs` (84 ms drawn, 20 ms a turned frame).
+
+## The user's reports of 07.12: the wheel while dragging, and colours of a combined graph (2026-12-07)
+
+Two reports, each fixed as a class, the story first (`tools/flows/colours.mjs`, QUALITY_SPEC §3).
+- **Panning and zooming out at once.** With the Pan tool (or the middle button) held, a wheel turn zoomed and the next move put
+  the old view back: a pan worked out each move from the view its press began with. The same class: a zoom box kept its first
+  corner in screen pixels while the data under it moved; a polygon's corners clicked before a zoom moved off their points; a text
+  or a band dragged through a wheel turn jumped. Now one rule (`heldBefore`/`heldAfter`, around every zoom by the wheel and the
+  keys): a pan carries on from the view the wheel made, the point under the pointer staying under it; a box, a shape or an arrow
+  being drawn keeps its first corner on the data point pressed; a polygon's corners stay on theirs; an annotation or a band being
+  moved carries on from where the zoom put it. The pointer's move over what is held is one function (`heldAt`), which the wheel
+  runs too.
+- **Twelve curves, the same colours twice over.** A curve's colour was its column's place in the table among eight hues, so a
+  graph of twelve curves put together from four graphs drew four pairs alike (and colours copied from the graphs combined hid any
+  scheme). Now a graph has a **colour profile** (Figure › Colours, the graph's Curves › Colour every curve): each column's own
+  colour (the usual), Kurve's hues along this graph's curves then dashed, Okabe–Ito then dashed, a hue for each file (its curves
+  told apart by line style), viridis along the curves, black and greys dashed. A ninth hue is never made up: past a scheme's
+  colours the line style steps (DESIGN.md). Choosing one takes off colours and line styles of the curves' own, one undo step. The
+  Format pane's Colours says how they are counted (`#pdCb`) and offers to take off colours of their own; combining says when
+  curves end up drawn alike. A saved style and a template carry the profile (`colBy` in `FMT_KEYS`).
+- **Found on the way:** the Format pane previewed a colour scheme when a card came under a pointer that had not moved (a saved
+  style chosen from the popover over the pane, the pane drawn again one row taller): the graph showed a scheme nobody pointed at.
+  The schemes' previews follow the pointer's own movement now.
+
+Checked: `tools/flows/colours.mjs` (24: four runs plotted and combined, the message, the Curves button's profiles, twelve looks and
+the legend's samples, Ctrl+Z, a hue for each run, the Format pane, a reload; the Pan tool held through two wheel turns, the point
+under the pointer kept, the middle button, a zoom box, a polygon; 7 of them fail on the version before); `tools/review-drive.mjs`
+07.12 (a text and a band dragged through a wheel turn, the Format pane's Counted and colours of their own, the dark set).

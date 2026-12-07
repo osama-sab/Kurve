@@ -627,6 +627,51 @@ await page(async p => {
   check("…and the new graph has every curve", await p.evaluate(() => drawGraphIds().length === 1 && graphCols(drawGraphIds()[0]).length) === n, await p.evaluate(() => drawGraphIds().map(id => graphName(id) + ":" + graphCols(id).length).join(" ")));
 }, { name: "27.11 folders and sheets", vw: { width: 1700, height: 1000 }, timeout: 150000 });
 
+console.log("07.12: panning and zooming out with the wheel at once jumped back; twelve curves of combined graphs drawn in eight colours");
+await page(async p => {
+  const W = ms => p.waitForTimeout(ms || 300);
+  await p.evaluate(() => loadExample("decay")); await W(1500);
+  await p.evaluate(() => { if (!graphIds().length) plotCols([yCols()[0].id], {}); }); await W(800);
+  const geo = () => p.evaluate(() => { const g = S.geo, r = document.getElementById("figure").getBoundingClientRect(); return { L: r.left + g.L, T: r.top + g.T, pw: g.pw, mh: g.mh, v: Object.assign({}, g.v) }; });
+  let g = await geo(); const cx = g.L + g.pw / 2, cy = g.T + g.mh / 2;
+  // A text dragged by its body through a wheel turn: it moves by the pointer's travel from where the zoom put it, no jump.
+  const id = await p.evaluate(([x, y]) => addAnno({ t: "text", x, y, text: "Mark" }, "added a text"), [g.v.x0 + 0.5 * (g.v.x1 - g.v.x0), g.v.y0 + 0.5 * (g.v.y1 - g.v.y0)]); await W(400);
+  const at = () => p.evaluate(id => { const e = document.querySelector(`#plot [data-anno="${id}"]`), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id);
+  let a = await at(); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + 30, a.y + 10, { steps: 4 }); await W(100);
+  await p.mouse.wheel(0, 120); await W(250); const a1 = await at();
+  await p.mouse.move(a.x + 50, a.y + 10, { steps: 3 }); await W(100); const a2 = await at(); await p.mouse.up(); await W(300);
+  check("a text dragged through a wheel turn moves by the pointer's 20 px from where the zoom left it", Math.abs(a2.x - a1.x - 20) < 2 && Math.abs(a2.y - a1.y) < 2, JSON.stringify([a1, a2]));
+  check("…one undo step for the drag", await p.evaluate(() => /moving/.test(undoStack[undoStack.length - 1].label)));
+  // A band's strip dragged through a wheel turn: the same.
+  await p.click("#resetView"); await W(300); g = await geo();
+  await p.evaluate(v => { addBand(v.x0 + 0.3 * (v.x1 - v.x0), v.x0 + 0.45 * (v.x1 - v.x0)); openWin("integ", { render: true }); }, g.v); await W(500);
+  const bx = () => p.evaluate(() => { const e = document.querySelector("#plot [data-bb]"), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; });
+  let b = await bx(); await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.mouse.move(b.x + 25, b.y, { steps: 4 });
+  await p.mouse.wheel(0, 120); await W(250); const b1 = await bx();
+  await p.mouse.move(b.x + 45, b.y, { steps: 3 }); await W(100); const b2 = await bx(); await p.mouse.up(); await W(300);
+  check("a band dragged through a wheel turn moves by the pointer's 20 px, keeping its width on the screen", Math.abs(b2.x - b1.x - 20) < 2 && Math.abs(b2.w - b1.w) < 1.5, JSON.stringify([b1, b2]));
+  // Colours: a graph whose curves keep colours of their own; the Format pane says so, and gives them the scheme's.
+  const cols = await p.evaluate(() => { const n = 10, x = Array.from({ length: 30 }, (_, i) => i), cs = [makeCol("x", "t", "", x)];
+    for (let k = 0; k < n; k++) cs.push(Object.assign(makeCol("y", "S" + k, "", x.map(i => Math.sin(i / 5 + k) + k)), { pipe: [], mask: [] }));
+    const p = P(); save({ cols: p.cols.concat(cs) }, "test columns"); return cs.slice(1).map(c => c.id); }); await W(400);
+  await p.evaluate(ids => { plotCols(ids, { type: "line" }); }, cols); await W(900);
+  const st = () => p.evaluate(ids => { const cfg = plotCfg(), pal = readPalette(); return ids.map(id => { const s = serStyle(id, false, pal, false, cfg); return s.color.toLowerCase() + "|" + s.dash; }); }, cols);
+  check("ten curves in the table's colours: two drawn like others (eight hues)", (await st()).length === 10 && new Set(await st()).size === 8, JSON.stringify(await st()));
+  await p.evaluate(ids => { const pl = GP(); savePlot({ series: Object.assign({}, pl.series, { [ids[0]]: { color: "#ff0000" }, [ids[1]]: { color: "#ff0000", dash: "dot" } }) }, "test colours"); renderPlot(); }, cols); await W(300);
+  await p.evaluate(() => openPlotDetails(null, "layout")); await W(600);
+  const note = await p.evaluate(() => (document.querySelector("#pdBody [data-pdcolown]") || {}).parentElement?.textContent || "");
+  check("the Format pane's Colours: two curves keep colours of their own, said with a button", /2 curves keep colours of its own|2 curves keep colours/.test(note), note);
+  await p.selectOption("#pdCb", "graph"); await W(700);
+  await p.click("#pdBody [data-pdcolown]"); await W(600);
+  const s2 = await st();
+  check("…Counted along this graph's curves and the own colours taken off: ten looks", new Set(s2).size === 10 && !s2.some(q => q.startsWith("#ff0000")), JSON.stringify(s2));
+  check("…its own undo step", await p.evaluate(() => /colours of their own/.test(undoStack[undoStack.length - 1].label)));
+  // Dark theme: the profile's colours are the dark set's.
+  await p.evaluate(() => { document.documentElement.setAttribute("data-theme", "dark"); renderPlot(); }); await W(300);
+  const dk = await p.evaluate(id => serStyle(id, false, readPalette(), false, plotCfg()).color.toLowerCase(), cols[0]);
+  check("…in the dark theme its first curve takes the dark set's blue", dk === "#3987e5", dk);
+}, { name: "07.12 wheel and colours", vw: { width: 1600, height: 950 } });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

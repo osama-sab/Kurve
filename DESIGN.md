@@ -285,6 +285,27 @@ layouts), or **Plot setup…** (Plot menu, the top of the quick list, and what P
 nothing is selected): kinds as pictures, the X column, the Y columns ticked, the target graph,
 and a sketch of the result. Plotting is never automatic after an import from the dialog.
 
+### Colours of many curves
+
+A curve's colour is its column's place in the table among Kurve's eight hues, so a column keeps
+its colour on every graph. The user put four graphs of three curves together (07.12) and got
+twelve curves in eight colours, four pairs drawn alike; colours copied from the graphs combined
+would have hidden any scheme chosen after. Decided:
+
+- **A colour profile for every curve of a graph** (Figure › Colours, the graph's Curves › Colour
+  every curve): the scheme and how it is counted. Each column's own colour stays the usual;
+  the others count along this graph's curves (hidden ones too, so hiding one repaints none), or
+  give each file a hue and tell its curves apart by line style.
+- **A ninth hue is never made up.** Past a scheme's colours the line style steps (solid, dashed,
+  dotted, dash-dotted), and a symbol plot's symbol with it: a made-up hue cannot be told from
+  its neighbours by a colour-blind reader, and two lines that differ in colour and style can.
+  Black and greys step the style first, for print.
+- **Choosing a profile is choosing it for every curve.** It takes off the colours and line
+  styles curves had of their own (one undo step), since a profile that a copied colour hides
+  looks like a profile that does nothing. The Format pane says when curves keep their own.
+- **Say it where it happens.** Combining graphs says when curves end up drawn alike, and where
+  to tell them apart.
+
 ### Large data
 
 A graph of 50 000 points or more was slow to zoom, pan and hover, and a curve's processing could
@@ -2775,3 +2796,11 @@ out of the statistics, a spectrum drawn as dots, residuals under every fit, a fi
 silently followed the zoom, √N offered for ages, spectroscopy's measures for a survey.
 Decided: the defaults above, each shown and one click from changed. T2, T6 and T8 each lost a
 step (T8's was slice 4's one regression); no task got worse.
+
+### 2026-12-07: the wheel while dragging, and colours of a combined graph
+
+From the user's reports: panning with the left button held while zooming out with the wheel
+jumped back at every move, and a graph of twelve curves combined from four graphs repeated its
+colours. Decided: what a drag holds is rebased on the view the wheel (or the keys) made, so the
+point under the pointer stays under it and a box's first corner stays on its data point; colour
+profiles for every curve of a graph, a ninth hue never made up (see Colours of many curves).

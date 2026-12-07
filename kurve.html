@@ -15446,17 +15446,45 @@ function specDup(c){ const p=P(); if(!p||!p.cols) return false; const cs=p.cols;
 // A caller that has the graph's settings passes its scheme: plotCfg() is not cheap with hundreds of spectra.
 function yTint(id,light,scheme){ return tintAt(Math.max(0,yIndex(id)),light,scheme); }
 // The colour at a position in the scheme (a column's place in the table, or a group's curve's step from its first).
-function tintAt(i,light,scheme){
+function tintAt(i,light,scheme,nn){
   const pal=(light||!darkMode())?COL_TINTS_LIGHT:COL_TINTS_DARK, sch=SCHEMES[scheme!==undefined?scheme:plotCfg().scheme]||SCHEMES.kurve, dk=!(light||!darkMode());
   // Every scheme but Kurve's colours by the order of the table, so a colour
-  // stays with its spectrum whichever one is being analysed.
-  if(sch!==SCHEMES.kurve){ const n=yCount();
+  // stays with its spectrum whichever one is being analysed (a profile counting along a graph spreads it over nn).
+  if(sch!==SCHEMES.kurve){ const n=nn||yCount();
     if(sch.seq){ const t=n>1?Math.min(1,i/(n-1)):0, a=dk?0.25:0, b=dk?1:0.82; return "#"+cmapAt("viridis",a+(b-a)*t).map(v=>v.toString(16).padStart(2,"0")).join(""); }
     if(sch.mono){ const g=dk?["#E3E8EF","#AEB8C5","#C5CEDA","#8C98A8"]:["#111820","#4A5361","#2B323C","#6B7482"]; return g[i%g.length]; }
     const arr=dk?sch.dark:sch.light; return arr[i%arr.length]; }
   // Kurve's own: the same hues by worksheet order. The active curve is drawn heavier, never recoloured.
   return pal[i%pal.length];
 }
+/* A graph's colour profile (the user's request of 07.12: twelve curves of graphs combined came out as the same colours twice over, as
+   each column's colour is its place in the table among eight hues). plot.colBy: none, each column its place in the table (a colour stays
+   with its column on every graph, and columns eight apart share one); "graph", the curves counted along this graph, hidden ones too, so
+   hiding one repaints none; "file", a hue for each file the curves came from, in the order they first come on the graph, its curves told
+   apart by line style. Past the scheme's colours a ninth is never made up (DESIGN.md): the line style steps, and a symbol plot's symbol
+   with it, so the first eight are solid and the next eight dashed. Black and greys step the line style first, for print. */
+const COL_BY=[["column","Each column's place in the table"],["graph","Along this graph's curves"],["file","A hue for each file"]];
+const COL_PROFILES=[["column","Each column's own colour","kurve",null,"Each column keeps its colour on every graph: Kurve's eight hues in the order of the table (the default). Columns eight apart share a colour."],
+  ["graph","Distinct, then dashed","kurve","graph","This graph's curves counted along it: Kurve's eight hues, then the same eight dashed, then dotted, so no two curves are drawn alike"],
+  ["okabe","Okabe–Ito, then dashed","okabe","graph","Okabe and Ito's eight colours, safe for the common colour-vision deficiencies, along this graph's curves, then dashed"],
+  ["file","A hue for each file","kurve","file","The curves from one file share a hue and are told apart by line style (and symbol): graphs of several files put together stay readable"],
+  ["viridis","Viridis along the curves","viridis","graph","Dark to light along this graph's curves, for a series measured in order"],
+  ["mono","Black and greys, dashed","mono","graph","For print: solid, dashed, dotted and dash-dotted lines, in black, then in greys"]];
+const colProfileOf=cfg=>{ const by=cfg&&(cfg.colBy==="graph"||cfg.colBy==="file")?cfg.colBy:null, sc=(cfg&&cfg.scheme)||"kurve";
+  const q=COL_PROFILES.find(r=>r[2]===sc&&r[3]===by); return q?q[0]:null; };
+const PROFM=new WeakMap();
+// Each curve's place for the profile: along the graph (k), its file's place (j) and its place within the file (m), worked out once per settings.
+function profPlaces(cfg){ let m=PROFM.get(cfg); if(m) return m;
+  const ids=cfg.gcols&&cfg.gcols.length?cfg.gcols:yCols().map(c=>c.id), fk=id=>{ let c=colById(id), n=0; while(c&&c.src&&!c.fid&&!c.file&&n++<40) c=colById(c.src); return c?(c.fid||c.file||"s:"+sheetOf(c)):"?"; };
+  const keys=[], inF=new Map(), at=new Map(); ids.forEach((id,k)=>{ const f=fk(id); let j=keys.indexOf(f); if(j<0){ j=keys.length; keys.push(f); } const mm=inF.get(f)||0; inF.set(f,mm+1); at.set(id,{k,j,m:mm}); });
+  m={at,N:ids.length,F:keys.length}; PROFM.set(cfg,m); return m; }
+// A curve's colour, line style and symbol under the graph's profile, or null under none.
+function profOf(cfg,id,light){ const by=cfg&&cfg.colBy; if(by!=="graph"&&by!=="file") return null;
+  const P0=profPlaces(cfg), q=P0.at.get(id); if(!q) return null; const sc=cfg.scheme||"kurve", sch=SCHEMES[sc]||SCHEMES.kurve;
+  const i=by==="file"?q.j:q.k, n=by==="file"?P0.F:P0.N, w=sch.seq?Infinity:sch.mono?4:sch.light?sch.light.length:COL_TINTS_LIGHT.length;
+  if(sch.mono){ const st=by==="file"?q.m:i; return {color:tintAt(Math.floor(i/(by==="file"?1:4)),light,sc,n),dash:DASH_STEP[st%DASH_STEP.length],sym:SYM_STEP[st%SYM_STEP.length]}; }
+  const st=(by==="file"?q.m:0)+(Number.isFinite(w)?Math.floor(i/w):0);
+  return {color:tintAt(i,light,sc,n),dash:DASH_STEP[st%DASH_STEP.length],sym:st?SYM_STEP[st%SYM_STEP.length]:null}; }
 
 /* ---- The raw record -----------------------------------------------------
    Raw columns are replaced, never edited in place, so a cache can trust an
@@ -17257,9 +17285,9 @@ function serStyle(id,active,pal,forExport,cfg){
     gcol=st==="all"||st==="color"?tintAt(gi.base+k,forExport,sc):(f.color||tintAt(gi.base,forExport,sc));
     gsym=st==="all"||st==="sym"?at(SYM_STEP,f.sym||"circle"):(f.sym||"circle");
     mono=st==="all"||st==="dash"?at(DASH_STEP,f.dash||"solid"):(f.dash||"solid"); gtype=f.type||null; }
-  const hb=histOf(id);
-  return {type:o.type||gtype||(hb?"column":!cfg.style||cfg.style==="auto"?autoType(id):active?cfg.style:"line"), bw:hb?((finalOf(colById(id)).bins)||{}).w||null:null, color:o.color||gcol||yTint(id,forExport,sc), lw:o.lw!=null?+o.lw:(active?1.4:1.2), leg:o.leg!==false,
-    dash:o.dash||mono, sym:o.sym||gsym||"circle", ss:o.ss!=null?+o.ss:null, fill:o.fill!=null?+o.fill:0.18, label:o.label||"", op:o.op!=null?+o.op:(active?1:0.8),
+  const hb=histOf(id), pr=profOf(cfg,id,forExport);
+  return {type:o.type||gtype||(hb?"column":!cfg.style||cfg.style==="auto"?autoType(id):active?cfg.style:"line"), bw:hb?((finalOf(colById(id)).bins)||{}).w||null:null, color:o.color||(pr&&pr.color)||gcol||yTint(id,forExport,sc), lw:o.lw!=null?+o.lw:(active?1.4:1.2), leg:o.leg!==false,
+    dash:o.dash||(pr?pr.dash:mono), sym:o.sym||(pr&&pr.sym)||gsym||"circle", ss:o.ss!=null?+o.ss:null, fill:o.fill!=null?+o.fill:0.18, label:o.label||"", op:o.op!=null?+o.op:(active?1:0.8),
     eb:o.eb||"bars", ebColor:o.ebColor||"", ebLw:o.ebLw!=null?+o.ebLw:1, ebCap:o.ebCap!=null?+o.ebCap:5, ebOp:o.ebOp!=null?+o.ebOp:0.22,
     conn:o.conn||"straight", lord:LORD_KINDS.some(q=>q[0]===o.lord)?o.lord:"auto", gap:o.gap===true, zcol:o.zcol||"", scol:o.scol||"", hatch:o.hatch||"none", fillTo:o.fillTo||"", fill2:o.fill2||"", tkind:TMAP_KINDS.some(q=>q[0]===o.tkind)?o.tkind:"image", vec:vecOf(o.vec)};
 }
@@ -21944,7 +21972,8 @@ function renderPlotDetails(o){
       +(cfg.layout==="overlay"||!cfg.layout?`<label for="pdCs">Columns</label>${sel("pdCs",COL_STACK,cfg.colStack==="stack"||cfg.colStack==="pct"?cfg.colStack:"side","colStack")}`:"")
       +chk("pdAxM","axisMatch",cfg.axisMatch!==false,"On two Y axes, colour each axis like its curve"));
     { const cur=cfg.scheme||"kurve", schs=Object.entries(SCHEMES).filter(([k,v])=>!v.hide||k===cur);
-      h+=grp("Colours",wide(`<div class="pdgh" id="pdSchL">Curves</div><div class="pgal pdsch" role="radiogroup" aria-labelledby="pdSchL">${schs.map(([k,v])=>`<button type="button" role="radio" data-pdscheme="${k}" aria-checked="${k===cur}" title="${esc(v.name)}"${ro}>${schemeCard(k)}<span class="pgl">${esc(SCHEME_SHORT[k]||v.name)}</span></button>`).join("")}</div>`)+`<label for="pdPsch">Fitted peaks</label>${sel("pdPsch",Object.entries(PEAK_SCHEMES).map(([k,v])=>[k,v.name]),cfg.peakScheme||"warm","peakScheme")}`); }
+      const own=(cfg.gcols||[]).filter(id=>((cfg.series||{})[id]||{}).color).length;
+      h+=grp("Colours",`<label for="pdCb">Counted</label>${sel("pdCb",COL_BY,cfg.colBy==="graph"||cfg.colBy==="file"?cfg.colBy:"column","colBy")}`+(own?wide(`<p class="pd-note">${own===1?"One curve keeps a colour":own+" curves keep colours"} of its own. <button type="button" class="linkb" data-pdcolown="1"${ro}>Give ${own===1?"it":"them"} the scheme's</button></p>`):"")+wide(`<div class="pdgh" id="pdSchL">Curves</div><div class="pgal pdsch" role="radiogroup" aria-labelledby="pdSchL">${schs.map(([k,v])=>`<button type="button" role="radio" data-pdscheme="${k}" aria-checked="${k===cur}" title="${esc(v.name)}"${ro}>${schemeCard(k)}<span class="pgl">${esc(SCHEME_SHORT[k]||v.name)}</span></button>`).join("")}</div>`)+`<label for="pdPsch">Fitted peaks</label>${sel("pdPsch",Object.entries(PEAK_SCHEMES).map(([k,v])=>[k,v.name]),cfg.peakScheme||"warm","peakScheme")}`); }
     h+=grp("Fit",chk("pdRes","resid",residOn(cfg,shownFit()||residHint()),"Residual panel under a fit")+`<label for="pdRk">Residuals as</label>${sel("pdRk",RES_KINDS,resKindOf(cfg.residKind),"residKind")}`);
   } else if(page==="fpeaks"){
     const f=activeFit(), fs=fplFields(cfg), tpl=String(cfg.peakLabTpl||""), offN=Object.keys(cfg.peakLabOff||{}).length, off=(cfg.peakLab||"num")==="off";
@@ -22059,7 +22088,7 @@ function pdAnnoEditor(a,o){
 }
 // Every graph takes this one's frame, axes, text, legend and colours; data,
 // ranges, titles and annotations stay their own.
-const FMT_KEYS=["frame","frameLw","frameColor","grid","gridMinor","gridColor","gridLw","gridDash","gridX","gridY","plotBg","mL","mR","mT","mB","txt","font","fontFam","fontName","titleItalic","legend","legendPos","legendText","legendFrame","legendCols","legendLine","legendSp","legendFill","legendOp","legendBd","legendLw","legendR","scheme","peakScheme","peakLab","peakLabRot","peakLabDec","peakLabShow","peakLabTpl","peakLabErr","peakLabUnit","peakLabSep","peakLabPos","peakLabMk","peakLabCol","peakLabBox","axisMatch","resid","bandConf","bandPred","sizeLeg","distWhisk","distPts","distNotch","colStack","distStat","distErr","distConf","distJoin","dotKind","dotLine","pieStart","pieCw","pieHole","pieLab","pieLabPos","pieDec","pieSort","polMap","polUnit","polZero","polCw","polHole","polGridR","polGridT","ternSum","ternCw","ternGrid","vecHead","vecHs","vecKey","radarFill","radarGrid","radarScale","d3"];
+const FMT_KEYS=["frame","frameLw","frameColor","grid","gridMinor","gridColor","gridLw","gridDash","gridX","gridY","plotBg","mL","mR","mT","mB","txt","font","fontFam","fontName","titleItalic","legend","legendPos","legendText","legendFrame","legendCols","legendLine","legendSp","legendFill","legendOp","legendBd","legendLw","legendR","scheme","peakScheme","peakLab","peakLabRot","peakLabDec","peakLabShow","peakLabTpl","peakLabErr","peakLabUnit","peakLabSep","peakLabPos","peakLabMk","peakLabCol","peakLabBox","axisMatch","resid","bandConf","bandPred","sizeLeg","distWhisk","distPts","distNotch","colStack","distStat","distErr","distConf","distJoin","dotKind","dotLine","pieStart","pieCw","pieHole","pieLab","pieLabPos","pieDec","pieSort","polMap","polUnit","polZero","polCw","polHole","polGridR","polGridT","ternSum","ternCw","ternGrid","vecHead","vecHs","vecKey","radarFill","radarGrid","radarScale","d3","colBy"];
 const FMT_AX=["tst","ticks","tlen","mlen","tw","mirror","mticks","mlabs","labs","lrot","color","lw","pos","at","off","talign","line","fmt","dec","minor","tshow"];
 /* A graph's settings with another's format laid over them: frame, grid, text,
    legend, colours and each axis's style; a key the format lacks goes back to
@@ -22122,7 +22151,8 @@ function schemeCard(k){ const cs=graphCols(GID()).slice(0,8), f1=v=>v.toFixed(1)
     if(X.length) ser.push({c,X,Y}); });
   if(!ser.length||!(x1>x0)) return `<svg viewBox="0 0 160 64" aria-hidden="true"></svg>`;
   const n=ser.length, out=ser.map((s,j)=>{ const lo=amin(s.Y), hi=amax(s.Y), sp=hi>lo?hi-lo:1, top=4+j*(40/Math.max(1,n)), h=56-j*(40/Math.max(1,n))-top+4;
-    return `<path d="M${s.X.map((x,i)=>f1(6+(x-x0)/(x1-x0)*148)+","+f1(top+h-(s.Y[i]-lo)/sp*h)).join("L")}" fill="none" stroke="${yTint(s.c.id,false,k)}" stroke-width="1.6"/>`; });
+    const pr=profOf(Object.assign({},plotCfg(),{scheme:k}),s.c.id,false), dsh=pr&&DASHES[pr.dash];
+    return `<path d="M${s.X.map((x,i)=>f1(6+(x-x0)/(x1-x0)*148)+","+f1(top+h-(s.Y[i]-lo)/sp*h)).join("L")}" fill="none" stroke="${pr?pr.color:yTint(s.c.id,false,k)}" stroke-width="1.6"${dsh?` stroke-dasharray="${dsh}"`:""}/>`; });
   return `<svg viewBox="0 0 160 64" preserveAspectRatio="none" aria-hidden="true">${out.join("")}</svg>`; }
 // A saved style's card: the graph drawn in it, small.
 function styleCard(f,base){ const id=GID(); if(!id) return ""; let s="";
@@ -22321,7 +22351,9 @@ function setupPlotDetails(){
   // The colour scheme's gallery: hover or focus previews, a click chooses.
   const schOf=n=>n&&n.closest&&n.closest("[data-pdscheme]");
   const schPv=b=>hoverPreview(Object.assign(JSON.parse(JSON.stringify(S.plotPreview||pdBase())),{scheme:b.dataset.pdscheme}));
-  body.addEventListener("pointerover",e=>{ const b=schOf(e.target); if(b&&!b.disabled) schPv(b); });
+  // On the pointer's own movement: a card that comes under a still pointer when the pane is drawn again (a style chosen from the popover over
+  // it) previews nothing, or the graph shows a scheme nobody pointed at.
+  body.addEventListener("pointermove",e=>{ const b=schOf(e.target); if(b&&!b.disabled&&(!S.hoverPv||S.hoverPv.scheme!==b.dataset.pdscheme)) schPv(b); });
   body.addEventListener("pointerout",e=>{ if(schOf(e.target)&&!schOf(e.relatedTarget)) hoverPreview(null); });
   body.addEventListener("focusin",e=>{ const b=schOf(e.target); if(b&&!b.disabled) schPv(b); });
   body.addEventListener("focusout",e=>{ if(schOf(e.target)&&!schOf(e.relatedTarget)) hoverPreview(null); });
@@ -22337,6 +22369,7 @@ function setupPlotDetails(){
     const an=t.closest("[data-pdanno]"); if(an){ S.pdAnno=S.pdAnno===an.dataset.pdanno?null:an.dataset.pdanno; S.annoSel=S.pdAnno; renderPlot(); renderPlotDetails(); return; }
     const pk=t.closest("[data-pdpeaks]"); if(pk){ e.preventDefault(); pdCommit(); openPeakFinder(); return; }
     if(S.readOnly) return;
+    if(t.closest("[data-pdcolown]")){ pdCommit(); clearOwnColours(GID()); return; }
     const sg=t.closest("[data-pdseg]"); if(sg){ let v=sg.dataset.v; if(sg.dataset.n!=null) v=v===""?null:+v; else if(v==="") v=null; pdSet(sg.dataset.pdseg,v); renderPlotDetails(); return; }
     const c=t.closest("[data-pdc]"); if(c){ const path=c.dataset.pdc;
       openColorPicker(c,pdGet(path)||"",col=>{ pdSet(path,col); const i=c.querySelector("i"); if(i) i.style.background=col; },col=>{ pdSet(path,col); renderPlotDetails(); },{auto:c.dataset.auto||"Automatic",fallback:c.dataset.eff||"#1d5fa8"}); return; }
@@ -22544,6 +22577,54 @@ function shapeHandleOf(d,m,k){
 // After the view changes (a zoom settled, a pan let go): the Fit window follows when it is
 // open; otherwise only the status bar's counts, not a fresh guess for a window nobody sees.
 function afterView(){ if(winOpen("fit")) renderFit(); else renderStatusBar(); }
+/* The pointer moved while something on the graph is held: what it holds follows. True when that is all the move does (the
+   pointermove listener then stops); the wheel calls it too, so what is held follows a zoom made while it is held. */
+function heldAt(x,y,ev){ const zr=$("#zrect"), d=toData(x,y);
+    if(S.xhdrag){ xhMove(x,y); return true; }
+    if(S.d3drag){ d3DragTo(x,y,ev.shiftKey); return true; }
+    if(S.polyDraft&&S.mode==="shape"&&!drag){ S.polyDraft.cur=[x,y]; renderPlot(); return true; }
+    if(S.andrag){ dragAnno(x,y); return true; }
+    if(S.fldrag){ const fd=S.fldrag; fd.cur=[fd.d0[0]+x-fd.x0,fd.d0[1]+y-fd.y0]; if(Math.abs(x-fd.x0)+Math.abs(y-fd.y0)>3) fd.moved=true; if(fd.moved) renderPlot(); return true; }
+    if(S.lgdrag){ dragLegend(x,y); return true; }
+    if(S.ttdrag){ dragTitle(x,y); return true; }
+    if(S.axdrag){ dragAxis(x,y); return true; }
+    if(S.bdrag){ dragBand(x,y); return true; }
+    if(S.prdrag){ dragRegion(x,y); return true; }
+    if(S.adrag){ if(d){ moveAnchor(S.adrag.k,{x:d.x,y:d.y},false); S.adrag.moved=true; const [xu2,yu2]=[S.ps&&S.ps.d.xu||"",S.ps&&S.ps.d.yu||""]; showTip(`Anchor at ${fmt(d.x,6)}${xu2?" "+xu2:""}, ${fmt(d.y,5)}${yu2?" "+yu2:""}`,x,y); } return true; }
+    if(S.hdrag){ const hd=S.hdrag;
+      if(!hd.pushed){ pushUndo("adjusting peak "+(hd.k+1)); hd.pushed=true; }
+      applyHandle(hd,hd.kind==="s"?shapeAtPx(hd,x):toDataOf(P().activeY,x,y)); hd.moved=true; renderPlot(); showTip(handleTip(hd.k),x,y); return true; }
+    if(drag){ drag.x1=x; drag.y1=y; if(Math.abs(x-drag.x0)+Math.abs(y-drag.y0)>5) drag.moved=true;
+      if(drag.pan){ if(drag.moved) panTo(drag,x,y); hideTip(); return true; }
+      if(drag.moved&&S.mode==="shape"&&shapeKind()!=="poly"){ let x1=x, y1=y;
+        if(ev.shiftKey){ const q=Math.max(Math.abs(x-drag.x0),Math.abs(y-drag.y0)); x1=drag.x0+(x<drag.x0?-q:q); y1=drag.y0+(y<drag.y0?-q:q); }
+        S.shapeDraft={x0:drag.x0,y0:drag.y0,x1,y1,kind:shapeKind()}; renderPlot(); return true; }
+      if(drag.moved&&S.mode==="arrow"){ const q=ev.altKey?null:snapNear(x,y,10); S.arrowDraft={x0:drag.x0,y0:drag.y0,x1:q?q.px:x,y1:q?q.py:y,pt:q?{x:q.x,y:q.y}:null}; renderPlot(); return true; }
+      if(drag.moved&&S.mode==="range"){ const g=S.geo; zr.className="zrect pick"; Object.assign(zr.style,{display:"block",left:Math.min(x,drag.x0)+"px",top:g.T+"px",width:Math.abs(x-drag.x0)+"px",height:g.mh+"px"}); }
+      if(drag.moved&&(S.mode==="zoom"||S.mode==="mask")){
+        const g=S.geo, w=Math.abs(x-drag.x0), hgt=Math.abs(y-drag.y0);
+        const flat=S.mode==="zoom"&&hgt<14&&w>=14, thin=S.mode==="zoom"&&w<14&&hgt>=14;
+        zr.className="zrect"+(S.mode==="mask"?" mask":"");
+        Object.assign(zr.style,{display:"block",left:(thin?g.L:Math.min(x,drag.x0))+"px",top:(flat?g.T:Math.min(y,drag.y0))+"px",
+          width:(thin?g.pw:w)+"px",height:(flat?g.mh:hgt)+"px"}); } }
+  return false; }
+/* What a drag, or a polygon being drawn, holds in the screen's pixels, read in the data before the view changes under it (the wheel,
+   the keys), and put back after (the user's report of 07.12: panning and zooming out with the wheel at once jumped back at every move,
+   as the pan worked from the view its press began with). A pan carries on from the view the wheel made; a box, a shape or an arrow
+   keeps its first corner on the data point it was pressed on; a polygon's corners stay on theirs; an annotation or a band being moved
+   carries on from where it now is. On graphs with axes (a pie, polar, ternary, radar or 3D graph holds nothing in data). */
+const heldAxes=g=>!!(g&&g.X&&g.Y&&!(g.pie||g.polar||g.tern||g.radar||g.d3));
+function heldBefore(){ const g=S.geo, h={}; if(!heldAxes(g)) return h;
+  if(drag&&!drag.pan) h.d0=toData(drag.x0,drag.y0);
+  if(S.polyDraft&&S.polyDraft.pts.length) h.poly=S.polyDraft.pts.map(q=>toData(q[0],q[1]));
+  return h; }
+function heldAfter(h,x,y,ev){ const g=S.geo; if(!g||!h) return; if(x==null&&drag){ x=drag.x1; y=drag.y1; }
+  const px=q=>{ if(!q||!heldAxes(g)) return null; const a=g.X(q.x), b=g.Y(q.y); return Number.isFinite(a)&&Number.isFinite(b)?[a,b]:null; };
+  if(drag&&drag.pan){ if(x!=null) Object.assign(drag,{x0:x,y0:y,x1:x,y1:y,v:Object.assign({},g.v),rx:g.rx,ry:g.ry,brk:g.brk}); }
+  else if(drag&&h.d0){ const q=px(h.d0); if(q){ drag.x0=q[0]; drag.y0=q[1]; } if(drag.moved&&x!=null) heldAt(x,y,ev||{}); }
+  if(S.polyDraft&&h.poly){ S.polyDraft.pts=S.polyDraft.pts.map((q,i)=>px(h.poly[i])||q); renderPlot(); }
+  if(x!=null&&S.andrag&&S.andrag.moved){ const an=annoById(S.andrag.id); if(an) Object.assign(S.andrag,{orig:JSON.parse(JSON.stringify(an)),x0:x,y0:y}); }
+  if(x!=null&&S.bdrag&&S.bdrag.moved){ const bd=integOf().bands.find(q=>q.id===S.bdrag.id); if(bd) Object.assign(S.bdrag,{orig:{x1:bd.x1,x2:bd.x2},x0:x}); } }
 function panTo(dr,x,y){
   const g=S.geo, v=dr.v, dxp=x-dr.x0, dyp=y-dr.y0;
   if(g.polar){ const F=g.polar.F, a0=Math.atan2(-(dr.y0-F.cy),dr.x0-F.cx), a1=Math.atan2(-(y-F.cy),x-F.cx); S.view=Object.assign({},v,{pol:true,rot:(+v.rot||0)+(a1-a0)*180/Math.PI}); renderPlot(); return; }
@@ -22656,33 +22737,7 @@ function setupGraph(){
         ro.textContent=`x ${fmt(d.x,6)}${xu?" "+xu:""}   ${g.mapSeries?`${seriesLabel()} ${fmt(d.y,5)}`:near?specName(near.c):""}   ${z!=null?`value ${fmt(z,5)}${yu?" "+yu:""}`:""}`; }
       else { const ze=d&&d.inside&&g.tmapErr?g.tmapErr(x,y):null, tz=ze?null:d&&d.inside&&g.tmapZ?g.tmapZ(x,y):null, va=g.vecPts&&d&&d.inside?g.vecPts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=8&&(!b||r<b.r)?{r,q}:b; },null):null;
         ro.textContent=d&&d.inside?`x ${fmt(d.x,6)}${xu?" "+xu:""}   y ${fmt(d.y,5)}${yu?" "+yu:""}${ze?`   value ${fmtPM(ze.z,ze.e)}`:tz!=null?`   value ${fmt(tz,5)}`:""}${va?"   "+va.q.txt:""}`:""; } }
-    if(S.xhdrag){ xhMove(x,y); return; }
-    if(S.d3drag){ d3DragTo(x,y,ev.shiftKey); return; }
-    if(S.polyDraft&&S.mode==="shape"&&!drag){ S.polyDraft.cur=[x,y]; renderPlot(); return; }
-    if(S.andrag){ dragAnno(x,y); return; }
-    if(S.fldrag){ const fd=S.fldrag; fd.cur=[fd.d0[0]+x-fd.x0,fd.d0[1]+y-fd.y0]; if(Math.abs(x-fd.x0)+Math.abs(y-fd.y0)>3) fd.moved=true; if(fd.moved) renderPlot(); return; }
-    if(S.lgdrag){ dragLegend(x,y); return; }
-    if(S.ttdrag){ dragTitle(x,y); return; }
-    if(S.axdrag){ dragAxis(x,y); return; }
-    if(S.bdrag){ dragBand(x,y); return; }
-    if(S.prdrag){ dragRegion(x,y); return; }
-    if(S.adrag){ if(d){ moveAnchor(S.adrag.k,{x:d.x,y:d.y},false); S.adrag.moved=true; const [xu2,yu2]=[S.ps&&S.ps.d.xu||"",S.ps&&S.ps.d.yu||""]; showTip(`Anchor at ${fmt(d.x,6)}${xu2?" "+xu2:""}, ${fmt(d.y,5)}${yu2?" "+yu2:""}`,x,y); } return; }
-    if(S.hdrag){ const hd=S.hdrag;
-      if(!hd.pushed){ pushUndo("adjusting peak "+(hd.k+1)); hd.pushed=true; }
-      applyHandle(hd,hd.kind==="s"?shapeAtPx(hd,x):toDataOf(P().activeY,x,y)); hd.moved=true; renderPlot(); showTip(handleTip(hd.k),x,y); return; }
-    if(drag){ drag.x1=x; drag.y1=y; if(Math.abs(x-drag.x0)+Math.abs(y-drag.y0)>5) drag.moved=true;
-      if(drag.pan){ if(drag.moved) panTo(drag,x,y); hideTip(); return; }
-      if(drag.moved&&S.mode==="shape"&&shapeKind()!=="poly"){ let x1=x, y1=y;
-        if(ev.shiftKey){ const q=Math.max(Math.abs(x-drag.x0),Math.abs(y-drag.y0)); x1=drag.x0+(x<drag.x0?-q:q); y1=drag.y0+(y<drag.y0?-q:q); }
-        S.shapeDraft={x0:drag.x0,y0:drag.y0,x1,y1,kind:shapeKind()}; renderPlot(); return; }
-      if(drag.moved&&S.mode==="arrow"){ const q=ev.altKey?null:snapNear(x,y,10); S.arrowDraft={x0:drag.x0,y0:drag.y0,x1:q?q.px:x,y1:q?q.py:y,pt:q?{x:q.x,y:q.y}:null}; renderPlot(); return; }
-      if(drag.moved&&S.mode==="range"){ const g=S.geo; zr.className="zrect pick"; Object.assign(zr.style,{display:"block",left:Math.min(x,drag.x0)+"px",top:g.T+"px",width:Math.abs(x-drag.x0)+"px",height:g.mh+"px"}); }
-      if(drag.moved&&(S.mode==="zoom"||S.mode==="mask")){
-        const g=S.geo, w=Math.abs(x-drag.x0), hgt=Math.abs(y-drag.y0);
-        const flat=S.mode==="zoom"&&hgt<14&&w>=14, thin=S.mode==="zoom"&&w<14&&hgt>=14;
-        zr.className="zrect"+(S.mode==="mask"?" mask":"");
-        Object.assign(zr.style,{display:"block",left:(thin?g.L:Math.min(x,drag.x0))+"px",top:(flat?g.T:Math.min(y,drag.y0))+"px",
-          width:(thin?g.pw:w)+"px",height:(flat?g.mh:hgt)+"px"}); } }
+    if(heldAt(x,y,ev)) return;
     const hA=drag?null:(ev.target&&ev.target.closest?ev.target.closest("[data-anno]"):null), hAn=hA&&annoById(hA.dataset.anno);
     const h=drag?null:hitHandle(ev);
     const hT=drag||hAn?null:(ev.target&&ev.target.closest?ev.target.closest("[data-axtitle],[data-axis]"):null);
@@ -22795,17 +22850,18 @@ function setupGraph(){
   // calls this, and the event stays as a fallback.
   svg.addEventListener("dblclick",ev=>{ if(Date.now()-(S.noDbl||0)<600) return; onGraphDouble(downEl&&document.contains(downEl)?downEl:ev.target); });
   svg.addEventListener("contextmenu",ev=>{ const an=ev.target.closest&&ev.target.closest("[data-anc]"); if(an&&anchorStep()&&!S.readOnly){ ev.preventDefault(); removeAnchor(+an.dataset.anc); return; } hideTip(); openGraphMenu(ev); });
-  svg.addEventListener("wheel",ev=>{ if(S.geo&&S.geo.d3) return; if(S.geo&&S.geo.polar&&P()){ ev.preventDefault(); const v=S.geo.v, k=ev.deltaY>0?1.18:1/1.18; S.view=Object.assign({},v,{pol:true,y1:v.y0+(v.y1-v.y0)*k}); renderPlot(); return; }
+  svg.addEventListener("wheel",ev=>{ if(S.geo&&S.geo.d3) return; const hb=heldBefore(), [wx,wy]=localXY(ev), held=()=>heldAfter(hb,wx,wy,ev);
+    if(S.geo&&S.geo.polar&&P()){ ev.preventDefault(); const v=S.geo.v, k=ev.deltaY>0?1.18:1/1.18; S.view=Object.assign({},v,{pol:true,y1:v.y0+(v.y1-v.y0)*k}); renderPlot(); held(); return; }
     if(!S.geo||!P()||S.geo.pie||S.geo.tern||S.geo.radar) return; ev.preventDefault(); const [x,y]=localXY(ev); const c=toData(x,y); const v=S.geo.v; const k=ev.deltaY>0?1.18:1/1.18;
     if(S.geo.fx||S.geo.fy){ const g=S.geo, sx=axScale(v.x0,v.x1,g.fx||g.logX,[],0), sy=axScale(v.y0,v.y1,g.fy||g.logY,[],0), tx=sx.f(c.x), ty=sy.f(c.y);
       const nx=[sx.inv(tx-tx*k),sx.inv(tx+(1-tx)*k)], ny=[sy.inv(ty-ty*k),sy.inv(ty+(1-ty)*k)], okx=nx.every(q=>Number.isFinite(q)&&(!g.fx||g.fx.ok(q))), oky=ny.every(q=>Number.isFinite(q)&&(!g.fy||g.fy.ok(q)));
       if(!(nx[1]>nx[0])||!(ny[1]>ny[0])) return;
-      S.view={x0:okx?nx[0]:v.x0,x1:okx?nx[1]:v.x1,y0:oky?ny[0]:v.y0,y1:oky?ny[1]:v.y1}; renderPlot(); renderFitRangeOnly(); clearTimeout(wheelT); wheelT=setTimeout(afterView,240); return; }
+      S.view={x0:okx?nx[0]:v.x0,x1:okx?nx[1]:v.x1,y0:oky?ny[0]:v.y0,y1:oky?ny[1]:v.y1}; renderPlot(); held(); renderFitRangeOnly(); clearTimeout(wheelT); wheelT=setTimeout(afterView,240); return; }
     const nv=S.geo.logX?(()=>{ const lx=Math.log10(c.x); return {x0:10**(lx-(lx-Math.log10(v.x0))*k),x1:10**(lx+(Math.log10(v.x1)-lx)*k)}; })():{x0:Math.min(c.x-(c.x-v.x0)*k, c.x+(v.x1-c.x)*k), x1:Math.max(c.x-(c.x-v.x0)*k, c.x+(v.x1-c.x)*k)};
     if(S.geo.logY){ const ly=Math.log10(c.y); nv.y0=10**(ly-(ly-Math.log10(v.y0))*k); nv.y1=10**(ly+(Math.log10(v.y1)-ly)*k); } else { nv.y0=c.y-(c.y-v.y0)*k; nv.y1=c.y+(v.y1-c.y)*k; }
     // Past the precision of the numbers the zoom stops, rather than drawing nothing.
     const sx=saneRange(nv.x0,nv.x1,S.geo.logX); if(ev.deltaY<0&&sx[1]-sx[0]>(nv.x1-nv.x0)*1.0001) return;
-    S.view=nv; renderPlot(); renderFitRangeOnly();
+    S.view=nv; renderPlot(); held(); renderFitRangeOnly();
     // The fit panel follows once the wheel settles, so its stale notes and range agree.
     clearTimeout(wheelT); wheelT=setTimeout(afterView,240); },{passive:false});
   document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>b.dataset.mode==="shape"?shapeMenu(b):setMode(b.dataset.mode)));
@@ -22896,21 +22952,21 @@ function graphKey(ev){
     if(ev.key==="0"){ d3SetView(D3_AZ,D3_EL,"put the graph back to its first view"); return; }
     d3SetView(o.az+(ev.key==="ArrowLeft"?st:ev.key==="ArrowRight"?-st:0),o.el+(ev.key==="ArrowDown"?st:ev.key==="ArrowUp"?-st:0),"turned the graph",true); return; }
   // A matrix's map: + and − zoom both axes about the middle, 0 shows it all (IMAGE_SPEC I.1)
-  if(S.geo.mat&&["+","=","-","_","0"].includes(ev.key)){ ev.preventDefault(); if(ev.key==="0") S.view=null; else mapZoomBy(ev.key==="-"||ev.key==="_"?2:0.5);
-    renderPlot(); $("#plotSay").textContent=ev.key==="0"?"Showing all of it.":ev.key==="-"||ev.key==="_"?"Zoomed out.":"Zoomed in."; return; }
+  if(S.geo.mat&&["+","=","-","_","0"].includes(ev.key)){ ev.preventDefault(); const hb=heldBefore(); if(ev.key==="0") S.view=null; else mapZoomBy(ev.key==="-"||ev.key==="_"?2:0.5);
+    renderPlot(); heldAfter(hb); $("#plotSay").textContent=ev.key==="0"?"Showing all of it.":ev.key==="-"||ev.key==="_"?"Zoomed out.":"Zoomed in."; return; }
   const all=S.shownPts||pointsAll(); if(!all.length) return;
   const k=ev.key, at=()=>all.findIndex(q=>q.i===S.sel);
   const pick=j=>{ j=Math.min(all.length-1,Math.max(0,j)); S.sel=all[j].i;
     renderPlot(); renderWsSel(); scrollRow(S.sel); sayPoint(); };
   const v=S.geo.v;
-  const zoom=g=>{ const c=(v.x0+v.x1)/2, half=(v.x1-v.x0)*g/2;
-    S.view={x0:c-half,x1:c+half,y0:v.y0,y1:v.y1}; renderPlot(); renderFit(); };
+  const zoom=g=>{ const c=(v.x0+v.x1)/2, half=(v.x1-v.x0)*g/2, hb=heldBefore();
+    S.view={x0:c-half,x1:c+half,y0:v.y0,y1:v.y1}; renderPlot(); heldAfter(hb); renderFit(); };
   if(k==="ArrowRight"||k==="ArrowLeft"){ ev.preventDefault();
     const j=at(); pick(j<0?(k==="ArrowRight"?0:all.length-1):j+(k==="ArrowRight"?1:-1)); return; }
   if(k==="Home"||k==="End"){ ev.preventDefault(); pick(k==="Home"?0:all.length-1); return; }
   if(k==="+"||k==="="){ ev.preventDefault(); zoom(1/1.4); return; }
   if(k==="-"||k==="_"){ ev.preventDefault(); zoom(1.4); return; }
-  if(k==="0"){ ev.preventDefault(); S.view=null; renderPlot(); renderFit();
+  if(k==="0"){ ev.preventDefault(); const hb=heldBefore(); S.view=null; renderPlot(); heldAfter(hb); renderFit();
     $("#plotSay").textContent="Showing all the data."; return; }
   if(S.legSel&&S.legSel.g===GID()&&S.geo.legend){ const h=S.legSel.hit, ord=S.geo.legOrd||[];
     if((k==="Enter"||k==="F2")&&(h==="title"||h.startsWith("leg:"))&&!S.readOnly){ ev.preventDefault(); inlineEditLegend(h); return; }
@@ -37107,7 +37163,7 @@ ${DL([["Insert","The + on a line, or the <em>Step</em> button, opens the tool li
 {id:"graph", g:"Graph", t:"The graph", win:"graph", kw:"graph plot zoom pan mask add peak label comment tool pointer readout stage raw final compare reverse log grid residuals right-click reader data reader read value find point search x-y lines crosshair cross hair vertical horizontal line read off graph menu range rows part of a curve right axis second y axis two y axes labels from a column point labels",
  lead:"The active column's curve and the others beside it, with the pointer tools on the toolbar.",
  body:`<h2>Pointer tools</h2>
-${DL([["Zoom","Drag a box to zoom; a flat box zooms X only. Scroll to zoom at the pointer. Click a point to select it."],["Pan","Drag to move the view. The middle button pans in any tool."],["Mask","Click a point or drag a box to leave points out of the fit, the peak finder and the integrals; click again to bring them back."],["Add a peak","In the Fit window's peak fit: click where you see a peak to add it to the fit."],["Label","Click a peak to label it and type; click an empty spot to write text. "+DA("annos","Labels and text")],["Arrow","Drag from where the arrow starts to what it points at; its head snaps to a data point. "+DA("annos#arrows","Arrows")],["Comment","In a shared project: click a point or a spot to start a comment anchored there. Alone, right-click the graph › Add here › A comment here…"]])}
+${DL([["Zoom","Drag a box to zoom; a flat box zooms X only. Scroll to zoom at the pointer. Click a point to select it."],["Pan","Drag to move the view. The middle button pans in any tool. Turn the wheel while dragging to zoom about the pointer and carry on dragging; a box being drawn keeps its first corner on the point pressed."],["Mask","Click a point or drag a box to leave points out of the fit, the peak finder and the integrals; click again to bring them back."],["Add a peak","In the Fit window's peak fit: click where you see a peak to add it to the fit."],["Label","Click a peak to label it and type; click an empty spot to write text. "+DA("annos","Labels and text")],["Arrow","Drag from where the arrow starts to what it points at; its head snaps to a data point. "+DA("annos#arrows","Arrows")],["Comment","In a shared project: click a point or a spot to start a comment anchored there. Alone, right-click the graph › Add here › A comment here…"]])}
 <p>Double-click the graph, or <em>Show all</em>, to see all the data again. A zoom belongs to the X units it was made in.</p>
 <h2 id="stages">Earlier stages</h2>
 <p>The graph shows the processed data. Selecting a box in the History shows the data at that point (the original data's box, the data as typed or imported), and a chip on the graph's bar says which stage it is, with ✕ to go back. To see a step's result beside the data it came from, choose <em>A new graph</em> in the step's window: the step goes on a new column made from this one, on a graph of its own.</p>
@@ -37311,7 +37367,7 @@ ${DL([["Rows and columns","The panels fill them in reading order."],["Share X","
 <p>Any export of a panel (SVG, PDF, EPS, PNG, or ${MP("Publish › Graph for a paper or slides…")}) writes the whole figure, at its proportions on screen or at the size asked for, each panel with its own ids. A figure is one item in <em>All graphs as one SVG</em> (or PNG), with its panels lettered inside it.</p>
 <h2>Deleting</h2>
 <p><em>Delete the figure</em> makes its panels graphs of their own again; <em>Delete the figure and its panels</em> removes those graphs too (never their columns). Closing it keeps it in the project, as a graph.</p>`},
-{id:"style", g:"Graph", t:"Formatting the graph", kw:"template templates plot into a template default template format plot details spline b-spline smooth connect join order zigzag unsorted sort by x jitter wrap angle 360 colour by color by size by third column colormap fill between hatch hatching pattern black and white style colour color line symbol width dash fill axes axis ticks tick length mirror position offset zero frame box grid background margin legend columns layout overlay offset stack double y heat map font scheme title quick styles every graph formats saved template journal slides break broken axis gap leave out second x axis top axis wavelength raman shift wavenumber energy ev micrometre conversion project colleagues share",
+{id:"style", g:"Graph", t:"Formatting the graph", kw:"colour profile colour every curve recolour repeat repeating same colour twelve curves combined distinct dashed hue for each file palette cycle template templates plot into a template default template format plot details spline b-spline smooth connect join order zigzag unsorted sort by x jitter wrap angle 360 colour by color by size by third column colormap fill between hatch hatching pattern black and white style colour color line symbol width dash fill axes axis ticks tick length mirror position offset zero frame box grid background margin legend columns layout overlay offset stack double y heat map font scheme title quick styles every graph formats saved template journal slides break broken axis gap leave out second x axis top axis wavelength raman shift wavenumber energy ev micrometre conversion project colleagues share",
  lead:"The Format pane holds every setting of the figure, page by page, docked beside the graph. Every change shows on the graph at once and is kept: there is no OK, and each burst of changes is one undo step.",
  body:`<p>Open it from ${MP("Figure › Format graph…")}, the graph's right-click menu, a double-click on an axis's numbers, or <em>Format…</em> on anything drawn. <em>Selected</em>, at its top, chooses what it sets: a curve or the fit, an axis, or a part of the graph; a click on the graph (a curve, the fit, an axis's numbers, a line or a label, the legend) chooses it too. Drag its tab out of the dock to float it. <em>Defaults</em> resets the page shown; ${K("Ctrl","Z")} takes back the last change.</p>
 <h2 id="data">Data</h2>
@@ -37336,7 +37392,7 @@ ${DL([["Frame","A box, the axis lines only, or none; its width and colour."],["Q
 <h2 id="legend">Legend</h2>
 ${DL([["Place","The emptiest corner, a chosen corner, outside on the right, below the graph, none, or wherever it is dragged."],["Columns, title","One to four columns, or as many as fit below the graph; a title."],["Text and entries","Its font and size, each entry in its curve's colour, the length of the line samples and the spacing of the rows."],["Box","Frame and background, their colours, the background's opacity, the border's width, rounded corners."],["What it lists","Each curve and the fit, with a label of its own."]])}
 <h2>Layout and colours</h2>
-${DL([["Layout","<em>Overlay</em>; <em>Offset</em> (a waterfall, each trace labelled); <em>Stacked</em> (a panel per curve, shared X); <em>Double Y</em> (the others on a right axis); <em>Heat map</em> (one row per curve, with a colour scale)."],["Colours","A scheme for the curves, chosen from cards drawn with the graph's own curves, each shown on the graph while the pointer or the focus is on it (Kurve's, distinct hues, Okabe–Ito for colour-blind readers, viridis, black and greys for print) and one for peaks. Schemes other than Kurve's colour by table order, so a curve keeps its colour."]])}
+${DL([["Layout","<em>Overlay</em>; <em>Offset</em> (a waterfall, each trace labelled); <em>Stacked</em> (a panel per curve, shared X); <em>Double Y</em> (the others on a right axis); <em>Heat map</em> (one row per curve, with a colour scale)."],["Colours","A scheme for the curves, chosen from cards drawn with the graph's own curves, each shown on the graph while the pointer or the focus is on it (Kurve's, distinct hues, Okabe–Ito for colour-blind readers, viridis, black and greys for print) and one for peaks. <em>Counted</em> says how the curves take the scheme's colours: by each column's place in the table (the usual: a column keeps its colour on every graph, and columns eight apart share one), along this graph's curves, or a hue for each file the curves came from. A curve with a colour of its own keeps it: <em>Give them the scheme's</em> takes those off."],["Colour every curve","A profile for every curve of the graph at once, from "+MP("Figure › Colours")+" or the graph's <em>Curves</em> button: <em>Each column's own colour</em> (the usual); <em>Distinct, then dashed</em> (Kurve's eight hues along this graph's curves, then the same eight dashed, then dotted, so twelve curves put together from four graphs are twelve looks, not the same colours twice over); <em>Okabe–Ito, then dashed</em>; <em>A hue for each file</em> (a file's curves share a hue and are told apart by line style, and by symbol in a symbol plot); <em>Viridis along the curves</em> (dark to light, for a series); <em>Black and greys, dashed</em> (for print). Choosing one takes off the colours and line styles curves had of their own (a graph combined from others brings theirs), in one step Ctrl+Z takes back. A ninth hue is never made up: past a scheme's colours the line style changes."]])}
 <h2>On the graph itself</h2>
 <ul><li>Drag the <strong>legend</strong>, a <strong>title</strong> or an <strong>axis's numbers</strong> to move them. An axis dragged into the plot sits at that value (it snaps to zero); dragged out, it is set off from the plot. A title dragged back within 5 px of its place snaps home.</li>
 <li>Double-click a title, a legend entry, a label, a text or a line's text to type over it, in a box with the buttons for superscripts, subscripts and symbols, formatted as in a word processor or in LaTeX (${DA("latex","Text: formatted or LaTeX")}); double-click an axis's numbers for its page.</li>
@@ -39936,7 +39992,7 @@ function renderGraphHeads(){
     if(mg){ if(sub) sub.textContent=mg.name; if(bar) bar.innerHTML=`<button class="gchip on" data-gmat="${esc(mg.id)}" title="Work on this graph of the matrix ${esc(mg.name)}"><span class="sw" style="background:var(--data)"></span>${esc(mg.name)}</button>`; return; }
     if(sub) sub.textContent=cols.length===1?specName(cols[0]):cols.length?`${cols.length} curves`:"";
     if(bar){ const keep=S.gctx; S.gctx=id;
-      try{ const sch=plotCfg().scheme; bar.innerHTML=cols.map(c=>{ const col=((pl.series||{})[c.id]||{}).color||(c.id===lead?"var(--data)":yTint(c.id,undefined,sch));
+      try{ const cf=plotCfg(), sch=cf.scheme; bar.innerHTML=cols.map(c=>{ const pr=profOf(cf,c.id), col=((pl.series||{})[c.id]||{}).color||(c.id===lead?"var(--data)":pr?pr.color:yTint(c.id,undefined,sch));
         return `<button class="gchip${c.id===lead?" on":""}" data-gchip="${c.id}" title="Work on ${esc(specName(c))} in this graph, or hold and drag it onto another graph"><span class="sw" style="background:${esc(col)}"></span>${esc(specName(c))}</button>`; }).join(""); }
       finally{ S.gctx=keep; } } });
 }
@@ -40073,7 +40129,29 @@ function curveVisItems(gid){ gid=gid||GID(); const g=graphOf(gid), ro=S.readOnly
   if(matGraph(gid)) return [{label:`It draws the matrix ${matGraph(gid).name}, no curves`,enabled:false}];
   const hid=new Set((g.plot&&g.plot.hidden)||[]), cs=g.cols.map(colById).filter(Boolean), many=cs.length>1;
   return [{group:"Shown on "+graphName(gid),plain:true}].concat(cs.map(c=>({label:specName(c),checked:!hid.has(c.id),enabled:!ro&&many,title:hid.has(c.id)?"Hidden: click to show it":"Click to hide it",run:()=>hideCurve(gid,c.id,!hid.has(c.id))})))
-    .concat(many?["-",{label:"Show only…",enabled:!ro,sub:()=>cs.map(c=>({label:specName(c),run:()=>onlyCurve(gid,c.id)}))},{label:"Show every curve",enabled:!ro&&hid.size>0,run:()=>showAllCurves(gid)}]:[]); }
+    .concat(many?["-",{label:"Show only…",enabled:!ro,sub:()=>cs.map(c=>({label:specName(c),run:()=>onlyCurve(gid,c.id)}))},{label:"Show every curve",enabled:!ro&&hid.size>0,run:()=>showAllCurves(gid)},
+      "-",{label:"Colour every curve",title:"Colour every curve of this graph by a profile",sub:()=>colourItems(gid)}]:[]); }
+/* The colour profiles, as a menu (Figure › Colours, the graph's Curves): the one the graph has ticked, and a note when curves are drawn alike. */
+function colourItems(gid){ gid=gid||GID(); const g=graphOf(gid); if(!g||g.fig) return [{label:"No graph in hand",enabled:false}];
+  const cur=colProfileOf(plotOf(gid)), al=curvesAlike(gid), ro=S.readOnly;
+  return [{group:al?`${al} of ${graphCols(gid).length} curves drawn like another`:"Every curve of "+graphName(gid),plain:true}].concat(COL_PROFILES.map(([k,l,,,t])=>({label:l,radio:true,checked:cur===k,title:t,enabled:!ro,run:()=>colourEvery(gid,k)}))); }
+// How many of a graph's curves are drawn in the colour and line style of another of its curves.
+function curvesAlike(gid){ const g=graphOf(gid); if(!g||g.fig) return 0; let n=0;
+  withGraph(gid,()=>{ const cfg=plotCfg(), pal=readPalette(), seen=new Map(); (cfg.gcols||[]).forEach(id=>{ if(!colById(id)) return; const st=serStyle(id,false,pal,false,cfg), k=String(st.color).toLowerCase()+"|"+st.dash+"|"+(st.type==="line"||st.type==="area"||st.type==="step"?"":st.sym); seen.set(k,(seen.get(k)||0)+1); });
+    seen.forEach(v=>{ if(v>1) n+=v; }); }); return n; }
+/* Every curve of a graph coloured by a profile: the scheme and how it counts, and the colours and line styles of their own that would hide
+   it (a graph put together from others brings theirs) taken off. One undo step, a log line. */
+function colourEvery(gid,key){ const pr=COL_PROFILES.find(r=>r[0]===key), g=graphOf(gid); if(!pr||!g||S.readOnly) return;
+  const pl=plotOf(gid), series=Object.assign({},pl.series||{}); let own=0;
+  g.cols.forEach(id=>{ const o=series[id]; if(o&&(o.color||o.dash)){ own++; const n=Object.assign({},o); delete n.color; delete n.dash; series[id]=n; } });
+  if(gid!==GID()) activateGraph(gid);
+  pushUndo("colouring every curve"); savePlot({scheme:pr[2],colBy:pr[3],series},`coloured every curve of ${graphName(gid)}: ${pr[1].toLowerCase()}${own?` (${own} colour${own===1?"":"s"} of their own taken off)`:""}`);
+  renderTop(); renderPlot(); if(winOpen("format")) renderPlotDetails();
+  toast(`${graphName(gid)}: ${pr[1]}.${own?` ${own} curve${own===1?"":"s"} had a colour of ${own===1?"its":"their"} own, taken off.`:""}`,{kind:"done"}); }
+// The colours and line styles of their own taken off a graph's curves, so its scheme shows (the Format pane's Colours).
+function clearOwnColours(gid){ const g=graphOf(gid); if(!g||S.readOnly) return; const pl=plotOf(gid), series=Object.assign({},pl.series||{}); let n=0;
+  g.cols.forEach(id=>{ const o=series[id]; if(o&&(o.color||o.dash)){ n++; const q=Object.assign({},o); delete q.color; delete q.dash; series[id]=q; } }); if(!n) return;
+  pushUndo("taking off colours of their own"); savePlot({series},`gave ${n} curve${n===1?"":"s"} of ${graphName(gid)} the scheme's colours`); renderPlot(); if(winOpen("format")) renderPlotDetails(); }
 function showGraph(id){ const f=figOf(id), sid=f?f.id:id; if(graphShut(sid)) setGraphShut(sid,false); const w=winOfGraph(id); if(!winOpen(w)) openWin(w); else focusWin(w); activateGraph(id); }
 /* ---- Closing graphs, and plotting when ready ----------------------------------
    A graph can be closed (its ×): it leaves the desk and the taskbar but stays
@@ -40891,7 +40969,8 @@ function combineGraphs(srcs,into,opt){
   if(into==="new"){ if(opt.at) placeWinAt(tid,opt.at); else if(geo){ Object.assign(winState(tid),{g:geo,open:true,max:false,z:++LAYOUT.z}); applyWins(); saveLayout(); } else splitInto(winOfGraph(srcs[0]||GID()),tid); }
   else { const w=winOfGraph(tid); if(!winOpen(w)) openWin(w); else focusWin(w); }
   activateGraph(tid);
-  toast(del.length?`Merged ${andList(dnames)} into ${tname}.`:into==="new"&&!srcs.length?`${tname} shows ${what}.`:`${srcs.length?"The curves of "+what+" are":what+(n===1?" is":" are")} on ${tname}.`,{action:"Undo",run:undo});
+  const al=curvesAlike(tid), alt=al?` ${al} of its ${graphCols(tid).length} curves are drawn like another: the graph's Curves › Colour every curve tells them apart.`:"";
+  toast((del.length?`Merged ${andList(dnames)} into ${tname}.`:into==="new"&&!srcs.length?`${tname} shows ${what}.`:`${srcs.length?"The curves of "+what+" are":what+(n===1?" is":" are")} on ${tname}.`)+alt,{action:"Undo",run:undo});
   return tid;
 }
 function placeWinAt(id,pt){ const d=$("#desk").getBoundingClientRect(), {W,H}=deskSize(), w=Math.min(0.46,Math.max(300/W,0.3)), h=Math.min(0.56,Math.max(240/H,0.36));
@@ -41165,6 +41244,7 @@ function figureMenu(){
       {label:"Y scale", sub:()=>{ const cur=scaleKind(cfg,"y"); return AX_SCALES.map(([v,l])=>({label:l,radio:true,checked:cur===v,enabled:eg&&cfg.layout!=="heat",run:()=>setAxisScale("y",v)})); }},
       {label:"Grid lines", checked:!!cfg.grid, run:()=>togglePlot("grid"), enabled:eg}]},
     {label:"Font", enabled:g, sub:()=>fontMenuItems()},
+    {label:"Colours", enabled:g, title:"Colour every curve of this graph by a profile", sub:()=>colourItems()},
     {label:"Legend", enabled:g, sub:()=>[{label:"Place", note:(LEGENDS.find(q=>q[0]===cfg.legend)||[,cfg.legend==="custom"?"Dragged":""])[1], sub:()=>LEGENDS.map(([k,l])=>({label:l, radio:true, checked:cfg.legend===k, enabled:edit, run:()=>setPlotKey("legend",k)})).concat(cfg.legend==="custom"?[{label:"Where you dragged it", radio:true, checked:true, enabled:false}]:[])},
       {label:"Text in each curve's colour", checked:cfg.legendText==="match", enabled:edit, run:()=>setPlotKey("legendText",cfg.legendText==="match"?"ink":"match")},
       {label:cfg.legendTitle?"Edit the legend title…":"Add a legend title…", run:()=>inlineEditLegend("title"), enabled:edit}]},
