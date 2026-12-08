@@ -2849,3 +2849,18 @@ step had gone anywhere but the graph.
   folders and workbooks), not in each command that can delete a graph or take a curve off: a figure deleted with its panels, a
   graph merged into another (its copies then belong to the graph that draws them), What it plots… all follow it. A copy that
   something else reads (a column made from it, a step, an analysis) stays.
+
+### 2026-12-08: a graph draws its own curves
+
+The user's report: "when running multiple projects, the app gets confused and repeats the same plot of a different processed
+graph, so it simply duplicates a different graph of a different dataset within the project". Traced: the graph in front drew
+the column being worked on as its main curve whether or not that column was one of its own. Since 28.11 a column chosen in the
+worksheet or the Project Explorer does not bring its graph forward (choosing is not a change), and since the morning a sheet's
+column is on no graph once a graph processes its own copy of it; so a click in another sample's sheet, or a file just imported,
+drew that sample over the graph in front, and the project remembered it.
+
+- **What a graph draws is its own list.** The graph in front, its exports and the report's figure draw the graph's curves and
+  nothing else, about the curve last worked on there; the column chosen elsewhere stays the one commands act on (the status
+  bar says so) without being drawn where it is not.
+- **Pressing a graph chooses it.** A press on the graph, or a command from its own menus, works on the graph's curve, as a
+  click on a curve always has. Picking a range or anchors for a step set up elsewhere does not change the step's column.

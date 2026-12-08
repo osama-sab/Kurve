@@ -3399,3 +3399,19 @@ Checked: `tools/flows/graphsteps.mjs` (27: the report as made, the sheet's 200 v
 message and the log, undo; two curves processed together keeping their colours, a duplicate's own copies, a step put on the
 column from the worksheet on every graph's copy, a copy taken off its graph), review-drive (the Tool window's three choices),
 the drives that use the Tool window, the flows, the suite.
+
+## The user's report: a graph repeated another sample's plot (2026-12-08)
+
+- Reported: "when running multiple projects, the app gets confused and repeats the same plot of a different processed graph, so
+  it simply duplicates a different graph of a different dataset within the project". Traced: the graph in front drew the active
+  column as its main curve whether or not it was one of its own. A column clicked in another sheet (since S.5 choosing brings no
+  graph forward), or a file just imported, was drawn over the graph in front, on top of its own sample, in its exports too, and
+  the project remembered it across a switch. The morning's change (a sheet's column on no graph once a graph processes its
+  copy) made every click in a sheet do it.
+- **A graph draws its own curves**, about the one last worked on there, whatever column is being worked on; the readout's units
+  are the drawn curve's. **A press on a graph, or its own menus, work on the graph's curve**; a column chosen in the sheet keeps
+  the zoom of a graph that does not draw it.
+
+Checked: `tools/flows/datasets.mjs` (19; 8 fail on the version before: the second sample drawn over the first's graph after an
+import and a click in its sheet, in the SVG exported, after a project switch, and the graph's own menu setting a tool on the
+sheet's column), review-drive's section (8; 4 fail before), the flows, the suite.

@@ -716,6 +716,40 @@ await page(async p => {
   check("the vertical line dragged two cells and a bit to the right moves two cells, on a cell's centre; the horizontal one stays", xh1.x > xh0.x && xh1.onCell && xh1.y === xh0.y, JSON.stringify([xh0, xh1]));
 }, { name: "08.12 a scan's axes and readers", vw: { width: 1440, height: 900 } });
 
+console.log("08.12: with several samples, and projects, a graph repeated another sample's plot");
+await page(async p => {
+  const W = ms => p.waitForTimeout(ms || 300);
+  // One project, two samples on two sheets, each plotted and normalised on its graph (its own processed copy).
+  const mk = (c, w) => "Wavenumber,Intensity\n" + Array.from({ length: 150 }, (_, i) => `${400 + i},${(100 + 700 * Math.exp(-(((i - c) / w) ** 2))).toFixed(3)}`).join("\n");
+  await viaDialog(p, "alpha.csv", mk(30, 5)); await viaDialog(p, "beta.csv", mk(110, 12));
+  const ids = await p.evaluate(() => yCols().filter(c => !c.src).map(c => c.id));
+  for (const id of ids) { await p.evaluate(id => { plotCols([id], {}); }, id); await W(700);
+    await p.evaluate(id => { const g = graphIds().find(g => graphOf(g).cols.includes(id)); activateGraph(g, id); openTool("norm", { col: id }); S.pending.dest = "graph"; applyTool(); }, id); await W(700); }
+  // What every open graph window draws, against its graph's own curves.
+  const desk = () => p.evaluate(() => [...document.querySelectorAll(".win.gwin")].filter(w => winOpen(w.dataset.win)).map(w => { const id = w.dataset.win;
+    const own = graphCols(id).map(c => c.id).sort(), drawn = [...new Set([...w.querySelectorAll("[data-ser]")].map(e => e.dataset.ser))].sort();
+    return { g: graphName(id), own, drawn, ok: drawn.length > 0 && own.join() === drawn.join() }; }));
+  const allOwn = async what => { const d = await desk(); check(what, d.length === 2 && d.every(w => w.ok), JSON.stringify(d.filter(w => !w.ok))); };
+  await allOwn("two graphs, each drawing its own processed sample");
+  // alpha's column in its sheet chosen (it is on no graph: the graph draws its copy) while beta's graph is in front.
+  await p.evaluate(id => pickCol(id), ids[0]); await W(600);
+  await allOwn("alpha's column in the sheet chosen, beta's graph in front: each graph draws its own curve (beta's graph drew alpha's too)");
+  check("…the chosen column is still the one worked on", await p.evaluate(id => P().activeY === id, ids[0]));
+  // The graph in front exported draws the same.
+  const ser = await p.evaluate(() => [...new Set([...handPic(600, 400).svg.matchAll(/data-ser="([^"]+)"/g)].map(m => m[1]))]);
+  const front = await p.evaluate(() => graphCols(S.gid).map(c => c.id));
+  check("…the graph in front as an exported picture: its own curve alone", ser.join() === front.join(), JSON.stringify([ser, front]));
+  // Another project, and back: the choice is remembered, and the graphs still draw their own.
+  const pid = await p.evaluate(() => S.pid); await p.evaluate(() => createProject(blankProject(), "created the project")); await W(900);
+  await viaDialog(p, "gamma.csv", mk(70, 20)); await p.evaluate(() => plotCols([yCols()[0].id], {})); await W(700);
+  await p.evaluate(id => switchProject(id), pid); await W(1200);
+  check("back in the first project, alpha's sheet column still the one worked on", await p.evaluate(id => P().activeY === id, ids[0]));
+  await allOwn("…and each graph draws its own curve");
+  // A press on the graph in front makes its curve the one worked on.
+  const box = await p.locator("#plot").boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height * 0.45); await W(600);
+  check("a press on the graph in front: its own curve is the one worked on", await p.evaluate(() => graphCols(S.gid).some(c => c.id === P().activeY)));
+}, { name: "08.12 a graph draws its own curves", vw: { width: 1600, height: 950 } });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

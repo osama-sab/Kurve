@@ -6215,6 +6215,8 @@ function unitFor(dim,xu,yu){
   return "";
 }
 function dataUnits(){ const d=finalOf(activeYCol()); return [(d.xu||"").trim(),(d.yu||"").trim()]; }
+// The units of the curve the graph in front is drawn about (drawnLead): the active column's, unless the graph does not draw it.
+function drawnUnits(){ const c=S.ps&&S.ps.c; if(!c||c.id===(P()||{}).activeY) return dataUnits(); const d=finalOf(c); return [(d.xu||"").trim(),(d.yu||"").trim()]; }
 // A fit's units are those of the spectrum it was made on, which need not be the analysed one.
 function fitUnits(f){ const c=f&&f.onCol&&colById(f.onCol); if(!c) return dataUnits(); const d=finalOf(c); return [(d.xu||"").trim(),(d.yu||"").trim()]; }
 // A model parameter's label (HTML) as plain text: tags gone, entities such as &tau; written out.
@@ -19588,7 +19590,9 @@ async function d3BoxDlg(){ const cfg=plotCfg(), o=d3Opts(cfg), ax=cfg.ax||{}, v=
   pushUndo("changing the 3D box"); savePlot({ax:axn,d3:d},`set the 3D box's proportions to ${asp.map(q=>fmt(q,4)).join(" : ")}`); renderPlot(); }
 // An export's word on a surface too large for polygons (D3_SPEC 4), said once.
 function d3Note(){ const n=S.d3Rasterised; S.d3Rasterised=0; return n?` The surface's ${n} polygons went in as an image (past ${D3_BUDGET}).`:""; }
-function buildPlot(W,H,pal,colEx,opt){
+// A graph draws its own curves (the user's report of 08.12): when the active column is not one of them, it is drawn about its own lead.
+function buildPlot(W,H,pal,colEx,opt){ return asDrawn(()=>buildPlot0(W,H,pal,colEx,opt)); }
+function buildPlot0(W,H,pal,colEx,opt){
   const ins=opt&&opt.inset||null, forExport=colEx||!!ins;
   const p=P(), cfg=plotCfg(), logY=!!cfg.logY, logX=!!cfg.logX;
   // A graph of a matrix (plot.mat): no column of its own, the matrix's names and units for its axes.
@@ -20601,12 +20605,12 @@ function buildPlot(W,H,pal,colEx,opt){
   return s;
 }
 function renderPlot(){ return inRender(renderPlot0); }
-function renderPlot0(){ scheduleAway();
+function renderPlot0(){ scheduleAway(); renderStatusBar(); renderCtx(); return asDrawn(renderPlot1); }
+function renderPlot1(){
   const svg=$("#plot"), fig=$("#figure");
   // Something to draw: a column on this graph, with points.
   const p=P(), mg=p&&matGraph(GID()); const has=p&&(!!mg||allCols().some(c=>c.role==="y"&&inGraph(c))&&(pointsAll().length>0||plotState().d.x.length>0));
   $("#empty").hidden=!!has;
-  renderStatusBar(); renderCtx();
   if(!p){ svg.innerHTML=""; S.geo=null; renderRdCard(); $("#emptyTitle").textContent=S.store?"Import data":"Opening workspace…"; return; }
   // Columns in the worksheet and nothing on this graph: the graph offers Plot.
   const cols=!has&&allCols().some(c=>(c.role==="y"||c.role==="ignore")&&!c.src&&(c.data||[]).some(v=>v!=null));
@@ -22714,6 +22718,8 @@ function setupGraph(){
   const svg=$("#plot"), zr=$("#zrect");
   svg.addEventListener("pointerdown",ev=>{ downEl=ev.target;
     if(!S.geo||!P()||ev.button===2) return;
+    // A press on a graph that does not draw the active column makes the graph's curve the subject (not while picking for a step).
+    if(!S.pick){ const l=drawnLead(); if(l) pickCol(l); }
     const [x,y]=localXY(ev);
     if(S.mode==="cross"&&ev.button===0&&xhDown(ev,x,y)){ ev.preventDefault(); svg.setPointerCapture(ev.pointerId); return; }
     const an=ev.target&&ev.target.closest?ev.target.closest("[data-anc]"):null;
@@ -22764,7 +22770,7 @@ function setupGraph(){
   svg.addEventListener("pointermove",ev=>{
     if(!S.geo||!P()) return; const [x,y]=localXY(ev); S.altKey=ev.altKey;
     const d=toData(x,y);
-    const ro=$("#readout"); if(ro){ const [xu,yu]=dataUnits(), g=S.geo; S.sbHover=true; ro._sig=null;
+    const ro=$("#readout"); if(ro){ const [xu,yu]=drawnUnits(), g=S.geo; S.sbHover=true; ro._sig=null;
       // On a map: X, where up the side (the series value, or the spectrum), and the value there.
       if(g.pie){ const h=pieHit(g,x,y), c=h&&colById(h.ring.id), u=c?finalOf(c).yu||"":"";
         ro.textContent=h?`${h.z.name}   ${fmt(h.z.v,6)}${u?" "+u:""}   ${(h.z.share*100).toFixed(Math.max(1,g.pie.o.dec))} % of ${c?specName(c):"the ring"}`:""; }
@@ -22801,7 +22807,7 @@ function setupGraph(){
     else if(hT&&!S.readOnly) showTip(hT.dataset.axis?"Drag to move the axis · double-click for its settings":"Drag to move · double-click to type",x,y);
     else if(h&&S.pdraft&&S.pdraft.peaks[h.k]) showTip(handleTip(h.k)+(h.kind==="c"?"   · drag to move":"   · drag to change the width"),x,y);
     else { const q=nearest(x,y);
-      if(q){ const [tux,tuy]=dataUnits(); showTip(`#${q.i+1}   x = ${fmt(q.x)}${tux?" "+tux:""}   y = ${fmt(q.y)}${tuy?" "+tuy:""}${isMasked(q.i)?"   (masked)":""}`,x,y); }
+      if(q){ const [tux,tuy]=drawnUnits(), dc=S.ps&&S.ps.c, msk=dc&&dc.id!==P().activeY?maskOf(dc).includes(q.i):isMasked(q.i); showTip(`#${q.i+1}   x = ${fmt(q.x)}${tux?" "+tux:""}   y = ${fmt(q.y)}${tuy?" "+tuy:""}${msk?"   (masked)":""}`,x,y); }
       else hideTip(); }
     if(S.room&&d&&Date.now()-lastPres>90){ lastPres=Date.now(); S.room.presence(d.inside?{uid:S.uid,pid:S.pid,cx:d.x,cy:d.y}:{uid:S.uid,pid:S.pid,cx:null,cy:null}).catch(()=>{}); }
   });
@@ -27166,7 +27172,8 @@ function wsSelY(){ const p=P(), m=S.wsm, w=S.ws; if(!p||S.sheet==="final"||!m||!
    selection; else the active column, which a curve clicked on the graph or a graph opened has made it already. */
 function subjCol(){ const p=P(); if(!p) return null;
   const ws=S.place==="ws"?wsSelY():S.place==="xpl"&&typeof S.xplSel==="string"&&S.xplSel==="ws:"+curSheet()?wsSelY():null;
-  return ws||activeYCol(); }
+  const gl=!ws&&S.place==="graph"?drawnLead():null;
+  return ws||(gl&&colById(gl))||activeYCol(); }
 // Makes the subject the active column before a command, quietly.
 function syncSubject(){ const p=P(), c=subjCol(); if(!p||!c||c.id===p.activeY||S.readOnly) return false; return pickCol(c.id); }
 function syncHandCol(){ return syncSubject(); }
@@ -27174,7 +27181,7 @@ function syncHandCol(){ return syncSubject(); }
    front stays, S.pickQuiet, which syncGraphWins does not follow). Drafts stay with their column; a zoom in other X units goes. */
 function pickCol(id){ const p=P(), c=colById(id); if(!p||!c||c.role!=="y"||p.activeY===id||S.readOnly) return false;
   stashDrafts(id); S.selPeak=null; S.stage=null; S.selStep=null; S.sel=null;
-  if(S.view&&(S.view.xu||"")!==((finalOf(c)||{}).xu||"")) S.view=null;
+  if(S.view&&graphShows(c,S.gid)&&(S.view.xu||"")!==((finalOf(c)||{}).xu||"")) S.view=null;
   S.pickQuiet=id; p.activeY=id; toolFollow(id); save({activeY:id}); return true; }
 // A tool's step waiting to be applied goes with the subject (one subject: the Tool window's Column list follows), unless it
 // goes on every column.
@@ -37536,7 +37543,7 @@ ${DL([["Series","From a start, adding a step each row (below zero counts down). 
 {id:"spectra", g:"Data", t:"Columns and new columns", kw:"spectrum spectra column analysed active subject working on status bar choose select derived copy branch hide show multiple several x axis",
  lead:"Every Y column has its own processing steps and its own masked points. The active one is the column the fit, the peak finder and the tools work on.",
  body:`<h2>The active column</h2>
-<p>The active column is what you are working on, and every command acts on it: the status bar says which at its left (<em>Working on Intensity (B_01!B)</em>). It follows you: a curve clicked on the graph; a column selected in the worksheet, once the selection rests (the arrow keys can pass through others on the way); a graph opened in the ${DA("explorer","Project Explorer")}; a window's column list, a click on its lane in the History, or a legend entry. Choosing is not a change: nothing to undo, no line in the log, and no window comes forward by itself (the graph in front stays; the Fit, Peaks and Integrate windows bring one that shows the column when they open). It is drawn on top, in the first colour; its name is in each window's title bar.</p>
+<p>The active column is what you are working on, and every command acts on it: the status bar says which at its left (<em>Working on Intensity (B_01!B)</em>). It follows you: a curve clicked on the graph; a column selected in the worksheet, once the selection rests (the arrow keys can pass through others on the way); a graph opened in the ${DA("explorer","Project Explorer")}; a window's column list, a click on its lane in the History, or a legend entry. Choosing is not a change: nothing to undo, no line in the log, and no window comes forward by itself (the graph in front stays; the Fit, Peaks and Integrate windows bring one that shows the column when they open). On a graph that has it, it is drawn on top, in the first colour. A graph draws its own curves only: a column chosen that is not on the graph in front stays the one commands act on without being drawn there, and a press on the graph makes its curve the one worked on.</p>
 <h2>Several columns</h2>
 <ul><li>Add more by importing with <em>Add these columns</em>, pasting, ${MP("Data › Add a column")}, or by plotting other data (it becomes a Y column).</li>
 <li>Each has its own steps; a tool's <em>Apply to</em> (this column, this graph's curves, every column), or a step's <em>Apply to every column</em>, copies one step to others.</li>
@@ -40354,6 +40361,20 @@ function viewFor(id){ if(id===S.gid) return S.view;
   const own=S.gv[id]; return own?{x0:own.x0,x1:own.x1,y0:v.y0,y1:v.y1,xu:own.xu}:{xAuto:true,y0:v.y0,y1:v.y1}; }
 function setLinkX(on){ S.linkX=!!on; try{ localStorage.setItem("kurve.linkX",on?"1":"0"); }catch(e){} scheduleSnaps(0);
   toast(on?"The graphs follow each other's X zoom.":"Each graph keeps its own zoom."); }
+/* What a graph draws is its own curves (the user's report of 08.12: "the app repeats the same plot of a different processed graph").
+   The active column, the subject, may be on no graph or another one: chosen in the worksheet or the Project Explorer (quietly,
+   SUBJECT_SPEC), or just imported. The graph in hand then draws about its own lead (the curve last worked on there, else its first):
+   drawnLead(gid) is that lead's id, or null when the graph draws the active column (or is a matrix's); asDrawn(fn) runs fn with it
+   as the analysed column and the active column's own live state (its stage, selection, drafts, previews) set aside, keeping what
+   the drawing writes (S.geo, S.ps, S.shownPts). It drew the active column over the graph's own curves. */
+function drawnLead(gid){ const p=P(); gid=gid||GID(); if(!p||!gid||!graphOf(gid)||matGraph(gid)) return null;
+  const a=activeYCol(); if(a&&graphShows(a,gid)) return null;
+  const l=leadOf(gid), c=l&&colById(l); return c&&c.id!==p.activeY&&graphShows(c,gid)?c.id:null; }
+function asDrawn(fn){ const p=P(), lead=drawnLead(); if(!lead) return fn();
+  const keys=["stage","cmp","selStep","sel","selPeak","pfPreview","flash","pdraft","draft"], keep={}; keys.forEach(k=>{ keep[k]=S[k]; });
+  const act=p.activeY;
+  try{ Object.assign(S,{stage:null,cmp:false,selStep:null,sel:null,selPeak:null,pfPreview:null,flash:null,pdraft:null,draft:null}); p.activeY=lead; return fn(); }
+  finally{ p.activeY=act; keys.forEach(k=>{ S[k]=keep[k]; }); } }
 /* Draws something as another graph, with its settings, spectrum and zoom put
    in place and everything that belongs to the graph in front set aside. */
 function withGraph(id,fn){
@@ -41587,7 +41608,8 @@ function switchProject(id){ if(id===S.pid) return; openProject(id); const p=P();
 function renderStages(){
   const chip=$("#stageChip"); if(!chip) return;
   const p=P(), c=activeYCol(), r=c?pipeOf(c):null, ps=r?plotState():null;
-  if(!p||!r||!ps||(ps.final&&!ps.ghost)){ chip.hidden=true; chip.innerHTML=""; return; }
+  // A stage of a column the graph in front does not draw is not on it (asDrawn): no chip.
+  if(!p||!r||!ps||(ps.final&&!ps.ghost)||drawnLead()){ chip.hidden=true; chip.innerHTML=""; return; }
   chip.hidden=false;
   // Short, as information hygiene asks: what the graph shows; the rest is the tooltip's.
   const pend=!!(S.pending&&ps.st&&ps.st.step&&ps.st.step.id===S.pending.step.id);

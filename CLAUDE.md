@@ -1338,7 +1338,15 @@ graph first, with the taskbar kept at the bottom of the screen.
   `S.pickQuiet`, so `syncGraphWins` does not bring a graph forward for it); `setActiveCol` is it. A curve clicked on the graph
   (Zoom, Pan) or right-clicked is picked at once; the worksheet's selection once it rests (`wsSubjSoon`, 450 ms after the last
   press or key, not while a cell is typed in or a button held); a graph opened by `activateGraph`. `syncSubject()` (`syncHandCol`)
-  makes the subject active before `openTool` and every menu item's run (`menuItems` wraps `menuItems0` by `menuHand`). The graph
+  makes the subject active before `openTool` and every menu item's run (`menuItems` wraps `menuItems0` by `menuHand`). **A graph
+  draws its own curves** (the user's report of 08.12): when the active column is not one of the graph in hand's curves (chosen in
+  the worksheet or the Explorer, just imported, a sheet's column whose graph draws its own copy), `buildPlot` (a wrapper over
+  `buildPlot0`) and `renderPlot` (`renderPlot1`) draw about the graph's lead (`drawnLead(gid)`: `leadOf`, null when the graph draws
+  the active column or is a matrix's; `asDrawn(fn)`: the lead as the analysed column for fn, the active column's stage, selection,
+  drafts and previews set aside, what the drawing writes kept), so the live graph, its exports and the report's figure never draw
+  a column the graph has not got; the readout's units are the drawn curve's (`drawnUnits`); a press on the plot (not while picking
+  for a step) and the subject after a press on a graph (`subjCol`, `S.place` "graph") are the graph's lead; `pickCol` keeps the
+  zoom of a graph that does not draw the column chosen. The graph
   draws no draft or estimate over curves not the active column's (`actOff` in `buildPlot`). The status bar's first words
   (`#sbSubj`, `renderSubj()` from `renderSbStats` and `renderStatusBar`): *Working on Intensity (s2!B)*; below 520 px the point
   count and fit state give way to it. A tool's step waiting in the Tool window goes with the subject (`toolFollow(id)`, from
@@ -4321,7 +4329,9 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `week.mjs` is
 the first (last week's project carried on); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
 the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
-duplicate's own processing; a step on the column on purpose; a copy taken off its graph); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
+duplicate's own processing; a step on the column on purpose; a copy taken off its graph); `datasets.mjs` the user's report of 08.12
+(two samples in a project, each processed on its graph, a third file imported, a column clicked in each sheet, another project
+and back, the graph in front exported, its own menu and a press on it: every graph window draws its own curves alone); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
 last week's project opened with its sheets where they were); `import.mjs` the import of many files' (a run of six files into last
 week's project by their names, a workbook each, a folder typed once for two rows ticked, undone and redone; a folder of subfolders;
 files onto a sheet that holds data, sharing its X; Read by itself…; files dropped on a folder); `subject.mjs` one subject's (a curve
@@ -5408,6 +5418,11 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   draws, so a graph deleted and plotted again from the sheet showed the processing the user believed had stayed on the graph,
   while the sheet showed the values as recorded. Its tooltip said what it did; its label said otherwise, and a label is what is
   read. Where a thing is stored must be what its label names (a step on a graph is now the graph's own copy of the curve).
+- **The subject is not the picture.** S.5 let a column be chosen without bringing its graph forward, and the graph in front
+  went on drawing "the active column" as its main curve, over its own: a column clicked in another sheet, or a file just
+  imported, appeared on a graph that had not got it, and stayed there across a project switch. After the step on a graph became
+  the graph's copy (the same day), any click in the sheet chose a column on no graph, so every graph seemed to repeat another
+  sample's plot. A thing drawn is drawn from its own list; what is being worked on is a separate question (`asDrawn`).
 - **A ninth colour made up is no colour.** Eight hues by the table's order drew twelve curves combined from four graphs as four
   pairs alike. Past a scheme's colours the line style steps (`profOf`); and a command that chooses colours for every curve takes
   off the colours the curves had of their own, or it looks like it does nothing.
@@ -6475,6 +6490,12 @@ draws. Fixed the same day: a step done on a graph is that graph's (its own proce
 step can still go on the column (*The column*, where a tool set up from the worksheet puts it), and the rule is in `save`
 (`gownRule`). `tools/flows/graphsteps.mjs` the story.
 
+Then, 08.12, the user's report: "when running multiple projects, the app gets confused and repeats the same plot of a different
+processed graph". Traced: the graph in front drew the active column as its main curve whether or not it was one of its own, so a
+column clicked in another sheet, or a file just imported, was drawn over another sample's graph, and remembered with the project.
+Fixed the same day: a graph draws its own curves (`asDrawn`), a press on it makes its curve the one worked on.
+`tools/flows/datasets.mjs` the story.
+
 Then, 08.12, the user's request: a qudi scan's axes, x and y or z as the file has them, and the Reader and the X–Y lines to locate
 things on it (IMAGE_SPEC I.8). Done the same day: the image view's *Axes* (axes titled from the file, a colour bar, grid lines, per
 browser), the Data reader and X–Y lines as tools of the image view with a panel (a cell pinned, stepped, found by position, climbed
@@ -6503,8 +6524,9 @@ scan in the project the graph's toolbar had been off. `tools/flows/scan.mjs` the
   never closed, only minimised; a book cannot be saved alone as a file
 - One subject (QUALITY_SPEC S.5): one column at a time (a command on several columns selected is a tool's *Apply to*); the
   worksheet's choice waits until its selection rests (450 ms), so a command run before reads the selection itself; the graph in
-  front may not show the active column after a choice made elsewhere (it shows its own curves, and the Fit, Peaks and Integrate
-  windows bring one that shows it when they open); a matrix window's commands read the matrix in front
+  front may not show the active column after a choice made elsewhere (it draws its own curves, about the one last worked on
+  there; the Fit, Peaks and Integrate windows bring one that shows the column when they open, and a press on the graph makes its
+  curve the one worked on); a matrix window's commands read the matrix in front
 - Importing many files: each is read with the automatic choices (the one-file dialog for one, Read by itself… for the rest);
   a folder's files at most 200; one file into a blank project through the one-file dialog keeps the sheet's name (Sheet 1),
   where several name the first sheet after their first file
