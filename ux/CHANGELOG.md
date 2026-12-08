@@ -3381,3 +3381,21 @@ reload; a depth scan's z; its graph read with the toolbar's Reader and X–Y lin
 08.12 (7: qudi-iqo's xz scan, the image inside the axes' room, the axes following a zoom, a composite's two values, the colour bar not
 offered there, the vertical line dragged onto a cell's centre); `tools/img-test.mjs` (`matClimb` from every cell, over single cells and
 the 3 × 3 mean, a dim spot in shot noise reached 194 times in 200 against 62; `matCut`'s rows and columns either way).
+
+## The user's report: a step done on a graph is that graph's (2026-12-08)
+
+- Reported: a clean-up and a transform done on a graph, the graph deleted, and a new graph plotted from the sheet drew the
+  processed data, though the sheet showed the values as recorded. Traced: *Show it on: This graph* put each step on the column,
+  which every graph of it draws; deleting the graph left the steps on the column.
+- **Put it on: This graph / A new graph / The column** in the Tool window. *This graph* makes the curve that graph's own
+  processed copy of its column (named after the graph, *Intensity (Graph 1)*, in its colour and place); the column in the sheet
+  keeps no step; further steps on the graph go on the copy; the copy goes with the graph (deleted, or the curve taken off it),
+  said in the message and the log, and undo brings it back. *A new graph*'s column goes with its graph too. *The column* is the
+  column itself, every graph of it. Set up on the graph, a tool chooses This graph; from the worksheet or the History, The column.
+- A duplicated graph gets its own copies; *Curves on it* no longer offers another graph's copies; the worksheet counts a column
+  a graph draws through its copy as plotted; the rule is one, in the save (`gownRule`), and the document's checks know it.
+
+Checked: `tools/flows/graphsteps.mjs` (27: the report as made, the sheet's 200 values with the spike drawn again, the
+message and the log, undo; two curves processed together keeping their colours, a duplicate's own copies, a step put on the
+column from the worksheet on every graph's copy, a copy taken off its graph), review-drive (the Tool window's three choices),
+the drives that use the Tool window, the flows, the suite.

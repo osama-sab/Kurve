@@ -331,7 +331,7 @@ await page(async p => {
   const before = await p.evaluate(() => [P().graphs.length, allCols().length, activeYCol().id, activeYCol().pipe.length]);
   await p.evaluate(() => { openTool("deriv"); }); await p.waitForTimeout(400);
   const seg = await p.evaluate(() => [...document.querySelectorAll("#w-tool [data-tldest]")].map(b => b.innerText.trim()));
-  check("the tool asks where to show it: This graph or A new graph", seg.join("|") === "This graph|A new graph", JSON.stringify(seg));
+  check("the tool asks where the step goes: This graph, A new graph or the column itself (08.12)", seg.join("|") === "This graph|A new graph|The column", JSON.stringify(seg));
   await p.evaluate(() => document.querySelector('#w-tool [data-tldest="new"]').click()); await p.waitForTimeout(200);
   await p.evaluate(() => applyTool()); await p.waitForTimeout(700);
   const after = await p.evaluate(b => { const src = colById(b[2]), n = activeYCol(); return [P().graphs.length, allCols().length, src.pipe.length, n.src === b[2], n.pipe.length, n.pipe[0].op, graphOf(S.gid).cols.join(), n.id, /d\(/.test(finalOf(n).yn || "")]; }, before);

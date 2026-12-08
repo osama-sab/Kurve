@@ -2506,12 +2506,33 @@ graph first, with the taskbar kept at the bottom of the screen.
   `pipeSteps(c)` puts it into the spectrum's steps for `pipeOf`, so the graph, the History and
   every check see it, but it is not in the document: `applyTool` splices it into `c.pipe`
   (and onto every spectrum if `all`; a spectrum's first step opens History in the dock),
-  `cancelTool` drops it. **Show it on** (11.11): the Tool window's *This graph / A new graph*
-  (`data-tldest`, `toolDest(v)`, `S.toolDest`, `kurve.tooldest`, not with `all`); a new graph is
-  `applyToolNew()`: a derived column made from the column (`src`; `from:"final"` and the step
-  alone when it goes last, else `from:"raw"` with copies of the steps before it and the step),
-  named "<name>, <step>", on a graph of its own (`newGraphs` with `patch`, `splitInto`,
-  `activateGraph`), the column itself unchanged, one undo step; `applyTool({here:true})` skips it.
+  `cancelTool` drops it. **Put it on** (11.11's *Show it on*, made right by the user's report of 08.12: a step put "on
+  this graph" went onto the column, so a graph plotted later from the sheet drew it too, and deleting the graph left it): the
+  Tool window's *This graph / A new graph / The column* (`data-tldest` `graph`, `new`, `data`; `pd.dest`, decided at
+  `openTool` by `toolDestFor(c, pd)`: `new` when `toolDest()` remembers it (`kurve.tooldest`, `here` or `new`), `graph` when
+  the column is a graph's own copy or the tool was set up on the graph (`S.place` `graph`: a press on `#plot`, `#figure` or a
+  graph window, `.gwin`, its bar and title too) and the graph in front draws it (`toolCanGraph(c, gid)`, not a figure), else
+  `data`; every column at once or the columns chosen are `data`; a column of a graph's own offers no *The column*;
+  `retargetTool` and *Apply to* keep it possible). **This graph** is `applyToolGraph()`: each curve (the column, and the
+  graph's other curves for *Apply to: this graph's curves*) becomes the graph's **own processed copy** of its column (`c.gown`
+  the graph's id: a derived column, `src` the column, `from:"final"` and the step when it goes last, else `from:"raw"` with the
+  column's steps copied and the step among them; its mask copied, its `fid`), in the curve's place in `g.cols` with its
+  `series`, `use`, `hidden` and fills moved to it, and its colour as drawn kept when the graph colours by the table
+  (`plot.colBy` unset); a curve that is a graph's copy already takes the step; one undo step, a log line, a toast (*on Graph 1
+  only: Intensity in the sheet is unchanged*); a step with no settings set up on the graph goes the same way. **A new graph**
+  is `applyToolNew()`: a derived column made from the column (`src`; `from:"final"` and the step alone when it goes last, else
+  `from:"raw"` with copies of the steps before it and the step), named "<name>, <step>", owned by the new graph (`gown`, its id
+  made first and given to `newGraphs`' `gids`), on a graph of its own (`newGraphs` with `patch`, `splitInto`,
+  `activateGraph`), the column itself unchanged, one undo step. **The column** is the column's own pipeline, as before;
+  `applyTool({here:true})` is it. **The rule** (`gownRule(p, patch)` in `save`, beside `xFileRule` and `bookRule`): a copy
+  stays owned by a graph that draws it (re-pointed when its graph has gone but another draws it); taken off the graph that owned
+  it by this save (the graph deleted, the curve taken off: against `S.projSrc`) and drawn by none, it goes, unless another
+  column is made from it, a step reads it or an analysis does (then it stays, owned by none); its note goes on the log line (*and
+  the processing done on it (Intensity, 2 steps)*); `deleteGraph`'s toast says so. `duplicateGraph` copies the graph's own
+  columns (new ids, steps copied) for the duplicate. Names: `specName` of a copy is `gownName(c)` (*Intensity (Graph 1)*, a
+  second of the same name on one graph numbered), `specDup` leaves copies out, a legend uses `curveName(c)` (its column's name).
+  The worksheet counts a column a graph draws through its copy as plotted; *Curves on it* (a graph's ⋯ and a panel's menu) leaves
+  out other graphs' copies. `projCheck`: a copy is on the graph that owns it.
   **Apply to** (25.11, the user's request: spectra worked on together on one graph): `pd.all` is
   false (this column), `"graph"` (the other curves of the graph in front, `toolGraphOthers(c)`),
   `"sel"` (`pd.ids`, columns chosen in the Project Explorer, `openTool(op, {ids})`) or true (every
@@ -4298,7 +4319,9 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
 folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `week.mjs` is
-the first (last week's project carried on); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
+the first (last week's project carried on); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
+the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
+duplicate's own processing; a step on the column on purpose; a copy taken off its graph); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
 last week's project opened with its sheets where they were); `import.mjs` the import of many files' (a run of six files into last
 week's project by their names, a workbook each, a folder typed once for two rows ticked, undone and redone; a folder of subfolders;
 files onto a sheet that holds data, sharing its X; Read by itself…; files dropped on a folder); `subject.mjs` one subject's (a curve
@@ -5381,6 +5404,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   its first corner in pixels while the data under it moved, and a polygon's corners clicked before a zoom moved off their points.
   Whatever a drag or a draft holds in screen pixels is read in the data before the view changes (`heldBefore`) and put back after
   (`heldAfter`), around every zoom by the wheel and the keys; a new kind of drag that keeps a start in pixels goes there too.
+- **A label is a promise about where a thing goes.** *Show it on: This graph* put a step on the column, which every graph of it
+  draws, so a graph deleted and plotted again from the sheet showed the processing the user believed had stayed on the graph,
+  while the sheet showed the values as recorded. Its tooltip said what it did; its label said otherwise, and a label is what is
+  read. Where a thing is stored must be what its label names (a step on a graph is now the graph's own copy of the curve).
 - **A ninth colour made up is no colour.** Eight hues by the table's order drew twelve curves combined from four graphs as four
   pairs alike. Past a scheme's colours the line style steps (`profOf`); and a command that chooses colours for every curve takes
   off the colours the curves had of their own, or it looks like it does nothing.
@@ -6442,6 +6469,12 @@ on from where it is); and a graph of twelve curves combined from four graphs dre
 order): colour profiles for every curve of a graph (Figure › Colours, Curves › Colour every curve; along the graph or a hue for each
 file, then dashed; colours of their own taken off), `tools/flows/colours.mjs` the story.
 
+Then, 08.12, the user's report: a clean-up and a transform done on a graph, the graph deleted, and a new graph plotted
+from the sheet drew the processed data. *Show it on: This graph* (11.11) had put each step on the column, which every graph of it
+draws. Fixed the same day: a step done on a graph is that graph's (its own processed copy of the curve, which goes with it), a
+step can still go on the column (*The column*, where a tool set up from the worksheet puts it), and the rule is in `save`
+(`gownRule`). `tools/flows/graphsteps.mjs` the story.
+
 Then, 08.12, the user's request: a qudi scan's axes, x and y or z as the file has them, and the Reader and the X–Y lines to locate
 things on it (IMAGE_SPEC I.8). Done the same day: the image view's *Axes* (axes titled from the file, a colour bar, grid lines, per
 browser), the Data reader and X–Y lines as tools of the image view with a panel (a cell pinned, stepped, found by position, climbed
@@ -6449,6 +6482,13 @@ to its object's top, kept as a point; the lines' crossing and the row and column
 scan in the project the graph's toolbar had been off. `tools/flows/scan.mjs` the story.
 
 ## Known gaps
+
+- A step on a graph (08.12): steps put "on this graph" before the change are on their columns (nothing says which graph they were
+  meant for; the History shows them, and a step's box deletes it); a graph's copy keeps the name its column had (a column renamed
+  later is not followed); the column's fit, peak set and peak labels stay with the column, so a graph whose curve becomes its own
+  copy no longer draws them (they are of the data before the graph's steps); a copy made from the column's original data (a step
+  put before the column's own) does not follow later changes of the column's steps; an analysis reads the sheet's columns, not a
+  graph's copies
 
 - Reading a scan (I.8): the axes, colour bar and grid are this browser's for every matrix (not per matrix, not in its PNG: Plot makes
   a figure with axes); the colour bar is not shown for a composite of channels, and the profiles are of the sheet shown alone; the

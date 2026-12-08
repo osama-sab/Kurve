@@ -2828,3 +2828,24 @@ jumped back at every move, and a graph of twelve curves combined from four graph
 colours. Decided: what a drag holds is rebased on the view the wheel (or the keys) made, so the
 point under the pointer stays under it and a box's first corner stays on its data point; colour
 profiles for every curve of a graph, a ninth hue never made up (see Colours of many curves).
+
+### 2026-12-08: a step done on a graph is that graph's
+
+The user's report: a clean-up and a transform done on a graph, "not the original data" (the worksheet showed the values as
+recorded), the graph deleted, and a new graph plotted from the sheet drew the processed data. *Show it on: This graph* (11.11)
+had put each step on the column, which every graph of the column draws; nothing on the graph or in the sheet said that the
+step had gone anywhere but the graph.
+
+- **This graph means this graph.** A step put on a graph's curve makes the curve the graph's own processed copy of its column,
+  in its place with its colour, named after the graph in lists (*Intensity (Graph 1)*) and with its own lane in the History; the
+  column in the sheet keeps no step, so a graph plotted from it later shows it as recorded. Further steps on that graph go on
+  the copy. Deleting the graph, or taking the curve off it, takes the copy with it, said in the message and the log; undo brings
+  both back. A duplicated graph gets copies of its own, so its processing stays its own.
+- **The column is a choice of its own.** *Put it on* has three: This graph, A new graph, The column. Where the tool was set up
+  decides which is chosen: on the graph (its menus, a curve, the plot) This graph; in the worksheet or the History, The column,
+  which every graph of the column, and every graph plotted from it later, shows. A graph's own copy offers no *The column*: its
+  steps are the graph's.
+- **One rule, in the save.** Whether a copy goes is decided where every change passes (`gownRule`, beside the rules for
+  folders and workbooks), not in each command that can delete a graph or take a curve off: a figure deleted with its panels, a
+  graph merged into another (its copies then belong to the graph that draws them), What it plots… all follow it. A copy that
+  something else reads (a column made from it, a step, an analysis) stays.
