@@ -2529,8 +2529,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   it by this save (the graph deleted, the curve taken off: against `S.projSrc`) and drawn by none, it goes, unless another
   column is made from it, a step reads it or an analysis does (then it stays, owned by none); its note goes on the log line (*and
   the processing done on it (Intensity, 2 steps)*); `deleteGraph`'s toast says so. `duplicateGraph` copies the graph's own
-  columns (new ids, steps copied) for the duplicate. Names: `specName` of a copy is `gownName(c)` (*Intensity (Graph 1)*, a
-  second of the same name on one graph numbered), `specDup` leaves copies out, a legend uses `curveName(c)` (its column's name).
+  columns (new ids, steps copied) for the duplicate. Names: `specName` of a copy is `gownName(c)` (named after its graph when
+  another column has its name, *Intensity (Graph 1)*, a second of the same name on one graph numbered), `specDup` leaves copies out, a legend uses `curveName(c)` (its column's name).
   The worksheet counts a column a graph draws through its copy as plotted; *Curves on it* (a graph's ⋯ and a panel's menu) leaves
   out other graphs' copies. `projCheck`: a copy is on the graph that owns it.
   **Apply to** (25.11, the user's request: spectra worked on together on one graph): `pd.all` is

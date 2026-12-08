@@ -15482,7 +15482,8 @@ function specName(c){ if(!c) return "a spectrum"; if(!c.name) return c.src?"deri
 const SPN={cols:null,n:-1,pid:null,m:null};
 /* A graph's own processed copy of a column (the user's report of 08.12) is named after its graph, "Intensity (Graph 1)", so the
    column in the sheet keeps its plain name; on a legend it is its column's name alone (curveName). */
-function gownName(c){ const p=P(), sib=p&&p.cols?p.cols.filter(o=>o&&o.gown===c.gown&&o.name===c.name):[c], k=sib.indexOf(c);
+function gownName(c){ const p=P(), cs=p&&p.cols?p.cols:[c]; if(!cs.some(o=>o&&o!==c&&o.role==="y"&&o.name===c.name)) return c.name;
+  const sib=cs.filter(o=>o&&o.gown===c.gown&&o.name===c.name), k=sib.indexOf(c);
   return `${c.name} (${graphName(c.gown)}${sib.length>1&&k>0?`, ${k+1}`:""})`; }
 function curveName(c){ return c&&c.gown?ownName(c):specName(c); }
 function specDup(c){ const p=P(); if(!p||!p.cols) return false; const cs=p.cols;
