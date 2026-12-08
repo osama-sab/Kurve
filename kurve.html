@@ -609,6 +609,31 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .mximg[data-tool="hand"]{cursor:grab}
 .mxbc>*{flex:0 0 auto}
 .mxth{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border-bottom:1px solid var(--rule-2)}
+/* Reading a scan (IMAGE_SPEC I.8): the image view's panel and the map graph's card share these. */
+.mxrd{padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-3);font-size:var(--fs-tab);border-bottom:1px solid var(--rule-2)}
+.mxrd[hidden]{display:none}
+.mxrd>*{flex:0 0 auto}
+.mxrd .bch{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-body)}
+.srr{display:grid;grid-template-columns:minmax(5.5em,auto) minmax(0,1fr);align-items:center;gap:var(--sp-3)}
+.srr .srl,.srfind .srl{color:var(--muted)}
+.srr .rdval{font-family:var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--ink)}
+.srr .rdstep{display:flex;align-items:center;gap:var(--sp-2)}
+.srr .rdstep span{flex:1;text-align:center;font-family:var(--mono);font-size:var(--fs-cap)}
+.srfind{display:flex;flex-direction:column;gap:var(--sp-2)}
+.srfind [data-srgo]{align-self:flex-end}
+.srxy{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.srxy label,.srxy .lab{color:var(--muted)}
+.srxy .lab{font-family:var(--mono)}
+.srxy input[type=text]{min-width:0;width:100%;height:26px;font-family:var(--mono);padding:0 var(--sp-3)}
+.srmodes{align-self:flex-start}
+.srprof{display:flex;flex-direction:column;gap:var(--sp-1)}
+.srprof .srpt{color:var(--muted)}
+.srprof .srspark{width:100%;height:44px;display:block;background:var(--panel-2);border:1px solid var(--rule-2);border-radius:var(--r-s);cursor:crosshair}
+.srprof .srmm{font-family:var(--mono);color:var(--ink-2);font-size:var(--fs-cap)}
+.mxrd .rdacts{display:flex;gap:var(--sp-2);justify-content:flex-end;flex-wrap:wrap}
+.rdcard .rdacts{flex-wrap:wrap}
+.mxrd .rdhint{margin:0;color:var(--muted)}
+.mxrd .rdhint:empty{display:none}
 /* ImageJ's histogram (IMAGE_SPEC I.7): the bars over the dialog's width, the range under them, the numbers beside. */
 .ijhistd .ijhw{border:1px solid var(--rule-2);border-radius:var(--r-s);background:var(--panel-2);padding:var(--sp-2)}
 .ijhistd .ijhist{width:100%;height:180px;display:block}
@@ -12323,6 +12348,24 @@ function ijComposite(chs,n,mode){ const out=new Int32Array(n), on=chs.filter(c=>
       if(mode==="sum"){ r+=R; g+=G; b+=B; } else if(mode==="max"){ if(R>r) r=R; if(G>g) g=G; if(B>b) b=B; } else { if(R<r) r=R; if(G<g) g=G; if(B<b) b=B; } }
     out[i]=(Math.min(255,r)<<16)|(Math.min(255,g)<<8)|Math.min(255,b); }
   return out; }
+// Reading a scan (IMAGE_SPEC I.8). The top of the object a cell lies on: from the cell to its brightest neighbour of
+// eight while one is brighter, as a hill is climbed; with o.k a cell's height is the mean of the (2k + 1)² cells about it that
+// hold a value (k = 1, 3 × 3: a top of shot noise is not taken for the object's), else its own value (an empty cell below
+// every value); → {r, c, steps, v (the cell's value, null when empty), h (its height)} or null.
+function matClimb(m,r,c,o){ const nx=m.nx, ny=m.ny, z=m.z, k=Math.max(0,Math.min(5,(o&&o.k)|0)); if(!(r>=0&&r<ny&&c>=0&&c<nx)) return null;
+  const raw=(i,j)=>{ const w=z[i*nx+j]; return w==null||!Number.isFinite(+w)?NaN:+w; }, memo=new Map();
+  const at=(i,j)=>{ if(!k){ const w=raw(i,j); return Number.isNaN(w)?-Infinity:w; } const q=i*nx+j; let v=memo.get(q); if(v!==undefined) return v; let sm=0, n=0;
+    for(let a=Math.max(0,i-k);a<=Math.min(ny-1,i+k);a++) for(let b=Math.max(0,j-k);b<=Math.min(nx-1,j+k);b++){ const w=raw(a,b); if(!Number.isNaN(w)){ sm+=w; n++; } }
+    v=n?sm/n:-Infinity; memo.set(q,v); return v; }; let steps=0;
+  for(;;){ let br=r, bc=c, bv=at(r,c);
+    for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ if(!di&&!dj) continue; const i=r+di, j=c+dj; if(i<0||j<0||i>=ny||j>=nx) continue; const w=at(i,j); if(w>bv){ bv=w; br=i; bc=j; } }
+    if(br===r&&bc===c) break; r=br; c=bc; if(++steps>nx*ny) break; }
+  const v=raw(r,c), h=at(r,c); return {r,c,steps,v:Number.isNaN(v)?null:v,h:h===-Infinity?null:h}; }
+// A row (axis "row", k its index) or a column ("col") of a matrix as a profile: the positions rising, the values there (null
+// where a cell is empty), and each point's cell index (t); null for no such row or column.
+function matCut(m,axis,k){ const {X,Y}=matXY(m), nx=m.nx, ny=m.ny, row=axis==="row", n=row?nx:ny; if(!(k>=0&&k<(row?ny:nx))) return null;
+  const u=[], v=[], t=[]; for(let i=0;i<n;i++){ u.push(row?X[i]:Y[i]); const w=m.z[row?k*nx+i:i*nx+k]; v.push(w==null||!Number.isFinite(+w)?null:+w); t.push(i); }
+  if(n>1&&u[0]>u[n-1]){ u.reverse(); v.reverse(); t.reverse(); } return {u,v,t}; }
 /* ==MAT:END== */
 /* ==SIG:START== Signal processing and mathematics (ux/spec/SIGNAL_SPEC.md, wave 5), pure: the transform of any
    length, windows and spectra (5.1); the later slices' filters, correlation, envelopes, wavelets, interpolation and
@@ -22742,7 +22785,9 @@ function setupGraph(){
     const h=drag?null:hitHandle(ev);
     const hT=drag||hAn?null:(ev.target&&ev.target.closest?ev.target.closest("[data-axtitle],[data-axis]"):null);
     const hF=drag||hAn?null:(ev.target&&ev.target.closest?ev.target.closest("[data-fpl]"):null);
-    if(S.mode==="reader"&&!drag){ const hv=readerNear(x,y,30), was=S.rdHover; S.rdHover=hv; if((hv&&hv.q)!==(was&&was.q)) drawReaders();
+    if(S.mode==="reader"&&!drag&&S.geo.mat){ const d=toData(x,y), c=d&&d.inside&&S.geo.matCell?S.geo.matCell(d.x,d.y):null, hv=c?{mat:true,r:c.i,c:c.j}:null, was=S.rdHover;
+      S.rdHover=hv; if((hv?hv.r+":"+hv.c:"")!==(was&&was.mat?was.r+":"+was.c:"")) drawReaders(); hideTip(); }
+    else if(S.mode==="reader"&&!drag){ const hv=readerNear(x,y,30), was=S.rdHover; S.rdHover=hv; if((hv&&hv.q)!==(was&&was.q)) drawReaders();
       if(hv){ const [xu,yu]=rdUnits(); showTip(`${specName(hv.rc.c)} · row ${hv.q.i+1}   x = ${fmt(hv.q.x)}${xu?" "+xu:""}   y = ${fmt(hv.q.y)}${yu?" "+yu:""}`,x,y); } else hideTip(); }
     else if(hF) showTip(`Peak ${+hF.dataset.fpl+1}${S.readOnly?"":"   · drag to move · double-click to name it · right-click for its options"}`,x,y);
     else if(hAn) showTip(annoTip(hAn)+(S.readOnly?"":"   · drag to move"),x,y);
@@ -22836,6 +22881,7 @@ function setupGraph(){
       let qq=q; if(sid&&sid!=="__fit"&&P()&&sid!==P().activeY&&pickCol(sid)){ qq=nearest(d.x0,d.y0); S.sel=qq?qq.i:null; }
       renderPlot(); renderWsSel(); if(qq) scrollRow(qq.i); if(sid) gSelect(S.gsel,false); }
     else if(S.mode==="mask"){ if(q) toggleMask([q.i],!isMasked(q.i)); }
+    else if(S.mode==="reader"&&S.geo.mat){ const pd=toData(d.x0,d.y0), c=pd&&pd.inside&&S.geo.matCell?S.geo.matCell(pd.x,pd.y):null, o=c&&rdMatCtx(); if(o) o.setCell(c.i,c.j); }
     else if(S.mode==="reader"){ const hit=readerNear(d.x0,d.y0,30); if(hit) rdPin(hit,true); }
     else if(S.mode==="peak"){ if(S.readOnly) return; if(S.ps&&!S.ps.final){ S.selStep=null; setStage(null); toast("Peaks are placed on the processed data, so the graph is back on it. Click again to place the peak."); return; }
       const pd=toData(d.x0,d.y0); if(!pd||!pd.inside) return;
@@ -22936,6 +22982,9 @@ function graphKey(ev){
   if(S.polyDraft&&S.mode==="shape"){ if(ev.key==="Enter"){ ev.preventDefault(); finishPoly(); return; }
     if(ev.key==="Backspace"){ ev.preventDefault(); S.polyDraft.pts.pop(); if(!S.polyDraft.pts.length) S.polyDraft=null; renderPlot(); return; }
     if(ev.key==="Escape"){ ev.preventDefault(); S.polyDraft=null; renderPlot(); return; } }
+  // A matrix's map: the arrows step the Reader's cell, or the lines, a cell (Shift: ten).
+  if((S.mode==="reader"||S.mode==="cross")&&S.geo&&S.geo.mat&&/^Arrow/.test(ev.key)){ ev.preventDefault(); const o=rdMatCtx();
+    if(o){ const n=ev.shiftKey?10:1, dx=ev.key==="ArrowRight"?1:ev.key==="ArrowLeft"?-1:0, dy=ev.key==="ArrowUp"?1:ev.key==="ArrowDown"?-1:0; if(S.mode==="reader") o.step(dx,dy,n); else o.stepXh(dx,dy,n); } return; }
   if(S.mode==="reader"&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(ev.key)){ ev.preventDefault();
     if(ev.key==="ArrowLeft"||ev.key==="ArrowRight") rdStep(ev.key==="ArrowRight"?1:-1,0);
     else if(ev.key==="ArrowUp"||ev.key==="ArrowDown") rdStep(0,ev.key==="ArrowDown"?1:-1);
@@ -23100,7 +23149,7 @@ function readerCurves(){
   if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&!off[c.id]&&(finalOf(c).xu||"")===xu).forEach(c=>out.push({c,pts:rdPts(finalOf(c),!!cfg.logY)}));
   return out.filter(rc=>rc.pts.length);
 }
-const rdUnits=()=>{ const d=S.ps&&S.ps.d; return [((d&&d.xu)||"").trim(),((d&&d.yu)||"").trim()]; };
+const rdUnits=()=>{ const g=S.geo, m=g&&g.mat?matOf(g.mat):null; if(m) return [(m.xunit||"").trim(),(m.yunit||"").trim()]; const d=S.ps&&S.ps.d; return [((d&&d.xu)||"").trim(),((d&&d.yu)||"").trim()]; };
 const rdKey=()=>S.pid+"|"+GID();
 // The point a reader holds, found again in its curve (by its recorded row) after a redraw.
 function rdPoint(){
@@ -23144,7 +23193,7 @@ function rdFind(axis,txt){
 }
 // The lines start in the middle of the view, and stay where they were put.
 function xhState(){
-  const g=S.geo; if(!g||g.heat) return null; const [xu,yu]=rdUnits();
+  const g=S.geo; if(!g||g.heat&&!g.mat) return null; const [xu,yu]=rdUnits();
   if(!S.xh||S.xh.key!==rdKey()||S.xh.xu!==xu||S.xh.yu!==yu){ const t=toData(g.L+g.pw/2,g.T+g.mh/2); if(!t) return null; S.xh={key:rdKey(),x:t.x,y:t.y,xu,yu,mode:xhMode()}; }
   return S.xh;
 }
@@ -23166,7 +23215,7 @@ function xhCrossings(rc,axis,at){
 // The overlay: the pinned point and the hovered one, or the lines, their values and crossings.
 function drawReaders(){
   const svg=$("#plot"); if(!svg) return; let lay=svg.querySelector("#rdLayer");
-  const g=S.geo, on=(S.mode==="reader"||S.mode==="cross")&&g&&!g.heat&&P();
+  const g=S.geo, on=(S.mode==="reader"||S.mode==="cross")&&g&&(!g.heat||g.mat)&&P();
   if(!on){ if(lay) lay.remove(); return; }
   if(!lay){ lay=document.createElementNS("http://www.w3.org/2000/svg","g"); lay.id="rdLayer"; svg.appendChild(lay); }
   const f1=v=>(+v).toFixed(1), pal=readPalette(), acc=pal.sel||"#1d5fa8", L=g.L, T=g.T, R=g.L+g.pw, B=g.T+g.mh, cfg=plotCfg();
@@ -23174,6 +23223,13 @@ function drawReaders(){
   const tag=(x,y,txt,anc)=>{ const w=Math.max(28,txt.length*6.6+10), x0=anc==="end"?x-w:anc==="middle"?x-w/2:x;
     return `<g class="rdtag"><rect x="${f1(x0)}" y="${f1(y-9)}" width="${f1(w)}" height="18" rx="3"/><text x="${f1(x0+w/2)}" y="${f1(y+4)}" text-anchor="middle">${esc(txt)}</text></g>`; };
   let h="";
+  // A matrix's map: the cell under the pointer and the cell pinned, their positions as tags on the axes (IMAGE_SPEC I.8).
+  if(S.mode==="reader"&&g.mat){ const s=matOf(g.mat); if(!s){ lay.innerHTML=""; return; } const {X,Y}=matXYOf(s), hv=S.rdHover&&S.rdHover.mat?S.rdHover:null, pin=rdCell(), [xu,yu]=rdUnits();
+    if(hv&&!(pin&&pin.r===hv.r&&pin.c===hv.c)){ const x=g.X(X[hv.c]), y=g.Y(Y[hv.r]); h+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="6" fill="none" stroke="${acc}" stroke-width="1.4" opacity=".55"/>`; }
+    if(pin){ const x=g.X(X[pin.c]), y=g.Y(Y[pin.r]);
+      if(x>=L-1&&x<=R+1&&y>=T-1&&y<=B+1) h+=`<path d="M${f1(x)},${f1(y)}V${f1(B)}M${f1(x)},${f1(y)}H${f1(g.revX?R:L)}" stroke="${acc}" stroke-width="1" stroke-dasharray="3 3" fill="none"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${pal.bg}" stroke-width="3.4"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${acc}" stroke-width="2"/>`
+        +tag(Math.max(L+30,Math.min(R-30,x)),B-12,fmt(X[pin.c],5)+(xu?" "+xu:""),"middle")+tag(g.revX?R-4:L+4,Math.max(T+12,Math.min(B-30,y-13)),fmt(Y[pin.r],5)+(yu?" "+yu:""),g.revX?"end":"start"); }
+    lay.innerHTML=h; return; }
   if(S.mode==="reader"){
     const hv=S.rdHover, pin=rdPoint();
     if(hv&&(!pin||hv.q!==pin.q)){ const x=g.X(hv.q.x), y=g.Y(hv.q.y); h+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="6" fill="none" stroke="${acc}" stroke-width="1.4" opacity=".55"/>`; }
@@ -23199,11 +23255,17 @@ function drawReaders(){
 function renderRdCard(full){
   const host=$("#app"); if(!host) return; let card=$("#rdCard");
   const tool=S.mode==="reader"?"reader":S.mode==="cross"?"cross":null, g=S.geo;
-  if(!tool||!g||!P()||g.heat||!graphOnDesk()){ if(card) card.hidden=true; return; }
+  if(!tool||!g||!P()||g.heat&&!g.mat||!graphOnDesk()){ if(card) card.hidden=true; return; }
   // In the app, not the graph: it goes anywhere on the screen (#app, so a dialog makes it inert too).
   if(!card){ card=document.createElement("div"); card.id="rdCard"; card.className="rdcard"; card.setAttribute("role","dialog"); host.appendChild(card); wireRdCard(card); }
   if(card.parentElement!==host) host.appendChild(card);
-  card.hidden=false; const [xu,yu]=rdUnits(), list=readerCurves(), ro=S.readOnly;
+  card.hidden=false;
+  // A matrix's map: the cell or the lines read as the image view reads them (IMAGE_SPEC I.8).
+  if(g.mat){ const o=rdMatCtx(); if(!o){ card.hidden=true; return; } const sig="mat|"+scanReadSig(o);
+    if(full||card.dataset.sig!==sig){ card.innerHTML=`<div class="rdh" data-rdmove title="Drag to move it anywhere; double-click to put it back by the graph"><span class="t">${tool==="reader"?ICON("reader","sm")+"Data reader":ICON("xylines","sm")+"X–Y lines"}</span><button type="button" class="tb sm icon" data-rdx aria-label="Close" title="Close (Esc)">${ICON("x","sm")}</button></div><div class="rdb">${scanReadHtml(o)}</div><div class="rdgrip" data-rdgrip title="Drag to resize" aria-hidden="true"></div>`;
+      card.dataset.sig=sig; card.dataset.mat="1"; card.setAttribute("aria-label",tool==="reader"?"Data reader":"X–Y lines"); }
+    scanReadVals(card,o); placeRdCard(card); return; }
+  delete card.dataset.mat; const [xu,yu]=rdUnits(), list=readerCurves(), ro=S.readOnly;
   // Built again only when its tool or curves change: a field being typed in keeps its
   // text, a button its focus, and only the values around them change.
   const sig=tool+"|"+list.map(q=>q.c.id).join(",")+"|"+(tool==="cross"?(S.xh&&S.xh.mode):"");
@@ -23259,6 +23321,7 @@ function placeRdCard(card){ if(!card) return; const vw=innerWidth, vh=innerHeigh
 function wireRdCard(card){
   card.addEventListener("click",e=>{ const t=e.target;
     if(t.closest("[data-rdx]")){ setMode("zoom"); return; }
+    if(card.dataset.mat){ const o=rdMatCtx(); if(o) scanReadEvent(e,o,card); return; }
     const k=t.closest("[data-rdk]"); if(k){ rdStep(+k.dataset.rdk,0); return; }
     const ax=t.closest("[data-rdax]"); if(ax){ S.rdAx=ax.dataset.rdax; card.querySelectorAll("[data-rdax]").forEach(b=>b.setAttribute("aria-pressed",String(b===ax))); const f=card.querySelector("#rdFv"); if(f) f.focus(); return; }
     if(t.closest("[data-rdfind]")){ const f=card.querySelector("#rdFv"); if(f) rdFind(S.rdAx||"x",f.value); return; }
@@ -23269,6 +23332,7 @@ function wireRdCard(card){
     let k=0, bd=Infinity; rc.pts.forEach((q,i)=>{ const d=Math.abs(q.x-(cur?cur.q.x:q.x)); if(d<bd){ bd=d; k=i; } }); rdPin({rc,k,q:rc.pts[k]},true); } });
   card.addEventListener("keydown",e=>{ const t=e.target; e.stopPropagation();
     if(e.key==="Escape"){ e.preventDefault(); setMode("zoom"); const pl=$("#plot"); if(pl) pl.focus({preventScroll:true}); return; }
+    if(card.dataset.mat){ const o=rdMatCtx(); if(o) scanReadEvent(e,o,card); return; }
     if(e.key!=="Enter") return; e.preventDefault();
     if(t.id==="rdFv") rdFind(S.rdAx||"x",t.value);
     else if(t.id==="rdXv"||t.id==="rdYv"){ const v=parseNum(t.value), xh=xhState(); if(v==null||!xh){ toast("Type a number, as on the axis."); return; } if(t.id==="rdXv") xh.x=v; else xh.y=v; t.blur(); drawReaders(); renderRdCard(); } });
@@ -23286,6 +23350,7 @@ function wireRdCard(card){
 }
 // What the card says, as text to paste.
 function rdText(){
+  if(S.geo&&S.geo.mat){ const o=rdMatCtx(); return o?scanReadText(o):""; }
   const [xu,yu]=rdUnits();
   if(S.mode==="reader"){ const c=rdPoint(); if(!c) return ""; return `${specName(c.rc.c)}\trow ${c.q.i+1}\nx${xu?" ("+xu+")":""}\t${c.q.x}\ny${yu?" ("+yu+")":""}\t${c.q.y}`+(c.q.e>0?`\terror\t${c.q.e}`:""); }
   const xh=xhState(); if(!xh) return ""; const out=[];
@@ -23294,6 +23359,30 @@ function rdText(){
     if(xh.mode!=="v") out.push(`${specName(rc.c)}\tx at the y\t`+xhCrossings(rc,"h",xh.y).map(q=>q.v).join("\t")); });
   return out.join("\n");
 }
+// The Reader and X–Y lines on a matrix's graph (a map; IMAGE_SPEC I.8): the cell pinned (S.rdr {key, mat, r, c}), the lines
+// as on any graph (xhState), and the reading in the card through scanRead… as the image view's panel.
+function rdCell(){ const r=S.rdr, g=S.geo; if(!r||!r.mat||!g||g.mat!==r.mat||r.key!==rdKey()) return null; const s=matOf(r.mat); return s&&r.r>=0&&r.c>=0&&r.r<s.ny&&r.c<s.nx?{r:r.r,c:r.c}:null; }
+// A place out of view brings the view to it, keeping the zoom; true when it moved.
+function rdMatIntoView(s,x,y,mode){ const g=S.geo; if(!g||!g.v) return false; const v=g.v, inX=x>=Math.min(v.x0,v.x1)&&x<=Math.max(v.x0,v.x1), inY=y>=Math.min(v.y0,v.y1)&&y<=Math.max(v.y0,v.y1); let nv=null;
+  if(mode!=="h"&&!inX){ const w=v.x1-v.x0; nv=Object.assign({},v,{x0:x-w/2,x1:x+w/2}); }
+  if(mode!=="v"&&!inY){ const h=v.y1-v.y0; nv=Object.assign({},nv||v,{y0:y-h/2,y1:y+h/2}); }
+  if(!nv) return false; S.view={x0:nv.x0,x1:nv.x1,y0:nv.y0,y1:nv.y1,xu:s.xunit||""}; renderPlot(); return true; }
+// A cell moved on the screen (dx to the right, dy up), whichever way the matrix's X and Y run and the graph's X is drawn.
+function rdMatStep(s,r,c,dx,dy,n){ const {X,Y}=matXYOf(s), g=S.geo, sx=(s.nx>1&&X[s.nx-1]<X[0]?-1:1)*(g&&g.revX?-1:1), sy=s.ny>1&&Y[s.ny-1]<Y[0]?-1:1, cl=(v,m)=>Math.max(0,Math.min(m-1,v));
+  return {r:cl(r+dy*n*sy,s.ny),c:cl(c+dx*n*sx,s.nx)}; }
+function rdMatCtx(){ const g=S.geo, s=g&&g.mat?matOf(g.mat):null; if(!s) return null; const {X,Y}=matXYOf(s), upd=()=>{ drawReaders(); renderRdCard(); }, pin=(r,c)=>{ S.rdr={key:rdKey(),mat:s.id,r,c}; };
+  return {s,chans:[s],tool:S.mode==="cross"?"cross":"reader",pre:"rdm_",
+    cell:rdCell,
+    setCell:(r,c,hint)=>{ pin(r,c); S.rdMatHint=hint||""; rdMatIntoView(s,X[c],Y[r]); upd(); },
+    step:(dx,dy,n)=>{ const p=rdCell(); if(!p){ const v=S.geo.v; pin(Math.max(0,matCellAt(Y,(v.y0+v.y1)/2)),Math.max(0,matCellAt(X,(v.x0+v.x1)/2))); S.rdMatHint=""; upd(); return; }
+      const q=rdMatStep(s,p.r,p.c,dx,dy,n); pin(q.r,q.c); S.rdMatHint=""; rdMatIntoView(s,X[q.c],Y[q.r]); upd(); },
+    xh:()=>xhState()||{x:X[0],y:Y[0],mode:"both"},
+    setXh:p=>{ const xh=xhState(); if(!xh) return; if(p.mode){ setXhMode(p.mode); return; } Object.assign(xh,p); S.rdMatHint=""; rdMatIntoView(s,xh.x,xh.y,xh.mode); upd(); },
+    stepXh:(dx,dy,n)=>{ const xh=xhState(); if(!xh) return; const q=rdMatStep(s,Math.max(0,matCellAt(Y,xh.y)),Math.max(0,matCellAt(X,xh.x)),dx,dy,n);
+      if(xh.mode!=="h") xh.x=X[q.c]; if(xh.mode!=="v") xh.y=Y[q.r]; S.rdMatHint=""; rdMatIntoView(s,xh.x,xh.y,xh.mode); upd(); },
+    keep:(x,y)=>matKeepPoint(s.id,x,y),
+    hint:t=>{ S.rdMatHint=t; }, hintNow:()=>S.rdMatHint||"",
+    done:()=>setMode("zoom")}; }
 // A press in the X–Y lines tool: on a line (or where they cross) drags it; anywhere else moves them there.
 function xhDown(ev,x,y){
   const xh=xhState(), g=S.geo; if(!xh||!g) return false; const d=toData(x,y); if(!d||!d.inside) return false;
@@ -27919,9 +28008,9 @@ function syncMatWins(){ const books=matBooks(), want=new Set(books.map(b=>mxWinI
     if(!WINS[id]){ WINS[id]={title:b.name,icon:"grid",def:[0.06+(i%6)*0.03,0.05+(i%6)*0.04,0.52,0.62],open:false,mx:b.id};
       const prev=[...document.querySelectorAll(".win.mxwin,.win.wswin")].pop()||$("#w-sheet");
       prev.insertAdjacentHTML("afterend",`<section class="win mxwin" id="w-${id}" data-win="${id}" aria-label="${esc(b.name)}"><header class="win-h">${ICON("grid","sm")}<h2 class="win-t">${esc(b.name)}</h2><span class="win-sub"></span><span class="sp"></span></header><div class="win-b mx-b">
-        <div class="mxbar"><div class="seg mini mxview-sw" role="group" aria-label="View"><button data-mxv="img" aria-pressed="true" title="The matrix as an image, each cell a pixel at its true shape">Image</button><button data-mxv="cells" aria-pressed="false" title="The matrix as cells, to read and type values">Cells</button></div><span class="mxzoom"><button class="btn icon sm" data-mxz="out" title="Zoom out (−)" aria-label="Zoom out"><b aria-hidden="true">−</b></button><button class="btn sm mxmag" data-mxz="menu" aria-haspopup="menu" title="The magnification: ImageJ's levels, Fit and 100 %"></button><button class="btn icon sm" data-mxz="in" title="Zoom in (+)" aria-label="Zoom in">${ICON("plus","sm")}</button><button class="btn sm" data-mxz="fit" title="The whole image, as large as the window allows (0, or a double-click)">Fit</button><button class="btn sm mxlutb" data-mxlut aria-haspopup="menu" title="The lookup table: the colours the values are shown in"><span class="lsw" aria-hidden="true"></span><span class="lnm"></span>${ICON("chev","sm")}</button><button class="btn sm" data-mxbc aria-pressed="false" title="Brightness and contrast: the range of values the table spans (C)">Contrast</button><button class="btn sm" data-mxth aria-pressed="false" title="ImageJ's Threshold: the cells in a range of values shown in red, set by one of ImageJ's sixteen methods or by hand">Threshold</button><button class="btn sm" data-mxch aria-haspopup="menu" aria-pressed="false" title="Channels: the book's matrices of this size shown together, as ImageJ's composite" hidden>Channels ${ICON("chev","sm")}</button><span class="seg mini mxtools" role="radiogroup" aria-label="Selection tool">${MX_TOOLS.map(([k,ic,t])=>`<button type="button" role="radio" data-mxt="${k}" aria-checked="${k==="rect"}" title="${t}" aria-label="${t}">${ICON(ic,"sm")}</button>`).join("")}</span><button class="btn sm" data-mxrm aria-pressed="false" title="The ROI Manager: the selections kept with this book, measured together (T keeps the selection, M measures it)">Selections</button></span><span class="mxaddr" title="The cell: its row and column"></span><input class="mxval" type="text" spellcheck="false" aria-label="The cell's value" title="The cell's value: type a number and press Enter"><span class="sp"></span><button class="btn sm" data-mxproc aria-haspopup="menu" title="ImageJ's Process menu: filters and arithmetic, each a new matrix that follows this one">Process ${ICON("chev","sm")}</button><button class="btn sm" data-mxmenu aria-haspopup="menu" title="What can be done to this matrix">Matrix ${ICON("chev","sm")}</button><button class="btn sm" data-mxplot aria-haspopup="menu" title="Plot this matrix on a graph of its own">${ICON("chart","sm")}Plot</button></div>
+        <div class="mxbar"><div class="seg mini mxview-sw" role="group" aria-label="View"><button data-mxv="img" aria-pressed="true" title="The matrix as an image, each cell a pixel at its true shape">Image</button><button data-mxv="cells" aria-pressed="false" title="The matrix as cells, to read and type values">Cells</button></div><span class="mxzoom"><button class="btn icon sm" data-mxz="out" title="Zoom out (−)" aria-label="Zoom out"><b aria-hidden="true">−</b></button><button class="btn sm mxmag" data-mxz="menu" aria-haspopup="menu" title="The magnification: ImageJ's levels, Fit and 100 %"></button><button class="btn icon sm" data-mxz="in" title="Zoom in (+)" aria-label="Zoom in">${ICON("plus","sm")}</button><button class="btn sm" data-mxz="fit" title="The whole image, as large as the window allows (0, or a double-click)">Fit</button><button class="btn sm" data-mxax aria-haspopup="menu" aria-pressed="false" title="Axes along the image, titled from the file (x and y, or z for a depth scan), a colour bar of the values and grid lines">Axes ${ICON("chev","sm")}</button><button class="btn sm mxlutb" data-mxlut aria-haspopup="menu" title="The lookup table: the colours the values are shown in"><span class="lsw" aria-hidden="true"></span><span class="lnm"></span>${ICON("chev","sm")}</button><button class="btn sm" data-mxbc aria-pressed="false" title="Brightness and contrast: the range of values the table spans (C)">Contrast</button><button class="btn sm" data-mxth aria-pressed="false" title="ImageJ's Threshold: the cells in a range of values shown in red, set by one of ImageJ's sixteen methods or by hand">Threshold</button><button class="btn sm" data-mxch aria-haspopup="menu" aria-pressed="false" title="Channels: the book's matrices of this size shown together, as ImageJ's composite" hidden>Channels ${ICON("chev","sm")}</button><span class="seg mini mxtools" role="radiogroup" aria-label="Tool">${MX_TOOLS.map(([k,ic,t])=>`<button type="button" role="radio" data-mxt="${k}" aria-checked="${k==="rect"}" title="${t}" aria-label="${t}">${ICON(ic,"sm")}</button>`).join("")}</span><button class="btn sm" data-mxrm aria-pressed="false" title="The ROI Manager: the selections kept with this book, measured together (T keeps the selection, M measures it)">Selections</button></span><span class="mxaddr" title="The cell: its row and column"></span><input class="mxval" type="text" spellcheck="false" aria-label="The cell's value" title="The cell's value: type a number and press Enter"><span class="sp"></span><button class="btn sm" data-mxproc aria-haspopup="menu" title="ImageJ's Process menu: filters and arithmetic, each a new matrix that follows this one">Process ${ICON("chev","sm")}</button><button class="btn sm" data-mxmenu aria-haspopup="menu" title="What can be done to this matrix">Matrix ${ICON("chev","sm")}</button><button class="btn sm" data-mxplot aria-haspopup="menu" title="Plot this matrix on a graph of its own">${ICON("chart","sm")}Plot</button></div>
         <div class="mxinfo" hidden><span class="mxdim"></span><span class="mxdsp"></span><span class="mxread" aria-live="off"></span></div>
-        <div class="mxiw" hidden><div class="mximg" tabindex="0" role="img"><canvas></canvas></div><div class="mxside" hidden><section class="mxbc" hidden aria-label="Brightness and contrast"></section><section class="mxroi" hidden aria-label="Selections"></section><section class="mxth" hidden aria-label="Threshold"></section></div></div>
+        <div class="mxiw" hidden><div class="mximg" tabindex="0" role="img"><canvas></canvas></div><div class="mxside" hidden><section class="mxrd" hidden aria-label="Reading the scan"></section><section class="mxbc" hidden aria-label="Brightness and contrast"></section><section class="mxroi" hidden aria-label="Selections"></section><section class="mxth" hidden aria-label="Threshold"></section></div></div>
         <div class="mxgrid" tabindex="0" role="grid" aria-label="The matrix's values"><div class="mxview"></div><div class="mxsp"></div></div>
         <div class="wstabs mxtabs" role="tablist" aria-label="Matrix sheets"></div>
         <div class="mxfoot"><span class="mxsize"></span><span class="mxstate"></span><span class="mxsel"></span></div></div></section>`);
@@ -27936,7 +28025,7 @@ function renderMatWin(id){ const el=$("#w-"+id), bid=mxBid(id), b=matBooks().fin
   if(!st.view) st.view=matRangeOf(s.z).n?"img":"cells";   // an image, unless there is nothing yet to see
   const img=st.view==="img", ib=el.querySelector(".mximg"), gr=el.querySelector(".mxgrid");
   ib.closest(".mxiw").hidden=!img; el.querySelector(".mxinfo").hidden=!img; gr.hidden=img; el.classList.toggle("mximgv",img);
-  const bc=el.querySelector(".mxbc"), rm=el.querySelector(".mxroi"), th=el.querySelector(".mxth"); bc.hidden=!(img&&st.bc); rm.hidden=!(img&&st.rm); th.hidden=!(img&&st.th); el.querySelector(".mxside").hidden=bc.hidden&&rm.hidden&&th.hidden;
+  const bc=el.querySelector(".mxbc"), rm=el.querySelector(".mxroi"), th=el.querySelector(".mxth"), rdp=el.querySelector(".mxrd"); bc.hidden=!(img&&st.bc); rm.hidden=!(img&&st.rm); th.hidden=!(img&&st.th); rdp.hidden=!(img&&(st.tool==="reader"||st.tool==="cross")); if(rdp.hidden) rdp._sig=null; el.querySelector(".mxside").hidden=bc.hidden&&rm.hidden&&th.hidden&&rdp.hidden;
   el.querySelector("[data-mxth]").setAttribute("aria-pressed",String(!!st.th));
   el.querySelectorAll("[data-mxt]").forEach(b=>{ const on=b.dataset.mxt===st.tool; b.setAttribute("aria-checked",String(on)); b.tabIndex=on?0:-1; }); el.querySelector("[data-mxrm]").setAttribute("aria-pressed",String(!!st.rm));
   el.querySelectorAll("[data-mxv]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mxv===st.view)));
@@ -28087,23 +28176,28 @@ function mxImage(s,d){ const k=[s.nx,s.ny,JSON.stringify([s.x,s.y]),d.lut,d.lo,d
   for(let j=0;j<s.ny;j++){ const o=(fy?s.ny-1-j:j)*s.nx; for(let i=0;i<s.nx;i++){ const v=z[o+(fx?s.nx-1-i:i)]; if(v==null) continue; const q=4*(j*s.nx+i), t=3*ij8(v,d.lo,d.hi); px[q]=L[t]; px[q+1]=L[t+1]; px[q+2]=L[t+2]; px[q+3]=255; } }
   ctx.putImageData(im,0,0); o={k,cv,fx,fy}; MXIMG.set(s.z,o); return o; }
 function mxFit(st,s,W,H){ const ry=mxAspect(s), dpr=window.devicePixelRatio||1; let m=Math.min(W/s.nx,H/(s.ny*ry)); if(m*dpr>=2) m=Math.floor(m*dpr+1e-9)/dpr;
-  st.mag=Math.max(IJ_ZOOM[0],Math.min(1024,m)); st.cx=s.nx/2; st.cy=s.ny/2; }
+  st.mag=Math.max(IJ_ZOOM[0],Math.min(1024,m)); st.fitM=st.mag; st.cx=s.nx/2; st.cy=s.ny/2; }
 function mxClamp(st,s,W,H){ const mx=st.mag, my=st.mag*mxAspect(s);
   st.cx=s.nx*mx<=W?s.nx/2:Math.max(W/(2*mx),Math.min(s.nx-W/(2*mx),st.cx)); st.cy=s.ny*my<=H?s.ny/2:Math.max(H/(2*my),Math.min(s.ny-H/(2*my),st.cy)); }
 // Where a cell is drawn (its rectangle in the box), and which cell is under a point of the box.
 function mxCellRect(g,r,c){ const i=g.fx?g.nx-1-c:c, j=g.fy?g.ny-1-r:r; return {x:g.tx+i*g.mx,y:g.ty+j*g.my,w:g.mx,h:g.my}; }
-function mxImgAt(g,px,py){ const i=Math.floor((px-g.tx)/g.mx), j=Math.floor((py-g.ty)/g.my); if(i<0||j<0||i>=g.nx||j>=g.ny) return null; return {c:g.fx?g.nx-1-i:i,r:g.fy?g.ny-1-j:j}; }
+function mxImgAt(g,px,py){ const P=g.port; if(P&&(px<P.x||px>P.x+P.w||py<P.y||py>P.y+P.h)) return null; const i=Math.floor((px-g.tx)/g.mx), j=Math.floor((py-g.ty)/g.my); if(i<0||j<0||i>=g.nx||j>=g.ny) return null; return {c:g.fx?g.nx-1-i:i,r:g.fy?g.ny-1-j:j}; }
 function mxImgDraw(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"); if(!box||box.closest(".mxiw").hidden) return; const st=mxSt(mxBid(id)), s=matOf(st.sid), cv=box.querySelector("canvas"); if(!s||!cv) return;
   const W=box.clientWidth, H=box.clientHeight; if(W<4||H<4) return; const dpr=window.devicePixelRatio||1, ry=mxAspect(s), cw=Math.round(W*dpr), ch=Math.round(H*dpr);
   if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; cv.style.width=W+"px"; cv.style.height=H+"px"; }
-  const key=s.nx+"x"+s.ny+"|"+ry; if(st.mag==null||st.imk!==key){ mxFit(st,s,W,H); st.imk=key; }
-  mxClamp(st,s,W,H);
-  const bk=matBookOf(s.id), comp=mxCompOn(bk,s), mx=st.mag, my=st.mag*ry, tx=Math.round((W/2-st.cx*mx)*dpr)/dpr, ty=Math.round((H/2-st.cy*my)*dpr)/dpr, im=comp?mxCompImage(bk,s):mxImage(s,mxDisp(s)), ctx=cv.getContext("2d");
-  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cw,ch); ctx.imageSmoothingEnabled=false;
+  const bk=matBookOf(s.id), comp=mxCompOn(bk,s), im=comp?mxCompImage(bk,s):mxImage(s,mxDisp(s)), ctx=cv.getContext("2d"), A=mxAxCtx(box,ctx,s,comp);
+  // The image's room (its port): the box less what the axes and the colour bar take, from the numbers in view (IMAGE_SPEC I.8).
+  const key=s.nx+"x"+s.ny+"|"+ry, refit=st.mag==null||st.imk!==key; let m=A.on?mxMargins(A,s,null,W,H):null, g=null;
+  for(let it=0;it<3;it++){ const port=m?{x:m.L,y:m.T,w:Math.max(8,W-m.L-m.R),h:Math.max(8,H-m.T-m.B)}:{x:0,y:0,w:W,h:H};
+    if(refit){ mxFit(st,s,port.w,port.h); st.imk=key; } mxClamp(st,s,port.w,port.h); g=mxGeo(st,s,port,dpr,im);
+    if(!m) break; const m2=mxMargins(A,s,g,W,H); if(["L","R","T","B"].every(k=>Math.abs(m2[k]-m[k])<1)) break; m=m2; }
+  g.W=W; g.H=H; box._g=g; const {tx,ty,mx,my}=g, port=g.port;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cw,ch); ctx.imageSmoothingEnabled=false; ctx.save();
+  if(A.on){ ctx.beginPath(); ctx.rect(Math.round(port.x*dpr),Math.round(port.y*dpr),Math.round(port.w*dpr),Math.round(port.h*dpr)); ctx.clip(); }
   ctx.setTransform(dpr*mx,0,0,dpr*my,dpr*tx,dpr*ty); ctx.drawImage(im.cv,0,0); { const t=matThrOf(s); if(t&&st.thShow!==false) ctx.drawImage(mxThrImage(s,t).cv,0,0); } ctx.setTransform(1,0,0,1,0,0);
+  if(A.grid) mxGridDraw(ctx,g,A);
   if(s.sbar) sbarDraw(ctx,s,s.sbar,dpr*mx,dpr*tx,dpr*ty);
-  const g={tx,ty,mx,my,W,H,fx:im.fx,fy:im.fy,nx:s.nx,ny:s.ny,dpr}; box._g=g;
-  g.e=matExtent(s); mxOverlay(ctx,g,s,st);
+  mxOverlay(ctx,g,s,st);
   const q=mxSel(st), roi=st.roi;
   if(roi&&roi.kind!=="rect"&&roi.kind!=="oval") mxShape(ctx,g,mxRoiNow(st,s),"#ffff00",true);
   else if(st.isel||q.r0!==q.r1||q.c0!==q.c1||roi){ const a=mxCellRect(g,q.r0,q.c0), b=mxCellRect(g,q.r1,q.c1), lw=Math.max(1,Math.round(dpr)), h=(lw%2)/2;
@@ -28113,12 +28207,236 @@ function mxImgDraw(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg")
     else ctx.strokeRect(X0,Y0,Math.max(0,X1-X0),Math.max(0,Y1-Y0));
     if(roi) mxHandlesDraw(ctx,g,mxHandles(g,st,s)); }
   if(st.draft) mxShape(ctx,g,{kind:"poly",pts:st.draft.pts.concat(st.draft.cur?[st.draft.cur]:[]),open:true},"#ffff00",false);
-  box.setAttribute("aria-label",`${s.name}: an image of ${s.ny} × ${s.nx} cells at ${mxMagText(mx)}`); mxRead(id); }
+  mxRdMarks(ctx,g,s,st,A); ctx.restore(); ctx.setTransform(1,0,0,1,0,0);
+  if(A.on) mxAxesDraw(ctx,g,s,A); mxRdTags(ctx,g,s,st,A);
+  box.setAttribute("aria-label",`${s.name}: an image of ${s.ny} × ${s.nx} cells at ${mxMagText(mx)}`+mxAxSay(g,s,A)); mxRead(id); mxRdDraw(id); }
+// What the axes show, said with the image (for a screen reader, and as the image's description).
+function mxAxSay(g,s,A){ const f=g.f; if(!(f.x1>f.x0&&f.y1>f.y0)) return ""; let t="";
+  if(A.ax){ const xa=mxS2D(g,f.x0,f.y1)[0], xb=mxS2D(g,f.x1,f.y1)[0], ya=mxS2D(g,f.x0,f.y1)[1], yb=mxS2D(g,f.x0,f.y0)[1]; t+=`; axes: ${mxAxTitle(s,"x")} from ${fmt(xa,4)} to ${fmt(xb,4)}, ${mxAxTitle(s,"y")} from ${fmt(ya,4)} to ${fmt(yb,4)}`; }
+  if(A.bar){ const d=mxDisp(s); t+=`; colour bar: ${mxAxTitle(s,"z")} from ${fmt(Math.min(d.lo,d.hi),4)} to ${fmt(Math.max(d.lo,d.hi),4)}`; }
+  if(A.grid) t+="; grid lines"; return t; }
+/* ---- Axes and reading a scan (IMAGE_SPEC I.8) ------------------------------------------------------------
+   The image view's axes along the part of the image in view (titled by the matrix's own names and units, which a
+   qudi file gives: x and y position, or z for a depth scan), a colour bar of the values and grid lines at the
+   numbers: this browser's view (kurve.mxaxes), drawn round the image in the room they leave it (its port, g.port;
+   g.f the part of the image in view). Two tools read a scan: the Reader (a cell pinned, st.rd) and the X–Y lines
+   (st.xh: a vertical and a horizontal line, their row and column as profiles), said in a panel beside the image
+   (.mxrd); the toolbar's Reader and X–Y lines on a matrix's graph say the same in their card (scanRead…, shared).
+   Neither changes the matrix; a point kept is the book's, one undo step. */
+function mxAxPref(){ let o=null; try{ o=JSON.parse(localStorage.getItem("kurve.mxaxes")||"null"); }catch(e){} o=o&&typeof o==="object"?o:{};
+  return {ax:o.ax===true,bar:o.bar===true,grid:o.grid===true}; }
+function mxAxSet(k,on){ const p=mxAxPref(); p[k]=on==null?!p[k]:!!on; try{ localStorage.setItem("kurve.mxaxes",JSON.stringify(p)); }catch(e){}
+  // a view at its fit is fitted again in the room left; a zoom is kept
+  matWinIds().forEach(id=>{ if(!winOpen(id)) return; const st=mxSt(mxBid(id)); if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null; mxImgDraw(id); mxImgBar(id); }); }
+function mxAxItems(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), p=mxAxPref(), bk=s&&matBookOf(s.id), comp=!!s&&mxCompOn(bk,s);
+  return [{group:"Shown with the image"},
+    {label:"Axes",checked:p.ax,note:s?`${s.xname||"X"}, ${s.yname||"Y"}`:"",title:"Along the image, numbered in the matrix's units and titled by its names as the file gives them (x and y, or z for a depth scan)",run:()=>mxAxSet("ax")},
+    {label:"Colour bar",checked:p.bar&&!comp,enabled:!comp,note:s?(s.zname||s.name):"",title:comp?"A composite's channels each have their own range: switch Channels off to see one's colour bar":"The lookup table over the range shown, numbered in the values' unit",run:()=>mxAxSet("bar")},
+    {label:"Grid lines",checked:p.grid,title:"Lines across the image at the axes' numbers",run:()=>mxAxSet("grid")}]; }
+// What the axes are drawn with: the box's own font and colours (so both themes and styles), and the view's switches.
+function mxAxCtx(box,ctx,s,comp){ const p=mxAxPref(), cs=getComputedStyle(box), v=(k,d)=>cs.getPropertyValue(k).trim()||d, fs=11, ff=cs.fontFamily||"sans-serif";
+  const A={ax:p.ax,bar:p.bar&&!comp,grid:p.grid,fs,ff,ctx,ink:v("--ink","#111"),muted:v("--muted","#555"),acc:v("--accent","#1d5fa8"),accInk:v("--accent-ink","#fff"),panel:v("--panel","#fff")};
+  A.on=A.ax||A.bar; A.font=`${fs}px ${ff}`; A.small=`${Math.round(fs*0.75)}px ${ff}`; A.mono=`600 ${fs}px ${v("--mono","monospace")}`;
+  // the marks' edge is the opposite of the accent (white under a dark accent, black under Graphite's light one), so they read on any table
+  ctx.save(); ctx.fillStyle=A.acc; const ac=String(ctx.fillStyle); ctx.restore(); const h=/^#([0-9a-f]{6})$/i.exec(ac), lum=h?[0,2,4].reduce((t,i,k)=>t+[0.299,0.587,0.114][k]*parseInt(h[1].slice(i,i+2),16),0)/255:0;
+  A.halo=lum>0.6?"rgba(0,0,0,.85)":"rgba(255,255,255,.92)"; return A; }
+// A number of an axis as tickLabel writes it (m×10ⁿ past 10⁵ or below 10⁻³), its width, and drawn about (x, y).
+const mxLabT=(v,step)=>{ const t=tickLabel(v,step); return typeof t==="string"?{s:t.replace(/-/g,"−")}:{s:(t.m===1?"":String(t.m).replace(/-/g,"−")+"×")+"10",ex:String(t.ex).replace(/-/g,"−")}; };
+function mxLabW(A,L){ const c=A.ctx; c.font=A.font; let w=c.measureText(L.s).width; if(L.ex!=null){ c.font=A.small; w+=c.measureText(L.ex).width+1; c.font=A.font; } return w; }
+function mxLabDraw(A,L,x,y,align){ const c=A.ctx, w=mxLabW(A,L), x0=align==="right"?x-w:align==="center"?x-w/2:x; c.textAlign="left"; c.textBaseline="middle"; c.font=A.font; c.fillText(L.s,x0,y);
+  if(L.ex!=null){ const ws=c.measureText(L.s).width; c.font=A.small; c.fillText(L.ex,x0+ws+1,y-A.fs*0.38); c.font=A.font; } }
+const mxTk=(a,b,len,per)=>niceTicks(Math.min(a,b),Math.max(a,b),Math.max(2,Math.floor(len/per)));
+function mxAxTicks(g){ const f=g.f, xa=mxS2D(g,f.x0,f.y1)[0], xb=mxS2D(g,f.x1,f.y1)[0], ya=mxS2D(g,f.x0,f.y1)[1], yb=mxS2D(g,f.x0,f.y0)[1];
+  return {X:mxTk(xa,xb,f.x1-f.x0,56),Y:mxTk(ya,yb,f.y1-f.y0,40)}; }
+function mxAxTitle(s,k){ const n=k==="x"?s.xname||"X":k==="y"?s.yname||"Y":s.zname||s.name||"Value", u=k==="x"?s.xunit:k==="y"?s.yunit:s.zunit; return u?`${n} (${u})`:n; }
+// Where the image is drawn in its port, and the part of it in view (f).
+function mxGeo(st,s,port,dpr,im){ const mx=st.mag, my=st.mag*mxAspect(s), tx=Math.round((port.x+port.w/2-st.cx*mx)*dpr)/dpr, ty=Math.round((port.y+port.h/2-st.cy*my)*dpr)/dpr;
+  const g={tx,ty,mx,my,W:port.x+port.w,H:port.y+port.h,fx:im.fx,fy:im.fy,nx:s.nx,ny:s.ny,dpr,port,e:matExtent(s)};
+  g.f={x0:Math.max(port.x,tx),x1:Math.min(port.x+port.w,tx+s.nx*mx),y0:Math.max(port.y,ty),y1:Math.min(port.y+port.h,ty+s.ny*my)}; return g; }
+// The room the axes and the colour bar take round the image (from the numbers in view, or the whole scan's before a drawing).
+function mxMargins(A,s,g,W,H){ const fs=A.fs, e=matExtent(s), half=Math.ceil(fs/2)+2, live=g&&g.f.y1>g.f.y0&&g.f.x1>g.f.x0; let L=0,R=0,T=0,B=0;
+  if(A.ax){ const Y=live?mxAxTicks(g).Y:mxTk(e.y0,e.y1,H*0.8,46); let yw=0; Y.ticks.forEach(v=>{ yw=Math.max(yw,mxLabW(A,mxLabT(v,Y.step))); });
+    L=Math.ceil(4+3+yw+6+fs+6); B=4+3+fs+6+fs+6; T=half; R=12; }
+  if(A.bar){ const d=mxDisp(s), lo=Math.min(d.lo,d.hi), hi=Math.max(d.lo,d.hi), h=live?g.f.y1-g.f.y0:H*0.8, Z=hi>lo?mxTk(lo,hi,h,40):{ticks:[lo],step:Math.abs(lo)||1}; let zw=0;
+    Z.ticks.forEach(v=>{ zw=Math.max(zw,mxLabW(A,mxLabT(v,Z.step))); }); R=Math.ceil(10+12+4+3+zw+6+fs+6); T=Math.max(T,half); B=Math.max(B,half); }
+  return {L,R,T,B}; }
+// A lookup table as a strip, its highest value at the top (the colour bar's).
+const MXSTRIP=new Map();
+function mxLutStrip(k,inv){ const key=k+(inv?"~":""); let c=MXSTRIP.get(key); if(c) return c; const L=mxLut(k,inv); c=document.createElement("canvas"); c.width=1; c.height=256;
+  const x=c.getContext("2d"), im=x.createImageData(1,256); for(let i=0;i<256;i++){ const t=3*(255-i), q=4*i; im.data[q]=L[t]; im.data[q+1]=L[t+1]; im.data[q+2]=L[t+2]; im.data[q+3]=255; }
+  x.putImageData(im,0,0); MXSTRIP.set(key,c); return c; }
+// The axes (a frame round the image in view, ticks out, numbers, titles) and the colour bar, in the box's pixels.
+function mxAxesDraw(ctx,g,s,A){ const f=g.f, dpr=g.dpr, fs=A.fs; if(!(f.x1>f.x0&&f.y1>f.y0)) return;
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); const lw=Math.max(1,Math.round(dpr)), al=v=>(Math.round(v*dpr)+(lw%2)/2)/dpr; ctx.lineWidth=lw/dpr; ctx.setLineDash([]);
+  if(A.ax){ const T=mxAxTicks(g), xs=[], ys=[]; ctx.strokeStyle=A.muted; ctx.strokeRect(al(f.x0),al(f.y0),al(f.x1)-al(f.x0),al(f.y1)-al(f.y0)); ctx.beginPath();
+    T.X.ticks.forEach(v=>{ const px=mxD2S(g,v,0).x; if(px<f.x0-0.5||px>f.x1+0.5) return; xs.push([v,px]); ctx.moveTo(al(px),f.y1); ctx.lineTo(al(px),f.y1+4); });
+    T.Y.ticks.forEach(v=>{ const py=mxD2S(g,0,v).y; if(py<f.y0-0.5||py>f.y1+0.5) return; ys.push([v,py]); ctx.moveTo(f.x0,al(py)); ctx.lineTo(f.x0-4,al(py)); }); ctx.stroke();
+    ctx.fillStyle=A.ink; let yw=0; xs.forEach(([v,px])=>mxLabDraw(A,mxLabT(v,T.X.step),px,f.y1+7+fs/2,"center"));
+    ys.forEach(([v,py])=>{ const L=mxLabT(v,T.Y.step); yw=Math.max(yw,mxLabW(A,L)); mxLabDraw(A,L,f.x0-7,py,"right"); });
+    ctx.font=A.font; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(mxAxTitle(s,"x"),(f.x0+f.x1)/2,f.y1+7+fs+6+fs/2,Math.max(24,f.x1-f.x0+60));
+    ctx.save(); ctx.translate(f.x0-7-yw-6-fs/2,(f.y0+f.y1)/2); ctx.rotate(-Math.PI/2); ctx.fillText(mxAxTitle(s,"y"),0,0,Math.max(24,f.y1-f.y0+40)); ctx.restore(); }
+  if(A.bar){ const d=mxDisp(s), bx=f.x1+10, y0=f.y0, y1=f.y1, h=y1-y0;
+    if(h>8){ ctx.imageSmoothingEnabled=true; ctx.drawImage(mxLutStrip(d.lut,d.inv),0,0,1,256,bx,y0,12,h); ctx.imageSmoothingEnabled=false;
+      ctx.strokeStyle=A.muted; ctx.strokeRect(al(bx),al(y0),al(bx+12)-al(bx),al(y1)-al(y0));
+      const lo=Math.min(d.lo,d.hi), hi=Math.max(d.lo,d.hi), Z=hi>lo?mxTk(lo,hi,h,40):{ticks:[lo],step:Math.abs(lo)||1}, zs=[]; let zw=0; ctx.beginPath();
+      Z.ticks.forEach(v=>{ const py=hi>lo?y1-(v-lo)/(hi-lo)*h:(y0+y1)/2; if(py<y0-0.5||py>y1+0.5) return; zs.push([v,py]); ctx.moveTo(bx+12,al(py)); ctx.lineTo(bx+16,al(py)); }); ctx.stroke();
+      ctx.fillStyle=A.ink; zs.forEach(([v,py])=>{ const L=mxLabT(v,Z.step); zw=Math.max(zw,mxLabW(A,L)); mxLabDraw(A,L,bx+19,py,"left"); });
+      ctx.font=A.font; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.save(); ctx.translate(bx+19+zw+6+fs/2,(y0+y1)/2); ctx.rotate(-Math.PI/2); ctx.fillText(mxAxTitle(s,"z"),0,0,Math.max(24,h+40)); ctx.restore(); } }
+  ctx.restore(); }
+// Grid lines across the image at the axes' numbers, light over a dark edge so they read on any table.
+function mxGridDraw(ctx,g,A){ const f=g.f, dpr=g.dpr; if(!(f.x1>f.x0&&f.y1>f.y0)) return; const T=mxAxTicks(g), lw=Math.max(1,Math.round(dpr)), al=v=>(Math.round(v*dpr)+(lw%2)/2)/dpr;
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.lineWidth=lw/dpr; ctx.setLineDash([]);
+  const pass=(col,d)=>{ ctx.strokeStyle=col; ctx.beginPath();
+    T.X.ticks.forEach(v=>{ const px=mxD2S(g,v,0).x; if(px<=f.x0+0.5||px>=f.x1-0.5) return; ctx.moveTo(al(px)+d,f.y0); ctx.lineTo(al(px)+d,f.y1); });
+    T.Y.ticks.forEach(v=>{ const py=mxD2S(g,0,v).y; if(py<=f.y0+0.5||py>=f.y1-0.5) return; ctx.moveTo(f.x0,al(py)+d); ctx.lineTo(f.x1,al(py)+d); }); ctx.stroke(); };
+  pass("rgba(0,0,0,.32)",lw/dpr); pass("rgba(255,255,255,.62)",0); ctx.restore(); }
+// The Reader's cell, and the X–Y lines (started at the middle of the view, on a cell; kept within the scan).
+function mxRdCell(st,s){ const r=st.rd; return r&&r.r>=0&&r.c>=0&&r.r<s.ny&&r.c<s.nx?r:null; }
+function mxXh(st,s,g){ const e=matExtent(s), {X,Y}=matXYOf(s), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  if(!st.xh||!Number.isFinite(st.xh.x)||!Number.isFinite(st.xh.y)){ let x=(e.x0+e.x1)/2, y=(e.y0+e.y1)/2;
+    if(g&&g.f&&g.f.x1>g.f.x0&&g.f.y1>g.f.y0){ const q=mxS2D(g,(g.f.x0+g.f.x1)/2,(g.f.y0+g.f.y1)/2); x=q[0]; y=q[1]; }
+    const c=matCellAt(X,x), r=matCellAt(Y,y); st.xh={x:c<0?x:X[c],y:r<0?y:Y[r],mode:(st.xh&&st.xh.mode)||"both"}; }
+  st.xh.x=cl(st.xh.x,e.x0,e.x1); st.xh.y=cl(st.xh.y,e.y0,e.y1); if(!["both","v","h"].includes(st.xh.mode)) st.xh.mode="both"; return st.xh; }
+// A cell moved on the screen (dx to the right, dy up), whichever way the matrix's X and Y run.
+function mxStepCell(g,s,r,c,dx,dy){ const fx=!!(g&&g.fx), fy=!!(g&&g.fy), cl=(v,n)=>Math.max(0,Math.min(n-1,v));
+  const i=cl((fx?s.nx-1-c:c)+dx,s.nx), j=cl((fy?s.ny-1-r:r)-dy,s.ny); return {c:fx?s.nx-1-i:i,r:fy?s.ny-1-j:j}; }
+// The Reader's mark and the X–Y lines on the image (inside its port), in the accent over a white edge.
+function mxRdMarks(ctx,g,s,st,A){ if(st.tool!=="reader"&&st.tool!=="cross") return; const dpr=g.dpr, f=g.f; ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.setLineDash([]);
+  const ctr=(r,c)=>{ const q=mxCellRect(g,r,c); return {x:q.x+q.w/2,y:q.y+q.h/2,w:q.w,h:q.h}; };
+  const two=(fn,w,dash)=>{ ctx.setLineDash([]); ctx.lineWidth=w+2; ctx.strokeStyle=A.halo; fn(); ctx.lineWidth=w; ctx.strokeStyle=A.acc; if(dash) ctx.setLineDash(dash); fn(); ctx.setLineDash([]); };
+  if(st.tool==="reader"){ const h=st.rdh, p=mxRdCell(st,s);
+    if(h&&!(p&&p.r===h.r&&p.c===h.c)){ const q=ctr(h.r,h.c), R=Math.max(5,Math.min(q.w,q.h)/2+3); ctx.globalAlpha=0.6; two(()=>{ ctx.beginPath(); ctx.arc(q.x,q.y,R,0,2*Math.PI); ctx.stroke(); },1.2); ctx.globalAlpha=1; }
+    if(p){ const q=ctr(p.r,p.c), R=Math.max(7,Math.min(q.w,q.h)/2+4);
+      if(A.ax) two(()=>{ ctx.beginPath(); ctx.moveTo(q.x-R,q.y); ctx.lineTo(f.x0,q.y); ctx.moveTo(q.x,q.y+R); ctx.lineTo(q.x,f.y1); ctx.stroke(); },1,[3,3]);
+      two(()=>{ ctx.beginPath(); ctx.arc(q.x,q.y,R,0,2*Math.PI); ctx.stroke(); },2);
+      if(q.w>=6&&q.h>=6) two(()=>ctx.strokeRect(q.x-q.w/2,q.y-q.h/2,q.w,q.h),1); } }
+  else { const xh=mxXh(st,s,g), sv=xh.mode!=="h", sh=xh.mode!=="v", P=mxD2S(g,xh.x,xh.y);
+    two(()=>{ ctx.beginPath(); if(sv){ ctx.moveTo(P.x,f.y0); ctx.lineTo(P.x,f.y1); } if(sh){ ctx.moveTo(f.x0,P.y); ctx.lineTo(f.x1,P.y); } ctx.stroke(); },1.4,[5,3]);
+    if(sv&&sh){ ctx.beginPath(); ctx.arc(P.x,P.y,6,0,2*Math.PI); ctx.fillStyle=A.panel; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=A.acc; ctx.stroke(); } }
+  ctx.restore(); }
+function mxRRect(c,x,y,w,h,r){ c.beginPath(); if(c.roundRect) c.roundRect(x,y,w,h,r); else c.rect(x,y,w,h); }
+// Their positions as tags just inside the image's edges, as the graph's (clear of the axes' numbers and titles).
+function mxRdTags(ctx,g,s,st,A){ if(st.tool!=="reader"&&st.tool!=="cross") return; const f=g.f; if(!(f.x1>f.x0&&f.y1>f.y0)) return; const {X,Y}=matXYOf(s); let x=null, y=null;
+  if(st.tool==="reader"){ const p=mxRdCell(st,s); if(!p) return; x=X[p.c]; y=Y[p.r]; } else { const xh=mxXh(st,s,g); if(xh.mode!=="h") x=xh.x; if(xh.mode!=="v") y=xh.y; }
+  const P=mxD2S(g,x==null?0:x,y==null?0:y), dpr=g.dpr; ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.font=A.mono; ctx.textBaseline="middle"; ctx.textAlign="center";
+  const tag=(t,cx,cy,anc)=>{ const w=Math.max(28,ctx.measureText(t).width+10), x0=anc==="end"?cx-w:anc==="middle"?cx-w/2:cx; ctx.fillStyle=A.acc; mxRRect(ctx,x0,cy-9,w,18,3); ctx.fill(); ctx.fillStyle=A.accInk; ctx.fillText(t,x0+w/2,cy+0.5); };
+  if(x!=null&&P.x>=f.x0-0.5&&P.x<=f.x1+0.5) tag(fmt(x,5)+(s.xunit?" "+s.xunit:""),Math.max(f.x0+30,Math.min(f.x1-30,P.x)),f.y1-12,"middle");
+  if(y!=null&&P.y>=f.y0-0.5&&P.y<=f.y1+0.5) tag(fmt(y,5)+(s.yunit?" "+s.yunit:""),f.x0+4,Math.max(f.y0+12,Math.min(f.y1-30,P.y-13)),"start");
+  ctx.restore(); }
+// A cell (or the lines) out of view brings the view to it, keeping the zoom.
+function mxRdReveal(id,r,c){ const box=$(`#w-${id} .mximg`), g=box&&box._g, st=mxSt(mxBid(id)); if(!g) return; const q=mxCellRect(g,r,c), P=g.port;
+  if(q.x<P.x||q.x+q.w>P.x+P.w||q.y<P.y||q.y+q.h>P.y+P.h){ st.cx=(q.x-g.tx)/g.mx+0.5; st.cy=(q.y-g.ty)/g.my+0.5; } }
+function mxXhReveal(id){ const box=$(`#w-${id} .mximg`), g=box&&box._g, st=mxSt(mxBid(id)), s=matOf(st.sid); if(!g||!s) return; const xh=mxXh(st,s,g), q=mxD2S(g,xh.x,xh.y), P=g.port;
+  if(xh.mode!=="h"&&(q.x<P.x||q.x>P.x+P.w)) st.cx=(q.x-g.tx)/g.mx; if(xh.mode!=="v"&&(q.y<P.y||q.y>P.y+P.h)) st.cy=(q.y-g.ty)/g.my; }
+// Which line a press is on (within 6 px), and the lines put where the pointer is (each on a cell's centre).
+function mxXhHit(g,st,s,p){ const xh=mxXh(st,s,g), q=mxD2S(g,xh.x,xh.y), nv=xh.mode!=="h"&&Math.abs(p.x-q.x)<=6, nh=xh.mode!=="v"&&Math.abs(p.y-q.y)<=6; return nv&&nh?"c":nv?"v":nh?"h":null; }
+function mxXhAt(g,st,s,p,which){ const xh=mxXh(st,s,g), d=mxS2D(g,p.x,p.y), {X,Y}=matXYOf(s), c=matCellAt(X,d[0]), r=matCellAt(Y,d[1]);
+  if(which!=="h") xh.x=c<0?d[0]:X[c]; if(which!=="v") xh.y=r<0?d[1]:Y[r]; mxXh(st,s,g); }
+// The image view's reading (the panel's door to the window).
+function mxRdCtx(id){ const bid=mxBid(id), st=mxSt(bid), s=matOf(st.sid); if(!s) return null; const bk=matBookOf(s.id), comp=mxCompOn(bk,s), {X,Y}=matXYOf(s), box=()=>$(`#w-${id} .mximg`), G=()=>{ const b=box(); return b&&b._g; };
+  const redraw=()=>{ mxImgDraw(id); };
+  return {s,chans:comp?mxChans(bk,s).filter(q=>!compClean(bk.comp).off.includes(q.id)):[s],tool:st.tool==="cross"?"cross":"reader",pre:"mr"+String(id).replace(/\W/g,"")+"_",
+    cell:()=>mxRdCell(st,s),
+    setCell:(r,c,hint)=>{ st.rd={r,c}; st.rdHint=hint||""; mxRdReveal(id,r,c); redraw(); },
+    step:(dx,dy,n)=>{ let p=mxRdCell(st,s); if(!p){ const g=G(), at=g&&mxImgAt(g,(g.f.x0+g.f.x1)/2,(g.f.y0+g.f.y1)/2); p=at||{r:0,c:0}; if(!at||(!dx&&!dy)){ st.rd={r:p.r,c:p.c}; st.rdHint=""; redraw(); return; } }
+      const q=mxStepCell(G(),s,p.r,p.c,dx*n,dy*n); st.rd=q; st.rdHint=""; mxRdReveal(id,q.r,q.c); redraw(); },
+    xh:()=>mxXh(st,s,G()),
+    setXh:p=>{ const xh=mxXh(st,s,G()); if(p.mode){ xh.mode=p.mode; redraw(); return; } Object.assign(xh,p); mxXh(st,s,G()); st.rdHint=""; mxXhReveal(id); redraw(); },
+    stepXh:(dx,dy,n)=>{ const xh=mxXh(st,s,G()), c=matCellAt(X,xh.x), r=matCellAt(Y,xh.y), q=mxStepCell(G(),s,Math.max(0,r),Math.max(0,c),dx*n,dy*n);
+      if(xh.mode!=="h") xh.x=X[q.c]; if(xh.mode!=="v") xh.y=Y[q.r]; st.rdHint=""; mxXhReveal(id); redraw(); },
+    keep:(x,y)=>matKeepPoint(s.id,x,y,()=>{ st.rm=true; renderMatWin(id); }),
+    hint:t=>{ st.rdHint=t; }, hintNow:()=>st.rdHint||"",
+    done:()=>{ st.tool="rect"; st.rdh=null; renderMatWin(id); const b=box(); if(b) b.focus({preventScroll:true}); }}; }
+function mxRdDraw(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mxrd"); if(!box||box.hidden) return; const o=mxRdCtx(id); if(!o) return;
+  const sig=scanReadSig(o); if(box._sig!==sig){ box._sig=sig;
+    box.innerHTML=`<div class="bch"><b>${o.tool==="reader"?"Data reader":"X–Y lines"}</b><button type="button" class="tb sm icon" data-srx aria-label="Done" title="Done: back to the Rectangle (Esc)">${ICON("x","sm")}</button></div>`+scanReadHtml(o); }
+  scanReadVals(box,o); }
+// A point kept among the matrix book's selections (its ROI Manager), named Point n; one undo step.
+function matKeepPoint(sid,x,y,after){ const b=matBookOf(sid), s=matOf(sid); if(!b||!s||S.readOnly) return null; const rs=(b.rois||[]).slice();
+  const same=rs.find(r=>r.kind==="point"&&r.pts&&r.pts.length===1&&r.pts[0][0]===+x&&r.pts[0][1]===+y); if(same){ toast(`${same.name} is kept there already.`); return same; }
+  let n=rs.length+1; while(rs.some(r=>r.name===`Point ${n}`)) n++; const o={id:"r"+Math.random().toString(36).slice(2,9),name:`Point ${n}`,kind:"point",pts:[[+x,+y]]}; rs.push(o);
+  const at=`${s.xname||"x"} ${fmt(+x,6)}${s.xunit?" "+s.xunit:""}, ${s.yname||"y"} ${fmt(+y,6)}${s.yunit?" "+s.yunit:""}`;
+  matRoisSet(b.id,rs,"keeping a point",`kept ${o.name} at ${at} in the selections of ${b.name}`); if(after) after(o); toast(`Kept ${o.name} at ${at} among the selections of ${b.name}.`,{kind:"done"}); return o; }
+/* The reading of a scan, shared by the image view's panel and the map graph's card: o is {s, chans, tool, pre, cell(),
+   setCell(r, c, hint), step(dx, dy, n), xh(), setXh(patch), stepXh(dx, dy, n), keep(x, y), hint(t), hintNow(), done()}. */
+function scanReadSig(o){ const s=o.s; return [o.tool,s.id,s.xname,s.yname,s.xunit,s.yunit,o.chans.map(q=>q.id+"/"+(q.zname||q.name)+"/"+(q.zunit||"")).join(","),o.tool==="cross"?o.xh().mode:""].join("|"); }
+const SR_MODES=[["both","Both","Both lines: the value where they cross, and the row and column they lie on"],["v","Vertical","The vertical line alone: the column it lies on"],["h","Horizontal","The horizontal line alone: the row it lies on"]];
+function scanReadHtml(o){ const s=o.s, X=esc(s.xname||"X"), Y=esc(s.yname||"Y"), xu=esc(s.xunit||""), yu=esc(s.yunit||""), p=o.pre, inp=(id,k,a)=>`<input type="text" id="${p}${id}" ${a}="${k}" inputmode="decimal" autocomplete="off" spellcheck="false">`;
+  if(o.tool==="reader") return `<div class="srr"><span class="srl">Cell</span><div class="rdstep"><button type="button" class="tb sm icon" data-srk="-1" aria-label="The cell to the left" title="The cell to the left (←; ↑ and ↓ a row; Shift: ten)">${ICON("chevl","sm")}</button><span data-srv="n"></span><button type="button" class="tb sm icon" data-srk="1" aria-label="The cell to the right" title="The cell to the right (→)">${ICON("chevr","sm")}</button></div></div>`
+    +`<div class="srr"><span class="srl">${X}</span><span class="rdval" data-srv="x"></span></div><div class="srr"><span class="srl">${Y}</span><span class="rdval" data-srv="y"></span></div>`
+    +o.chans.map((q,k)=>`<div class="srr"><span class="srl">${esc(q.zname||q.name)}</span><span class="rdval" data-srv="z${k}"></span></div>`).join("")
+    +`<div class="srfind"><span class="srl">Find</span><div class="srxy"><label for="${p}fx">${X}</label>${inp("fx","x","data-srf")}<span class="lab">${xu}</span><label for="${p}fy">${Y}</label>${inp("fy","y","data-srf")}<span class="lab">${yu}</span></div><button type="button" class="btn sm" data-srgo title="The cell at this ${X} and ${Y} (Enter)">Go</button></div>`
+    +`<div class="rdacts"><button type="button" class="btn sm" data-sra="top" title="To the top of the object it is on: from cell to neighbour while the 3 × 3 cells about it grow brighter, so a bright pixel of noise does not stop it">To the top</button><button type="button" class="btn sm" data-sra="keep" title="Keep this cell as a point among the selections of the book (T)"${S.readOnly?" disabled":""}>Keep it</button><button type="button" class="btn sm" data-sra="copy" title="Its position and value, to paste">Copy</button></div><p class="rdhint" data-srv="hint"></p>`;
+  const m=o.xh().mode;
+  return `<div class="seg mini srmodes" role="group" aria-label="Which lines">${SR_MODES.map(([k,l,t])=>`<button type="button" data-srm="${k}" aria-pressed="${m===k}" title="${esc(t)}">${l}</button>`).join("")}</div>`
+    +`<div class="srxy">${m!=="h"?`<label for="${p}lx">${X}</label>${inp("lx","x","data-srl")}<span class="lab">${xu}</span>`:""}${m!=="v"?`<label for="${p}ly">${Y}</label>${inp("ly","y","data-srl")}<span class="lab">${yu}</span>`:""}</div>`
+    +(m==="both"?`<div class="srr"><span class="srl">Where they cross</span><span class="rdval" data-srv="cz"></span></div><div class="srr"><span class="srl">Cell</span><span class="rdval" data-srv="cn"></span></div>`:"")
+    +(m!=="v"?`<div class="srprof" data-srv="ph"></div>`:"")+(m!=="h"?`<div class="srprof" data-srv="pv"></div>`:"")
+    +`<div class="rdacts">${m==="both"?`<button type="button" class="btn sm" data-sra="keep" title="Keep where they cross as a point among the selections of the book (T)"${S.readOnly?" disabled":""}>Keep it</button>`:""}<button type="button" class="btn sm" data-sra="copy" title="Their positions, the value where they cross and the profiles, to paste">Copy</button></div><p class="rdhint" data-srv="hint"></p>`; }
+const srVal=(q,r,c)=>{ const v=q.z[r*q.nx+c]; return v==null||!Number.isFinite(+v)?"empty":fmt(+v,6)+(q.zunit?" "+q.zunit:""); };
+// A profile drawn small: its values against its positions, the other line's place marked; a click there moves that line.
+function cutSvg(cut,at,o){ const W=228, H=44, pad=3, u=cut.u, v=cut.v, n=u.length; let lo=Infinity, hi=-Infinity; v.forEach(w=>{ if(w!=null){ if(w<lo) lo=w; if(w>hi) hi=w; } });
+  const u0=u[0], u1=u[n-1], X=t=>pad+(n>1&&u1!==u0?(t-u0)/(u1-u0):0.5)*(W-2*pad), Yp=w=>hi>lo?H-pad-(w-lo)/(hi-lo)*(H-2*pad):H/2;
+  let d="", pen=false; if(hi>=lo) for(let i=0;i<n;i++){ const w=v[i]; if(w==null){ pen=false; continue; } d+=(pen?"L":"M")+X(u[i]).toFixed(1)+","+Yp(w).toFixed(1); pen=true; }
+  const ax=Number.isFinite(at)&&n>1?X(Math.max(Math.min(u0,u1),Math.min(Math.max(u0,u1),at))):null;
+  return {lo,hi,svg:`<svg class="srspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" ${o.attr} data-u0="${u0}" data-u1="${u1}" data-w="${W}" data-pad="${pad}" role="img" aria-label="${esc(o.label)}"><title>${esc(o.tip)}</title>`
+    +`<path d="${d}" fill="none" stroke="var(--ink-2)" stroke-width="1.3" vector-effect="non-scaling-stroke"/>${ax!=null?`<line x1="${ax.toFixed(1)}" x2="${ax.toFixed(1)}" y1="0" y2="${H}" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`:""}</svg>`}; }
+function scanReadVals(root,o){ const s=o.s, {X,Y}=matXYOf(s), xu=s.xunit?" "+s.xunit:"", yu=s.yunit?" "+s.yunit:"", put=(k,t)=>{ const el=root.querySelector(`[data-srv="${k}"]`); if(el&&el.textContent!==t) el.textContent=t; };
+  const fill=(sel,t)=>{ const el=root.querySelector(sel); if(el&&document.activeElement!==el) el.value=t; };
+  if(o.tool==="reader"){ const c=o.cell();
+    if(c){ put("n",`row ${c.r+1}, column ${c.c+1}`); put("x",fmt(X[c.c],7)+xu); put("y",fmt(Y[c.r],7)+yu); o.chans.forEach((q,k)=>put("z"+k,srVal(q,c.r,c.c))); fill('[data-srf="x"]',fmt(X[c.c],6)); fill('[data-srf="y"]',fmt(Y[c.r],6)); }
+    else { put("n","none yet"); put("x","—"); put("y","—"); o.chans.forEach((q,k)=>put("z"+k,"—")); }
+    put("hint",o.hintNow()||(c?"":`Click a cell, or type its ${s.xname||"X"} and ${s.yname||"Y"} and press Enter.`)); return; }
+  const xh=o.xh(), c=Math.max(0,matCellAt(X,xh.x)), r=Math.max(0,matCellAt(Y,xh.y));
+  fill('[data-srl="x"]',fmt(xh.x,6)); fill('[data-srl="y"]',fmt(xh.y,6));
+  put("cz",o.chans.map(q=>(o.chans.length>1?(q.zname||q.name)+" ":"")+srVal(q,r,c)).join(" · ")); put("cn",`row ${r+1}, column ${c+1}`); put("hint",o.hintNow());
+  const prof=(k,axis,i,at,along,acrossName,acrossVal,acrossU,attr)=>{ const el=root.querySelector(`[data-srv="${k}"]`); if(!el) return; const key=[s.id,axis,i,at,s.zunit].join("|");
+    if(el._k===key&&el._z===s.z) return; el._k=key; el._z=s.z; const cut=matCut(s,axis,i); if(!cut){ el.innerHTML=""; return; }
+    const sv=cutSvg(cut,at,{attr,label:`The values along ${along}`,tip:`Click to move the ${axis==="row"?"vertical":"horizontal"} line there`}), zu=s.zunit?" "+s.zunit:"";
+    el.innerHTML=`<div class="srpt">Along ${esc(along)}, at ${esc(acrossName)} ${esc(fmt(acrossVal,5)+acrossU)}</div>${sv.svg}<div class="srmm">${sv.hi>=sv.lo?`lowest ${esc(fmt(sv.lo,5)+zu)} · highest ${esc(fmt(sv.hi,5)+zu)}`:"every cell empty"}</div>`; };
+  if(xh.mode!=="v") prof("ph","row",r,xh.x,s.xname||"X",s.yname||"Y",Y[r],yu,'data-srp="h"');
+  if(xh.mode!=="h") prof("pv","col",c,xh.y,s.yname||"Y",s.xname||"X",X[c],xu,'data-srp="v"'); }
+function scanReadFind(o,root){ const s=o.s, {X,Y}=matXYOf(s), cur=o.cell(), fx=root.querySelector('[data-srf="x"]'), fy=root.querySelector('[data-srf="y"]');
+  const rd=(el,cv)=>{ const t=(el&&el.value||"").trim(); if(!t) return cv; const v=parseNum(t); return v==null?NaN:v; }, x=rd(fx,cur?X[cur.c]:null), y=rd(fy,cur?Y[cur.r]:null);
+  if(Number.isNaN(x)||Number.isNaN(y)){ toast("Type a number, as on the axes."); return; }
+  if(x==null||y==null){ toast(`Type the ${s.xname||"X"} and the ${s.yname||"Y"} of the cell to find.`); return; }
+  const c=matCellAt(X,x), r=matCellAt(Y,y), e=matExtent(s), out=c<0?["x",x,e.x0,e.x1,s.xname||"X",s.xunit]:r<0?["y",y,e.y0,e.y1,s.yname||"Y",s.yunit]:null;
+  if(out){ toast(`${out[4]} ${fmt(out[1],6)} lies outside the scan, which runs from ${fmt(out[2],5)} to ${fmt(out[3],5)}${out[5]?" "+out[5]:""}.`); return; }
+  if(fx) fx.blur(); if(fy) fy.blur(); o.setCell(r,c); }
+function scanReadLine(o,el){ const s=o.s, k=el.dataset.srl, v=parseNum(el.value); if(v==null){ toast("Type a number, as on the axes."); return; } const e=matExtent(s), lo=k==="x"?e.x0:e.y0, hi=k==="x"?e.x1:e.y1;
+  if(v<lo||v>hi){ toast(`${k==="x"?s.xname||"X":s.yname||"Y"} ${fmt(v,6)} lies outside the scan, which runs from ${fmt(lo,5)} to ${fmt(hi,5)}${(k==="x"?s.xunit:s.yunit)?" "+(k==="x"?s.xunit:s.yunit):""}.`); return; }
+  el.blur(); o.setXh(k==="x"?{x:v}:{y:v}); }
+function scanReadTop(o){ const c=o.cell(); if(!c){ toast("Pin a cell first: click the scan, or find one by its position."); return; } const q=matClimb(o.s,c.r,c.c,{k:1}); if(!q) return;
+  o.setCell(q.r,q.c,q.steps?`Climbed ${q.steps} cell${q.steps===1?"":"s"}, to where no neighbour is brighter.`:"No neighbour is brighter: this cell is a top already."); }
+function scanReadKeep(o){ const s=o.s, {X,Y}=matXYOf(s); if(S.readOnly) return;
+  if(o.tool==="reader"){ const c=o.cell(); if(!c){ toast("Pin a cell first: click the scan, or find one by its position."); return; } o.keep(X[c.c],Y[c.r]); return; }
+  const xh=o.xh(); o.keep(xh.x,xh.y); }
+function scanReadText(o){ const s=o.s, {X,Y}=matXYOf(s), h=(n,u)=>u?`${n} (${u})`:n, xn=h(s.xname||"x",s.xunit), yn=h(s.yname||"y",s.yunit), out=[];
+  const vals=(r,c)=>o.chans.forEach(q=>{ const v=q.z[r*q.nx+c]; out.push(`${h(q.zname||q.name,q.zunit)}\t${v==null?"":v}`); });
+  if(o.tool==="reader"){ const c=o.cell(); if(!c) return ""; out.push(`${s.name}\trow ${c.r+1}\tcolumn ${c.c+1}`,`${xn}\t${X[c.c]}`,`${yn}\t${Y[c.r]}`); vals(c.r,c.c); return out.join("\n"); }
+  const xh=o.xh(), c=Math.max(0,matCellAt(X,xh.x)), r=Math.max(0,matCellAt(Y,xh.y)), zn=h(s.zname||s.name,s.zunit);
+  if(xh.mode!=="h") out.push(`${xn}\t${xh.x}`); if(xh.mode!=="v") out.push(`${yn}\t${xh.y}`); if(xh.mode==="both"){ out.push(`row ${r+1}\tcolumn ${c+1}`); vals(r,c); }
+  const tab=(cut,un)=>{ out.push("",`${un}\t${zn}`); cut.u.forEach((u,i)=>out.push(`${u}\t${cut.v[i]==null?"":cut.v[i]}`)); };
+  if(xh.mode!=="v"){ out.push("",`Along ${s.xname||"x"}, at ${yn} ${Y[r]}`); tab(matCut(s,"row",r),xn); }
+  if(xh.mode!=="h"){ out.push("",`Along ${s.yname||"y"}, at ${xn} ${X[c]}`); tab(matCut(s,"col",c),yn); }
+  return out.join("\n"); }
+// The panel's and the card's clicks and Enter; true when it was theirs.
+function scanReadEvent(e,o,root){ const t=e.target; if(!t||!t.closest) return false;
+  if(e.type==="keydown"){ if(e.key!=="Enter") return false; const f=t.closest("[data-srf]"), l=t.closest("[data-srl]"); if(f){ e.preventDefault(); scanReadFind(o,root); return true; } if(l){ e.preventDefault(); scanReadLine(o,l); return true; } return false; }
+  if(t.closest("[data-srx]")){ o.done(); return true; }
+  const k=t.closest("[data-srk]"); if(k){ o.step(+k.dataset.srk,0,1); return true; }
+  if(t.closest("[data-srgo]")){ scanReadFind(o,root); return true; }
+  const a=t.closest("[data-sra]"); if(a){ const w=a.dataset.sra; if(w==="top") scanReadTop(o); else if(w==="keep") scanReadKeep(o); else if(w==="copy"){ const tx=scanReadText(o); if(tx) copyText(tx,"Copied what the reader shows."); else toast("Pin a cell first: click the scan, or find one by its position."); } return true; }
+  const m=t.closest("[data-srm]"); if(m){ o.setXh({mode:m.dataset.srm}); return true; }
+  const sp=t.closest("[data-srp]"); if(sp){ const b=sp.getBoundingClientRect(), W=+sp.dataset.w, pad=+sp.dataset.pad, u0=+sp.dataset.u0, u1=+sp.dataset.u1, {X,Y}=matXYOf(o.s);
+    const f=Math.max(0,Math.min(1,((e.clientX-b.left)/Math.max(1,b.width)*W-pad)/(W-2*pad))), u=u0+f*(u1-u0);
+    if(sp.dataset.srp==="h"){ const c=matCellAt(X,u); if(c>=0) o.setXh({x:X[c]}); } else { const r=matCellAt(Y,u); if(r>=0) o.setXh({y:Y[r]}); } return true; }
+  return false; }
 /* ---- Selections (IMAGE_SPEC I.4): ImageJ's tools on the image (Hand, Rectangle, Oval, Polygon, Straight line, Points), the
    selection drawn in ImageJ's yellow with its handles, moved and resized, an arrow moving it a cell; a rectangle's and an oval's
    cells are the cell selection (st.r…er), a polygon's corners, a line's ends and the points are in X and Y (st.roi). M measures it,
    K profiles a line, T keeps it in the book's ROI Manager. ---- */
-const MX_TOOLS=[["hand","pan","Hand: drag to move the image (Space+drag with any tool)"],["rect","rect","Rectangle: drag over cells"],["oval","ellipse","Oval: drag its bounding cells"],["poly","poly","Polygon: click each corner, double-click or Enter to finish"],["line","line","Straight line: drag from one end to the other (K profiles it)"],["point","point","Points: click each one"]];
+const MX_TOOLS=[["hand","pan","Hand: drag to move the image (Space+drag with any tool)"],["rect","rect","Rectangle: drag over cells"],["oval","ellipse","Oval: drag its bounding cells"],["poly","poly","Polygon: click each corner, double-click or Enter to finish"],["line","line","Straight line: drag from one end to the other (K profiles it)"],["point","point","Points: click each one"],["reader","reader","Data reader: click a cell to read its position and value; the arrows step a cell (Shift: ten); a drag moves the image"],["cross","xylines","X–Y lines: a vertical and a horizontal line, dragged, clicked to or typed, read where they cross and along them"]];
 // A point of the image (in X and Y) on the box and back, through the cells' extent (the image drawn evenly, as ImageJ's).
 function mxD2S(g,x,y){ const e=g.e; return {x:g.tx+(x-e.x0)/(e.x1-e.x0)*g.nx*g.mx, y:g.ty+(e.y1-y)/(e.y1-e.y0)*g.ny*g.my}; }
 function mxS2D(g,px,py){ const e=g.e; return [e.x0+(px-g.tx)/(g.mx*g.nx)*(e.x1-e.x0), e.y1-(py-g.ty)/(g.my*g.ny)*(e.y1-e.y0)]; }
@@ -28256,7 +28574,8 @@ function mxImgBar(id){ const el=$("#w-"+id); if(!el) return; const st=mxSt(mxBid
   el.querySelector(".mxmag").textContent=st.mag==null?"Fit":mxMagText(st.mag); el.querySelector(".mxdim").textContent=mxDimText(s);
   const d=matDispOf(s), lb=el.querySelector("[data-mxlut]"); lb.querySelector(".lsw").style.background=cmapCss((d.inv?"~":"")+d.lut); lb.querySelector(".lnm").textContent=lutName(d.lut)+(d.inv?" inv.":"");
   el.querySelector(".mxdsp").textContent=mxDispLine(s); el.querySelector("[data-mxbc]").setAttribute("aria-pressed",String(!!st.bc));
-  { const bk=matBookOf(s.id), ch=el.querySelector("[data-mxch]"); ch.hidden=mxChans(bk,s).length<2; ch.setAttribute("aria-pressed",String(mxCompOn(bk,s))); } }
+  { const bk=matBookOf(s.id), ch=el.querySelector("[data-mxch]"); ch.hidden=mxChans(bk,s).length<2; ch.setAttribute("aria-pressed",String(mxCompOn(bk,s))); }
+  { const ax=el.querySelector("[data-mxax]"), p=mxAxPref(); if(ax) ax.setAttribute("aria-pressed",String(p.ax||p.bar||p.grid)); } }
 // The readout: the cell under the pointer (or the one selected), as ImageJ's status bar gives it.
 function mxRead(id,pt){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"), out=el&&el.querySelector(".mxread"); if(!out||!box._g) return; const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return;
   if(pt!==undefined) box._pt=pt; const p=box._pt, at=p?mxImgAt(box._g,p.x,p.y):st.isel?{r:st.r,c:st.c}:null;
@@ -28265,15 +28584,16 @@ function mxRead(id,pt){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg")
   out.textContent=`${s.xname||"X"} ${u(X[at.c],s.xunit)} · ${s.yname||"Y"} ${u(Y[at.r],s.yunit)} · ${cv||(v==null?"empty":u(v,s.zunit))} · row ${at.r+1}, column ${at.c+1}`; }
 // Zooms to m about a point of the box (its middle by default), keeping the cell there under it.
 function mxZoomTo(id,m,px,py){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"); if(!box) return; const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return;
-  const W=box.clientWidth, H=box.clientHeight, ry=mxAspect(s); if(st.mag==null) mxFit(st,s,W,H); if(px==null){ px=W/2; py=H/2; }
-  m=Math.max(IJ_ZOOM[0],Math.min(Math.max(32,st.mag),m)); const ux=st.cx+(px-W/2)/st.mag, uy=st.cy+(py-H/2)/(st.mag*ry);
-  st.mag=m; st.cx=ux-(px-W/2)/m; st.cy=uy-(py-H/2)/(m*ry); mxImgDraw(id); mxImgBar(id); }
+  const P=box._g&&box._g.port||{x:0,y:0,w:box.clientWidth,h:box.clientHeight}, ry=mxAspect(s), mx0=P.x+P.w/2, my0=P.y+P.h/2; if(st.mag==null) mxFit(st,s,P.w,P.h); if(px==null){ px=mx0; py=my0; }
+  m=Math.max(IJ_ZOOM[0],Math.min(Math.max(32,st.mag),m)); const ux=st.cx+(px-mx0)/st.mag, uy=st.cy+(py-my0)/(st.mag*ry);
+  st.mag=m; st.cx=ux-(px-mx0)/m; st.cy=uy-(py-my0)/(m*ry); mxImgDraw(id); mxImgBar(id); }
 function mxZoomStep(id,up,pt){ const st=mxSt(mxBid(id)); if(st.mag==null) return; const m=up?ijZoomUp(st.mag):ijZoomDown(st.mag); if(m!==st.mag) mxZoomTo(id,m,pt&&pt.x,pt&&pt.y); }
-function mxZoomFit(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"), st=mxSt(mxBid(id)), s=matOf(st.sid); if(!box||!s) return; mxFit(st,s,box.clientWidth,box.clientHeight); mxImgDraw(id); mxImgBar(id); }
+function mxZoomFit(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"), st=mxSt(mxBid(id)), s=matOf(st.sid); if(!box||!s) return; st.mag=null; mxImgDraw(id); mxImgBar(id); }
 // Brings the active corner of the selection into view.
 function mxImgReveal(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"), g=box&&box._g; if(!g) return; const st=mxSt(mxBid(id)), rc=mxCellRect(g,st.er,st.ec);
-  if(rc.x<0) st.cx-=(-rc.x)/g.mx+0.5; else if(rc.x+rc.w>g.W) st.cx+=(rc.x+rc.w-g.W)/g.mx+0.5;
-  if(rc.y<0) st.cy-=(-rc.y)/g.my+0.5; else if(rc.y+rc.h>g.H) st.cy+=(rc.y+rc.h-g.H)/g.my+0.5; }
+  const P=g.port||{x:0,y:0,w:g.W,h:g.H};
+  if(rc.x<P.x) st.cx-=(P.x-rc.x)/g.mx+0.5; else if(rc.x+rc.w>P.x+P.w) st.cx+=(rc.x+rc.w-P.x-P.w)/g.mx+0.5;
+  if(rc.y<P.y) st.cy-=(P.y-rc.y)/g.my+0.5; else if(rc.y+rc.h>P.y+P.h) st.cy+=(rc.y+rc.h-P.y-P.h)/g.my+0.5; }
 function mxSetView(id,v){ const st=mxSt(mxBid(id)); if(st.view===v) return; if(st.edit) mxEdEnd(id,true,true); st.view=v; renderMatWin(id); if(v==="cells"){ mxReveal(id); mxDraw(id); }
   const f=mxFocusEl(id); if(f) f.focus({preventScroll:true}); }
 function mxMagItems(id){ const st=mxSt(mxBid(id)), m=st.mag;
@@ -28289,6 +28609,9 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
   el.querySelector("[data-mxbc]").addEventListener("click",e=>{ e.stopPropagation(); mxBcToggle(id); });
   el.querySelector("[data-mxth]").addEventListener("click",e=>{ e.stopPropagation(); mxThToggle(id); });
   el.querySelector("[data-mxch]").addEventListener("click",e=>{ e.stopPropagation(); toggleMenu(e.currentTarget,()=>mxChanItems(mxSt(bid()).sid),{label:"Channels"}); });
+  el.querySelector("[data-mxax]").addEventListener("click",e=>{ e.stopPropagation(); toggleMenu(e.currentTarget,()=>mxAxItems(id),{label:"Axes"}); });
+  { const rdp=el.querySelector(".mxrd"); rdp.addEventListener("click",e=>{ const o=mxRdCtx(id); if(o) scanReadEvent(e,o,rdp); });
+    rdp.addEventListener("keydown",e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); const o=mxRdCtx(id); if(o) o.done(); return; } if(e.key==="Enter"){ const o=mxRdCtx(id); if(o&&scanReadEvent(e,o,rdp)) e.stopPropagation(); } }); }
   el.querySelector(".mxzoom").addEventListener("click",e=>{ const b=e.target.closest("[data-mxz]"); if(!b) return; const k=b.dataset.mxz;
     if(k==="menu") toggleMenu(b,()=>mxMagItems(id),{label:"Magnification",focus:"checked"}); else if(k==="fit") mxZoomFit(id); else mxZoomStep(id,k==="in"); });
   box.addEventListener("wheel",e=>{ e.preventDefault(); const st=mxSt(bid()); if(st.mag==null) return; const p=at(e);
@@ -28303,6 +28626,9 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(pts.size===2){ const [a,b]=[...pts.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),m:st.mag,c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}; drag=null; return; }
     e.preventDefault(); const base={x:p.x,y:p.y,cx:st.cx,cy:st.cy,moved:false};
     if(space||e.button===1||st.tool==="hand"){ drag=Object.assign(base,{k:"pan"}); return; }
+    { const P=g.port; if(P&&(p.x<P.x||p.x>P.x+P.w||p.y<P.y||p.y>P.y+P.h)){ drag=Object.assign(base,{k:"pan"}); return; } }   // the axes' margins move the image
+    if(st.tool==="reader"){ drag=Object.assign(base,{k:"rd"}); return; }
+    if(st.tool==="cross"){ const which=mxXhHit(g,st,s,p), md=mxXh(st,s,g).mode; drag=Object.assign(base,{k:"xh",which:which||(md==="v"?"v":md==="h"?"h":"c")}); if(!which) mxXhAt(g,st,s,p,drag.which); st.rdHint=""; mxImgDraw(id); return; }
     if(st.draft){ drag=Object.assign(base,{k:"poly"}); return; }
     const snap={r:st.r,c:st.c,er:st.er,ec:st.ec,roi:st.roi&&JSON.parse(JSON.stringify(st.roi)),d0:mxS2D(g,p.x,p.y)};
     const h=!e.shiftKey&&mxHandles(g,st,s).find(q=>Math.hypot(q.x-p.x,q.y-p.y)<=6); if(h){ drag=Object.assign(base,{k:"h",h:h.k,snap}); return; }
@@ -28313,9 +28639,12 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(pts.has(e.pointerId)) pts.set(e.pointerId,p);
     if(pinch&&pts.size>=2){ const [a,b]=[...pts.values()], d=Math.hypot(a.x-b.x,a.y-b.y), c={x:(a.x+b.x)/2,y:(a.y+b.y)/2}; if(pinch.d>0&&d>0){ mxZoomTo(id,pinch.m*d/pinch.d,pinch.c.x,pinch.c.y); st.cx-=(c.x-pinch.c.x)/st.mag; st.cy-=(c.y-pinch.c.y)/(st.mag*mxAspect(matOf(st.sid))); pinch.c=c; pinch.m=st.mag; pinch.d=d; mxImgDraw(id); } return; }
     if(st.draft&&g&&!(e.buttons&1)){ st.draft.cur=mxS2D(g,p.x,p.y); mxImgDraw(id); }
+    if(drag&&drag.k==="xh"&&(e.buttons&1)&&s&&g){ const P=g.port; mxXhAt(g,st,s,{x:Math.max(P.x,Math.min(P.x+P.w,p.x)),y:Math.max(P.y,Math.min(P.y+P.h,p.y))},drag.which); drag.moved=true; mxImgDraw(id); mxRead(id,p); return; }
+    if(!drag&&s&&g&&st.tool==="reader"){ const c=mxImgAt(g,p.x,p.y), h=st.rdh; if((c?c.r+":"+c.c:"")!==(h?h.r+":"+h.c:"")){ st.rdh=c; mxImgDraw(id); } }
+    { const w=!drag&&s&&g&&st.tool==="cross"?mxXhHit(g,st,s,p):null, cu=w==="c"?"move":w==="v"?"ew-resize":w==="h"?"ns-resize":""; if(box.style.cursor!==cu) box.style.cursor=cu; }
     if(drag&&(e.buttons&5)&&s&&g){ if(!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)>3) drag.moved=true; if(!drag.moved){ mxRead(id,p); return; }
       const k=drag.k, c=dcell(g,p.x,p.y), d1=mxS2D(g,p.x,p.y);
-      if(k==="pan"){ box.classList.add("panning"); st.cx=drag.cx-(p.x-drag.x)/st.mag; st.cy=drag.cy-(p.y-drag.y)/(st.mag*mxAspect(s)); }
+      if(k==="pan"||k==="rd"){ box.classList.add("panning"); st.cx=drag.cx-(p.x-drag.x)/st.mag; st.cy=drag.cy-(p.y-drag.y)/(st.mag*mxAspect(s)); }
       else if(k==="ext"){ st.er=c.r; st.ec=c.c; }
       else if(k==="new"){ st.roi={kind:st.tool}; st.roiId=null; st.r=drag.a.r; st.c=drag.a.c; st.er=c.r; st.ec=c.c; st.isel=true; }
       else if(k==="newline"){ st.roi={kind:"line",x0:drag.d0[0],y0:drag.d0[1],x1:d1[0],y1:d1[1]}; st.roiId=null; st.isel=true; }
@@ -28335,7 +28664,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
   const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; box.classList.remove("panning"); const d=drag; drag=null; if(!d||e.type==="pointercancel") return;
     const st=mxSt(bid()), s=matOf(st.sid), g=box._g; if(!s||!g) return;
     if(d.moved){ if(d.k==="new"||d.k==="newline"||d.k==="h"||d.k==="m") { box._sig=null; const rm=$(`#w-${id} .mxroi`); if(rm) rm._sig=null; mxRoiDraw(id); } return; }
-    if(d.k==="pan"||d.k==="h"||d.k==="m"||d.k==="ext") return;
+    if(d.k==="pan"||d.k==="h"||d.k==="m"||d.k==="ext"||d.k==="xh") return;
+    if(d.k==="rd"){ const c=mxImgAt(g,d.x,d.y); if(c){ st.rd={r:c.r,c:c.c}; st.rdHint=""; mxImgDraw(id); } return; }
     const c=dcell(g,d.x,d.y), pt=mxS2D(g,d.x,d.y);
     if(d.k==="poly"){ if(!st.draft){ st.draft={pts:[pt],cur:null}; st.roi=null; }
       else { const f=mxD2S(g,...st.draft.pts[0]); if(st.draft.pts.length>=3&&Math.hypot(f.x-d.x,f.y-d.y)<=6){ mxPolyEnd(id); return; } const l=mxD2S(g,...st.draft.pts[st.draft.pts.length-1]); if(Math.hypot(l.x-d.x,l.y-d.y)>2) st.draft.pts.push(pt); }
@@ -28344,8 +28674,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     // a click: the cell, and no shape
     st.roi=null; st.roiId=null; st.r=st.er=c.r; st.c=st.ec=c.c; st.isel=true; mxImgDraw(id); mxFoot(id); mxRoiDraw(id); };
   box.addEventListener("pointerup",up); box.addEventListener("pointercancel",up);
-  box.addEventListener("pointerleave",()=>{ if(!drag) mxRead(id,null); });
-  box.addEventListener("dblclick",e=>{ const st=mxSt(bid()); if(st.draft){ mxPolyEnd(id); return; } if(!e.shiftKey&&(st.tool==="hand"||!st.roi)) mxZoomFit(id); });
+  box.addEventListener("pointerleave",()=>{ if(!drag) mxRead(id,null); const st=mxSt(bid()); if(st.rdh){ st.rdh=null; mxImgDraw(id); } });
+  box.addEventListener("dblclick",e=>{ const st=mxSt(bid()); if(st.draft){ mxPolyEnd(id); return; } if(st.tool==="reader"||st.tool==="cross") return; if(!e.shiftKey&&(st.tool==="hand"||!st.roi)) mxZoomFit(id); });
   box.addEventListener("keyup",e=>{ if(e.key===" ") space=false; });
   box.addEventListener("keydown",e=>{ const st=mxSt(bid()), s=matOf(st.sid); if(!s) return; const k=e.key, ctl=e.ctrlKey||e.metaKey, p=box._pt;
     if(k===" "){ space=true; e.preventDefault(); return; }
@@ -28353,6 +28683,10 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(!ctl&&!e.altKey&&(k==="-"||k==="_")){ e.preventDefault(); mxZoomStep(id,false,p); return; }
     if(!ctl&&!e.altKey&&k==="0"){ e.preventDefault(); mxZoomFit(id); return; }
     if(!ctl&&!e.altKey&&(k==="c"||k==="C")){ e.preventDefault(); mxBcToggle(id); return; }
+    if(st.tool==="reader"||st.tool==="cross"){ const o=mxRdCtx(id);
+      if(o&&/^Arrow/.test(k)&&!ctl&&!e.altKey){ e.preventDefault(); const n=e.shiftKey?10:1, dx=k==="ArrowRight"?1:k==="ArrowLeft"?-1:0, dy=k==="ArrowUp"?1:k==="ArrowDown"?-1:0; if(st.tool==="reader") o.step(dx,dy,n); else o.stepXh(dx,dy,n); mxRead(id); return; }
+      if(o&&k==="Escape"){ e.preventDefault(); o.done(); return; }
+      if(o&&!ctl&&!e.altKey&&(k==="t"||k==="T")){ e.preventDefault(); scanReadKeep(o); return; } }
     const mv={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];
     if(mv){ e.preventDefault(); const g=box._g; let [dr,dc]=mv; if(g){ if(g.fy) dr=-dr; if(g.fx) dc=-dc; }
       if(st.roi&&!e.shiftKey){ mxRoiShift(id,dr,dc); mxImgReveal(id); mxImgDraw(id); mxFoot(id); return; }
@@ -28373,7 +28707,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
       {label:"Profile",kbd:"K",title:"The straight line's profile, plotted",enabled:!S.readOnly&&!!(st.roi&&st.roi.kind==="line"),run:()=>mxProfile(id)},
       {label:"Histogram",kbd:"H",title:"ImageJ's histogram of the selection, or of the whole matrix, with its numbers",run:()=>ijHistDlg(s.id)},
       {label:"Keep the selection",kbd:"T",title:"Into the book's ROI Manager",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxRoiAdd(id)},
-      {label:"Results on the image",checked:st.ov!==false,title:"What analyses of this matrix found (maxima, spots, profiles, regions), drawn over it in cyan",run:()=>{ st.ov=st.ov===false; mxImgDraw(id); }},"-",
+      {label:"Results on the image",checked:st.ov!==false,title:"What analyses of this matrix found (maxima, spots, profiles, regions), drawn over it in cyan",run:()=>{ st.ov=st.ov===false; mxImgDraw(id); }},{label:"Axes, colour bar and grid",title:"Shown with the image: axes titled from the file, a colour bar of the values, grid lines",sub:()=>mxAxItems(id)},"-",
       {label:"Copy the cells",kbd:"Ctrl+C",run:()=>copyText(mxSelText(s,mxSel(st)),"The cells")},{label:"Show the cell's value",kbd:"F2",title:"The Cells view at this cell",run:()=>{ mxSetView(id,"cells"); }},
       {label:"Crop to the selection…",enabled:!S.readOnly&&(q.r0!==q.r1||q.c0!==q.c1),run:()=>matCropDlg(s.id)},"-"].concat(matMenuItems(s.id)),{label:"Image"}); });
   new ResizeObserver(()=>{ if(winOpen(id)&&!box.hidden&&!box._rz) box._rz=requestAnimationFrame(()=>{ box._rz=0; mxImgDraw(id); mxImgBar(id); }); }).observe(box); }
@@ -28489,6 +28823,7 @@ function matMenuItems(sid){ const s=matOf(sid), ro=S.readOnly, on=!!s&&!ro;
     {label:"Scale bar…",enabled:on,title:"ImageJ's Scale Bar on the image and its picture: a length in X's unit, its text, colours and place",run:()=>sbarDlg(sid)},
     s&&s.sbar?{label:"Remove the scale bar",enabled:on,run:()=>{ matSbarSet(sid,null); toast("The scale bar is removed.",{action:"Undo",run:undo}); }}:null,
     {label:"Channels",enabled:!!s,title:"The book's matrices of this size shown together, as ImageJ's composite",sub:()=>mxChanItems(sid)},
+    {label:"Axes, colour bar and grid",enabled:!!s,title:"Shown with its image: axes titled from the file (x and y, or z for a depth scan), a colour bar of the values, grid lines",sub:()=>{ const bk=matBookOf(sid); return bk?mxAxItems(mxWinId(bk.id)):[]; }},
     {label:"Save the image as PNG",enabled:!!s,title:"The image as shown, each cell a block of pixels, with its scale bar and its calibration bar",run:()=>mxSavePng(sid)},
     {label:"Process",enabled:!!s,title:"ImageJ's Process menu: filters and arithmetic, each a new matrix that follows this one",sub:()=>ijProcItems(sid)},
     {label:"Analyze particles…",enabled:on,title:ANA_KINDS.ijparticles.help,run:()=>anaDlg("ijparticles",{p:ijpaStart(sid)})},
@@ -33407,7 +33742,7 @@ function renderTop(){
   if(document.activeElement!==ni||ni.dataset.pid!==(p?p.id:"")) ni.value=p?p.name||"":"";
   ni.dataset.pid=p?p.id:""; ni.disabled=!p||S.readOnly;
   ni.title=p?(S.readOnly?"Project name":"Project name. Click to rename it.")+(p.file&&p.file.name?` Last saved to a file as ${p.file.name}, ${new Date(p.file.at).toLocaleString()} (Ctrl+S).`:""):"";
-  const pl=p?GP():{}, off=!p||S.readOnly, data=!!(p&&pointsAll().length), has=data&&graphWinIds().some(winOpen);
+  const pl=p?GP():{}, off=!p||S.readOnly, data=!!(p&&graphDrawable()), has=data&&graphWinIds().some(winOpen);   // a matrix's graph too (IMAGE_SPEC I.8)
   // Before there is a graph on the desk its tools and switches are drawn off: there is
   // nothing for them to change yet. The status bar says how to make one.
   [["revX",!!pl.revX],["logY",!!pl.logY],["grid",!!pl.grid]].forEach(([k,on])=>{ const b=$("#"+k); b.setAttribute("aria-pressed",String(on)); b.disabled=off||!has; });
@@ -37008,7 +37343,7 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
 <p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
-{id:"matrices", g:"Data", t:"Matrices", kw:"scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
+{id:"matrices", g:"Data", t:"Matrices", kw:"axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
  lead:"A grid of values Z with its X along the top and its Y down the side, as Origin's matrix: kept in a book of its own, drawn by a graph as a map.",
  body:`<h2>Making one</h2>
 <p>${MP("Data › Matrix")} has three ways in. <em>New matrix…</em> asks for the rows and columns, X and Y from first to last (evenly spaced), and the values: empty, one number in every cell, or a formula. <em>From columns…</em> reads the block selected in the worksheet: its columns become the matrix's columns and its rows the rows; when its first row and first column are numbers running one way and the corner is empty, they are X and Y. <em>From a picture…</em> reads a PNG or JPEG: its grey values (0 to 255, weighted as ITU-R BT.601), or its red, green, blue or opacity; X counts the pixels from the left and Y from the bottom, so the picture is upright on a graph.</p>
@@ -37019,6 +37354,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <p>The image is shown as ImageJ shows a 32-bit image: each value scaled into 256 steps between the range shown (below it the table's first colour, above it its last) and coloured by a <b>lookup table</b>, the button beside Fit: ImageJ's own (Grays, Fire, Ice, Spectrum, 3-3-2 RGB, Red, Green, Blue, Cyan, Magenta, Yellow, Red/Green, HiLo, which marks the lowest step blue and the highest red) or Kurve's maps, and <em>Inverted</em> for its colours in the other order. <b>Contrast</b> (or ${K("C")}) opens ImageJ's Brightness and Contrast beside the image: the values' histogram with the range shown drawn over it, the table under it with the range's ends, and Minimum, Maximum, Brightness and Contrast as ImageJ's sliders (the image follows as one moves; letting go is one undo step). <em>Auto</em> is ImageJ's: each press leaves more of the brightest and darkest values out of the range, and after a few presses starts again; <em>Reset</em> the values' whole range; <em>Set…</em> two numbers (for every sheet of the book, if asked); <em>Enhance…</em> ImageJ's Enhance Contrast, the share of the values shown in the end colours (0.35 % to begin with). The table and range are kept with the matrix and undone with it, but are no change of its values (nothing in its record): a graph of the matrix uses them unless it has a colour map of its own, a TIFF saved for ImageJ carries the range as its display range, and Matrix › Save the image as PNG writes the image as shown, each cell a block of pixels, with a calibration bar beside it.</p>
 <p><b>Selections</b> are made as in ImageJ, with the tools on the image's bar: the Hand (to move the image; Space+drag or the middle button with any tool), Rectangle (ImageJ's first, chosen to begin with), Oval, Polygon (a click at each corner, a double click, ${K("Enter")} or a click on the first corner to finish, ${K("Backspace")} for the last corner), Straight line and Points (a click each). The selection is drawn in ImageJ's yellow with its handles: drag a handle to resize it (a rectangle's and an oval's edges go to the cells' boundaries), drag inside it to move it, and the arrows move it a cell; ${K("Esc")} lets go of it, ${K("Ctrl+A")} selects every cell. ImageJ's keys: ${K("M")} measures the selection, ${K("K")} plots a line's profile at once, ${K("T")} keeps it. Measure…, Profile… and the rest start from it.</p>
 <p>The <b>ROI Manager</b> (<em>Selections</em> on the bar) keeps selections with the book, as ImageJ's: a click on one shows it on the image, a double click renames it; Add, Update, Delete, Delete all; <em>Show all</em> draws every one numbered in cyan. <em>Measure</em> (or ${K("M")}) puts a row a selection into the book's <em>Results</em> sheet, ImageJ's columns over a rectangle's, an oval's or a polygon's cells, a line's length, angle and its profile's statistics, each point's value; the Results follow the matrix as any analysis does. What the analyses of a matrix found is drawn over its image in cyan (Find maxima's maxima, Spots' FWHM ellipses, a profile's line, Measure's region); the image's right-click has <em>Results on the image</em> to hide them.</p>
+<p id="readscan"><b>Axes and reading a scan.</b> The window's <em>Axes</em> button (also the image's right-click and the Matrix menu) shows, around the part of the image in view: the <b>axes</b>, numbered in the matrix's units and titled by its own names, as the file gives them (a qudi scan: <em>x position</em> and <em>y position</em>, or <em>z position</em> up the side for a depth scan, in µm); a <b>colour bar</b> of the values (the lookup table over the range shown, titled by the values' name and unit; none for a composite of channels, each having its own range); and <b>grid lines</b> at the axes' numbers. They follow a zoom or a pan, are kept in this browser for every matrix, and are not part of the matrix, its TIFF or its PNG (a figure with axes is ${MP("Plot")}'s). Two tools on the bar read a scan, what they read said beside the image: the <b>Data reader</b> pins the cell clicked (its row and column, X, Y and value, each channel's in a composite); ${K("←")} ${K("→")} ${K("↑")} ${K("↓")} step a cell on the screen (${K("Shift")} ten); <em>Find</em> takes an X and a Y and goes to that cell, bringing it into view; <em>To the top</em> climbs from cell to neighbour while the 3 × 3 cells about it grow brighter, to the top of the object it is on (a bright pixel of shot noise does not stop it); <em>Keep it</em> (or ${K("T")}) puts the cell among the book's selections as a point, one undo step. The <b>X–Y lines</b> are a vertical and a horizontal line through the image (both, or one), dragged, clicked to (each on a cell's centre), moved a cell by the arrows or put at a position typed: beside the image are the value where they cross and the row and the column they lie on, drawn as profiles with their lowest and highest; a click on a profile moves the other line there, so a peak in it is found at once. ${K("Esc")} goes back to the Rectangle. Neither tool changes the matrix. The same tools on the toolbar read a scan's graph (${DA("graph#reader","Reading values")}).</p>
 <p><b>Threshold</b> (the window's Threshold button, its Matrix menu, or ${MP("Analyze › Image › Threshold")}) is ImageJ's Image › Adjust › Threshold: the cells in a range of values drawn in red on the image, the range set by one of ImageJ's sixteen methods (Default, Huang, Intermodes, IsoData, Li, MaxEntropy, Mean, MinError, Minimum, Moments, Otsu, Percentile, RenyiEntropy, Shanbhag, Triangle, Yen), with <em>Dark background</em> for bright objects, or typed. As ImageJ's <code>setAutoThreshold</code> does for a 32-bit image, the values are made 8-bit over their range, the method reads that histogram, and its level is turned back into values, so the range is ImageJ's to the last digit; an empty cell is counted in the lowest bin, as ImageJ counts NaN, unless <em>Leave the empty cells out</em>. The threshold is kept with the matrix (undone with it, never in its record) and stays as numbers when the values change; <em>Auto</em> works it out again. <em>Mask</em> makes a new matrix of 255 in the range and 0 elsewhere (Process › Binary › Convert to mask…, as ImageJ's with a black background), <em>NaN background</em> one with every other value empty; both follow the scan.</p>
 <p><b>Analyze particles</b> (the Threshold panel's <em>Particles…</em>, the Matrix menu, or ${MP("Analyze › Image › Analyze particles…")}) is ImageJ's Analyze › Analyze Particles: each 8-connected region of cells in the threshold's range a particle (the threshold the matrix's own to begin with, by a method so it is worked out again when the values change, or typed), found and traced as ImageJ's Wand traces it, its holes its own or not (<em>Include holes</em>), those touching the edge left out if asked, and those outside a size (in cells or in X and Y's unit squared) or a circularity left out. A row a particle under ImageJ's names: Area, Mean, StdDev, Mode, Min, Max, the centroid X and Y, the centre of mass XM and YM, Perim., the bounding rectangle, the fitted ellipse's Major, Minor and Angle, Circ., Feret's diameter with its angle, start and least width, IntDen, Median, Skew, Kurt, AR, Round and Solidity, each as ImageJ works it out (with cells that are not square, Major and Minor are 0, as ImageJ gives them); and a Summary (the count, total and average area, the share of the matrix, the mean). Its report draws each particle's outline and number on the image in cyan, and counts the areas into a histogram; a matrix of the particles or of their numbers can be made beside it. It follows the scan.</p>
 <p id="scalebar"><b>Scale bar</b> (the Matrix menu, or ${MP("Analyze › Image › Scale bar…")}) is ImageJ's Analyze › Tools › Scale Bar: a bar of a length in X's unit, its height and its text's size in the image's pixels (so it grows with the zoom, as ImageJ's overlay does), white or another of ImageJ's colours, on a box or none, at a corner or the selection, a vertical one too. Its width opens on ImageJ's default, 80 pixels of the screen at the magnification shown rounded down to 1, 2 or 5; the label has the decimals typed. It is kept with the matrix, drawn on the image and into its PNG; <em>Remove the scale bar</em> takes it away, and each change is one Undo.</p>
@@ -37182,7 +37518,7 @@ ${DL([["Range…","All of it, rows from and to (counted as the worksheet shows t
 <p>The graph window's own bar repeats the menu bar's <em>Data</em>, <em>Plot</em>, <em>Analyze</em> and <em>Figure</em>. ${MP("Plot › View")} has the ways of looking (Zoom, Pan, the Reader, the X–Y lines, show all), ${MP("Figure")} the look (format, Reverse X, Log Y, scales, grid lines, fonts, legend, annotations), and ${MP("Analyze › Fit")} what of the fit is drawn. While a graph is on the desk the toolbar has its pointer tools and switches; with only the worksheet on the desk they are not there, so nothing offers to act on a graph that is not shown.</p>
 <h2 id="reader">Reading values</h2>
 <p>The status bar shows the value under the pointer. A selected point can be moved with ${K("←")} ${K("→")}. ${DA("keys#k-graph","All the graph's keys")}</p>
-${DL([["Data reader","The <em>Reader</em> tool: hovering rings the plotted point nearest the pointer, a click pins it, and a card on the graph gives its curve, its row and its X and Y (with its error, if it has one). "+K("←")+" "+K("→")+" step along the curve, "+K("↑")+" "+K("↓")+" go to the next curve, "+K("Home")+" "+K("End")+" the first and last points. The card's <em>Find</em> takes an X or a Y and goes to the nearest point with it, bringing it into view; <em>Copy</em> copies what it reads. The card goes anywhere on the screen, over any window: drag it by its head, resize it by its corner, double-click its head to put it back by the graph. Its place and size are kept for next time."],["X–Y lines","The <em>X–Y lines</em> tool: a vertical and a horizontal line through the graph, dragged by either (or where they cross). Where the vertical line is, the card gives every curve's Y; where the horizontal line is, the X at which each curve crosses it. Its list chooses both lines, the vertical alone (each curve's Y at one X) or the horizontal alone (where the curves cross one Y). The arrows move the lines a pixel at a time, ten with "+K("Shift")+"; X and Y can also be typed in the card."]])}`},
+${DL([["Data reader","The <em>Reader</em> tool: hovering rings the plotted point nearest the pointer, a click pins it, and a card on the graph gives its curve, its row and its X and Y (with its error, if it has one). "+K("←")+" "+K("→")+" step along the curve, "+K("↑")+" "+K("↓")+" go to the next curve, "+K("Home")+" "+K("End")+" the first and last points. The card's <em>Find</em> takes an X or a Y and goes to the nearest point with it, bringing it into view; <em>Copy</em> copies what it reads. The card goes anywhere on the screen, over any window: drag it by its head, resize it by its corner, double-click its head to put it back by the graph. Its place and size are kept for next time."],["X–Y lines","The <em>X–Y lines</em> tool: a vertical and a horizontal line through the graph, dragged by either (or where they cross). Where the vertical line is, the card gives every curve's Y; where the horizontal line is, the X at which each curve crosses it. Its list chooses both lines, the vertical alone (each curve's Y at one X) or the horizontal alone (where the curves cross one Y). The arrows move the lines a pixel at a time, ten with "+K("Shift")+"; X and Y can also be typed in the card."],["On a scan","On a matrix's graph (a scan drawn as a map) the Reader pins a cell and the arrows step a cell; the X–Y lines give the value where they cross and the row and column they lie on, as the matrix window's own tools do ("+DA("matrices#readscan","Axes and reading a scan")+")."]])}`},
 {id:"scales", g:"Graph", t:"Axis scales, dates and a second Y axis", kw:"scale log logarithmic ln natural log2 reciprocal 1/x arrhenius offset reciprocal celsius kelvin square root sqrt probability normal percent quantile date time clock hours timestamp second y axis right transmittance absorbance other units",
  lead:"Besides linear and logarithmic, an axis can be on a natural log, log₂, reciprocal, offset reciprocal, square-root or probability scale; its numbers can read as dates and times; and a second Y axis can show the heights in other units.",
  body:`<h2 id="kinds">Scales</h2>

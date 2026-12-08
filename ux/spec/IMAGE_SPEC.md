@@ -181,6 +181,32 @@ tie rounded up, a margin a nineteenth, a clamp at 256 are caught); `tools/img-dr
 in the PNG as long as its pixels at the magnification, the composite's cells the colours ijComposite gives, the histogram's numbers).
 IMAGE_SPEC's seven slices are done.
 
+**I.8 Axes and reading a scan** (08.12, the user's request: *"for the implementation of imagej into kurve for qudi confocal
+scans I want you add the option to see the axes for x, y or z, depending on the file. I also want you to add the x-y lines and
+the reader to be able to easily locate objects on the scan"*). What it was: the image view drew the scan alone, as ImageJ does;
+where a thing lay was the readout of the cell under the pointer, one at a time, and nothing could be put at a position typed. The
+toolbar's Reader and X–Y lines did nothing on a matrix's graph (a map).
+
+Decisions:
+
+11. **Axes are a view, named by the file.** The image view's *Axes* menu shows the axes along the image (each titled by the
+    matrix's own name and unit, which a qudi file gives: *x position* and *y position*, or *z position* for a depth scan, in µm), a
+    colour bar of the values (the sheet's lookup table over its display range, titled by Z's name and unit; none for a composite,
+    whose channels each have a range) and grid lines at the axes' numbers. They are this browser's, for every matrix, as the
+    graph's readers are; never in the matrix, its TIFF or its PNG (ImageJ's picture, pixel for pixel; a figure with axes is Plot's).
+    The image is drawn in the room the axes leave, the axes along the part of it in view, so a zoom or a pan numbers what is seen.
+12. **The Reader and the X–Y lines read a scan.** Two tools of the image view beside the selection tools, and the toolbar's two on
+    a matrix's graph, as the graph's are for curves: the Reader pins a cell (a click; the arrows step a cell, Shift ten), says its
+    X, Y (or Z) and value, finds the cell at an X and a Y typed, climbs to the top of the object it is on (*To the top*: from cell
+    to brighter neighbour until none is brighter) and keeps it as a point among the book's selections; the X–Y lines are a vertical
+    and a horizontal line (both, or one), dragged, clicked to, moved by the arrows or put at a position typed, saying the value
+    where they cross and drawing the row and the column they lie on as profiles. Neither changes the matrix; what they hold is the
+    session's, per book (a point kept is the book's, one undo step).
+
+**Checks**: `matClimb` and `matCut` in MAT (fit-test); `tools/flows/scan.mjs` (a qudi xy scan and a depth scan, their axes titled
+from the files, an emitter found by the X–Y lines typed from a spot's position and by the Reader climbing to its top, kept, undone,
+the map graph's Reader and lines, a reload, 390 px); `tools/review-drive.mjs` 08.12.
+
 ## The order
 
-I.1 → I.2 → I.3 → I.4 → I.5 → I.6 → I.7, each committed and pushed when its checks pass.
+I.1 → I.2 → I.3 → I.4 → I.5 → I.6 → I.7 → I.8, each committed and pushed when its checks pass.

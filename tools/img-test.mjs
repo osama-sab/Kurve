@@ -173,5 +173,38 @@ console.log("The shift between two scans");
     check("a flat matrix refused", /same value everywhere/.test(regShift({ nx: 8, ny: 8, z: Array(64).fill(3) }, { nx: 8, ny: 8, z: Array(64).fill(5) }).fail || ""));
     check("a rate's shot noise without the pixel time refused", /pixel time/.test(shiftFit(img([0, 0]), img([1, 0]), { noise: "rate" }).fail || "")); } }
 
+console.log("Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles");
+{ const matClimb = get("matClimb"), matCut = get("matCut");
+  // two hills on 9 × 7 cells, X descending, Y rising; a cell empty between them
+  const nx = 9, ny = 7, X = grid(nx, 8, -1), Y = grid(ny, 0, 0.5), z = [];
+  for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) z.push(100 * Math.exp(-((c - 2) ** 2 + (r - 2) ** 2) / 4) + 60 * Math.exp(-((c - 6) ** 2 + (r - 4) ** 2) / 3));
+  z[3 * nx + 4] = null; const m = { nx, ny, x: { v: X }, y: { v: Y }, z };
+  const a = matClimb(m, 0, 0), b = matClimb(m, 6, 8), e = matClimb(m, 3, 4), t = matClimb(m, 2, 2);
+  check("from a corner, the climb ends on the first hill's top", a && a.r === 2 && a.c === 2 && a.steps === 2, JSON.stringify(a));
+  check("from the far corner, on the second hill's top", b && b.r === 4 && b.c === 6, JSON.stringify(b));
+  check("from the empty cell, onto a hill", e && e.v != null && (e.r === 2 && e.c === 2 || e.r === 4 && e.c === 6), JSON.stringify(e));
+  check("a top stays where it is (no step)", t && t.steps === 0 && t.r === 2 && t.c === 2, JSON.stringify(t));
+  let ok = true; for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) { const q = matClimb(m, r, c); if (!q) { ok = false; continue; }
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const i = q.r + di, j = q.c + dj; if (i < 0 || j < 0 || i >= ny || j >= nx || (!di && !dj)) continue; const w = z[i * nx + j]; if (w != null && w > q.v) ok = false; } }
+  check("from every cell the climb ends where no neighbour is brighter", ok);
+  const flat = matClimb({ nx: 3, ny: 3, z: Array(9).fill(5) }, 1, 1), none = matClimb({ nx: 2, ny: 2, z: [null, null, null, null] }, 0, 1);
+  check("a flat matrix: no step; every cell empty: stays, its value none", flat.steps === 0 && none.steps === 0 && none.v === null && none.r === 0 && none.c === 1);
+  check("a cell outside the matrix: none", matClimb(m, 7, 0) === null && matClimb(m, 0, -1) === null);
+  // with k = 1 a cell's height is the mean of the 3 × 3 about it: the climb ends where no neighbour's mean is higher
+  const mean = (r, c) => { let s = 0, n = 0; for (let a = Math.max(0, r - 1); a <= Math.min(ny - 1, r + 1); a++) for (let b = Math.max(0, c - 1); b <= Math.min(nx - 1, c + 1); b++) { const w = z[a * nx + b]; if (w != null) { s += w; n++; } } return n ? s / n : -Infinity; };
+  let ok1 = true; for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) { const q = matClimb(m, r, c, { k: 1 }); if (!q || Math.abs(q.h - mean(q.r, q.c)) > 1e-12) { ok1 = false; continue; }
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const i = q.r + di, j = q.c + dj; if (i < 0 || j < 0 || i >= ny || j >= nx || (!di && !dj)) continue; if (mean(i, j) > q.h) ok1 = false; } }
+  check("with the 3 × 3 mean: from every cell the climb ends where no neighbour's mean is higher, its height that mean", ok1);
+  // a dim spot in shot noise (40 counts at its top over 20 of background), climbed from three cells off its centre on the diagonal:
+  // over the 3 × 3 mean the climb ends within a cell of the centre nearly always, over single cells a bright pixel of noise stops it
+  { const X2 = grid(21, 0, 0.1), Y2 = grid(21, 0, 0.1), rnd = mul(808), t = 0.01; let k1 = 0, k0 = 0;
+    for (let n = 0; n < 200; n++) { const zz = scan(X2, Y2, 2000, [{ x: 1.0, y: 1.0, A: 2000, w: 0.4 }], t, rnd), M = { nx: 21, ny: 21, x: { v: X2 }, y: { v: Y2 }, z: zz };
+      const a = matClimb(M, 13, 13, { k: 1 }), b = matClimb(M, 13, 13); if (Math.max(Math.abs(a.r - 10), Math.abs(a.c - 10)) <= 1) k1++; if (Math.max(Math.abs(b.r - 10), Math.abs(b.c - 10)) <= 1) k0++; }
+    check(`a dim spot in shot noise, climbed from three cells off: within a cell of its centre ${k1} times of 200 over the 3 × 3 mean, ${k0} over single cells`, k1 >= 185 && k0 <= 120, `${k1} ${k0}`); }
+  const row = matCut(m, "row", 3), col = matCut(m, "col", 4);
+  check("a row: its positions rising, the values with them (X ran down)", row.u.join() === grid(nx, 0, 1).join() && row.v[8 - 4] === null && row.v[8 - 2] === z[3 * nx + 2] && row.t[0] === 8, row.u.join());
+  check("a column: Y rising as stored, the empty cell kept as none", col.u.join() === Y.join() && col.v[3] === null && col.v[0] === z[4], col.v.join());
+  check("no such row or column: none", matCut(m, "row", 7) === null && matCut(m, "col", -1) === null); }
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

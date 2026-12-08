@@ -141,6 +141,8 @@ Data
     Remove the scale bar  ## ↓; new (IMAGE_SPEC I.7): while the matrix has one
     Channels  ## ↓; new (IMAGE_SPEC I.7): the book's matrices of one size as ImageJ's composite (also the window's Channels button)
       (Composite; Added, The brightest of them, The darkest of them; each channel; Colours: red, green, blue…)
+    Axes, colour bar and grid  ## ↓; new (IMAGE_SPEC I.8): shown with the image, titled from the file (also the window's Axes button and the image's right-click)
+      (Axes, Colour bar, Grid lines)
     Save the image as PNG  ## ↓; new (IMAGE_SPEC I.3): the image as shown, each cell a block of pixels, with its scale bar and calibration bar
     Process  ## ↓; new (IMAGE_SPEC I.5): ImageJ's Process menu, each a new matrix that follows this one (also the window's Process button)
       Smooth  ## ImageJ's Process › Smooth, at once

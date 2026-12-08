@@ -1179,6 +1179,30 @@ gestures, odd subjects, two tabs at once) and a lab day of 40 minutes leant on t
 - **Text on a chart without a data X is pinned.** Adding a text, an arrow or a box to a pie or a chart of categories pins it to the
   plot where it was put; before, on a box chart, it was saved and never drawn.
 
+### 2026-12-08: A scan's axes, and reading where things are on it (IMAGE_SPEC I.8)
+
+The user's request: the axes of a qudi scan, x and y or z as the file has them, and the Reader and the X–Y lines to locate things
+on it. The image view drew the scan alone, as ImageJ does, and a position was the readout of the cell under the pointer, one at a
+time; the toolbar's Reader and X–Y lines did nothing on a scan's graph, and with only a scan in the project the whole toolbar was off.
+
+- **Axes are a view, named by the file.** The axes, a colour bar and grid lines are switched from the window's *Axes* button, kept
+  per browser for every matrix (as the readers' card is), and never written into the matrix, its TIFF or its PNG: ImageJ's picture
+  stays pixel for pixel, and a figure with axes is Plot's. Their titles are the matrix's own names and units, which the import took
+  from the file, so a depth scan says *z position* without anything to set. The image is drawn in the room they leave and the axes
+  hug the part of it in view, as a graph's frame does, so a zoom or a pan numbers what is seen; at its fit the scan is fitted again
+  in that room, a zoom is kept.
+- **Reading a scan reads cells.** The Reader pins a cell and steps a cell (on the screen: right is X up, whichever way the scan's X
+  runs); the X–Y lines dragged or clicked land on a cell's centre, so what is said is a cell's value and the profiles are its row and
+  column. Positions typed are kept as typed. On a graph the lines stay continuous, as they are for curves, and read the cell under them.
+- **The top of an object, not of a pixel.** *To the top* climbs while the 3 × 3 cells about the next cell are brighter. On a dim spot
+  in shot noise (40 counts at its top over 20 of background), climbed from three cells off its centre, a climb over single cells
+  reached the spot 62 times in 200, a bright pixel of noise stopping the rest; over the 3 × 3 mean, 194 times (`tools/img-test.mjs`).
+- **Marks that read on any table.** The lines and rings are the accent over an edge of its opposite (white under Bench's blue, black
+  under Graphite's white in the dark theme), and their positions are tags just inside the image's edges, as on graphs, clear of the
+  axes' numbers and titles.
+- **One reading for both places.** The image view's panel and the graph's card are built by the same functions (`scanRead…`), so a
+  scan reads the same in its window and on its map.
+
 ### 2026-11-25: Scale bar, channels, histogram (IMAGE_SPEC I.7)
 
 - **A scale bar in the image's pixels.** ImageJ's bar is an overlay sized in the image's pixels, so it is the same part of the

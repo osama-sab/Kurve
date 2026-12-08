@@ -249,7 +249,7 @@ await page(async p => {
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 8)); await p.waitForTimeout(100);
   const tools = await p.evaluate(s => [...document.querySelectorAll(s + " [data-mxt]")].map(b => [b.dataset.mxt, b.getAttribute("aria-checked")]), W);
-  check(`six of ImageJ's tools on the image's bar, Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.length === 6 && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
+  check(`ImageJ's six tools on the image's bar, then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "hand,rect,oval,poly,line,point,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
   const st = () => p.evaluate(() => { const s = mxSt(mxBid(matWinIds()[0])); return { r: s.r, c: s.c, er: s.er, ec: s.ec, roi: s.roi, draft: s.draft, roiId: s.roiId, tool: s.tool }; });
   const drag = async (a, b, steps = 8) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps }); await p.mouse.up(); await p.waitForTimeout(80); };
   // a rectangle dragged over cells

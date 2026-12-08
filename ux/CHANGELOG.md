@@ -3353,3 +3353,31 @@ Checked: `tools/flows/colours.mjs` (24: four runs plotted and combined, the mess
 the legend's samples, Ctrl+Z, a hue for each run, the Format pane, a reload; the Pan tool held through two wheel turns, the point
 under the pointer kept, the middle button, a zoom box, a polygon; 7 of them fail on the version before); `tools/review-drive.mjs`
 07.12 (a text and a band dragged through a wheel turn, the Format pane's Counted and colours of their own, the dark set).
+
+## The user's request of 08.12: a scan's axes, and the Reader and X–Y lines on it (IMAGE_SPEC I.8, 2026-12-08)
+
+*"For the implementation of imagej into kurve for qudi confocal scans I want you add the option to see the axes for x, y or z,
+depending on the file. I also want you to add the x-y lines and the reader to be able to easily locate objects on the scan."*
+- **Axes, a colour bar and grid lines** on the matrix window's image (its *Axes* button, the image's right-click, the Matrix menu):
+  the axes along the part of the image in view, numbered in the matrix's units and titled by its names as the file gives them (a
+  qudi xy scan *x position* and *y position*, a depth scan *z position* up the side, qudi-iqo's *x* and *z*, in µm); the colour bar
+  the lookup table over the range shown, titled by the values' name and unit (none for a composite of channels); grid lines at the
+  numbers. The image is drawn in the room they leave (refitted when it was at its fit), zoom, pan and the tools work through it, and
+  the image's description says what the axes show. Kept per browser for every matrix; not in the matrix, its TIFF or its PNG.
+- **The Data reader and the X–Y lines** as tools of the image view beside the selection tools, a panel beside the image saying what
+  they read. The Reader pins a cell (its row and column, X, Y and value, each channel's in a composite), the arrows step a cell on
+  the screen (Shift ten), *Find* goes to the cell at an X and a Y typed, *To the top* climbs to the top of the object it is on (over
+  the 3 × 3 mean, so a bright pixel of noise does not stop it), *Keep it* (T) puts it among the book's selections as a point, one undo
+  step. The X–Y lines are dragged, clicked to (each on a cell's centre), moved a cell by the arrows or typed: the value where they
+  cross, and the row and column they lie on as profiles, a click on one moving the other line there. Esc goes back to the Rectangle.
+- **The same on a scan's graph:** the toolbar's Reader and X–Y lines, which did nothing on a map, read its cells in their card as the
+  panel does (`scanRead…`, shared). **Found on the way:** with only a scan in the project the whole graph toolbar was off (it asked
+  for a column's points); it asks `graphDrawable` now, as the exports do.
+
+Checked: `tools/flows/scan.mjs` (31, through the interface: the NV scan's axes titled from its file over its 8 µm and half a cell, the
+colour bar and grid, the X–Y lines typed onto an emitter from a spot list and moved by a click on the row's profile, the project's log
+untouched, the Reader found near another emitter and climbed to within a cell of it, the arrows, Keep it undone and redone, Esc, a
+reload; a depth scan's z; its graph read with the toolbar's Reader and X–Y lines, a point kept from it; 390 px); `tools/review-drive.mjs`
+08.12 (7: qudi-iqo's xz scan, the image inside the axes' room, the axes following a zoom, a composite's two values, the colour bar not
+offered there, the vertical line dragged onto a cell's centre); `tools/img-test.mjs` (`matClimb` from every cell, over single cells and
+the 3 × 3 mean, a dim spot in shot noise reached 194 times in 200 against 62; `matCut`'s rows and columns either way).

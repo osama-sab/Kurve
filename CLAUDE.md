@@ -1985,6 +1985,33 @@ graph first, with the taskbar kept at the bottom of the screen.
   `[data-ijh]` list, copy, plot (an `ijmeasure` analysis and `ijmHist`)); Analyze › Image › Scale bar…. `tools/ref/ij_scalebar.py` →
   `fixtures/ij-scalebar.json` (1620 numbers, 92 of the histogram's, 89 roundings, 680 bars, 12 composites; ref-test's
   `ijScaleBar.numbers`, `.bars`, `ijComposite.colours`, exact);
+  **Axes and reading a scan** (I.8, the user's request of 08.12; after `mxImgDraw`): in MAT `matClimb(m, r, c, {k})` (from a cell to its
+  brightest neighbour of eight while one is brighter; with k a cell's height the mean of the (2k + 1)² cells about it that hold a
+  value, k = 1 the Reader's; `{r, c, steps, v, h}`) and `matCut(m, "row"|"col", k)` (a row or column as a profile, positions rising,
+  `{u, v, t}`). The image view's **port** (`g.port`, the box less the axes' room; `g.f` the part of the image in view; `mxGeo(st, s,
+  port, dpr, im)`; `mxImgDraw` measures the margins from the numbers in view, `mxMargins`, up to three times, refits only a view that
+  was at its fit, `st.fitM`, clips the image to the port; `mxImgAt` is null outside it, a press there pans; `mxZoomTo`, `mxZoomFit`
+  (`st.mag=null`, the drawing fits), `mxImgReveal` through it). `mxAxPref`/`mxAxSet(k, on)` (`kurve.mxaxes` `{ax, bar, grid}`, per
+  browser), `mxAxItems(id)` (the window's `[data-mxax]` button, the image's right-click and the Matrix menu's *Axes, colour bar and
+  grid*), `mxAxCtx(box, ctx, s, comp)` (the box's font and tokens; `halo` the accent's opposite), `mxLabT`/`mxLabW`/`mxLabDraw`
+  (tickLabel's numbers on the canvas, m×10ⁿ raised), `mxTk`, `mxAxTicks(g)`, `mxAxTitle(s, "x"|"y"|"z")` (the matrix's names and
+  units, a qudi scan's *x position*, *y position* or *z position*), `mxAxesDraw` (a frame round `g.f`, ticks out, numbers, titles; the
+  colour bar `mxLutStrip(lut, inv)` over `mxDisp`'s range, none in a composite), `mxGridDraw`, `mxAxSay` (what the axes show, in the
+  image's `aria-label`). **The tools**: `MX_TOOLS` grows `reader` and `cross` (the radiogroup *Tool*); `st.rd` (the Reader's cell),
+  `st.rdh` (the cell hovered), `st.xh` (`{x, y, mode}`, `mxXh(st, s, g)`: started on the cell at the middle of the view, kept within
+  the scan), `st.rdHint`; `mxStepCell(g, s, r, c, dx, dy)` (a cell moved on the screen), `mxRdMarks` (the ring, the guides to the axes,
+  the lines; the accent over `A.halo`), `mxRdTags` (their positions as tags just inside the image's edges), `mxRdReveal`, `mxXhReveal`,
+  `mxXhHit` (6 px), `mxXhAt` (on a cell's centre), the panel `.mxrd` in `.mxside` (shown while either tool is chosen; `mxRdDraw(id)`,
+  `mxRdCtx(id)`), `matKeepPoint(sid, x, y, after)` (a point among the book's selections, Point n, one undo step). Shared with the map
+  graph's card: `scanReadSig`, `SR_MODES`, `scanReadHtml(o)` (`.srr`, `.srfind`, `.srxy`, `.srprof`; `data-srk` step, `data-srf` find,
+  `data-srgo`, `data-sra` top/keep/copy, `data-srm` mode, `data-srl` a line's position, `data-srp` a profile, `data-srx` done; values
+  `data-srv` n, x, y, z<k>, cz, cn, ph, pv, hint), `scanReadVals(root, o)`, `cutSvg(cut, at, o)`, `scanReadFind`, `scanReadLine`,
+  `scanReadTop` (`matClimb` with k = 1), `scanReadKeep`, `scanReadText`, `scanReadEvent(e, o, root)`; o is `{s, chans, tool, pre, cell,
+  setCell, step, xh, setXh, stepXh, keep, hint, hintNow, done}`. Keys on the image with either tool: the arrows (a cell, Shift ten), Esc
+  (the Rectangle), T (Keep it); a double click does not fit. **The map graph**: `rdCell`, `rdMatCtx`, `rdMatStep`, `rdMatIntoView`;
+  `S.rdr {key, mat, r, c}`, `S.rdHover {mat, r, c}`, `S.rdMatHint`; `drawReaders`, `xhState`, `rdUnits` (the matrix's), `renderRdCard`
+  (`card.dataset.mat`), `wireRdCard`, `rdText`, the plot's hover and click and `graphKey`'s arrows know `g.mat`. `renderTop`'s graph
+  tools ask `graphDrawable()` (a matrix's graph too).
   `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
   `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
@@ -3164,7 +3191,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `rdMem`/`rdMemSet` (`kurve.rdcard`: `x`, `y` once moved, `w`, `h` once resized; what does not
   read is nothing), `RD_MIN`, its head `[data-rdmove]` dragged and double-clicked (back by the
   graph) and its grip `[data-rdgrip]` dragged (`.rdmoving` while either), `wireRdCard`, `rdText`
-  for Copy. The keys are in `graphKey`. Neither writes to the project.
+  for Copy. The keys are in `graphKey`. Neither writes to the project. On a matrix's map (`g.mat`) both read cells, their card the
+  image view's panel (IMAGE_SPEC I.8, `rdMatCtx` and `scanRead…`; see Matrices).
   `graphOnDesk()`/`syncGraphTools()` (end of `renderTop` and `applyWins`) hide the toolbar's
   `.tg` group with no graph on the desk (`body.nograph`); the menus keep their shape, and Plot ›
   View and Figure's items are greyed without `GID()`.
@@ -4289,7 +4317,10 @@ with the height marked Z, the readout on a point, coloured by Z, drop lines undo
 through the points exported as triangles, the Plot menu's *3D points*, five spectra as a *3D waterfall* named by their columns, at the series variable from the
 numbers in their names, filled to the floor, the readout on a trace, a reload); `colours.mjs` the user's reports of 07.12 (four runs plotted
 and combined into twelve curves drawn alike, then a colour profile from the Curves button and Figure › Colours, Ctrl+Z, the Format pane,
-a reload; the Pan tool and the middle button held through wheel turns, a zoom box and a polygon through one). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+a reload; the Pan tool and the middle button held through wheel turns, a zoom box and a polygon through one); `scan.mjs` the user's
+request of 08.12 (qudi's NV scan with its axes titled from the file, the X–Y lines typed onto an emitter and moved by a click on a
+profile, the Reader found near another and climbed to its top, kept and undone, a reload; a depth scan's z; its graph read with the
+toolbar's tools; 390 px). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6411,8 +6442,19 @@ on from where it is); and a graph of twelve curves combined from four graphs dre
 order): colour profiles for every curve of a graph (Figure › Colours, Curves › Colour every curve; along the graph or a hue for each
 file, then dashed; colours of their own taken off), `tools/flows/colours.mjs` the story.
 
+Then, 08.12, the user's request: a qudi scan's axes, x and y or z as the file has them, and the Reader and the X–Y lines to locate
+things on it (IMAGE_SPEC I.8). Done the same day: the image view's *Axes* (axes titled from the file, a colour bar, grid lines, per
+browser), the Data reader and X–Y lines as tools of the image view with a panel (a cell pinned, stepped, found by position, climbed
+to its object's top, kept as a point; the lines' crossing and the row and column as profiles), the same on a scan's graph; with only a
+scan in the project the graph's toolbar had been off. `tools/flows/scan.mjs` the story.
+
 ## Known gaps
 
+- Reading a scan (I.8): the axes, colour bar and grid are this browser's for every matrix (not per matrix, not in its PNG: Plot makes
+  a figure with axes); the colour bar is not shown for a composite of channels, and the profiles are of the sheet shown alone; the
+  Reader reads whole cells (no point between their centres); the X–Y lines on the image land on cells' centres when dragged, on a
+  graph they are continuous; a long axis title is squeezed into its frame's length; Find takes an X and a Y, not a cell's row and
+  column (the Cells view does)
 - Colour profiles: a ninth curve along the graph is dashed, not a new hue (by design); a profile counting along the graph repaints
   the curves after one taken off the graph (hiding keeps them); a hue for each file knows the file a column came from by its import
   (`fid`, `file`), else its sheet; Plot setup's kind cards show each column's own colour

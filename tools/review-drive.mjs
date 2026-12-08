@@ -26,6 +26,7 @@ const check = (name, cond, detail) => {
 const browser = await chromium.launch();
 const ready = async (p) => { await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj && S.projects && S.projects.length, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(150); };
 async function page(fn, opt = {}) {
+  if (process.env.ONLY && !String(opt.name || "").includes(process.env.ONLY)) return;   // ONLY="08.12" runs the sections so named
   const ctx = await browser.newContext({ viewport: opt.vw || { width: 1440, height: 900 } });
   const p = await ctx.newPage(); const errors = [];
   p.on("pageerror", e => errors.push(e.message));
@@ -671,6 +672,49 @@ await page(async p => {
   const dk = await p.evaluate(id => serStyle(id, false, readPalette(), false, plotCfg()).color.toLowerCase(), cols[0]);
   check("…in the dark theme its first curve takes the dark set's blue", dk === "#3987e5", dk);
 }, { name: "07.12 wheel and colours", vw: { width: 1600, height: 950 } });
+
+console.log("08.12: a qudi scan's axes, named by its file, and the Reader and X–Y lines to find things on it");
+await page(async p => {
+  const W = ms => p.waitForTimeout(ms || 300), Q = join(here, "ref", "qudi");
+  const put = async names => { await p.setInputFiles("#fileIn", names.map(n => ({ name: n.split("/").pop(), mimeType: "text/plain", buffer: readFileSync(join(Q, n)) }))); await W(1600); };
+  const front = () => p.evaluate(() => matWinIds().filter(id => winOpen(id)).sort((a, b) => winState(b).z - winState(a).z)[0]);
+  const say = async () => p.evaluate(id => document.querySelector(`#w-${id} .mximg`).getAttribute("aria-label"), await front());
+  // qudi-iqo's scan of x and z: its axes are x and z as the file has them
+  await put(["20261119-1200-56_2D-scan_with_xz_axes_from_channel_SPCM_1.dat"]);
+  let id = await front();
+  const nm = await p.evaluate(id => { const s = matOf(mxSt(mxBid(id)).sid); return [s.xname, s.yname, s.xunit, s.yunit]; }, id);
+  await p.locator(`#w-${id} [data-mxax]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Axes/ }).last().click(); await W(500);
+  check(`qudi-iqo's xz scan: the axes titled from the file, ${nm[0]} (${nm[2]}) across and ${nm[1]} (${nm[3]}) up`, /\bz\b/i.test(nm[1]) && (await say()).includes(`${nm[0]} (${nm[2]})`) && (await say()).includes(`${nm[1]} (${nm[3]})`), await say());
+  // the image stays whole in the room the axes leave: its frame inside the box, square cells kept
+  const geo = await p.evaluate(id => { const b = document.querySelector(`#w-${id} .mximg`), g = b._g; return { f: g.f, W: b.clientWidth, H: b.clientHeight, mx: g.mx, my: g.my, port: g.port }; }, id);
+  check("at its fit the image lies inside the axes' room, every cell whole", geo.f.x0 >= geo.port.x - 0.5 && geo.f.x1 <= geo.port.x + geo.port.w + 0.5 && geo.f.y0 >= geo.port.y - 0.5 && geo.f.y1 <= geo.port.y + geo.port.h + 0.5 && geo.port.x > 20, JSON.stringify(geo));
+  // a zoom on the NV scan (64 × 64 cells): the axes number the part in view
+  await put([join("nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat")]); id = await front();
+  const rng = t => { const m = String(t).replace(/−/g, "-").match(/from (\S+) to (\S+), .+? from (\S+) to ([^;\s]+)/); return m ? (+m[2] - +m[1]) * (+m[4] - +m[3]) : NaN; };
+  const r0 = rng(await say()); await p.locator(`#w-${id} .mximg`).focus(); await p.keyboard.press("+"); await W(300); await p.keyboard.press("+"); await W(300);
+  const r1 = rng(await say());
+  check(`zoomed in, the axes span what is in view (${r0.toFixed(2)} → ${r1.toFixed(2)} µm²), kept on for this browser's next scan`, r1 < r0 * 0.8, `${r0} ${r1}`);
+  // two channels of one scan: the Reader gives each one's value; the colour bar waits while they are a composite
+  await put(["20261118-0930-46_confocal_xy_image_Dev1Ctr1.dat", "20261118-0930-46_confocal_xy_image_Dev1Ctr2.dat"]);
+  id = await front();
+  const book = await p.evaluate(id => matBookOf(mxSt(mxBid(id)).sid).sheets.map(s => s.name), id);
+  await p.locator(`#w-${id} [data-mxch]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Composite/ }).last().click(); await W(500);
+  await p.locator(`#w-${id} [data-mxt="reader"]`).click(); await W(300);
+  const bb = await p.locator(`#w-${id} .mximg`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await W(400);
+  const two = await p.evaluate(id => { const el = document.querySelector(`#w-${id} .mxrd`), st = mxSt(mxBid(id)), b = matBookOf(st.sid), r = st.rd;
+    return { rows: [...el.querySelectorAll(".srr .srl")].map(q => q.textContent), vals: [0, 1].map(k => (el.querySelector(`[data-srv="z${k}"]`) || {}).textContent), want: b.sheets.map(s => s.z[r.r * s.nx + r.c]) }; }, id);
+  check(`a composite of ${book.join(" and ")}: the Reader gives each channel's value at the cell`, two.vals.length === 2 && two.want.every((w, k) => two.vals[k] && Math.abs(parseFloat(two.vals[k].replace(/−/g, "-")) - w) <= Math.abs(w) * 1e-5), JSON.stringify(two));
+  await p.locator(`#w-${id} [data-mxax]`).click(); await W(250);
+  const barOff = await p.locator(".menu:visible [role^=menuitem]", { hasText: "Colour bar" }).last().isDisabled();
+  await p.keyboard.press("Escape"); await W(200);
+  check("…and the colour bar is not offered while they are a composite (each channel has its own range)", barOff === true, barOff);
+  // the X–Y lines dragged by the vertical line: it follows, each place a cell's centre
+  await p.locator(`#w-${id} [data-mxt="cross"]`).click(); await W(300);
+  const xh0 = await p.evaluate(id => { const st = mxSt(mxBid(id)), s = matOf(st.sid), g = document.querySelector(`#w-${id} .mximg`)._g, xh = mxXh(st, s, g), q = mxD2S(g, xh.x, xh.y), r = document.querySelector(`#w-${id} .mximg`).getBoundingClientRect(); return { x: xh.x, y: xh.y, sx: r.left + q.x, sy: r.top + q.y, mx: g.mx }; }, id);
+  await p.mouse.move(xh0.sx + 1, xh0.sy + 40); await p.mouse.down(); await p.mouse.move(xh0.sx + 1 + 2.2 * xh0.mx, xh0.sy + 40, { steps: 5 }); await p.mouse.up(); await W(300);
+  const xh1 = await p.evaluate(id => { const st = mxSt(mxBid(id)), s = matOf(st.sid), { X } = matXYOf(s); return { x: st.xh.x, y: st.xh.y, onCell: X.includes(st.xh.x) }; }, id);
+  check("the vertical line dragged two cells and a bit to the right moves two cells, on a cell's centre; the horizontal one stays", xh1.x > xh0.x && xh1.onCell && xh1.y === xh0.y, JSON.stringify([xh0, xh1]));
+}, { name: "08.12 a scan's axes and readers", vw: { width: 1440, height: 900 } });
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
