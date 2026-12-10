@@ -1,0 +1,286 @@
+# Kurve on the desktop, and finding your way in a project (proposed 10.12)
+
+The user's request of 10.12: Kurve should run locally, for security, and it is not friendly when several projects are in use,
+or when one project holds several workbooks of several sheets, many graphs and so on. This is the plan. It is a proposal: the
+decisions in §3 are the user's, and nothing is built before they are taken.
+
+## 1. What is wrong today
+
+**Between projects.**
+- A project is not a file. Every project lives in the browser's own storage (IndexedDB) under the page's address. A project is
+  a name in the title bar's list, and a `.kurve` file is only an export and an import.
+- Several projects share one window. Switching puts one project's windows away and brings the next one's back, so two
+  projects can never be seen side by side. Copying between them goes through *Copy from another project…*.
+- Nothing on the computer shows which projects exist or where they are. The operating system cannot open one: there is no
+  double-click, no *Open with*, no recent files, no Alt+Tab to a project. The browser can also clear its site data, and every
+  project goes with it.
+- **A security hole, measured on 10.12** in Chromium 157: two unrelated HTML files opened from disk share one storage. A second
+  page read Kurve's `localStorage` and listed its IndexedDB database. Any HTML file opened from disk in that browser, a downloaded
+  attachment for instance, can read every Kurve project.
+- The page also fetches fonts from Google Fonts and jsDelivr. These are the only requests it makes to the outside.
+
+**Inside a project.**
+- **The desk.** Graphs, workbooks, matrix books, trend graphs, figures and tool windows overlap on a desk inside the browser
+  window, as in Origin, with a taskbar along the bottom. Past four graphs, the taskbar groups them under one button, and what
+  does not fit goes under "n more".
+- **Only one graph is live.** The graph in front is the only one drawn live; the others are pictures.
+- **The Project Explorer is out of sight.** It is a drawer, closed until asked for, on any screen narrower than 1600 px
+  (`xplDrawer`). A laptop is 1280 to 1536 CSS px wide, so most people never see the project's tree.
+- **No name search.** You cannot type a sheet's or a graph's name and go there. Ctrl+K finds commands, not things.
+- **No way back, no relations.** There is no *Back* to the graph you were just looking at, and nothing shows what belongs
+  together: which graphs a sheet feeds, which sheets a graph reads, which analyses were made of what.
+- **The layout is per browser.** Where the windows are is kept in this browser, not with the project, so a project opened
+  elsewhere, or from a file, starts in another arrangement.
+
+## 2. What successful programs do
+
+From the vendors' own help pages (found 10.12; sources at the end).
+
+- **Origin**
+  - Between projects: one project per instance; to have two projects open, run Origin a second time. A project is one file
+    (`.opju`), with autosave and backup.
+  - Inside: the Project Explorer is a folder tree over a list of the selected folder's windows.
+    - *View Windows in Active Folder* shows only that folder's windows on the desk.
+    - A window shows a preview when you hover over it.
+    - *Pin* keeps a window on the desk when you change folder (2023b).
+    - A window can have shortcuts in other folders (*Seesaw*).
+    - *Browse Folder* with Forward and Backward (2024b).
+    - Search over the whole project or one folder.
+    - The *Project Browser* (2025b).
+- **GraphPad Prism**
+  - Between projects: one project per window, one file each.
+  - Inside:
+    - The Navigator has fixed sections: data tables, info sheets, results, graphs, layouts.
+    - A *family* of linked sheets (data, analyses, graphs, layouts) shows in a panel under the Navigator, and related sheets
+      show in bold.
+    - A *ping-pong* button jumps between the last two sheets.
+    - Search, a thumbnail on hover, and a *Gallery* of every sheet's thumbnail.
+    - Seven highlight colours for sheets.
+    - Renaming a data table renames its analyses and graphs.
+- **JMP**
+  - Between projects: a *Home Window* with *Recent Files* (filtered by typing) and a *Window List*.
+  - Inside: a *Project* holds data tables and reports as tabs in one window.
+    - A tab dragged to an edge docks beside the others.
+    - *Undo Layout*, *Redo Layout* and *Reset Layout*.
+    - *Workspace*, *Contents* and *Recent Files* panes.
+- **Excel**
+  - Between projects: since 2013, one window per workbook, chosen "so you can drag each workbook to a different monitor". It
+    replaced the old windows inside one window, as Word and PowerPoint had already done.
+  - Inside:
+    - Sheet tabs.
+    - The *Navigation* pane lists every sheet's tables, charts and pictures, with a search.
+    - *AutoRecover* keeps a copy every 10 minutes, and the *Document Recovery* pane offers it after a crash. Microsoft says it
+      is "not a substitute for saving".
+- **Tableau**
+  - Inside: tabs while the sheets are few. As they grow, a *filmstrip* of thumbnails, then the *sheet sorter*, every sheet as
+    a thumbnail in one pane.
+- **VS Code and JupyterLab**
+  - Between projects: one workspace per window.
+  - Inside:
+    - Documents as tabs in groups, split by dragging a tab to an edge.
+    - *Quick Open* by name, Ctrl+Tab to the last used, *Go Back* and *Go Forward*, breadcrumbs.
+    - The layout is kept with the workspace.
+- **macOS document apps**
+  - Between projects: a new document is "Untitled" until saved, and the title says "Edited" until it is saved.
+  - An untitled document is autosaved to a hidden place, and *Revert* goes back to the last save.
+
+**What they share:**
+
+1. **A project is a file, one per window,** and the operating system switches between projects. All of them work this way;
+   Kurve is the only one with projects in a hidden store behind a list.
+2. **Windows inside a window have given way to tabs and splits.** Excel left them in 2013, and OpenOffice gave them up after its
+   users' complaints. JMP's projects, JupyterLab and VS Code use tabs and splits. Origin kept them, and has spent several releases
+   adding folder scoping, pins, previews and Back and Forward to cope with them.
+3. **Four ways of getting around, each for its own job:** a tree for structure, a name search for going somewhere, a history for
+   coming back, and thumbnails for recognising.
+4. **What belongs together is shown:** Prism's families.
+5. **Saving is the person's act, and recovery is automatic and separate:** Office's AutoRecover, Origin's backup.
+
+## 3. Decisions (proposed; the user's to take)
+
+1. **Kurve as a desktop program, by Electron.**
+   - **What the program is:** `kurve.html` inside a small program of its own (a `desktop/` folder with a main process, a preload
+     script and an installer's settings).
+   - **What it does:** Windows, macOS and Linux; `.kurve` registered for double-click and *Open with*; a real window per
+     project; native Open and Save dialogs; recent files in the operating system's lists.
+   - **Why Electron:** it brings its own Chromium, the engine every test of Kurve runs in today (13 drives, 11 flows and the browser tests beside them), so the
+     program behaves as tested on every system, and Playwright drives it (`_electron`).
+   - **The alternative, Tauri:** about a tenth of the size, but it uses the system's web view, which is Safari's engine on macOS
+     and WebKitGTK on Linux. Kurve would be untested there, and some functions it uses (this computer's fonts, the list of
+     displays) do not exist there.
+   - **The cost:** an installer of about 100 MB, and a build for the installer (the page itself keeps no build step). Code
+     signing, to avoid the systems' warnings, costs a yearly fee (Apple; a certificate for Windows); unsigned, the program
+     opens after one extra confirmation.
+2. **A project is a `.kurve` file, one per window.**
+   - *Save* writes back to the file it came from; *Save As* writes a copy; *Revert* goes back to the last save.
+   - The title says the file's name and marks unsaved changes. A new project is *Untitled* until it is first saved.
+   - Opening a second project opens a second window, and the operating system switches between them. The title bar's list
+     of projects goes.
+3. **Recovery, apart from saving.**
+   - Every change is journalled where only Kurve reads it: the program's own folder, not a browser profile.
+   - After a crash, the next start offers what was not saved, as Office's *Document Recovery* does. Recovery never replaces
+     *Save*.
+   - Each save also keeps the last few saved states, so a save made by mistake can be taken back. This is a proposal: how many
+     states are kept is open.
+4. **No network in the program.**
+   - The fonts are bundled. Their licences, the SIL Open Font License, allow it.
+   - A content policy and Electron's request filter refuse every request to the outside, so "nothing leaves the computer" is
+     enforced, not promised.
+   - No telemetry and no automatic update: a new version is installed by hand.
+5. **The page keeps working in Chrome from disk, as a second way in.**
+   - The same file model works there: it saves back to the file through the browser's file access, and recovery goes into its
+     IndexedDB.
+   - Preferences says plainly that a page opened from disk shares its storage with every other page opened from disk.
+   - The desktop program is the recommended way.
+6. **Documents as tabs with splits, by default.**
+   - Every workbook, graph, figure, matrix book, trend graph and report opens as a tab in the document area.
+   - A tab dragged to an edge splits the area, so two or three documents can be side by side. A tab dragged out becomes a window
+     of its own, as a graph can today.
+   - The tool windows keep the dock on the right.
+   - The free-floating desk stays as a choice, *Window › Layout › Floating windows*, for those who want Origin's.
+   - The layout (the open tabs, the splits, which is in front) is saved in the project file.
+7. **The Project Explorer is always beside the documents.** It is docked from 1100 px, can be folded to a strip of icons, and is
+   a drawer only on a phone.
+
+## 4. Slices, in order
+
+Each slice ends as QUALITY_SPEC asks: a flow in `tools/flows/` from a lived-in project, `projCheck`, the docs and DESIGN.md,
+committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a week.
+
+**Between projects**
+
+- **D.1 The project is a file (M), in the page.**
+  - *Open*, *Save*, *Save As*, *Revert* and *Close*. The title shows the name and an unsaved mark, and a new project is
+    *Untitled* until it is first saved. Closing a project with unsaved changes asks first.
+  - The current store becomes the recovery journal. On start, a window says what can be recovered.
+  - A start page (VS Code's Welcome, JMP's Home Window, Office's start):
+    - New and Open;
+    - recent files with the first graph's picture, what each project holds and where it is, pinned at the top;
+    - Recover.
+  - The file side is behind one small interface (open, save, save as, the recent list), so the desktop program and the browser
+    each provide it.
+  - Flow: last week's project opened from its file, changed, closed with a question, opened again from the recent list,
+    saved, reverted, recovered after the page is killed.
+- **D.2 The desktop program (M).**
+  - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
+    and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
+    documents; fonts bundled; no network.
+  - Flow (through Playwright's `_electron`):
+    - a `.kurve` file opened as the system would hand it over, and a second one in a second window;
+    - a graph copied from one to the other;
+    - a request to the outside refused;
+    - the window closed with unsaved changes.
+  - The Linux build is made here. Windows and macOS installers are made on those systems, or by a hosted build (GitHub
+    Actions) if the user wants one.
+- **D.3 Moving in (S).**
+  - *Save every stored project as a file…*: a folder chosen, every project written as `name.kurve` with its comments, and each
+    one checked by opening it again and comparing check codes.
+  - Then the browser's store is emptied, if the person says so.
+- **D.4 Between windows (S).**
+  - *Window* lists every open project's window.
+  - A sheet, a graph or a column dragged from one project's window into another's is copied, as *Copy from another project…*
+    does today.
+
+**Inside a project**
+
+- **D.5 Tabs and splits (L).**
+  - The document area as in §3.6: tabs with the document's kind as an icon and its name, a close button, unsaved work marked,
+    overflow into a list.
+  - A tab dragged to an edge splits the area. Splits can be resized, and are remembered in the file.
+  - Every graph that is visible is drawn live. Today only the one in front is, and the others are pictures; with a few graphs
+    side by side, all should respond.
+  - *Undo layout* and *Reset layout*, as JMP's.
+  - The floating desk is kept as a choice. The taskbar goes with the tabs, and stays with the floating desk.
+- **D.6 The Explorer that stays (M).**
+  - Always docked from 1100 px, with a strip of icons when folded.
+  - A thumbnail on hover over a graph, and a sheet's first rows on hover over a sheet.
+  - Colour labels, as Prism's highlights, shown on the tabs too.
+  - *Show this folder's documents only*, as Origin's *View Windows in Active Folder*: opening a folder makes its documents the
+    tabs. A pinned tab stays when the folder changes.
+  - A search over the project or one folder.
+- **D.7 Going and coming back (M).**
+  - *Go to* (Ctrl+P): type any part of a workbook's, sheet's, graph's, figure's, matrix's, column's or analysis's name. Each
+    result shows its kind, where it is (*Samples › Book 2 › Sheet 3*) and a small picture; Enter opens it. Ctrl+K keeps the
+    commands.
+  - *Back* and *Forward* (Alt+← and Alt+→) through the documents visited.
+  - Ctrl+Tab to the last used, with pictures. These cover Prism's ping-pong and Origin's seesaw.
+  - A breadcrumb over each document: *Project › Folder › Workbook › Sheet*. Each part opens a list of its siblings.
+- **D.8 What belongs together (M).**
+  - Every document gets *Related*, as Prism's family:
+    - a sheet's graphs, analyses and result sheets;
+    - a graph's sheets and columns, its analyses and fits, and the figures it is a panel of;
+    - a matrix's graphs and the analyses made from it.
+  - It is shown under the Explorer for the document in front, and on each tab's menu.
+  - Renaming a sheet offers to rename the graphs named after it.
+- **D.9 The project at a glance (M).**
+  - A document of its own, *Overview of the project*, as Tableau's sheet sorter and Prism's gallery: every graph, figure,
+    sheet and matrix as a picture with its name, grouped by folder, by workbook or by the data it comes from, with a filter.
+  - Several can be selected and acted on (open side by side, put in a figure, move, export, delete), and items dragged onto a
+    folder are moved.
+- **D.10 A bug bash on many (M).**
+  - Five projects open; one of 50 graphs, 20 workbooks of several sheets and 10 figures.
+  - Tasks timed as a person does them: find sample B's fitted graph, compare two projects' graphs side by side, go back to the
+    sheet a graph came from, put three graphs in a figure, recover after a crash.
+  - Two lab days of 40 minutes.
+
+**The order.** D.1 to D.4 first: the file and the window are what everything after them rests on (the layout saved in the
+file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8 and D.9
+come last.
+
+## 5. The desktop program's safety
+
+- **The page cannot reach the computer.** It runs with Node switched off, in Chromium's sandbox, with context isolation, so it
+  has no access to the computer beyond what the preload script lends it.
+- **The preload lends a handful of calls:** open a file chosen in the system's dialog, save to a file the person opened or
+  chose, the recent list, show a file in its folder, open a new window, and mark the window as edited.
+- **The main process opens only files the person chose,** in a dialog or through the system (a double-click, *Open with*, a
+  drop). Every path is checked, and a `.kurve` file goes through the same checks as today (`pfCheck`'s refusals in words, the
+  size limit).
+- **No navigation away from the page.** New windows are only Kurve's own: a document dragged out, the detached windows.
+- **No network:** a content policy allowing only the program's own files, and a request filter that refuses everything else
+  (§3.4).
+- **Recovery and preferences stay with Kurve,** in the program's own folder under the user's profile, which no web page can
+  read.
+- **Updates are installed by hand.** The program never fetches code.
+
+## 6. What does not change
+
+- `kurve.html` stays one file with no dependencies, and runs by itself in Chrome. The program feature-detects the desktop's
+  calls (`window.kurveHost`) and uses the browser's file access otherwise.
+- Every test that drives `kurve.html` in Chromium keeps doing so. The program's flows are added beside them.
+- The `.kurve` format stays as it is (FOUNDATION_SPEC 1.1). The layout and the recent list are additions it already makes room
+  for (`extra`).
+
+## 7. Open questions for the user
+
+1. Electron (recommended) or Tauri?
+2. Which systems need installers: Windows, macOS, Linux? Should they be signed, with the yearly fees, or unsigned, with one
+   confirmation on first start?
+3. Tabs and splits as the default (recommended), with the floating desk as a choice, or the floating desk kept as the default?
+4. Should the browser's project list go once the projects are files (recommended), or stay as a second way in?
+
+## Sources (10.12)
+
+- [Origin, Project Explorer](https://docs.originlab.com/origin-help/project-explorer/);
+  [Pin windows (FAQ-1170)](https://docs.originlab.com/quick-help/pin-windows/);
+  [Combining projects, a second instance (FAQ-427)](https://docs.originlab.com/quick-help/import-data-from-origin-opj/);
+  [Origin 2024b](https://www.originlab.com/2024b); [Origin 2025b](https://www.originlab.com/2025b);
+  [The Project Explorer Tool (1999)](https://www.originlab.com/pdfs/dec99_1.pdf)
+- [Prism Navigator](https://graphpad.com/guides/prism/latest/user-guide/using_prism_navigator.htm);
+  [Families of sheets](https://graphpad.com/guides/prism/latest/user-guide/families_of_sheets.htm);
+  [Navigating large projects](https://graphpad.com/guides/prism/latest/user-guide/using_tips_for_navigating_large_proj.htm)
+- [JMP, Rearrange files in projects](https://www.jmp.com/support/help/en/17.0/jmp/rearrange-files-in-projects.shtml);
+  [Manage files and open windows](https://www.jmp.com/support/help/en/19.0/jmp/manage-files-and-open-windows.shtml)
+- [Excel, the single document interface](https://learn.microsoft.com/en-us/office/vba/excel/Concepts/programming-for-the-single-document-interface-in-excel);
+  [Navigation pane](https://support.microsoft.com/office/use-the-navigation-pane-in-excel-ddd037e7-22e3-41f0-8bbd-07f5479e92bf);
+  [Recover your files](https://support.microsoft.com/topic/dc901de2-acae-47f2-9175-fb5a91e9b3c8)
+- [Tableau, Navigate and organise sheets](https://help.tableau.com/current/pro/desktop/en-us/environ_workbooksandsheets_sheets_organize.htm)
+- [VS Code, User interface](https://code.visualstudio.com/docs/getstarted/userinterface);
+  [JupyterLab interface](https://jupyterlab.readthedocs.io/en/stable/user/interface.html)
+- [Apple, File management](https://developer.apple.com/design/human-interface-guidelines/file-management);
+  [Core app behaviours (archived)](https://developer.apple.com/library/archive/documentation/DataManagement/Conceptual/DocBasedAppProgrammingGuideForOSX/StandardBehaviors/StandardBehaviors.html)
+- [Multiple-document interface](https://en.wikipedia.org/wiki/Multiple-document_interface)
+- [Electron, Security](https://electronjs.org/docs/latest/tutorial/security);
+  [Automated testing](https://electronjs.org/docs/latest/tutorial/automated-testing);
+  [Playwright, Electron](https://playwright.dev/docs/api/class-electron)
+- [Tauri, configuration](https://v2.tauri.app/reference/config/)

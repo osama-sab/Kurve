@@ -6502,6 +6502,13 @@ browser), the Data reader and X–Y lines as tools of the image view with a pane
 to its object's top, kept as a point; the lines' crossing and the row and column as profiles), the same on a scan's graph; with only a
 scan in the project the graph's toolbar had been off. `tools/flows/scan.mjs` the story.
 
+Then, 10.12, the user's request: Kurve run locally, for security, and friendlier with several projects and with one project of
+many workbooks, sheets and graphs. Proposed the same day, after looking at how Origin, Prism, JMP, Excel, Tableau, VS Code and
+JupyterLab do it: `ux/spec/DESKTOP_SPEC.md` (a project a `.kurve` file, one per window, with recovery apart from saving; a desktop
+program by Electron with no network; documents as tabs with splits, the Explorer always beside them, Go to by name, Back and
+Forward, related documents, an overview of the project; ten slices). Measured on the way: pages opened from disk in Chromium share
+one storage, so any HTML file opened from disk can read every stored project. Its decisions are the user's; nothing built yet.
+
 ## Known gaps
 
 - A step on a graph (08.12): steps put "on this graph" before the change are on their columns (nothing says which graph they were
