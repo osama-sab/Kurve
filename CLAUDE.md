@@ -6511,7 +6511,14 @@ setup into a new graph, not the highlighted column's) and its curves as a list t
 one row as the legend reads it, no toolbar; a disabled ghost button no longer drawn with an edge). Decided 10.12: Electron;
 Windows first, then macOS and Linux; documents as tabs and splits; the title bar's project list goes, unsaved work kept in Kurve's
 cache (closing warns: Save, Close and keep in the cache, Cancel; the next start asks which cached project to open, with each
-one's last session's date). Measured on the way: pages opened from disk in Chromium share
+one's last session's date). Then: the floating desk kept as a setting, installers unsigned for now, the cache keeping only the previous save.
+
+Then, 10.12, the user's report: the same workflow in two subfolders goes wrong, above all plotting and transforming a graph with
+other columns. Found the same day and noted, not fixed: `ux/spec/FOLDER_BUGS.md` (14 entries: *Every column* replacing another
+graph's background subtraction, a step on this graph changing another graph that shares its curve, *Average* ticking every
+column of the project, *Line up* choosing a curve's own original, Subtract reading an empty placeholder, a sheet opened from the
+Explorer not the subject, Plot setup pairing another sheet's curve with this sheet's X, names that never say the folder, and
+more). Most share one cause: "the other columns" taken from the whole project (`yCols()`). Measured on the way: pages opened from disk in Chromium share
 one storage, so any HTML file opened from disk can read every stored project. Its decisions are the user's; nothing built yet.
 
 ## Known gaps

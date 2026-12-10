@@ -112,7 +112,7 @@ Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user'
      displays) do not exist there.
    - **The cost:** an installer of about 100 MB, and a build for the installer (the page itself keeps no build step). Code
      signing, to avoid the systems' warnings, costs a yearly fee (Apple; a certificate for Windows); unsigned, the program
-     opens after one extra confirmation.
+     opens after one extra confirmation. **Unsigned for now** (taken 10.12).
 2. **A project is a `.kurve` file, one per window.**
    - *Save* writes back to the file it came from; *Save As* writes a copy; *Revert* goes back to the last save.
    - The title says the file's name and marks unsaved changes. A new project is *Untitled* until it is first saved.
@@ -138,8 +138,8 @@ Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user'
      saved over it, the list says so. On opening, it asks which to keep: the cached changes, as a copy, or the file.
    - **A crash** leaves the same entries, journalled up to the last change, so the next start offers them the same way.
    - **Saving stays the person's act.** The cache never writes to a file by itself.
-   - **Earlier saves.** Each save keeps the last few saved states in the cache, so a save made by mistake can be taken back.
-     This part is a proposal: how many states are kept is open.
+   - **The previous save.** Each save keeps the state before it in the cache, one only, so a save made by mistake can be taken
+     back (*File › Go back to the previous save*; taken 10.12).
 4. **No network in the program.**
    - The fonts are bundled. Their licences, the SIL Open Font License, allow it.
    - A content policy and Electron's request filter refuse every request to the outside, so "nothing leaves the computer" is
@@ -155,8 +155,7 @@ Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user'
    - A tab dragged to an edge splits the area, so two or three documents can be side by side. A tab dragged out becomes a window
      of its own, as a graph can today.
    - The tool windows keep the dock on the right.
-   - The free-floating desk stays as a setting, *Window › Layout › Floating windows*, as proposed, unless the user would rather
-     drop it.
+   - The free-floating desk stays as a setting, *Window › Layout › Floating windows* (taken 10.12).
    - The layout (the open tabs, the splits, which is in front) is saved in the project file.
 7. **The Project Explorer is always beside the documents.** It is docked from 1100 px, can be folded to a strip of icons, and is
    a drawer only on a phone.
@@ -339,12 +338,11 @@ and D.9 come last.
 ## 7. Open questions for the user
 
 1. ~~Electron or Tauri?~~ Electron (10.12).
-2. ~~Which systems?~~ All three, Windows first (10.12). Still open: signed (yearly fees) or unsigned (one confirmation on first
-   start)?
-3. ~~Tabs or the floating desk?~~ Tabs and splits (10.12). Still open: keep the floating desk as a setting, or drop it?
+2. ~~Which systems?~~ All three, Windows first; unsigned for now (10.12).
+3. ~~Tabs or the floating desk?~~ Tabs and splits, the floating desk kept as a setting (10.12).
 4. ~~The project list?~~ It goes. Unsaved work is kept in the cache, closing warns with *Close and keep in the cache*, and the
    next start asks which to open, with the date of each one's last session (10.12, decision 3).
-5. How many earlier saves the cache keeps, if any.
+5. ~~How many earlier saves?~~ The previous save only (10.12).
 
 ## Sources (10.12)
 
