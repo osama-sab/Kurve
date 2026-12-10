@@ -27,6 +27,9 @@ async function newFolder(p, name) { await p.click("#xplNew"); await W(p); await 
 
 await page("Two samples, a workbook each", async (p, ctx) => {
   if (!(await p.locator("#xplTree").isVisible())) { await p.click("#xplBtn"); await W(p); }
+  // A note in Book 1 first (the run's date), so Book 1 is the person's own and stays where it is: an untouched Book 1 is taken
+  // over by the first workbook made in a folder (FOLDER_BUGS 13; tools/flows/folders.mjs).
+  await p.click('#ws td[data-r="0"][data-ci="0"]'); await p.keyboard.type("20241210"); await p.keyboard.press("Enter"); await W(p, 800);
   await newFolder(p, "Sample A");
   await row(p, "Sample A").click({ button: "right" }); await W(p); await ctxItem(p, "New workbook here"); await W(p, 600);
   let bs = await books(p);

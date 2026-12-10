@@ -1,9 +1,27 @@
-# The same work in two subfolders: bugs found (10.12, not yet fixed)
+# The same work in two subfolders: bugs found and fixed (10.12)
 
 The user's report of 10.12: with subfolders in a project, doing the same workflow in two of them goes wrong, above all when
 plotting and when transforming a graph with other columns. Found by driving the app the way a person would, at 1600 × 950, in
-Chromium. The scripts are kept in the session's scratchpad, not here. Nothing is fixed yet; each entry gives the steps, what
+Chromium; the session is now `tools/flows/folders.mjs`. Each entry gives the steps, what
 happens, what should happen, and the cause in the code.
+
+**Fixed the same day** (`tools/flows/folders.mjs`, review-drive's 10.12), all but 12, which DESKTOP_SPEC's tabs and splits (D.5)
+replace:
+- 1, 3, 4, 5 and the lists of 13: one list of the other columns (`peerList`): this graph's curves, the column's folder, the
+  other folders under their names; never a placeholder or another graph's copy; the column's own data last. *Every column* is
+  the folder's and says so, never reaches a graph's copy, and adds its step beside one of the same kind (`scopeCols`). Subtract
+  starts from the one other column of the sheet, workbook or folder (`refGuess`); Average and Line up from the graph's other
+  curves (`graphPeers`), else nothing.
+- 2: a graph's copy drawn by two graphs is copied for the second by the rule in the save (`gownSplit`); a step on a graph goes
+  on that graph's copies alone.
+- 6, 7, 8, 10: a sheet opened in the Explorer is the subject (`sheetSubj`); Plot setup from it starts from its columns against
+  their own X; OK that changes nothing says so and leaves no log line or undo step; the window holding the grid names its sheet.
+- 9: two columns of one name are told apart by folder, else workbook, sheet or letter (`specWhere`); an imported sheet whose
+  name is taken in another workbook is named after its workbook. Sheet names stay the project's (formulas read them).
+- 11: *What it plots…* says a graph's curve is processed there; Replace gives its processing to the new column, each column a
+  step reads taken from its own folder by name (`stepsFor`). A separate *Do the same to…* command is not made.
+- 13: the first workbook made in a folder takes over the untouched Book 1 (`blankFirstBook`); a drop on a folder does not yet.
+- 14: the menu had it, as *New folder inside…* after a separator; it is now *New folder here…* beside the other *here*s.
 
 **The session.**
 - A new project. In the Explorer: *Samples*, and in it *Day 1* and *Day 2*.

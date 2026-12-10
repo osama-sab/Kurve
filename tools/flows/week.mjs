@@ -41,7 +41,8 @@ await page("A week later: last week's project opened and carried on", async p =>
   const on = await read(p, () => { const c = colById(S.pending && S.pending.col); return c ? sheetName(sheetOf(c)) + "!" + colLetter(c) : null; });
   check("Subtract baseline… works on the column selected, B_01!B (six columns are called Intensity)", on === "B_01!B", on);
   const label = await read(p, () => (document.querySelector("#tlCol option:checked") || {}).textContent);
-  check("…and the Tool window names it apart from the others", /B_01!B/.test(label || ""), label);
+  // Named by where it is, as the others of its name are not (FOLDER_BUGS 9): its sheet, here.
+  check("…and the Tool window names it apart from the others", /^Intensity \(B_01\)$/.test(label || ""), label);
   await p.locator("#w-tool button", { hasText: /^OK$/ }).click(); await W(p, 900);
   const steps = await read(p, () => yCols().filter(c => hasVals(c)).map(c => sheetName(sheetOf(c)) + ":" + (c.pipe || []).length).join(" "));
   check("…the step on B_01's column only (A_01 kept last week's)", /B_01:1/.test(steps) && /A_01:1/.test(steps) && (steps.match(/:1/g) || []).length === 2, steps);

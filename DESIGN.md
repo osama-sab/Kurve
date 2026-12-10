@@ -2864,3 +2864,31 @@ drew that sample over the graph in front, and the project remembered it.
   bar says so) without being drawn where it is not.
 - **Pressing a graph chooses it.** A press on the graph, or a command from its own menus, works on the graph's curve, as a
   click on a curve always has. Picking a range or anchors for a step set up elsewhere does not change the step's column.
+
+### 2026-12-10: the same work in two folders
+
+The user's report: with subfolders in a project, doing the same workflow in two of them goes wrong, above all plotting and
+transforming a graph with other columns. Fourteen things were found (ux/spec/FOLDER_BUGS.md); most came from one habit, a
+list of "the other columns" taken from the whole project, which held empty placeholders, the other folders' columns, a
+column's own original and the graphs' own copies.
+
+- **The other columns come from where the person put them.** One list decides what a step may read or go on: this graph's
+  curves first, then the column's folder, then the other folders, each under its folder's name, never an empty column, the
+  column's own data last and never chosen for it. Subtract starts from the one other column of the sheet, the workbook or the
+  folder, Average and Line up from the graph's other curves; with more than one, from nothing, and nothing is read until the
+  person chooses.
+- **Every column is the folder's.** *Apply to: every column* means the column's folder and the folders in it, and says so
+  (*Every column in Day 2*); at the top of the project, every column. It never reaches a graph's own copy, and it adds its step
+  beside a step of the same kind (it replaced one before, unseen: Day 1's background subtraction became Day 2's). Giving the
+  step again replaces only the copies it made.
+- **A graph's own copy is one graph's.** Two graphs never share one: the rule in the save copies a copy another graph draws
+  too (graphs combined with *Stay*), so a step on one graph cannot change the other.
+- **Names say where.** Two columns of one name are told apart by their folder, else their workbook, their sheet or their
+  letter: *sample (Day 2)*, not *sample (sample (2)!B)*. A sheet whose name is taken in another workbook is named after its
+  workbook. A workbook's window names the sheet it shows.
+- **Work done once is done again by Replace.** In *What it plots…* a graph's own curve says it is processed there; replaced by
+  another folder's column, the new curve takes the graph's processing, each column a step reads taken from its own folder by
+  name (Day 1's background for Day 1's sample), and the row says so before OK.
+- **The empty start goes.** The first workbook made in a folder takes over the project's untouched Book 1, rather than
+  leaving it empty at the top for every list to offer. Plot setup from a sheet opened in the Explorer starts from that sheet's
+  columns; OK that changes nothing says so and leaves no log line.

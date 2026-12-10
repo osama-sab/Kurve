@@ -1649,6 +1649,7 @@ body.gdragging{user-select:none}
 .sform output.pv{font-size:var(--fs-tab);color:var(--ink-2);white-space:nowrap;min-width:96px;text-align:right}
 .sform .ptab input[type=text]{width:100%}
 .colpick{display:flex;flex-direction:column;gap:var(--sp-2);max-height:160px;overflow:auto;padding:var(--sp-2) 0}
+.colpick .colgrp{margin-top:var(--sp-1);color:var(--muted)}
 .spark{width:64px;height:24px;flex:0 0 auto;color:var(--data);display:block}
 .fixes{list-style:none;padding:0;margin:var(--sp-3) 0}
 .fixes li{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--rule-2);font-size:var(--fs-tab)}
@@ -1663,6 +1664,8 @@ body.gdragging{user-select:none}
 /* Tool dialog */
 #pane-tool .tool-target{grid-template-columns:78px minmax(0,1fr);padding-bottom:var(--sp-4);border-bottom:1px solid var(--rule-2)}
 #pane-tool .beforeafter{margin:var(--sp-4) 0 var(--sp-2)}
+/* Apply to and Put it on wrap in the dock rather than run past its edge (Every column in Day 2 is long). */
+#pane-tool .frow>.seg{flex-wrap:wrap;justify-self:start;max-width:100%;min-width:0}
 .tool-ok{align-items:center}
 .tool-ok .btn.primary{flex:0 0 auto;min-width:92px}
 .tool-ok .lab{font-size:var(--fs-tab)}
@@ -15477,7 +15480,7 @@ function makeCol(role,name,unit,data,of){ return {id:newColId(), role, name:name
 function ownName(c){ if(!c) return "a spectrum"; return c.name||(c.src?"derived column":"column "+(colRef(c)||"?")); }
 function specName(c){ if(!c) return "a spectrum"; if(!c.name) return c.src?"derived column":"column "+(colRef(c)||"?");
   if(c.gown) return gownName(c);
-  return specDup(c)?`${c.name} (${colRef(c)||sheetName(sheetOf(c))})`:c.name; }
+  return specDup(c)?`${c.name} (${specWhere(c)})`:c.name; }
 /* Two Y columns of one name (27.11, the user's report: files of one instrument, each on a sheet of its own, every column
    "Intensity"; the Tool window listed Intensity three times and said a step went on "Intensity") are told apart by where
    they are: "Intensity (s2!B)". Counted once per list of columns and project. */
@@ -15489,8 +15492,20 @@ function gownName(c){ const p=P(), cs=p&&p.cols?p.cols:[c]; if(!cs.some(o=>o&&o!
   return `${c.name} (${graphName(c.gown)}${sib.length>1&&k>0?`, ${k+1}`:""})`; }
 function curveName(c){ return c&&c.gown?ownName(c):specName(c); }
 function specDup(c){ const p=P(); if(!p||!p.cols) return false; const cs=p.cols;
-  if(SPN.cols!==cs||SPN.n!==cs.length||SPN.pid!==S.pid||SPN.dirty){ const m=new Map(); for(const o of cs) if(o&&o.role==="y"&&o.name&&!o.gown) m.set(o.name,(m.get(o.name)||0)+1); SPN.cols=cs; SPN.n=cs.length; SPN.pid=S.pid; SPN.m=m; SPN.dirty=false; }
+  if(SPN.cols!==cs||SPN.n!==cs.length||SPN.pid!==S.pid||SPN.dirty||SPN.tree!==p.tree||SPN.books!==p.books||SPN.sheets!==p.sheets){ const m=new Map(); for(const o of cs) if(o&&o.role==="y"&&o.name&&!o.gown) m.set(o.name,(m.get(o.name)||0)+1);
+    Object.assign(SPN,{cols:cs,n:cs.length,pid:S.pid,m,dirty:false,tree:p.tree,books:p.books,sheets:p.sheets,w:new Map()}); }
   return (SPN.m.get(c.name)||0)>1; }
+/* Where a column is, in the person's words, as told apart from the others of its name (FOLDER_BUGS 9: "sample (sample (2)!B)"
+   said nothing of the folders Day 1 and Day 2): its folder when the others are in other folders, else its workbook, else its
+   sheet, else its letter. Worked out once a name and list of columns (SPN.w). */
+function specWhere(c){ const p=P(); if(!p||!specDup(c)) return ""; if(SPN.w.has(c.id)) return SPN.w.get(c.id);
+  const g=p.cols.filter(o=>o&&o.role==="y"&&!o.gown&&o.name===c.name), t=treeOf(p), F=new Map(), B=new Map(), Sh=new Map();
+  g.forEach(o=>{ const s=sheetOf(o,p); Sh.set(o,s); B.set(o,bookOf(s,p)); F.set(o,t.at["wb:"+B.get(o)]||null); });
+  const fName=f=>{ const nm=(xFolder(t,f)||{}).name||""; return g.some(q=>F.get(q)&&F.get(q)!==f&&(xFolder(t,F.get(q))||{}).name===nm)?xPath(f,t):nm; };
+  g.forEach(o=>{ const oth=g.filter(q=>q!==o), f=F.get(o);
+    const w=f&&oth.every(q=>F.get(q)!==f)?fName(f):oth.every(q=>B.get(q)!==B.get(o))?bookName(B.get(o),p):oth.every(q=>Sh.get(q)!==Sh.get(o))?sheetName(Sh.get(o)):(o.src?"derived":colLetter(o)||sheetName(Sh.get(o)));
+    SPN.w.set(o.id,w); });
+  return SPN.w.get(c.id)||""; }
 
 // The analysed spectrum is always drawn in the data colour. The others take the
 // rest of the palette in order, so an overlay never shares the analysed
@@ -24570,7 +24585,8 @@ function renderWs(){ return inRender(renderWs0); }
 function renderWs0(){
   if(S.editing){ S.pendingWs=true; return; }      // never pull a cell from under the person typing in it
   wsReconcile();
-  const box=$("#ws"), p=P(), sub=$("#wsSub");
+  // The window holding the grid names its sheet (a workbook's window has its own subtitle; FOLDER_BUGS 10).
+  const box=$("#ws"), p=P(), lw=wsLiveWin(), sub=lw==="sheet"||!lw?$("#wsSub"):document.querySelector("#w-"+lw+" .win-h .win-sub")||$("#wsSub");
   renderWsTabs();
   /* No Original / Processed switch on the bar (25.11, the user's report: it had come back with the first step, a bar to keep track
      of that was not asked for). The processed values of a column are shown when asked for (its menu, Data › Processed values), with
@@ -24596,7 +24612,8 @@ function renderWs0(){
   s.r=lim(s.r,WS_TOP,R); s.ar=lim(s.ar,WS_TOP,R); s.c=lim(s.c,0,C); s.ac=lim(s.ac,0,C);
   S.wsMask=new Set(m.kind==="raw"?maskOf(activeYCol()):maskOf(m.c)); S.wsFixed=m.kind==="raw"?fixedCells():new Map();
   wsTable(m);
-  if(sub) sub.textContent=m.kind==="final"?specName(m.c):(p.srcName||"");
+  // The sheet shown (FOLDER_BUGS 10: a workbook's window named its first sheet whatever it showed); one sheet: the file it came from.
+  if(sub) sub.textContent=m.kind==="final"?specName(m.c):sheetList().length>1?sheetName(curSheet()):(p.srcName||"");
   wsFoot(); wsBar();
   const fb=$("#wsFind"); if(S.wsFind&&fb&&!fb.hidden) wsFindRun(true);
 }
@@ -27171,9 +27188,13 @@ function wsSelY(){ const p=P(), m=S.wsm, w=S.ws; if(!p||S.sheet==="final"||!m||!
    (S.place, kept by setupCtx): the worksheet's selection holding one Y column; a sheet just opened from the Explorer, its
    selection; else the active column, which a curve clicked on the graph or a graph opened has made it already. */
 function subjCol(){ const p=P(); if(!p) return null;
-  const ws=S.place==="ws"?wsSelY():S.place==="xpl"&&typeof S.xplSel==="string"&&S.xplSel==="ws:"+curSheet()?wsSelY():null;
+  const xs=S.place==="xpl"&&typeof S.xplSel==="string"&&(S.xplSel==="ws:"+curSheet()||S.xplSel==="wb:"+bookOf(curSheet()));
+  const ws=S.place==="ws"?wsSelY():xs?wsSelY()||sheetSubj(curSheet()):null;
   const gl=!ws&&S.place==="graph"?drawnLead():null;
   return ws||(gl&&colById(gl))||activeYCol(); }
+/* A sheet opened from the Explorer whose selection holds no Y column (A1, an X; FOLDER_BUGS 6): the active column when it is
+   one of the sheet's, else the sheet's first Y column with values. */
+function sheetSubj(sid){ const a=activeYCol(), cs=sheetCols(sid).filter(c=>c.role==="y"&&hasVals(c)); return a&&cs.includes(a)?a:cs[0]||null; }
 // Makes the subject the active column before a command, quietly.
 function syncSubject(){ const p=P(), c=subjCol(); if(!p||!c||c.id===p.activeY||S.readOnly) return false; return pickCol(c.id); }
 function syncHandCol(){ return syncSubject(); }
@@ -27333,7 +27354,10 @@ function trimTail(arr){ while(arr.length&&arr[arr.length-1]==null) arr.pop(); }
 const newSheetId=()=>"s"+Math.random().toString(36).slice(2,9);
 function nextSheetName(ss){ const used=new Set((ss||sheetList()).map(s=>s.name)); let n=1; while(used.has("Sheet "+n)) n++; return "Sheet "+n; }
 // A name for a sheet made from a file or a project: its own, or with a number when it is taken.
-function sheetNameFor(base,ss){ const used=new Set((ss||sheetList()).map(s=>s.name)), b=String(base||"").trim().slice(0,40)||nextSheetName(ss); let nm=b, k=2; while(used.has(nm)) nm=`${b} (${k++})`; return nm; }
+function sheetNameFor(base,ss,bname){ const used=new Set((ss||sheetList()).map(s=>s.name)), b=String(base||"").trim().slice(0,40)||nextSheetName(ss);
+  // Taken in another workbook (the same file in two folders, FOLDER_BUGS 9): named after its own workbook, "sample (Day 2)".
+  if(used.has(b)&&bname&&!used.has(`${b} (${bname})`)) return `${b} (${bname})`;
+  let nm=b, k=2; while(used.has(nm)) nm=`${b} (${k++})`; return nm; }
 // Before the sheets change, every column says which it is on: one naming none is on the first, which may change.
 function stampSheets(p){ p=p||P(); (p.cols||[]).forEach(c=>{ if(!c.src) c.sheet=sheetOf(c,p); }); }
 function showSheet(sid,o){ const p=P(); if(!p||!sheetList().some(s=>s.id===sid)) return;
@@ -29128,12 +29152,22 @@ function booksExplicit(p){ const f0=bookList(p)[0]; return {bs:(Array.isArray(p.
 function newBook(o){ o=o||{}; const p=P(); if(!p||S.readOnly) return null; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
   pushUndo("adding a workbook"); stampSheets(p);
   const {bs,ss}=booksExplicit(p), folder=o.folder!==undefined?o.folder:(xplShown()?xActiveFolder():null), bid=newBookId();
+  // The project's own first workbook, untouched (Book 1 at the top, one sheet of placeholders), is taken over by the first one
+  // made in a folder rather than left empty at the top (FOLDER_BUGS 13): named after the folder and filed there.
+  const b0=folder&&!o.name?blankFirstBook(p):null;
+  if(b0){ const name=bookNameFor(xFolderName(folder),bs.filter(b=>b.id!==b0.id)), t=treeOf(p); t.at["wb:"+b0.id]=folder; xExp()["d:"+folder]=true;
+    save({books:bs.map(b=>b.id===b0.id?Object.assign({},b,{name}):b),sheets:ss,tree:{folders:t.folders,at:t.at}},`added the workbook ${name} in ${xFolderName(folder)}`);
+    showSheet(bookSheets(b0.id)[0].id); if(!o.quiet) toast(`Made the workbook ${name} in ${xFolderName(folder)}.`,{kind:"done",action:"Undo",run:undo}); return b0.id; }
   const name=bookNameFor(o.name||(folder?xFolderName(folder):"")||nextBookName(bs),bs); bs.push({id:bid,name});
   const sid=newSheetId(); ss.push({id:sid,name:nextSheetName(ss),book:bid});
   p.cols=p.cols.concat([Object.assign(makeCol("x","",""),{sheet:sid}),Object.assign(makeCol("y","",""),{pipe:[],mask:[],sheet:sid})]);
   const t=treeOf(p); if(folder&&xFolder(t,folder)){ t.at["wb:"+bid]=folder; xExp()["d:"+folder]=true; }
   save({books:bs,sheets:ss,cols:p.cols,tree:{folders:t.folders,at:t.at}},`added the workbook ${name}${folder?` in ${xFolderName(folder)}`:""}`);
   showSheet(sid); if(!o.quiet) toast(`Made the workbook ${name}${folder?` in ${xFolderName(folder)}`:""}.`,{kind:"done",action:"Undo",run:undo}); return bid; }
+// The first workbook as a new project has it: alone, at the top, named Book n, one sheet named Sheet n of placeholders only.
+function blankFirstBook(p){ p=p||P(); const bs=bookList(p); if(bs.length!==1||!/^Book \d+$/.test(bs[0].name)||treeOf(p).at["wb:"+bs[0].id]) return null;
+  const ss=bookSheets(bs[0].id,p); if(ss.length!==1||!/^Sheet \d+$/.test(ss[0].name)) return null;
+  const cs=sheetCols(ss[0].id); return cs.every(c=>blankCol(c,p))&&!(p.cols||[]).some(c=>c.src&&cs.includes(rootOf(c)))?bs[0]:null; }
 function renameBook(bid){ const p=P(), b=bookList().find(x=>x.id===bid); if(!p||!b||S.readOnly) return;
   formDlg({title:"Rename the workbook",html:`<div class="grid2"><label for="fdBn">Name</label><input id="fdBn" type="text" maxlength="40" value="${esc(b.name)}"></div><p class="lab" id="fdBnWhy" aria-live="polite"></p>`,ok:"Rename",focus:"#fdBn",
     valid:v=>{ const t=v.fdBn.trim(); return nameRefused("fdBnWhy",t,bookList().some(q=>q.id!==bid&&q.name===t),"workbook"); }}).then(r=>{
@@ -29333,29 +29367,34 @@ function dupStep(id){
    treat a series of spectra identically, which is what makes them comparable. */
 function applyStepToAll(id,quiet,opt){
   const s=stepById(id), c=colOfStep(s); if(!c||!s||S.readOnly) return 0; const measure=!!(opt&&opt.measure&&PIPE_OPS[s.op]&&PIPE_OPS[s.op].init), only=opt&&opt.only?new Set(opt.only):null;
-  const others=yCols().filter(y=>y!==c&&(!only||only.has(y.id))&&!(s.op==="correct")&&!(s.op==="ref"&&s.p&&s.p.ref===y.id));
-  if(!others.length){ if(!quiet) toast("There is no other column in this project."); return 0; }
-  if(!quiet) pushUndo("copying a step to every column");
+  // Every column is c's folder's (scopeCols), never a graph's own copy (FOLDER_BUGS 1); the columns given (a graph's curves, the
+  // columns chosen) are those.
+  const others=(only?yCols().filter(y=>y!==c&&only.has(y.id)):scopeCols(c)).filter(y=>!(s.op==="correct")&&!(s.op==="ref"&&s.p&&s.p.ref===y.id));
+  if(!others.length){ if(!quiet) toast(colFolderOf(c)?`There is no other column in ${(xFolder(treeOf(),colFolderOf(c))||{}).name||"this folder"}.`:"There is no other column in this project."); return 0; }
+  if(!quiet) pushUndo("copying a step to "+scopeWords(c));
   let replaced=0;
-  others.forEach(y=>{ y.pipe=y.pipe||[]; const same=y.pipe.find(q=>q.op===s.op);
+  // A copy of this very step put there before is replaced (the step given again); a step of the same kind of another origin
+  // stays, and this one is added beside it (FOLDER_BUGS 1: a background subtraction was replaced unseen).
+  others.forEach(y=>{ y.pipe=y.pipe||[]; const same=y.pipe.find(q=>q.from===s.id);
     const n=makeStep(s.op,JSON.parse(JSON.stringify(s.p||{}))); n.on=s.on; n.from=s.id;
     if(same&&s.op!=="crop"&&s.op!=="exclude"){ y.pipe[y.pipe.indexOf(same)]=n; replaced++; } else y.pipe.splice(insertAt(y.pipe,s.op),0,n);
     // Measured on each: the method and choices stay; the numbers are each spectrum's own suggestion.
     if(measure){ const inp=inputOfStep(n); if(inp&&inp.d){ const m=stepParams(s.op,inp.d,{});
       (PIPE_OPS[s.op].params||[]).forEach(q=>{ if(["num","int","odd","log"].includes(q.type)&&q.k in m) n.p[q.k]=m[q.k]; }); } } });
   if(quiet) return others.length;
-  save({cols:P().cols},`applied "${stepText(s,stageOfStep(s))}" to ${others.length} other column${others.length===1?"":"s"}${measure?", with settings measured on each":""}${replaced?` (replacing ${replaced} step${replaced===1?"":"s"} of the same kind)`:""}`);
+  const wh=only?"":colFolderOf(c)?` in ${(xFolder(treeOf(),colFolderOf(c))||{}).name||"its folder"}`:"";
+  save({cols:P().cols},`applied "${stepText(s,stageOfStep(s))}" to ${others.length} other column${others.length===1?"":"s"}${wh} (${andList(others.map(y=>specName(y)))})${measure?", with settings measured on each":""}${replaced?` (replacing the copy of it ${replaced===1?"one had":`${replaced} had`} from before)`:""}`);
   renderAll();
-  toast(`${stepTitle(s)} is now on ${others.length} other column${others.length===1?"":"s"}${measure?", each with its own settings":""}${replaced?`, replacing ${replaced} with the same kind of step`:""}.`,{action:"Undo",run:undo});
+  toast(`${stepTitle(s)} is now on ${andList(others.map(y=>specName(y)))}${measure?", each with its own settings":""}${replaced?`, in place of the copy given before`:""}.`,{action:"Undo",run:undo});
   return others.length;
 }
 function copyPipeToAll(){
   const c=activeYCol(); if(!c||S.readOnly||!(c.pipe||[]).length) return;
-  const others=yCols().filter(y=>y!==c); if(!others.length){ toast("There is no other column in this project."); return; }
-  pushUndo("copying the processing to every column");
+  const others=scopeCols(c); if(!others.length){ toast(colFolderOf(c)?"There is no other column in its folder.":"There is no other column in this project."); return; }
+  pushUndo("copying the processing to "+scopeWords(c));
   others.forEach(y=>{ y.pipe=(c.pipe||[]).filter(s=>s.op!=="correct"&&!(s.op==="ref"&&s.p&&s.p.ref===y.id)).map(s=>Object.assign(makeStep(s.op,JSON.parse(JSON.stringify(s.p||{}))),{on:s.on,from:s.id})); });
-  save({cols:P().cols},`gave ${others.length} other column${others.length===1?"":"s"} the same ${c.pipe.length} processing step${c.pipe.length===1?"":"s"} as ${specName(c)}`);
-  renderAll(); toast(`Every column now has the same processing as ${specName(c)}.`,{action:"Undo",run:undo});
+  save({cols:P().cols},`gave ${andList(others.map(y=>specName(y)))} the same ${c.pipe.length} processing step${c.pipe.length===1?"":"s"} as ${specName(c)}`);
+  renderAll(); toast(`${upFirst(andList(others.map(y=>specName(y))))} now ${others.length===1?"has":"have"} the same processing as ${specName(c)}.`,{action:"Undo",run:undo});
 }
 /* A new spectrum that starts where this one is: from its processed data (to
    take a derivative, say, while keeping the spectrum), or from its raw data
@@ -29416,9 +29455,9 @@ function stepMenuItems(s){
     {label:"Move earlier", kbd:"Alt+↑", run:()=>moveStep(s.id,i-1), enabled:!ro&&i>0},
     {label:"Move later", kbd:"Alt+↓", run:()=>moveStep(s.id,i+1), enabled:!ro&&c&&i<c.pipe.length-1},
     {label:"Duplicate", run:()=>dupStep(s.id), enabled:!ro&&s.op!=="correct"},
-    PIPE_OPS[s.op]&&PIPE_OPS[s.op].init?{label:"Apply to every column", enabled:!ro&&yCols().length>1&&s.op!=="correct", sub:()=>[
+    PIPE_OPS[s.op]&&PIPE_OPS[s.op].init?{label:"Apply to "+scopeWords(c), enabled:!ro&&!!c&&scopeCols(c).length>0&&s.op!=="correct", sub:()=>[
       {label:"With these settings", run:()=>applyStepToAll(s.id)},{label:"With settings measured on each", run:()=>applyStepToAll(s.id,false,{measure:true})}]}
-    :{label:"Apply to every column", run:()=>applyStepToAll(s.id), enabled:!ro&&yCols().length>1&&s.op!=="correct"},
+    :{label:"Apply to "+scopeWords(c), run:()=>applyStepToAll(s.id), enabled:!ro&&!!c&&scopeCols(c).length>0&&s.op!=="correct"},
     "-",{label:S.readOnly?"Discussion of this step":"Comment on this step…", kbd:"C", run:()=>goNode("step:"+s.id,{disc:true,focus:!S.readOnly}), enabled:!isPending(s)&&!!S.pid},
     "-",{label:"Delete step", kbd:"Delete", danger:true, run:()=>removePipeStep(s.id), enabled:!ro}];
 }
@@ -29466,10 +29505,13 @@ function paramControl(s,q,p,st){
   if(q.type==="sel") return `<select id="${id}" data-pk="${q.k}"${ro}>${q.opts.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
   if(q.type==="text") return `<div class="pair"><input type="text" id="${id}" data-pk="${q.k}" data-kind="text" maxlength="40" value="${esc(v==null?"":String(v))}"${ro} style="width:110px"></div>`;
   if(q.type==="bool") return `<label class="chk"><input type="checkbox" id="${id}" data-pk="${q.k}"${v?" checked":""}${ro}> ${esc(q.label)}</label>`;
-  if(q.type==="refcol") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${allCols().filter(o=>o!==self&&(o.role==="y"||o.role==="ignore")&&(o.src||hasVals(o))).map(o=>`<option value="${o.id}"${o.id===v?" selected":""}>${esc((o.role==="ignore"?colRef(o)+" ":"")+specName(o))}</option>`).join("")}</select>`;
+  // The columns a step reads, from one door (peerList): this graph's curves and this folder's columns first, never a placeholder.
+  if(q.type==="refcol") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${self?colOptsHtml(peerList(self,{data:true,same:true}),v,o=>(o.role==="ignore"?colRef(o)+" ":"")+specName(o)):""}</select>`;
   if(q.type==="catcol") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${allCols().filter(o=>o!==self&&!o.src&&hasVals(o)).map(o=>`<option value="${o.id}"${o.id===v?" selected":""}>${esc(colRef(o)+(o.name?" "+o.name:""))}</option>`).join("")}</select>`;
-  if(q.type==="col") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${yCols().filter(y=>y!==self).map(y=>`<option value="${y.id}"${y.id===v?" selected":""}>${esc(specName(y))}</option>`).join("")}</select>`;
-  if(q.type==="cols") return `<div class="colpick" id="${id}">${yCols().filter(y=>y!==self).map(y=>`<label class="chk"><input type="checkbox" data-pkc="${q.k}" value="${y.id}"${(v||[]).includes(y.id)?" checked":""}${ro}> ${esc(specName(y))}</label>`).join("")||`<span class="lab">No other column in this project.</span>`}</div>`;
+  if(q.type==="col") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${self?colOptsHtml(peerList(self,{same:true}),v):""}</select>`;
+  if(q.type==="cols"){ const L=peerList(self), ch=v||[], box=y=>`<label class="chk"><input type="checkbox" data-pkc="${q.k}" value="${y.id}"${ch.includes(y.id)?" checked":""}${ro}> ${esc(specName(y))}</label>`;
+    const more=ch.map(colById).filter(y=>y&&!L.cols.includes(y));
+    return `<div class="colpick" id="${id}">${L.groups.map(g=>(g.label?`<span class="lab colgrp">${esc(g.label)}</span>`:"")+g.cols.map(box).join("")).join("")+more.map(box).join("")||`<span class="lab">No other column to combine with.</span>`}</div>`; }
   if(q.type==="log"){ const val=Number.isFinite(+v)?+v:q.min;
     return `<div class="pair"><input type="range" id="${id}" data-pk="${q.k}" data-kind="log" min="${q.min}" max="${q.max}" step="${q.step||0.1}" value="${val}"${ro} style="flex:1"><output class="pv" for="${id}">${esc(logText(val))}</output></div>`; }
   if(q.type==="int"||q.type==="odd"||(q.type==="num"&&q.slider)){
@@ -30174,7 +30216,7 @@ async function doImport(){
     // X column when it was measured on the same axis. Nothing is interpolated
     // or padded. Beside other spectra a file without names is known by its file name.
     let sid=curSheet();
-    if(mode==="sheet"){ stampSheets(p); sid=newSheetId(); p.sheets=sheetList(p).concat([{id:sid,name:sheetNameFor(im.sname||base)}]); }
+    if(mode==="sheet"){ stampSheets(p); sid=newSheetId(); const tg=bookTarget(p); p.sheets=sheetList(p).concat([{id:sid,name:sheetNameFor(im.sname||base,null,tg.bid==="new"?(tg.folder?xFolderName(tg.folder):""):bookName(tg.bid))}]); }
     cols.forEach(c=>{ c.sheet=sid; });
     if(mode==="add"){ const was=p.cols.length; p.cols=dropBlanks(p.cols,sid,p); if(p.cols.length<was&&!p.cols.some(c=>c.id===p.activeY)) p.activeY=ids[0]||null; }
     if(ys.length===1&&!ys[0].name) ys[0].name=base.slice(0,60);
@@ -30384,7 +30426,8 @@ function impCtx(o){ o=o||{}; const p=P(), fresh=!p||!!o.intoNew||projBlank(p);
     else { dflt={bid:tg.bid,fid:t.at["wb:"+tg.bid]||null}; const cur=curSheet(); if(bookOf(cur,p)===tg.bid&&impBlank(cur)){ dflt.blank=cur; dflt.blankName=sheetName(cur); } } }
   return {fresh:false,p,t,books,sheets,dflt}; }
 // A name for something new: as typed or given, made unique among the names used.
-function impUniq(base,used,kind){ let b=String(base||"").trim().slice(0,40); if(!b){ let n=1; const w=kind==="book"?"Book ":"Sheet "; while(used.has(w+n)) n++; b=w+n; }
+function impUniq(base,used,kind,alt){ let b=String(base||"").trim().slice(0,40); if(!b){ let n=1; const w=kind==="book"?"Book ":"Sheet "; while(used.has(w+n)) n++; b=w+n; }
+  if(alt&&used.has(b)&&!used.has(`${b} (${alt})`)){ used.add(`${b} (${alt})`); return `${b} (${alt})`; }
   let nm=b, k=2; while(used.has(nm)) nm=`${b} (${k++})`; used.add(nm); return nm; }
 // A folder typed: an existing one by its path ("Raw › 2024") or its name alone, else new along that path from the top.
 function impFolderPath(txt,t,fpath){ const s=String(txt||"").trim(); if(!s||s===IMP_TOP) return [];
@@ -30436,7 +30479,7 @@ function impPlan(built,arr,typed,ctx){
     r.book=bI.get(r.bkey);
     if(!sI.has(r.skey)){ let Sh;
       if(r.skey.startsWith("s:")){ const ex=ctx.sheets.find(s=>"s:"+s.id===r.skey); Sh={key:r.skey,id:ex.id,name:ex.name,book:r.book,isNew:false,files:[]}; }
-      else Sh={key:r.skey,id:null,name:r.skey.startsWith("n:")?r.sname:impUniq(r.sname,usedS,"sheet"),book:r.book,isNew:true,files:[]};
+      else Sh={key:r.skey,id:null,name:r.skey.startsWith("n:")?r.sname:impUniq(r.sname,usedS,"sheet",r.book.name),book:r.book,isNew:true,files:[]};
       sI.set(r.skey,Sh); sheets.push(Sh); }
     r.sheet=sI.get(r.skey); r.sheet.files.push(r.k); });
   // An empty sheet in the workbook the files go to by default gives way to the first new sheet there, keeping a name of its own.
@@ -30741,7 +30784,9 @@ function xFileRule(p,patch){ if(!p||!patch||"tree" in patch||S.readOnly) return 
    deleted, the curve taken off) and no graph shows it, it goes, unless another column is made from it, a step reads it or an
    analysis does (then it stays, an ordinary column made from another). The log line says so. */
 function gownRule(p,patch){ if(!p||!patch||S.readOnly||!(patch.graphs||patch.cols)) return "";
-  const cols=patch.cols||p.cols||[]; if(!cols.some(c=>c&&c.gown)) return "";
+  if(!(patch.cols||p.cols||[]).some(c=>c&&c.gown)) return "";
+  const split=gownSplit(patch.cols||p.cols||[],patch.graphs||p.graphs||[]); if(split){ patch.cols=split.cols; patch.graphs=split.graphs; }
+  const cols=patch.cols||p.cols||[];
   const graphs=patch.graphs||p.graphs||[], src=S.projSrc&&S.projSrc.id===S.pid?S.projSrc:null, before=src?src.graphs||[]:[];
   const shows=id=>graphs.filter(g=>g&&Array.isArray(g.cols)&&g.cols.includes(id)).map(g=>g.id);
   const wasOn=c=>before.some(g=>g&&g.id===c.gown&&Array.isArray(g.cols)&&g.cols.includes(c.id));
@@ -30756,7 +30801,20 @@ function gownRule(p,patch){ if(!p||!patch||S.readOnly||!(patch.graphs||patch.col
   if(!ch) return ""; patch.cols=out;
   if(gone.length){ const a="activeY" in patch?patch.activeY:p.activeY;
     if(gone.some(c=>c.id===a)){ const g0=gone.find(c=>c.id===a), s=out.find(c=>c.id===g0.src&&c.role==="y")||out.find(c=>c.role==="y"); patch.activeY=s?s.id:null; } }
-  return gone.length?`, and the processing done on it (${andList(gone.map(c=>`${ownName(c)}, ${(c.pipe||[]).length} step${(c.pipe||[]).length===1?"":"s"}`))})`:""; }
+  return (gone.length?`, and the processing done on it (${andList(gone.map(c=>`${ownName(c)}, ${(c.pipe||[]).length} step${(c.pipe||[]).length===1?"":"s"}`))})`:"")+(split?split.note:""); }
+/* A graph's own copy drawn by another graph too (the graphs combined with Stay; FOLDER_BUGS 2: a step put on one graph then
+   changed the other) is copied for that graph, its steps with it: each copy is one graph's. Returns {cols, graphs, note} or null. */
+function gownSplit(cols,graphs){ let ch=false; const gs=graphs.slice(), add=[], said=[];
+  const out=cols.map(c=>{ if(!c||!c.gown) return c; const on=gs.filter(g=>g&&Array.isArray(g.cols)&&g.cols.includes(c.id)).map(g=>g.id); if(on.length<2) return c;
+    const own=on.includes(c.gown)?c.gown:on[0];
+    on.filter(id=>id!==own).forEach(id=>{ const i=gs.findIndex(g=>g&&g.id===id), g=gs[i], plot=clone(g.plot||{});
+      const n=Object.assign({},c,{id:newColId(),gown:id,mask:(c.mask||[]).slice(),pipe:(c.pipe||[]).map(q=>Object.assign(makeStep(q.op,clone(q.p||{})),{on:q.on!==false}))}); add.push(n);
+      ["series","use"].forEach(k=>{ if(plot[k]&&plot[k][c.id]){ plot[k][n.id]=plot[k][c.id]; delete plot[k][c.id]; } });
+      if(plot.series) Object.keys(plot.series).forEach(k=>{ const z=plot.series[k]; if(z){ if(z.fillTo===c.id) z.fillTo=n.id; if(z.fill2===c.id) z.fill2=n.id; } });
+      if(Array.isArray(plot.hidden)) plot.hidden=plot.hidden.map(q=>q===c.id?n.id:q);
+      gs[i]=Object.assign({},g,{cols:g.cols.map(q=>q===c.id?n.id:q),plot}); said.push(`${g.name||"a graph"} its own copy of ${ownName(c)}`); ch=true; });
+    return own!==c.gown?Object.assign({},c,{gown:own}):c; });
+  return ch?{cols:out.concat(add),graphs:gs,note:`; ${andList(said)}`}:null; }
 /* Where a new sheet goes, in one place (BOOK_SPEC; the rule of 27.11 for sheets): the workbook whose window holds the grid,
    unless the Project Explorer was the last place pressed and what is selected there is in another folder; then into that
    folder's first workbook, or a workbook made there. */
@@ -30786,7 +30844,8 @@ function sheetNameRule(p,patch){ if(!Array.isArray(patch.cols)||S.readOnly) retu
   const q={cols:patch.cols,sheets:ss}; let out=null;
   dflt.forEach(s=>{ const before=(src.cols||[]).filter(c=>!c.src&&sheetOf(c,src)===s.id); if(!before.every(c=>blankCol(c,src))) return;
     const f=patch.cols.find(c=>!c.src&&c.file&&sheetOf(c,q)===s.id&&hasVals(c)); if(!f) return;
-    out=out||ss.slice(); const i=out.findIndex(o=>o.id===s.id); out[i]=Object.assign({},out[i],{name:sheetNameFor(baseName(f.file),out.filter(o=>o.id!==s.id))}); });
+    out=out||ss.slice(); const i=out.findIndex(o=>o.id===s.id), bs="books" in patch?patch.books:p.books, bk=(Array.isArray(bs)&&bs.length?bs:[BOOK0]).find(b=>b.id===out[i].book);
+    out[i]=Object.assign({},out[i],{name:sheetNameFor(baseName(f.file),out.filter(o=>o.id!==s.id),bk&&bk.name)}); });
   if(out) patch.sheets=out; }
 /* The document's rules, written once (QUALITY_SPEC S.2): what must hold after every action, each broken one a sentence.
    Structure only, no values read, so it costs nothing on a million rows. The tests run it after every save (projCheckOn: a page
@@ -30802,7 +30861,8 @@ function projCheck(p){ p=p||P(); const out=[]; if(!p) return out; const bad=s=>{
     p.books.forEach(b=>{ if(b&&!ss.some(s=>bookOfSheet(s,p)===b.id)) bad(`the workbook ${b.name} holds no sheet`); }); }
   cols.forEach(c=>{ if(!c) return; if(c.role==="e"&&!ids.has(c.of)) bad(`the error column ${c.name||c.id} belongs to a column not there`);
     if(c.src&&!ids.has(c.src)) bad(`${c.name||c.id} is made from a column not there`);
-    if(c.gown&&!(Array.isArray(p.graphs)?p.graphs:[]).some(g=>g&&g.id===c.gown&&(g.cols||[]).includes(c.id))) bad(`${c.name||c.id} belongs to a graph that does not show it`); });
+    if(c.gown&&!(Array.isArray(p.graphs)?p.graphs:[]).some(g=>g&&g.id===c.gown&&(g.cols||[]).includes(c.id))) bad(`${c.name||c.id} belongs to a graph that does not show it`);
+    if(c.gown&&(Array.isArray(p.graphs)?p.graphs:[]).some(g=>g&&g.id!==c.gown&&(g.cols||[]).includes(c.id))) bad(`${c.name||c.id}, a graph's own copy, is drawn by another graph too`); });
   if(p.activeY!=null){ const a=cols.find(c=>c&&c.id===p.activeY); if(!a) bad("the active column is not in the project"); else if(a.role!=="y") bad(`the active column ${a.name||a.id} is not a Y column`); }
   const gs=Array.isArray(p.graphs)?p.graphs:[], gids=new Set(gs.map(g=>g.id)); if(gids.size!==gs.length) bad("two graphs with one id");
   gs.forEach(g=>{ (g.cols||[]).forEach(k=>{ if(!ids.has(k)) bad(`${g.name||g.id} draws a column not there`); });
@@ -30986,7 +31046,7 @@ function xMenu(r){
   // What is made from a folder's menu goes into it (the rule in save, xFileRule, with the folder selected).
   const here=f=>()=>{ S.xplSel="d:"+r.fid; xSelect(S.xplSel); f(); };
   if(r.kind==="folder") return [{group:r.name,plain:true},{label:"New workbook here",enabled:!ro,title:"A workbook filed in this folder, in a window of its own",run:here(()=>newBook({folder:r.fid}))},
-    {label:"New sheet here",enabled:!ro,title:"A sheet in this folder's workbook (a workbook made here when it has none)",run:here(()=>newSheetIn(r.fid))},{label:"Import files here…",enabled:!ro,title:"The files into this folder's workbook, a sheet a file (a workbook made here when it has none)",run:here(()=>importHere({folder:r.fid}))},"-",{label:"New folder inside…",enabled:!ro,run:()=>xNewFolder(r.fid)},{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>xRenameFolder(r.fid)},move,
+    {label:"New sheet here",enabled:!ro,title:"A sheet in this folder's workbook (a workbook made here when it has none)",run:here(()=>newSheetIn(r.fid))},{label:"Import files here…",enabled:!ro,title:"The files into this folder's workbook, a sheet a file (a workbook made here when it has none)",run:here(()=>importHere({folder:r.fid}))},{label:"New folder here…",enabled:!ro,title:"A folder inside this one",run:()=>xNewFolder(r.fid)},"-",{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>xRenameFolder(r.fid)},move,
     "-",{label:"Delete the folder",kbd:"Delete",title:"What it holds moves up a level",danger:true,enabled:!ro,run:()=>xDeleteFolder(r.fid)}];
   if(r.kind==="graph"){ const on=graphWinItems(r.gid).find(i=>i&&i.label==="Curves on it"), shut=graphShut(r.gid);
     return [{group:r.name,plain:true},{label:shut?"Open":"Bring to the front",kbd:"Enter",run:()=>showGraph(r.gid)},{label:"Close (hide it)",enabled:!ro&&!shut,run:()=>closeGraph(r.gid)},
@@ -34774,10 +34834,11 @@ function openTool(op,opt){
   const input=r.stages[Math.min(at,r.stages.length-1)].d;
   const view=S.view&&(S.view.xu||"")===(input.xu||"")?[S.view.x0,S.view.x1]:null;
   const p=Object.assign(stepParams(op,input,{view}),op==="ecal"?ecalLast():{},opt.p||{});
-  if(op==="ref"&&!p.ref){ const o=yCols().find(y=>y.id!==c.id); p.ref=o?o.id:null; }
-  if(op==="combine"&&!(p.cols||[]).length) p.cols=yCols().filter(y=>y!==c&&y.src!==c.id&&(finalOf(y).xu||"")===(input.xu||"")).map(y=>y.id);
-  // Lining up with another column: one on the graph in front first, on the same X units.
-  if(op==="calib"&&p.mode==="col"&&!p.col){ const same=y=>y.id!==c.id&&y.src!==c.id&&(finalOf(y).xu||"")===(input.xu||""), o=toolGraphOthers(c).find(same)||yCols().find(same); p.col=o?o.id:null; }
+  // The columns a step reads start from what is plain (FOLDER_BUGS 3 to 5): Subtract the folder's one other column, Average and
+  // Line up the graph's other curves; never the column's own data, a placeholder or another folder's column unasked.
+  if(op==="ref"&&!p.ref) p.ref=refGuess(c,input.xu||"");
+  if(op==="combine"&&!(p.cols||[]).length) p.cols=graphPeers(c,input.xu).map(y=>y.id);
+  if(op==="calib"&&p.mode==="col"&&!p.col){ const o=graphPeers(c,input.xu)[0]; p.col=o?o.id:null; }
   const s=makeStep(op,p);
   S.pending={col:c.id,at,step:s,all:false}; toolScopeSet(S.pending); S.pending.dest=toolDestFor(c,S.pending);
   // Columns chosen elsewhere (the Explorer's selection): the step goes on each of them.
@@ -34796,7 +34857,7 @@ function renderTool(){
   const def=PIPE_OPS[s.op], pipe=c.pipe||[];
   const keep=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null, sc=box.scrollTop;
   $("#toolTitle").textContent=def.label; refreshDock();
-  let h=`<div class="frow tool-target"><label for="tlCol">Column</label><select id="tlCol">${yCols().map(y=>`<option value="${y.id}"${y.id===pd.col?" selected":""}>${esc((y.src?"↳ ":"")+specName(y))}</option>`).join("")}</select>`;
+  let h=`<div class="frow tool-target"><label for="tlCol">Column</label><select id="tlCol">${colOptsHtml(peerList(c,{self:true,same:true,place:true}),pd.col,y=>(y.src&&!y.gown?"↳ ":"")+specName(y))}</select>`;
   // Input: the stage the step reads (the design system's ToolWindow), which is where it goes.
   const shorts=pipe.map(stepShort), inName=i=>i===0?"Original data":`After ${lcFirst(shorts[i-1])}${shorts.filter(t=>t===shorts[i-1]).length>1?` (step ${i})`:""}`;
   h+=`<label for="tlAt" class="tipd" title="The data the step reads: the original data, or the output of a step before it. The step goes there">Input</label><select id="tlAt">${Array.from({length:pipe.length+1},(_,i)=>`<option value="${i}"${i===pd.at?" selected":""}>${esc(inName(i))}</option>`).join("")}</select></div>`;
@@ -34804,9 +34865,10 @@ function renderTool(){
   h+=stepForm(s,{tool:true});
   // Apply to (25.11, the user's request: several spectra on one graph are processed together): this column, the curves of the
   // graph in front that shows it, or every column of the project.
-  if(yCols().length>1){ const gc=toolGraphOthers(c), n=yCols().length;
+  const scl=scopeCols(c), gcs=toolGraphOthers(c);
+  if(scl.length||gcs.length||(pd.ids||[]).length>1){ const gc=gcs, n=scl.length+1, fw=scopeWords(c);
     const sel=(pd.ids||[]).length>1?`<button type="button" role="radio" data-tlall="sel" aria-checked="${pd.all==="sel"}" title="${esc(andList(pd.ids.map(colById).filter(Boolean).map(y=>specName(y))))}: the columns chosen in the Project Explorer">The ${pd.ids.length} chosen</button>`:"";
-    h+=`<div class="frow"><span class="lab">Apply to</span><div class="seg" role="radiogroup" aria-label="Which columns the step goes on"><button type="button" role="radio" data-tlall="col" aria-checked="${!pd.all}" title="${esc(specName(c))} alone">This column</button>${sel}${gc.length?`<button type="button" role="radio" data-tlall="graph" aria-checked="${pd.all==="graph"}" title="${esc(andList([c].concat(gc).map(y=>specName(y))))}: every curve of ${esc(graphName(GID()))}, each with this step">This graph's ${gc.length+1} curves</button>`:""}<button type="button" role="radio" data-tlall="all" aria-checked="${pd.all===true}" title="Every column of the project, each with this step">Every column (${n})</button></div></div>`;
+    h+=`<div class="frow"><span class="lab">Apply to</span><div class="seg" role="radiogroup" aria-label="Which columns the step goes on"><button type="button" role="radio" data-tlall="col" aria-checked="${!pd.all}" title="${esc(specName(c))} alone">This column</button>${sel}${gc.length?`<button type="button" role="radio" data-tlall="graph" aria-checked="${pd.all==="graph"}" title="${esc(andList([c].concat(gc).map(y=>specName(y))))}: every curve of ${esc(graphName(GID()))}, each with this step">This graph's ${gc.length+1} curves</button>`:""}${scl.length?`<button type="button" role="radio" data-tlall="all" aria-checked="${pd.all===true}" title="${esc(upFirst(fw))}${colFolderOf(c)?" and the folders in it":" of the project"}, each with this step: ${esc(andList([c].concat(scl).map(y=>specName(y))))}. Not the graphs' own copies">${esc(upFirst(fw))} (${n})</button>`:""}</div></div>`;
     if(pd.all&&PIPE_OPS[pd.step.op]&&PIPE_OPS[pd.step.op].init) h+=`<div class="frow"><label for="tlMeas">Their settings</label><select id="tlMeas"><option value="same">These, for every column</option><option value="each"${pd.measure?" selected":""}>Measured on each column</option></select></div>`; }
   // Where the result goes (11.11, the user's request): this graph (the step joins the column's
   // processing) or a new graph (a new column made with the step; this one stays as it is), for a graph's curves too.
@@ -34838,8 +34900,11 @@ function ecalKeep(p){ try{ const co=p.mode==="pairs"?null:[+p.b||0,+p.a,+p.c||0]
 function retargetTool(id){
   const pd=S.pending, c=colById(id); if(!pd||!c) return;
   const s=pd.step, p=s.p||{};
-  if(p.ref===id) p.ref=(yCols().find(y=>y.id!==id)||{}).id||null;
-  if(Array.isArray(p.cols)) p.cols=p.cols.filter(k=>k!==id);
+  // A column read that is the new column's own data, or in another folder when the new column's has one to read, is chosen again.
+  const root=rootOf(c)||c, mine=k=>{ const y=colById(k); return !!y&&(rootOf(y)||y)===root; };
+  if(s.op==="ref"){ const g=refGuess(c,(finalOf(c)||{}).xu||""); if(!p.ref||mine(p.ref)||g&&colFolderOf(colById(p.ref))!==colFolderOf(c)) p.ref=g; }
+  if(Array.isArray(p.cols)) p.cols=p.cols.filter(k=>k!==id&&!mine(k));
+  if(s.op==="calib"&&p.col&&mine(p.col)) p.col=null;
   pd.col=id; pd.at=insertAt(c.pipe||[],s.op); if(pd.dest==="graph"&&!c.gown&&!toolCanGraph(c)) pd.dest="data"; if(pd.dest==="data"&&c.gown) pd.dest="graph";
   if(c!==activeYCol()){ P().activeY=c.id; S.draft=null; S.pdraft=null; S.selPeak=null; if(S.view&&(S.view.xu||"")!==(finalOf(c).xu||"")) S.view=null; }
   setStage(pd.at+1,{keepSel:true}); renderTool(); renderWs(); renderFit();
@@ -34860,10 +34925,53 @@ function cancelTool(quiet){
 function toolScope(v){ if(v==="col"||v==="graph"||v==="all"){ S.toolScope=v; try{ localStorage.setItem("kurve.toolscope",v); }catch(e){} }
   if(!S.toolScope){ let s=null; try{ s=localStorage.getItem("kurve.toolscope"); }catch(e){} S.toolScope=s==="graph"||s==="all"?s:"col"; } return S.toolScope; }
 function toolGraphOthers(c){ const g=GID(); if(!g||!c||!graphShows(c,g)) return []; return graphCols(g).filter(y=>y!==c); }
+/* The columns a step reads or goes on (FOLDER_BUGS, the user's report of 10.12: with the same two files in two folders, Every
+   column replaced the other day's background subtraction, Average ticked every column of the project, Line up chose the curve's
+   own original and Subtract read an empty placeholder, each from "the other columns" of the whole project). One door, peerList:
+   - a Y column (with o.data a data column too) that holds values or is made from one, never a placeholder;
+   - not c (o.self lets it in), not a graph's own copy but the graph in front's (none with o.act: a step put on the columns never
+     reaches a graph's copy);
+   - made from the same data as c (rootOf) only with o.same, in a group of its own, last (o.place: in its place's group);
+   - o.scope "folder": c's folder and the folders in it alone (a column at the top: the whole project); o.xu: on those X units.
+   The graph in front's copies first, then c's folder, then the other folders, each in the table's order. */
+function colFolderOf(y,t,p){ p=p||P(); t=t||treeOf(p); return y?t.at["wb:"+bookOf(sheetOf(y,p),p)]||null:null; }
+function peerList(c,o){ o=o||{}; const p=P(); if(!p||!c) return {cols:[],groups:[]};
+  const t=treeOf(p), gid=GID(), root=rootOf(c)||c, f0=colFolderOf(c,t,p), many=t.folders.length>0, by=new Map();
+  const add=(k,lab,y)=>{ if(!by.has(k)) by.set(k,{k,label:lab,cols:[]}); by.get(k).cols.push(y); };
+  for(const y of allCols()){ if(!y||y===c&&!o.self) continue;
+    if(y!==c){ if(!(y.role==="y"||o.data&&y.role==="ignore"&&!y.src)||!(y.src||hasVals(y))) continue;
+      if(y.gown&&(o.act||y.gown!==gid)) continue;
+      if(o.xu!=null&&((finalOf(y)||{}).xu||"")!==o.xu) continue; }
+    const f=colFolderOf(y,t,p);
+    if(y!==c&&o.scope==="folder"&&f0!=null&&f!==f0&&!(f&&xUnder(t,f,f0))) continue;
+    const same=y!==c&&(rootOf(y)||y)===root; if(same&&!o.same) continue;
+    if(same&&!o.place) add("~same","Made from the same data",y);
+    else if(y.gown) add("~graph","On "+graphName(y.gown),y);
+    else add("f:"+(f||""),many?(f?"In "+xPath(f,t):"At the top of the project"):"Columns",y); }
+  const rank=g=>g.k==="~graph"?0:g.k==="f:"+(f0||"")?1:g.k==="~same"?3:2;
+  const groups=[...by.values()].sort((a,b)=>rank(a)-rank(b));
+  if(groups.length===1) groups[0].label="";
+  return {cols:groups.flatMap(g=>g.cols),groups}; }
+const peerCols=(c,o)=>peerList(c,o).cols;
+const upFirst=s=>s?s[0].toUpperCase()+s.slice(1):s;
+// What Every column reaches from c: its folder's columns (and the folders' in it), never a graph's own copy.
+const scopeCols=c=>peerCols(c,{scope:"folder",act:true});
+function scopeWords(c){ const f=colFolderOf(c); return f?`every column in ${(xFolder(treeOf(),f)||{}).name||"its folder"}`:"every column"; }
+// A list's options, under their groups' headings; a value chosen before that the list leaves out stays, chosen.
+function colOptsHtml(L,v,lab){ lab=lab||(y=>specName(y)); const op=y=>`<option value="${y.id}"${y.id===v?" selected":""}>${esc(lab(y))}</option>`;
+  let h=L.groups.map(g=>g.label?`<optgroup label="${esc(g.label)}">${g.cols.map(op).join("")}</optgroup>`:g.cols.map(op).join("")).join("");
+  const cv=v&&!L.cols.some(y=>y.id===v)?colById(v):null; if(cv) h+=op(cv); return h; }
+/* The column a Subtract starts from: the one other column (in c's X units, not made from c's data) of c's sheet, else of its
+   workbook, else of its folder; else none, so nothing is read until the person chooses (FOLDER_BUGS 5). */
+function refGuess(c,xu){ const r=rootOf(c)||c, s0=sheetOf(r), b0=bookOf(s0), f0=colFolderOf(c), L=peerCols(c,{xu}).filter(y=>!y.gown);
+  for(const near of [y=>sheetOf(y)===s0,y=>bookOf(sheetOf(y))===b0,y=>colFolderOf(y)===f0]){ const h=L.filter(near); if(h.length===1) return h[0].id; if(h.length>1) return null; }
+  return null; }
+// The graph's other curves in c's X units, not made from c's data: what Average and Line up start from.
+function graphPeers(c,xu){ const root=rootOf(c)||c; return toolGraphOthers(c).filter(y=>(rootOf(y)||y)!==root&&((finalOf(y)||{}).xu||"")===(xu||"")); }
 // The other columns a pending step goes on: the graph's curves, the columns chosen (sel), or every column.
-function toolOthers(pd,c){ return pd.all==="graph"?toolGraphOthers(c):pd.all==="sel"?(pd.ids||[]).map(colById).filter(y=>y&&y!==c&&y.role==="y"):pd.all===true?yCols().filter(y=>y!==c):[]; }
+function toolOthers(pd,c){ return pd.all==="graph"?toolGraphOthers(c):pd.all==="sel"?(pd.ids||[]).map(colById).filter(y=>y&&y!==c&&y.role==="y"):pd.all===true?scopeCols(c):[]; }
 function toolScopeSet(pd){ const c=colById(pd.col), sc=toolScope();
-  pd.all=yCols().length<2||sc==="col"?false:sc==="all"?true:toolGraphOthers(c).length?"graph":false; }
+  pd.all=sc==="col"?false:sc==="all"?scopeCols(c).length>0:toolGraphOthers(c).length?"graph":false; }
 // A step copied onto column y at position at: the same settings, or the numbers measured on y's own data there.
 function stepCopyFor(s,y,at,measure){ const n=makeStep(s.op,JSON.parse(JSON.stringify(s.p||{}))); n.on=s.on; n.from=s.id;
   if(measure&&PIPE_OPS[s.op]&&PIPE_OPS[s.op].init){ const r=pipeOf(y), d=r&&r.stages[Math.min(at,r.stages.length-1)].d;
@@ -34890,10 +34998,12 @@ function applyToolGraph(){ const pd=S.pending, p=P(), gid=GID(); if(!pd||!p||S.r
   pushUndo(`${stepShort(s).toLowerCase()} on ${g.name}`);
   const plot=clone(g.plot||{}), cols=g.cols.slice(), made=[], into=[]; let lead=null;
   list.forEach((y,k)=>{ const pipe=y.pipe||[], at=k===0?Math.min(pd.at,pipe.length):insertAt(pipe,s.op), st=k===0?s:stepCopyFor(s,y,at,pd.measure);
-    if(y.gown){ y.pipe=pipe.slice(); y.pipe.splice(at,0,st); into.push(y); if(k===0) lead=y; return; }
-    const n=makeCol("y",ownName(y),y.unit||"",[]); n.src=y.id; n.gown=gid; n.mask=(y.mask||[]).slice(); if(y.fid) n.fid=y.fid;
-    if(at===pipe.length){ n.from="final"; n.pipe=[st]; }
-    else { n.from="raw"; n.pipe=pipe.map(q=>Object.assign(makeStep(q.op,clone(q.p||{})),{on:q.on!==false})); n.pipe.splice(at,0,st); }
+    if(y.gown===gid){ y.pipe=pipe.slice(); y.pipe.splice(at,0,st); into.push(y); if(k===0) lead=y; return; }
+    const n=makeCol("y",ownName(y),y.unit||"",[]); n.gown=gid; n.mask=(y.mask||[]).slice(); if(y.fid) n.fid=y.fid;
+    // Another graph's own copy drawn here too: copied for this graph, its steps with it (FOLDER_BUGS 2).
+    if(y.gown){ n.src=y.src; n.from=y.from; n.pipe=pipe.map(q=>Object.assign(makeStep(q.op,clone(q.p||{})),{on:q.on!==false})); n.pipe.splice(at,0,st); }
+    else if(at===pipe.length){ n.src=y.id; n.from="final"; n.pipe=[st]; }
+    else { n.src=y.id; n.from="raw"; n.pipe=pipe.map(q=>Object.assign(makeStep(q.op,clone(q.p||{})),{on:q.on!==false})); n.pipe.splice(at,0,st); }
     p.cols.push(n); made.push([y,n]); if(k===0) lead=n;
     const i=cols.indexOf(y.id); if(i>=0) cols[i]=n.id; else cols.push(n.id);
     ["series","use"].forEach(key=>{ const m=plot[key]; if(m&&m[y.id]){ m[n.id]=clone(m[y.id]); delete m[y.id]; } });
@@ -34902,7 +35012,7 @@ function applyToolGraph(){ const pd=S.pending, p=P(), gid=GID(); if(!pd||!p||S.r
     if(!plot.colBy&&drawn[y.id]){ plot.series=plot.series||{}; const z=plot.series[n.id]=plot.series[n.id]||{}; if(!z.color) z.color=drawn[y.id]; } });
   migrate(p); stashDrafts(lead.id); p.activeY=lead.id; if(S.glead) S.glead[gid]=lead.id;
   const graphs=(p.graphs||[]).map(q=>q.id===gid?Object.assign({},q,{cols,plot}):q), names=made.map(([y])=>specName(y));
-  save({cols:p.cols,graphs,activeY:lead.id},`added the step "${stepTitle(s)}" on ${g.name} only${made.length?`, as its own processed copy of ${andList(names)}`:""}${into.length?`${made.length?", and":","} to its copy of ${andList(into.map(y=>ownName(y)))}`:""}; the columns in the sheet are unchanged`);
+  save({cols:p.cols,graphs,activeY:lead.id},`added the step "${stepTitle(s)}" on ${g.name} only${made.length?`, as its own processed copy of ${andList(names)}`:""}${into.length?`${made.length?", and":","} to its copy of ${andList(into.map(y=>specName(y)))}`:""}; the columns in the sheet are unchanged`);
   S.selStep=null; S.stage=null; S.flowSel="step:"+s.id;
   if(winOpen("tool")){ winState("tool").open=false; dockForget("tool"); applyWins(); saveLayout(); }
   renderAll();
@@ -34962,7 +35072,7 @@ function spectrumItems(){
   return [{group:"Columns"},
     {label:"New column from the processed data", title:"For a derivative, or a second route that builds on this processing", run:()=>newDerived("final"), enabled:!ro&&has},
     {label:"Copy with the same processing", title:"Starts from the same original data, so you can change a step and compare", run:()=>newDerived("raw"), enabled:!ro&&has},
-    {label:"Apply this processing to every column", run:copyPipeToAll, enabled:!ro&&!!c&&(c.pipe||[]).length>0&&yCols().length>1},
+    {label:"Apply this processing to "+(c?scopeWords(c):"every column"), run:copyPipeToAll, enabled:!ro&&!!c&&(c.pipe||[]).length>0&&scopeCols(c).length>0},
     {label:"Rename the column…", run:()=>c&&renameSpectrum(c.id), enabled:!ro&&!!c}];
 }
 // Sorting the worksheet's view (the data keep their recorded order): by the
@@ -36611,7 +36721,7 @@ function flowInspectorBody(n){
       ${pend?"":`${discChip(n.key)}<label class="switch" title="${s.on===false?"Switched off: the data pass through unchanged":"Switch this step off to see the data without it"}"><input type="checkbox" data-fon${s.on!==false?" checked":""}${ro}><span>${s.on===false?"Off":"On"}</span></label><button class="tb sm icon" data-fi="stepmenu" aria-haspopup="menu" aria-expanded="false" aria-label="Step options" title="More">${ICON("more","sm")}</button>`}</div>`;
     h+=`<div class="beforeafter">${beforeAfter(s)}</div>`;
     h+=pend?`<p class="lab">Being set in the tool window.</p>`:stepForm(s);
-    if(!pend) h+=`<div class="actions fi-acts">${btn("insAfter","Insert a step after this","plus")}${yCols().length>1&&s.op!=="correct"?btn("toall","Apply to every column","copy"):""}${btn("delstep","Delete","x",{ghost:true})}</div>`;
+    if(!pend) h+=`<div class="actions fi-acts">${btn("insAfter","Insert a step after this","plus")}${s.op!=="correct"&&colOfStep(s)&&scopeCols(colOfStep(s)).length?btn("toall","Apply to "+scopeWords(colOfStep(s)),"copy"):""}${btn("delstep","Delete","x",{ghost:true})}</div>`;
     return h;
   }
   if(n.kind==="table"){
@@ -36688,7 +36798,7 @@ function flowInspectorBody(n){
       ["Masked",nm?`${nm} point${nm===1?"":"s"} left out of fits`:"none"]]);
     h+=`<div class="actions">${c!==activeYCol()?btn("analyse","Make it the active column","chart",{primary:true,view:true}):""}${btn("fitwin","Fit…","peak",{view:true})}${nm?btn("unmask","Restore masked points","mask"):""}</div>`;
     h+=`<div class="gh">New column</div><div class="actions">${btn("derfinal","From this processed data","plus")}${btn("derraw","A copy with the same steps","copy")}</div>`;
-    if(yCols().length>1&&pipe.length) h+=`<div class="actions">${btn("pipeall","Give every column these steps","copy")}</div>`;
+    if(pipe.length&&scopeCols(c).length) h+=`<div class="actions">${btn("pipeall","Give "+scopeWords(c)+" these steps","copy")}</div>`;
     h+=`<details class="grp" data-fopen="meas"${S.fOpen&&S.fOpen.meas?" open":""}><summary>Measure the visible range</summary><div class="gb">${c===activeYCol()?measureHtml():`<p class="lab">Make it the active column to measure it.</p>`}</div></details>`;
     h+=`<div class="actions">${btn("csv","Export data","download",{view:true})}${btn("recipe","Export the steps","file",{view:true})}</div>`;
     return h;
@@ -36715,7 +36825,7 @@ function specItems(c,key){
     {label:"From this one's processed data", run:()=>{ setActiveCol(c.id,true); newDerived("final"); }, enabled:!ro},
     {label:"A copy with the same steps", run:()=>{ setActiveCol(c.id,true); newDerived("raw"); }, enabled:!ro},
     "-",
-    {label:"Give every column these steps", run:()=>{ setActiveCol(c.id,true); copyPipeToAll(); }, enabled:!ro&&(c.pipe||[]).length>0&&yCols().length>1},
+    {label:"Give "+scopeWords(c)+" these steps", run:()=>{ setActiveCol(c.id,true); copyPipeToAll(); }, enabled:!ro&&(c.pipe||[]).length>0&&scopeCols(c).length>0},
     {label:"Delete this column", danger:true, run:()=>deleteDerived(c.id), enabled:!ro&&isDerived(c), title:isDerived(c)?"":"A column with original data is deleted from the worksheet, with its column"}];
 }
 function flowInspAction(act,el,L){
@@ -37546,7 +37656,7 @@ ${DL([["Series","From a start, adding a step each row (below zero counts down). 
 <p>The active column is what you are working on, and every command acts on it: the status bar says which at its left (<em>Working on Intensity (B_01!B)</em>). It follows you: a curve clicked on the graph; a column selected in the worksheet, once the selection rests (the arrow keys can pass through others on the way); a graph opened in the ${DA("explorer","Project Explorer")}; a window's column list, a click on its lane in the History, or a legend entry. Choosing is not a change: nothing to undo, no line in the log, and no window comes forward by itself (the graph in front stays; the Fit, Peaks and Integrate windows bring one that shows the column when they open). On a graph that has it, it is drawn on top, in the first colour. A graph draws its own curves only: a column chosen that is not on the graph in front stays the one commands act on without being drawn there, and a press on the graph makes its curve the one worked on.</p>
 <h2>Several columns</h2>
 <ul><li>Add more by importing with <em>Add these columns</em>, pasting, ${MP("Data › Add a column")}, or by plotting other data (it becomes a Y column).</li>
-<li>Each has its own steps; a tool's <em>Apply to</em> (this column, this graph's curves, every column), or a step's <em>Apply to every column</em>, copies one step to others.</li>
+<li>Each has its own steps; a tool's <em>Apply to</em> (this column, this graph's curves, every column of its folder), or a step's <em>Apply to every column</em>, copies one step to others. Columns of one name are told apart by where they are: <em>sample (Day 2)</em>, by the folder, else the workbook, the sheet or the letter.</li>
 <li>Hide one from its header menu or the graph's legend menu.</li>
 <li>How they share the graph (overlaid, offset, stacked, two Y axes, a heat map) is ${MP("Plot › Several curves")}. ${DA("style","Formatting the graph")}</li>
 <li>Or each gets a graph of its own. ${DA("graphs","Several graphs")}</li></ul>
@@ -37575,7 +37685,7 @@ ${DL([["Insert","The + on a line, or the <em>Step</em> button, opens the tool li
 <ol class="dsteps"><li>Choose it from ${MP("Data")}, ${MP("Analyze")} or ${MP("Analyze › Spectroscopy")}, from the graph window's own bar, or from the + in the History.</li>
 <li>The tool window shows the column it works on, its <em>Input</em> (the data the step reads: the original data, or the output of a step before it, which is where the step goes), a before-and-after chart, and the settings, first measured from the data the step will receive.</li>
 <li>The graph previews the result as you change a setting. <em>Suggest settings</em> measures them again.</li>
-<li><em>OK</em> records the step; <em>Cancel</em> leaves no trace. With several columns, <em>Apply to</em> puts it on this column alone, on <em>this graph's curves</em> (every curve of the graph in front, for columns worked on together), or on <em>every column</em>, with these settings or with settings measured on each (the method and choices stay; the numbers are each one's own suggestion); the choice is remembered. <em>Put it on</em> says whose the step is. <em>This graph</em> (chosen when the tool was set up on the graph, from its menus or a curve): that graph's alone. Its curve becomes the graph's own processed copy of the column, named after the graph (<em>Intensity (Graph 1)</em>, its own lane in the History); the column in the sheet keeps no step, a graph plotted from it later shows it as recorded, and the copy goes when the graph is deleted or the curve taken off it. <em>A new graph</em>: a new column made with the step, on a graph of its own, which it goes with too. <em>The column</em> (chosen when the tool was set up from the worksheet or the History): the column itself, so every graph that shows it, and every graph plotted from it later, shows the step. With <em>Apply to: this graph's curves</em>, each curve becomes the graph's own copy, or a new column on one new graph. Columns chosen in the ${DA("explorer#many","Project Explorer")} add <em>the ones chosen</em>.</li></ol>
+<li><em>OK</em> records the step; <em>Cancel</em> leaves no trace. With several columns, <em>Apply to</em> puts it on this column alone, on <em>this graph's curves</em> (every curve of the graph in front, for columns worked on together), or on <em>every column</em> of the column's folder and the folders in it (<em>Every column in Day 2</em>; at the top of the project, every column), never a graph's own copy, with these settings or with settings measured on each (the method and choices stay; the numbers are each one's own suggestion); the choice is remembered. A step that reads another column (Subtract, Average, Line up) lists this graph's curves and this folder's columns first, never an empty column, and the column's own data last; Subtract starts from the one other column of the sheet, the workbook or the folder, Average and Line up from the graph's other curves, else from nothing. <em>Put it on</em> says whose the step is. <em>This graph</em> (chosen when the tool was set up on the graph, from its menus or a curve): that graph's alone. Its curve becomes the graph's own processed copy of the column, named after the graph (<em>Intensity (Graph 1)</em>, its own lane in the History); the column in the sheet keeps no step, a graph plotted from it later shows it as recorded, and the copy goes when the graph is deleted or the curve taken off it. <em>A new graph</em>: a new column made with the step, on a graph of its own, which it goes with too. <em>The column</em> (chosen when the tool was set up from the worksheet or the History): the column itself, so every graph that shows it, and every graph plotted from it later, shows the step. With <em>Apply to: this graph's curves</em>, each curve becomes the graph's own copy, or a new column on one new graph. Columns chosen in the ${DA("explorer#many","Project Explorer")} add <em>the ones chosen</em>.</li></ol>
 <h2>Every step checks its work</h2>
 <ul><li>A background that dips below the noise (over-subtraction) or eats into a band.</li>
 <li>Spike removal that changed points inside a band, or found "spikes" too wide to be spikes.</li>
@@ -40643,7 +40753,7 @@ function plotCols(cids,o){
   const {ys,xs}=plotWhat(cids);
   if(!ys.length){ toast(xs.length?"Those are X columns: select the Y columns to plot as well (Shift+click or drag across the letters).":"Select the columns to plot first: click a column's letter, or drag across several."); return; }
   if(!o.noUndo) pushUndo(o.undo||`plotting ${andList(ys.map(specName))}`);
-  const made=ys.filter(c=>c.role==="ignore"); made.forEach(c=>{ c.role="y"; c.pipe=c.pipe||[]; c.mask=c.mask||[]; });
+  const made=ys.filter(c=>c.role==="ignore"), xBefore=ys.map(y=>y.xcol); made.forEach(c=>{ c.role="y"; c.pipe=c.pipe||[]; c.mask=c.mask||[]; });
   if(xs.length){ const all=allCols(); ys.forEach(y=>{ const i=all.indexOf(y); let x=null;
     for(let j=i-1;j>=0;j--) if(xs.includes(all[j])){ x=all[j]; break; } x=x||xs[0];
     if(xColFor(y)===x) return; y.xcol=x.id; let near=null; for(let j=i-1;j>=0;j--) if(all[j].role==="x"){ near=all[j]; break; } if(near===x) delete y.xcol; }); }
@@ -40667,6 +40777,12 @@ function plotCols(cids,o){
   if(o.series&&Object.keys(o.series).length){ tp.series=Object.assign({},tp.series); Object.keys(o.series).forEach(k=>{ tp.series[k]=Object.assign({},tp.series[k],o.series[k]); }); }
   if(o.use||o.grps){ grpClean(tp); grpShareTypes(tp,graphs.find(g=>g.id===gid).cols); }
   const nm=graphs.find(g=>g.id===gid).name, wasOpen=graphWinIds().some(winOpen), from=winOfGraph(S.gid), gWas=!isNewG&&winOpen(winOfGraph(gid));
+  // Nothing changes (FOLDER_BUGS 8: OK on a graph that draws the curve already said it plotted it): no save, no log line.
+  if(into&&!made.length&&!o.say&&!o.note&&ys.every((y,i)=>y.xcol===xBefore[i])){ const g0=(p.graphs||[]).find(g=>g.id===gid);
+    const bare=pl=>{ const q=Object.assign({},pl||{}); Object.keys(q).forEach(k=>{ const v=q[k]; if(v==null||Array.isArray(v)&&!v.length||v&&typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length) delete q[k]; }); return q; };
+    if(g0&&jsonEq({cols:g0.cols,plot:bare(g0.plot)},{cols:into.cols,plot:bare(tp)})){ if(!o.noUndo){ undoStack.pop(); renderUndo(); }
+      const w0=winOfGraph(gid); if(!winOpen(w0)) openWin(w0); else focusWin(w0);
+      toast(`${andList(ys.map(specName))} ${ys.length===1?"is":"are"} on ${nm} already: nothing changed.`); return "same"; } }
   const xNote=xs.length?` against ${andList(xs.map(c=>colLetter(c)+(c.name?` (${c.name})`:"")))}`:"";
   save({cols:p.cols,graphs},`plotted ${andList(ys.map(specName))}${xNote} in ${nm}${made.length?`, making ${andList(made.map(specName))} ${made.length===1?"a Y column":"Y columns"}`:""}${o.note?`; ${o.note}`:""}`);
   renderAll();
@@ -40928,10 +41044,13 @@ function psuWhyNot(c,u){
 const psuSig=q=>[q.y.id,q.x?q.x.id:"row",q.e.map(e=>e.c.id+e.k).sort().join(","),q.lab?q.lab.id:"",q.zcol?q.zcol.id:"",q.scol?q.scol.id:"",q.ez?q.ez.id:"",q.tb?q.tb.id:"",q.tc?q.tc.id:"",q.va?q.va.id:"",q.vm?q.vm.id:"",q.vx2?q.vx2.id:"",q.vy2?q.vy2.id:""].join("|");
 // The curves to start with (the columns selected, or the active one) and the marks they make.
 function psuStart(cids){
-  const sel=(cids||[]).map(colById).filter(Boolean), xs=sel.filter(c=>c.role==="x"), ys=sel.filter(c=>c.role==="y"||c.role==="ignore"), act=activeYCol(), all=allCols();
-  const Y=ys.length?ys:act?[act]:yCols().slice(0,1), use={};
-  // As plotCols reads a selection: each Y against the selected X nearest to its left, else its own.
-  const curves=Y.map(y=>{ let x=null; if(xs.length){ const i=all.indexOf(y); for(let j=i-1;j>=0&&!x;j--) if(xs.includes(all[j])) x=all[j]; x=x||xs[0]; } else x=xColFor(y);
+  const sel=(cids||[]).map(colById).filter(Boolean), xs=sel.filter(c=>c.role==="x"), ys=sel.filter(c=>c.role==="y"||c.role==="ignore"), act=activeYCol(), all=allCols(), use={};
+  // No Y selected (FOLDER_BUGS 7: a sheet opened with A1 selected): the Ys of the selected X's sheet plotted against it; else the
+  // active column (a graph's own copy standing for its column), else the first.
+  let Y=ys; if(!Y.length&&xs.length){ const sids=new Set(xs.map(x=>sheetOf(x))), on=yCols().filter(y=>!y.src&&hasVals(y)&&sids.has(sheetOf(y))); Y=on.filter(y=>xs.includes(xColFor(y))); if(!Y.length) Y=on.slice(0,1); }
+  if(!Y.length){ const a=act&&act.gown?rootOf(act)||act:act; Y=a?[a]:yCols().slice(0,1); }
+  // As plotCols reads a selection: each Y against the selected X of its own sheet nearest to its left, else its own.
+  const curves=Y.map(y=>{ const r=rootOf(y)||y, sx=xs.filter(x=>sheetOf(x)===sheetOf(r)); let x=null; if(sx.length){ const i=all.indexOf(r); for(let j=i-1;j>=0&&!x;j--) if(sx.includes(all[j])) x=all[j]; x=x||sx[0]; } else x=xColFor(y);
     const eo=errColsOf(y.id); return {y,x,e:Object.keys(eo).filter(k=>k!=="z").map(k=>({c:eo[k],k})),lab:null,zcol:null,scol:null,ez:null,tb:null,tc:null,va:null,vm:null,vx2:null,vy2:null}; });
   curves.forEach(q=>{ if(!q.y.src) use[q.y.id]="y"; if(q.x) use[q.x.id]="x"; q.e.forEach(({c,k})=>{ use[c.id]="e:"+k; }); });
   return {use,curves}; }
@@ -41132,7 +41251,7 @@ async function openPlotDlg(cids,o){
         :`<span class="psu-p"><span class="lab">against</span> <select data-cx="${y.id}" aria-label="What ${ro(colRef(y))} is plotted against">${xs.map(c=>`<option value="${c.id}"${q.x===c?" selected":""}>${ro(colLetter(c))}${c.name?" "+ro(c.name):""}</option>`).join("")}<option value=""${q.x?"":" selected"}>Row number</option></select></span>`;
       const parts=noX?"":partsOf(q).map(r=>partSel(q,r)).join(""), more=!noX&&addable(q).length;
       return `<tr data-pcur="${y.id}" tabindex="0" aria-selected="${st.sel===y.id}"${st.sel===y.id?` class="sel"`:""}>${anySym?`<td class="psu-sym">`:""}${anySym&&drawsSym(q)?`<button type="button" class="symb" data-csym="${y.id}" title="${esc(`Symbol: ${symName(sym)}`)}" aria-label="${esc(`Symbol of ${specName(y)}: ${symName(sym)}`)}" aria-haspopup="dialog">${symGlyph(sym,curCol(q),18)}</button>`:""}${anySym?"</td>":""}`
-        +`<td class="l"><span class="psu-cn"><b>${ro(colRef(y)||"")}</b> ${ro(y.name||specName(y))}</span> ${against}${parts}${more?`<button type="button" class="btn sm psu-addp" data-cadd="${y.id}" aria-haspopup="menu" title="Error bars, labels, a size or colour from a column">+</button>`:""}</td></tr>`; }).join("")}</tbody></table>`; };
+        +`<td class="l"><span class="psu-cn"><b>${ro(colRef(y)||"")}</b> ${ro(y.name||specName(y))}</span>${psuOwnHtml(y,st)} ${against}${parts}${more?`<button type="button" class="btn sm psu-addp" data-cadd="${y.id}" aria-haspopup="menu" title="Error bars, labels, a size or colour from a column">+</button>`:""}</td></tr>`; }).join("")}</tbody></table>`; };
   // The curve selected: its range, its axis and its group.
   const detHtml=()=>{ const q=st.curves.find(q=>q.y.id===st.sel); if(!q) return "";
     const y=q.y, r=st.rng[y.id], by=r?r.by:"", sp=psuSpan(q), i=st.curves.indexOf(q), K=(kindOf()||[])[2], lay=g0&&(g0.plot||{}).layout, ov=st.kind?K==="type"||K==="more":!lay||lay==="overlay", gl=psuGroups(st), g=gl.find(o=>o.g===st.grp[y.id]);
@@ -41212,7 +41331,11 @@ async function openPlotDlg(cids,o){
   // Enter in a range field enters it, not the dialog.
   det.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.matches("[data-cra],[data-crb]")){ e.preventDefault(); e.stopPropagation(); e.target.dispatchEvent(new Event("change",{bubbles:true})); } });
   $("#psuAdd").onclick=()=>{ const b=built(); if(!b.length) return; b.forEach(n=>{ const i=st.curves.findIndex(q=>q.y===n.y); if(i>=0) st.curves[i]=Object.assign(n,{type:st.curves[i].type}); else st.curves.push(n); }); st.sel=b[b.length-1].y.id; refresh(); };
-  $("#psuRep").onclick=()=>{ const f=fresh(), n=replaced(); if(!n) return; st.curves=n; st.sel=f[0].y.id; refresh(); };
+  // A graph's own processed curve replaced by plain columns gives them its processing (FOLDER_BUGS 11): the same steps, each
+  // column a step reads taken by its name from the new column's folder (stepsFor), said in the row before OK.
+  $("#psuRep").onclick=()=>{ const f=fresh(), n=replaced(); if(!n) return; const old=(st.curves.find(q=>q.y.id===st.sel)||{}).y;
+    if(g0&&old&&old.gown===g0.id&&(old.pipe||[]).length){ st.inherit=st.inherit||{}; f.forEach(q=>{ if(!q.y.src&&!q.y.gown) st.inherit[q.y.id]=old.id; }); }
+    st.curves=n; st.sel=f[0].y.id; refresh(); };
   $("#psuDel").onclick=remove; $("#psuUp").onclick=()=>move(-1); $("#psuDn").onclick=()=>move(1);
   { const shs=box.querySelector("#psuSheet"); if(shs) shs.onchange=()=>{ st.sheet=shs.value; refresh(true); };
     const q=box.querySelector("#psuQ"); q.oninput=()=>{ st.q=q.value; refocus(()=>{ $("#psuCols").innerHTML=colsHtml(); }); }; q.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); } });
@@ -41245,7 +41368,8 @@ function psuApply(st,o){ const g0=o.g0||null, into=o.into;
   const say=(said.length?`${capFirst(andList(said))}, on every graph.`:"")+(split?(said.length?" ":"")+capFirst(split)+".":"");
   if(split) said.push(split);
   if(split&&o.byAs==="panels"&&!into){ psuTrellis(curves,{ids:ids2,lv:(()=>{ const lv=catLevels(by,by.cat||{order:"first"}); return lv.map(q=>typeof q.v==="number"?fmt(q.v,8):String(q.v)); })()},use,series,st.kind,by); return; }
-  plotCols(ids2,Object.assign({into,noUndo:true,use,series,grps,say,note:said.length?andList(said):""},psuType(st.kind)?{type:psuType(st.kind)}:{},psuLayout(st.kind)?{layout:psuLayout(st.kind)}:{},st.kind==="heat"?{plot:{mapKind:"both",mapY:"series"}}:{}));
+  const done=plotCols(ids2,Object.assign({into,noUndo:true,use,series,grps,say,note:said.length?andList(said):""},psuType(st.kind)?{type:psuType(st.kind)}:{},psuLayout(st.kind)?{layout:psuLayout(st.kind)}:{},st.kind==="heat"?{plot:{mapKind:"both",mapY:"series"}}:{}));
+  if(done==="same"){ undoStack.pop(); renderUndo(); }
 }
 // The columns Group by can split by: text or categorical columns of the curves' sheets, each with
 // its number of values, or why not (more than a column of groups has).
@@ -41319,6 +41443,13 @@ function ternaryFrom(cids){ const p=P(); if(!p||S.readOnly) return;
   const parts=[]; for(let i=0;i<cs.length;i+=3) parts.push(cs.slice(i,i+3).map(c=>specName(c)).join(", "));
   plotCols(ids,{layout:"ternary",series,say:`The parts of each row: ${parts.join("; ")}.`}); }
 function psuSetGraph(gid,curves,st,kind,ov,said){
+  // A curve that takes a replaced curve's processing is this graph's own copy of its column, with those steps.
+  const took=[]; curves=curves.map(q=>{ const from=st.inherit&&colById(st.inherit[q.y.id]); if(!from||q.y.src) return q; const y=q.y, p0=P();
+    const n=makeCol("y",ownName(y),y.unit||"",[]); n.src=y.id; n.from=from.from==="final"?"final":"raw"; n.gown=gid; n.mask=(y.mask||[]).slice(); if(y.fid) n.fid=y.fid;
+    n.pipe=(n.from==="raw"?(y.pipe||[]).map(s=>Object.assign(makeStep(s.op,clone(s.p||{})),{on:s.on!==false})):[]).concat(stepsFor((from.pipe||[]).slice(from.from==="raw"?((colById(from.src)||{}).pipe||[]).length:0),y));
+    p0.cols.push(n); ["rng","ax","grp","sym","ss"].forEach(k=>{ if(st[k]&&st[k][y.id]!=null) st[k][n.id]=st[k][y.id]; });
+    took.push(`gave ${specName(y)} the processing of ${specName(from)} (${andList(n.pipe.slice(n.from==="raw"?(y.pipe||[]).length:0).map(s=>lcFirst(stepShort(s))))})`); return Object.assign({},q,{y:n}); });
+  if(took.length) migrate(P());
   const p=P(), graphs=(p.graphs||[]).map(g=>Object.assign({},g,{cols:g.cols.slice(),plot:Object.assign({},g.plot)})), g=graphs.find(q=>q.id===gid); if(!g) return;
   const was=g.cols.slice(), ids=curves.map(q=>q.y.id), tp=g.plot, use=Object.assign({},tp.use), ser=Object.assign({},tp.series), before=JSON.stringify([use,ser,tp.grps||null]);
   was.filter(k=>!ids.includes(k)).forEach(k=>{ delete use[k]; });
@@ -41338,7 +41469,7 @@ function psuSetGraph(gid,curves,st,kind,ov,said){
   const added=ids.filter(k=>!was.includes(k)), gone=was.filter(k=>!ids.includes(k)), same=was.filter(k=>ids.includes(k)), moved=same.join()!==ids.filter(k=>was.includes(k)).join();
   const nm=k=>specName(colById(k)), parts=[];
   if(added.length) parts.push(`added ${andList(added.map(nm))}`); if(gone.length) parts.push(`took off ${andList(gone.map(nm))}`); if(moved) parts.push("put the curves in a new order");
-  if(JSON.stringify([tp.use||{},tp.series||{},tp.grps||null])!==before&&!kind) parts.push("changed what the curves draw"); if(kind) parts.push(`drew them as ${MORE_KINDS[st.kind]?MORE_KINDS[st.kind].words:(PLOT_DLG_KINDS.find(q=>q[0]===st.kind)||[,"before"])[1].toLowerCase()}`);
+  if(JSON.stringify([tp.use||{},tp.series||{},tp.grps||null])!==before&&!kind) parts.push("changed what the curves draw"); parts.push(...took); if(kind) parts.push(`drew them as ${MORE_KINDS[st.kind]?MORE_KINDS[st.kind].words:(PLOT_DLG_KINDS.find(q=>q[0]===st.kind)||[,"before"])[1].toLowerCase()}`);
   if(!parts.length&&!said.length){ undoStack.pop(); renderUndo(); return; }
   // The graph in front keeps a curve it shows as the active one.
   let act=p.activeY; const front=GID()===gid; if(front&&!ids.includes(act)) act=ids[0];
@@ -41347,6 +41478,19 @@ function psuSetGraph(gid,curves,st,kind,ov,said){
   save({cols:p.cols,graphs,activeY:act},`${graphName(gid)}: ${what}${said.length?`; ${andList(said)}`:""}`); renderAll();
   toast(`${graphName(gid)}: ${what}.${said.length?` ${capFirst(andList(said))}, on every graph.`:""}`,{action:"Undo",run:undo});
 }
+// The curve's own processing on this graph, in the curve's row of Plot setup (a graph's copy, or one Replace gives it).
+function psuOwnHtml(y,st){ const from=st&&st.inherit&&colById(st.inherit[y.id]), c=from||(y.gown?y:null); if(!c) return "";
+  const ss=(c.pipe||[]).slice(c.from==="raw"?((colById(c.src)||{}).pipe||[]).length:0); if(!ss.length&&!from) return "";
+  const w=andList(ss.map(s=>lcFirst(stepShort(s))));
+  return ` <span class="lab psu-own" title="${esc(from?`Takes the processing ${specName(from)} has on this graph: ${ss.map(s=>stepTitle(s)).join("; ")}. A column a step reads is taken from its own folder when one there has its name`:`This graph's own processing of ${specName(colById(y.src)||y)}: ${ss.map(s=>stepTitle(s)).join("; ")}. The column in the sheet is unchanged`)}">${from?"takes its processing":"processed here"}${w?": "+esc(w):""}</span>`; }
+/* A graph's processing given to another column (FOLDER_BUGS 11: the second folder's work done again by hand): its steps copied,
+   each column a step reads taken from the new column's folder by its name when one there has it (the same day's background),
+   else kept. */
+function stepsFor(steps,to){ const t=treeOf(), f=colFolderOf(rootOf(to)||to,t), root=rootOf(to)||to, map=new Map();
+  const peer=k=>{ if(typeof k!=="string") return k; if(map.has(k)) return map.get(k); const r=colById(k); let v=k;
+    if(r&&!r.gown&&colFolderOf(r,t)!==f){ const nm=ownName(rootOf(r)||r), hit=allCols().filter(c=>c!==root&&!c.src&&(c.role==="y"||c.role==="ignore")&&hasVals(c)&&ownName(c)===nm&&colFolderOf(c,t)===f); if(hit.length===1) v=hit[0].id; }
+    map.set(k,v); return v; };
+  return steps.map(q=>{ const p=clone(q.p||{}); ["ref","col"].forEach(k=>{ if(p[k]) p[k]=peer(p[k]); }); if(Array.isArray(p.cols)) p.cols=p.cols.map(peer); return Object.assign(makeStep(q.op,p),{on:q.on!==false}); }); }
 // Plot setup on the graph in hand, or a graph named (its ⋯ menu, a panel's).
 function plotsOf(gid){ const id=gid||GID(), mg=matGraph(id); if(mg){ const b=matBookOf(mg.id); if(b) matOpen(b.id,mg.id); return; } if(id&&!isFigId(id)) openPlotDlg(null,{gid:id}); }
 // The list of graphs (the taskbar's Graphs button and Window › Graphs).

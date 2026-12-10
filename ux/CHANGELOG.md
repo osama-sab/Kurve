@@ -3415,3 +3415,36 @@ the drives that use the Tool window, the flows, the suite.
 Checked: `tools/flows/datasets.mjs` (19; 8 fail on the version before: the second sample drawn over the first's graph after an
 import and a click in its sheet, in the SVG exported, after a project switch, and the graph's own menu setting a tool on the
 sheet's column), review-drive's section (8; 4 fail before), the flows, the suite.
+
+## The user's report: the same work in two folders (2026-12-10)
+
+- Reported: with subfolders in a project, the same workflow in two of them goes wrong, above all plotting and transforming a
+  graph with other columns. Found by driving the session (Samples › Day 1 and Day 2, the same two files in each, a background
+  subtracted on each day's graph, then work across the days): fourteen things, `ux/spec/FOLDER_BUGS.md`.
+- **One list of the other columns** (`peerList`): this graph's curves, the column's folder, the other folders by name; never a
+  placeholder, never another graph's copy, the column's own data last. The Tool window's *Column*, Subtract's, Line up's and
+  Average's lists use it. Subtract starts from the one other column of the sheet, workbook or folder (it read an empty
+  placeholder); Average ticks the graph's other curves, else none (it ticked every column of the project, its own original
+  among them); Line up chooses the graph's other curve, else none (it chose the curve's own original).
+- **Every column is the folder's**, named so (*Every column in Day 2 (2)*), never a graph's copy, adding its step beside one of
+  the same kind (it replaced Graph 1's Day 1 background subtraction by Day 2's); the History's *Apply to* and *Give … these
+  steps* the same.
+- **A graph's copy is one graph's**: the save copies one drawn by two graphs (combined with *Stay*), and a step on a graph's
+  curves goes on that graph's alone (it changed the other graph too). The document's checks know the rule.
+- **Names**: *sample (Day 2)* by folder, else workbook, sheet or letter; an imported sheet whose name is taken elsewhere named
+  after its workbook (*sample (Day 2)*, not *sample (2)*); the workbook window's subtitle the sheet shown (it named the first).
+- **Replace keeps a graph's processing**: *What it plots…* says a graph's curve is processed there (*processed here:
+  reference*); replaced by another folder's column, the new curve takes the steps, each column a step reads taken from its folder
+  by name, said in the row (*takes its processing: reference*).
+- A sheet opened from the Explorer is what is worked on (it kept the graph's curve); Plot setup from it starts from its columns
+  against their own X (it paired another sheet's curve with this sheet's X); OK that changes nothing says so, with no log line
+  or undo step; the first workbook made in a folder takes over the untouched Book 1; a folder's menu has *New folder here…*
+  beside the other *here*s (it was *New folder inside…*, after a separator).
+- Not done: making the second folder's graph still minimises the first (DESKTOP_SPEC D.5, tabs and splits); files dropped on a
+  folder of a project whose Book 1 is untouched leave Book 1 (only the folder's menu, *New workbook here* and *New sheet here*
+  take it over); graphs are not named after their folders.
+
+Checked: `tools/flows/folders.mjs` (39: the session as made through the Explorer, the Tool window, Plot setup and Combine
+graphs, a reload; and the processing given to the other folder's sample by Replace), review-drive's 10.12 (6: names by workbook,
+sheet and letter, Subtract moving with its column, Every column from a folder, a shared copy from before split), `books.mjs` and
+`week.mjs` (Book 1 kept by a note typed in it; a column named by its sheet), the flows, the suite.

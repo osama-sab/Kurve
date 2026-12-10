@@ -562,7 +562,7 @@ await page(async p => {
   const importAs = async mode => { const r = p.locator(`#impModal input[name="impmode"][value="${mode}"]`); const n = await r.count(); if (n) await r.check(); await p.click("#impGo"); await W(800); return n > 0; };
   await p.evaluate(() => { if (!xplShown()) toggleXpl(true); }); await W();
   await p.click("#xplNew"); await W(); await p.fill("#fdXf", "Run 1"); await p.keyboard.press("Enter"); await W();
-  for (const sub of ["Raw", "Processed"]) { await row("Run 1").click({ button: "right" }); await W(); await p.locator(".menu [role=menuitem]", { hasText: "New folder inside" }).click(); await W(); await p.fill("#fdXf", sub); await p.keyboard.press("Enter"); await W(); }
+  for (const sub of ["Raw", "Processed"]) { await row("Run 1").click({ button: "right" }); await W(); await p.locator(".menu [role=menuitem]", { hasText: "New folder here" }).click(); await W(); await p.fill("#fdXf", sub); await p.keyboard.press("Enter"); await W(); }
   await row("Raw").click(); await W();
   await p.click("[data-wstnew]"); await W();
   let w = await where();
@@ -749,6 +749,37 @@ await page(async p => {
   const box = await p.locator("#plot").boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height * 0.45); await W(600);
   check("a press on the graph in front: its own curve is the one worked on", await p.evaluate(() => graphCols(S.gid).some(c => c.id === P().activeY)));
 }, { name: "08.12 a graph draws its own curves", vw: { width: 1600, height: 950 } });
+
+/* 10.12, the user's report: the same workflow in two subfolders goes wrong, above all plotting and transforming with other
+   columns (ux/spec/FOLDER_BUGS.md; tools/flows/folders.mjs drives the whole session). Here what the flow does not reach: names
+   told apart by workbook and by sheet, a step's column read again when the step moves to another folder's column, Every column
+   from the top, and a graph's copy shared by two graphs in a project from before split on the next save. */
+await page(async p => {
+  await p.evaluate(() => { const xs = Array.from({ length: 60 }, (_, i) => 500 + i), y = k => xs.map((x, i) => 100 + k * i + 400 * Math.exp(-(((i - 30) / 4) ** 2)));
+    const mk = (id, role, name, sheet, data) => ({ id, role, name, unit: "", sheet, data, pipe: [], mask: [] });
+    save({ books: [{ id: "b1", name: "Day 1" }, { id: "b2", name: "Day 2" }, { id: "b3", name: "Spare" }], sheets: [{ id: "s1", name: "sample", book: "b1" }, { id: "s2", name: "sample (Day 2)", book: "b2" }, { id: "s3", name: "run", book: "b3" }, { id: "s4", name: "run 2", book: "b3" }],
+      tree: { folders: [{ id: "f1", name: "Day 1", parent: null }, { id: "f2", name: "Day 2", parent: null }], at: { "wb:b1": "f1", "wb:b2": "f2", "wb:b3": "f2" } },
+      cols: [mk("x1", "x", "Wavelength", "s1", xs), mk("y1", "y", "sample", "s1", y(1)), mk("g1", "y", "background", "s1", y(0.5)), mk("x2", "x", "Wavelength", "s2", xs), mk("y2", "y", "sample", "s2", y(2)), mk("g2", "y", "background", "s2", y(0.7)),
+        mk("x3", "x", "Wavelength", "s3", xs), mk("r1", "y", "run", "s3", y(3)), mk("x4", "x", "Wavelength", "s4", xs), mk("r2", "y", "run", "s4", y(4)), mk("r3", "y", "run", "s4", y(5))], activeY: "y1" }, "set up two days"); });
+  await p.waitForTimeout(400);
+  const names = await p.evaluate(() => ["y1", "y2", "g2", "r1", "r2", "r3"].map(k => specName(colById(k))));
+  check("names say where: the folder, else the workbook, else the sheet, else the letter", JSON.stringify(names) === JSON.stringify(["sample (Day 1)", "sample (Day 2)", "background (Day 2)", "run (run)", "run (B)", "run (C)"]), JSON.stringify(names));
+  // Subtract set up on Day 1's sample reads Day 1's background; moved to Day 2's sample, Day 2's.
+  const ref = await p.evaluate(() => { openTool("ref", { col: "y1" }); const a = S.pending.step.p.ref; retargetTool("y2"); const b = S.pending.step.p.ref; cancelTool(); return [a, b]; });
+  check("Subtract starts from the folder's background, and moves with the column to the other folder's", ref.join() === "g1,g2", ref.join());
+  const none = await p.evaluate(() => { openTool("ref", { col: "r1" }); const a = S.pending.step.p.ref; cancelTool(); return a; });
+  check("…and with more than one column in the folder, from none", none === null, String(none));
+  // Every column from Day 1's sample: Day 1's columns alone; the History's item says so.
+  const ev = await p.evaluate(() => { openTool("norm", { col: "y1" }); S.pending.all = true; S.pending.dest = "data"; applyTool(); return P().cols.filter(c => c.role === "y").map(c => c.id + ":" + (c.pipe || []).length).join(" "); });
+  check("Every column set up on Day 1's sample: Day 1's two columns", ev === "y1:1 g1:1 y2:0 g2:0 r1:0 r2:0 r3:0", ev);
+  const lab = await p.evaluate(() => stepMenuItems(colById("y1").pipe[0]).map(i => i && i.label).filter(Boolean).find(l => /^Apply to/.test(l)));
+  check("…and the step's menu says Apply to every column in Day 1", lab === "Apply to every column in Day 1", lab);
+  // A copy shared by two graphs, as a project from before may have one: the next save gives the second its own.
+  const sp = await p.evaluate(() => { plotCols(["y2"], {}); const g = S.gid; openTool("norm", { col: "y2" }); S.pending.dest = "graph"; applyTool();
+    const cp = graphCols(g)[0]; save({ graphs: (P().graphs || []).concat([{ id: "gold", name: "Old graph", cols: [cp.id], plot: {} }]) }, "a graph from before");
+    const a = graphCols(g)[0], b = graphCols("gold")[0]; return { a: a.gown === g, b: b.gown === "gold", diff: a.id !== b.id, steps: [(a.pipe || []).length, (b.pipe || []).length], check: projCheck() }; });
+  check("a copy drawn by two graphs is split on the next save: each graph its own, with the steps", sp.a && sp.b && sp.diff && sp.steps.join() === "1,1" && !sp.check.length, JSON.stringify(sp));
+}, { name: "10.12 the same work in two folders", vw: { width: 1600, height: 950 } });
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();

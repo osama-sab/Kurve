@@ -1329,7 +1329,9 @@ graph first, with the taskbar kept at the bottom of the screen.
   route to compare. `p.activeY` is the one being analysed. Helpers: `xCol`, `yCols`,
   `activeYCol`, `errColFor`, `colById`, `makeCol`, `colLabel`, `colLetter` (letters count raw
   columns only), `specName` (with another Y column of the same name, `specDup`, counted once per list of columns, the name and
-  where it is: "Intensity (s2!B)"). **What a command acts on** (27.11; QUALITY_SPEC S.5, `ux/spec/SUBJECT_SPEC.md`): the subject,
+  where it is, `specWhere(c)`: its folder when the others of its name are in other folders, else its workbook, its sheet, its
+  letter: "sample (Day 2)", "Intensity (B_01)", "run (C)"; memoised in `SPN.w` with the tree, books and sheets; the user's report
+  of 10.12, FOLDER_BUGS 9). **What a command acts on** (27.11; QUALITY_SPEC S.5, `ux/spec/SUBJECT_SPEC.md`): the subject,
   `subjCol()`, from the last place worked in, `S.place` (`ws`, `graph`, `xpl`, `other`, set by `setupCtx`'s capture listeners,
   which a press on the title bar, toolbar, menus, dialogs or status bar leaves as it was; `S.wsTouch`, `S.xplTouch` its older
   readings): the worksheet's selection holding one Y column (`wsSelY()`; `wsHandCol()` it while the worksheet was pressed last),
@@ -1810,7 +1812,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   placeholders when a file's columns (`c.file`) come into it. `projCheck` adds: book ids and names once, every sheet's book
   there, every book a sheet. **Commands** (each one undo step and a log line): `newBook({folder, name, quiet})` (a book with
   an empty X and Y, filed in the folder given or the one selected; File and Window › New workbook, a folder's *New workbook
-  here*), `renameBook`, `deleteBook` (its sheets through `deleteSheet` in one `undoGroup`; a project keeps one book),
+  here*; the first made in a folder takes over the project's untouched first workbook, `blankFirstBook(p)`: alone, at the top,
+  Book n with one sheet Sheet n of placeholders, renamed after the folder and filed there, FOLDER_BUGS 13), `renameBook`, `deleteBook` (its sheets through `deleteSheet` in one `undoGroup`; a project keeps one book),
   `moveSheetToBook(sid, bid|"new", {stay, quiet})` (after the sheets already there; a new book filed where the old one is),
   `sheetToFolder(sid, fid)` (into the folder's first book, or a book made there; a book's only sheet moves its book),
   `bookMoveItems(sid)` (*Move to workbook ›*: the tab's menu, the Explorer's, Data › Sheets), `folderBook(fid)`,
@@ -2536,7 +2539,10 @@ graph first, with the taskbar kept at the bottom of the screen.
   stays owned by a graph that draws it (re-pointed when its graph has gone but another draws it); taken off the graph that owned
   it by this save (the graph deleted, the curve taken off: against `S.projSrc`) and drawn by none, it goes, unless another
   column is made from it, a step reads it or an analysis does (then it stays, owned by none); its note goes on the log line (*and
-  the processing done on it (Intensity, 2 steps)*); `deleteGraph`'s toast says so. `duplicateGraph` copies the graph's own
+  the processing done on it (Intensity, 2 steps)*); `deleteGraph`'s toast says so. A copy drawn by two graphs (combined with
+  *Stay*, a project from before) is copied for the second, its steps with it (`gownSplit(cols, graphs)`, first in `gownRule`;
+  FOLDER_BUGS 2); `applyToolGraph` adds to this graph's copies alone, and copies another graph's for this one; `projCheck` refuses
+  a copy drawn by another graph. `duplicateGraph` copies the graph's own
   columns (new ids, steps copied) for the duplicate. Names: `specName` of a copy is `gownName(c)` (named after its graph when
   another column has its name, *Intensity (Graph 1)*, a second of the same name on one graph numbered), `specDup` leaves copies out, a legend uses `curveName(c)` (its column's name).
   The worksheet counts a column a graph draws through its copy as plotted; *Curves on it* (a graph's ⋯ and a panel's menu) leaves
@@ -2544,10 +2550,25 @@ graph first, with the taskbar kept at the bottom of the screen.
   **Apply to** (25.11, the user's request: spectra worked on together on one graph): `pd.all` is
   false (this column), `"graph"` (the other curves of the graph in front, `toolGraphOthers(c)`),
   `"sel"` (`pd.ids`, columns chosen in the Project Explorer, `openTool(op, {ids})`) or true (every
-  column); the Tool window's segmented `[data-tlall]`, remembered as `toolScope()` (`kurve.toolscope`,
+  column of its folder, `scopeCols(c)`, *Every column in Day 2*); the Tool window's segmented `[data-tlall]`, remembered as `toolScope()` (`kurve.toolscope`,
   col, graph or all) and set by `toolScopeSet(pd)`; `toolOthers(pd, c)` the others,
   `applyStepToAll(id, quiet, {measure, only})`, `stepCopyFor(s, y, at, measure)`; a new graph from
-  `"graph"` or `"sel"` is a new column from each, together on one graph. `stepById`, `colOfStep`,
+  `"graph"` or `"sel"` is a new column from each, together on one graph. **The other columns** (the user's report of 10.12,
+  `ux/spec/FOLDER_BUGS.md`: with the same files in two folders, Every column replaced the other day's background subtraction,
+  Average ticked every column, Line up chose the curve's own original, Subtract read an empty placeholder): one door,
+  `peerList(c, {data, self, same, place, act, scope, xu})` (`{cols, groups:[{k, label, cols}]}`; `peerCols` its columns): Y
+  columns with values or made from some (data columns with `data`), never a placeholder, not c (`self` lets it in), no graph's
+  own copy but the graph in front's (none with `act`), made from c's data (`rootOf`) only with `same` (a last group *Made from the
+  same data*, or in its place's with `place`), `scope` "folder" c's folder and those in it (`colFolderOf(y)`: its workbook's
+  folder), `xu` those X units; groups *On Graph 1*, *In Samples › Day 2* (c's first), the other folders, headings only when more
+  than one. `scopeCols(c)` is Every column's (`peerCols(c, {scope:"folder", act:true})`), `scopeWords(c)` "every column in Day 2";
+  `colOptsHtml(L, v, lab)` a list's options under its groups (a value the list leaves out kept); `refGuess(c, xu)` Subtract's start
+  (the one other column of c's sheet, else workbook, else folder, else none); `graphPeers(c, xu)` Average's and Line up's (the
+  graph's other curves not of c's data). `paramControl`'s `refcol`, `col` and `cols` (headings `.colgrp`), the Tool window's
+  Column list (`self`, `same`, `place`), `openTool`'s defaults, `retargetTool` (a column read of the new column's data, or in
+  another folder when the new column's has one, chosen again), `toolOthers`, `toolScopeSet`, `applyStepToAll` (a copy of this
+  very step, `from`, replaced; one of the same kind of another origin kept, the step added beside it), `copyPipeToAll` and the
+  History's *Apply to* and *Give … these steps* read it. `stepById`, `colOfStep`,
   `stageOfStep` and `inputOfStep` look steps up by id in any spectrum, pending included, and
   `procWarnings` and the report skip the pending one. A project switch drops it.
 - **Stages**: `S.stage` is the stage the graph shows (`null` = final, 0 = raw, k = after step k,
@@ -4331,7 +4352,11 @@ the first (last week's project carried on); `graphsteps.mjs` the user's report o
 the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
 duplicate's own processing; a step on the column on purpose; a copy taken off its graph); `datasets.mjs` the user's report of 08.12
 (two samples in a project, each processed on its graph, a third file imported, a column clicked in each sheet, another project
-and back, the graph in front exported, its own menu and a press on it: every graph window draws its own curves alone); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
+and back, the graph in front exported, its own menu and a press on it: every graph window draws its own curves alone); `folders.mjs`
+the user's report of 10.12 (Samples › Day 1 and Day 2 from the Explorer, the same two files imported into each, each day's sample
+plotted and its background subtracted on its graph, Every column from Day 2's sheet, Average and Line up on Day 1's graph, the
+graphs combined with Stay and a step on one, Plot setup from a sheet opened in the Explorer and into a graph that draws it, a
+reload; a graph duplicated into the other folder, its curve replaced by that folder's sample keeping the processing); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
 last week's project opened with its sheets where they were); `import.mjs` the import of many files' (a run of six files into last
 week's project by their names, a workbook each, a folder typed once for two rows ticked, undone and redone; a folder of subfolders;
 files onto a sheet that holds data, sharing its X; Read by itself…; files dropped on a folder); `subject.mjs` one subject's (a curve
@@ -6514,14 +6539,25 @@ cache (closing warns: Save, Close and keep in the cache, Cancel; the next start 
 one's last session's date). Then: the floating desk kept as a setting, installers unsigned for now, the cache keeping only the previous save.
 
 Then, 10.12, the user's report: the same workflow in two subfolders goes wrong, above all plotting and transforming a graph with
-other columns. Found the same day and noted, not fixed: `ux/spec/FOLDER_BUGS.md` (14 entries: *Every column* replacing another
+other columns. Found the same day and noted: `ux/spec/FOLDER_BUGS.md` (14 entries: *Every column* replacing another
 graph's background subtraction, a step on this graph changing another graph that shares its curve, *Average* ticking every
 column of the project, *Line up* choosing a curve's own original, Subtract reading an empty placeholder, a sheet opened from the
 Explorer not the subject, Plot setup pairing another sheet's curve with this sheet's X, names that never say the folder, and
 more). Most share one cause: "the other columns" taken from the whole project (`yCols()`). Measured on the way: pages opened from disk in Chromium share
 one storage, so any HTML file opened from disk can read every stored project. Its decisions are the user's; nothing built yet.
+Then, asked to fix them, fixed the same day but 12 (tabs and splits, D.5): one list of the other columns (`peerList`), Every
+column the folder's, a graph's copy one graph's (`gownSplit`), names by folder, workbook, sheet or letter (`specWhere`), Replace
+in What it plots… giving the graph's processing to the other folder's column (`stepsFor`), the Explorer's sheet the subject,
+Plot setup from it, OK that changes nothing, the workbook window's subtitle, the untouched Book 1 taken over, *New folder here…*.
+`tools/flows/folders.mjs` the story.
 
 ## Known gaps
+
+- The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
+  at once by the Explorer's selection); the second folder's graph still minimises the first (DESKTOP_SPEC D.5); files dropped on
+  a folder leave an untouched Book 1 where it is (the folder's menu, New workbook here and New sheet here take it over); graphs
+  are not named after their folders; a graph's processing is given to another column by Replace in What it plots…, not by a
+  command of its own; sheet names stay the project's, so the same file in two folders makes *sample* and *sample (Day 2)*
 
 - A step on a graph (08.12): steps put "on this graph" before the change are on their columns (nothing says which graph they were
   meant for; the History shows them, and a step's box deletes it); a graph's copy keeps the name its column had (a column renamed
