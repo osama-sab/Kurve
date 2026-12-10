@@ -223,9 +223,26 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     sheet a graph came from, put three graphs in a figure, recover after a crash.
   - Two lab days of 40 minutes.
 
-**The order.** D.1 to D.4 first: the file and the window are what everything after them rests on (the layout saved in the
-file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8 and D.9
-come last.
+**Also on the list (the user's request of 10.12)**
+
+- **D.11 A new plot in Plot setup (S).** Today Plot setup always starts from the column that is highlighted: the worksheet's
+  selection, else the active column, with what its sheet remembers from the last time (`psuStart`, `psuRecall`). To make an
+  unrelated plot, the person removes or replaces those curves one by one and checks where it goes. What changes:
+  - **Plot › New plot…** opens Plot setup empty: no curves, nothing marked, *Into: A new graph*. The kind is the last one used,
+    and the columns grid shows the sheet in front, or every sheet.
+  - **New plot** on Plot setup's top bar, beside the kind, empties the dialog in the same way in one click, whatever it was
+    opened on.
+  - **What it plots…** opened on a graph gets *Make a new graph instead*. The same setup then goes to a new graph, and the graph
+    it was opened on is left as it is.
+  - **Remembering stays.** What a sheet remembers still gives the kind and each column's use, but it never adds a curve that was
+    not chosen.
+  - **Flow:** last week's project with a column highlighted. Plot › New plot… shows no curves; two columns of another sheet are
+    ticked; OK makes a new graph with those two only, the graph in front unchanged. From a graph's *What it plots…*, *Make a new
+    graph instead* leaves that graph as it was. Undo takes back the new graph alone.
+
+**The order.** D.11 can go first: it needs none of the decisions below and is a day's work. Then D.1 to D.4: the file and the
+window are what everything after them rests on (the layout saved in the file, recent files, one window per project). Then D.5 to
+D.7, which are most of the daily friction inside a project. D.8 and D.9 come last.
 
 ## 5. The desktop program's safety
 
