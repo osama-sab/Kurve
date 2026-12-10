@@ -569,11 +569,12 @@ await page(async p => {
   check("a sheet made with + while a subfolder is selected goes into it", w["Sheet 2"] === "Raw", JSON.stringify(w));
   await p.evaluate(() => undo()); await W(400);
   check("…one undo takes it away, folder and all as they were", !("Sheet 2" in await where()) && await p.evaluate(() => treeOf().folders.length) === 3);
-  await row("Processed").click({ button: "right" }); await W(); await p.locator(".menu [role=menuitem]", { hasText: "New sheet here" }).click(); await W();
+  // The first New sheet here takes the project's untouched first workbook into the folder (FOLDER_BUGS 13); the second makes one.
+  for (let k = 0; k < 2; k++) { await row("Processed").click({ button: "right" }); await W(); await p.locator(".menu [role=menuitem]", { hasText: "New sheet here" }).click(); await W(); }
   w = await where();
-  check("a folder's right-click has New sheet here: the sheet goes into it", Object.entries(w).some(([n, f]) => n !== "Sheet 1" && f === "Processed"), JSON.stringify(w));
+  check("a folder's right-click has New sheet here: the sheet goes into it, the untouched first workbook with the first", w["Sheet 1"] === "Processed" && Object.entries(w).some(([n, f]) => n !== "Sheet 1" && f === "Processed") && !Object.values(w).includes("top"), JSON.stringify(w));
   // One click opens.
-  const made = Object.keys(w).find(n => w[n] === "Processed");
+  const made = Object.keys(w).find(n => n !== "Sheet 1" && w[n] === "Processed");
   await row("Sheet 1").click(); await W();
   check("one click on a sheet in the Explorer shows it", await p.evaluate(() => sheetName(curSheet())) === "Sheet 1");
   check("…and the keys stay in the tree", await p.evaluate(() => !!document.activeElement.closest("#xplTree")));
@@ -607,7 +608,7 @@ await page(async p => {
   await p.evaluate(() => { prefSet("notify", false); hideToast(); });
   // Same-named columns on other sheets: what is selected is what is worked on.
   const ys = await p.evaluate(() => yCols().filter(c => hasVals(c)).map(c => specName(c)));
-  check("three columns called Intensity are named apart by where they are", new Set(ys).size === ys.length && ys.every(n => /^Intensity \(.+!.\)$/.test(n)), JSON.stringify(ys));
+  check("three columns called Intensity are named apart by where they are (the folder, else the sheet and letter)", JSON.stringify([...ys].sort()) === '["Intensity (Raw)","Intensity (b!B)","Intensity (b!D)"]', JSON.stringify(ys));
   await p.evaluate(() => showSheet(sheetList().find(s => s.name === "a").id)); await W(400);
   await p.locator('#ws th.ch[data-ch="1"]').click(); await W(300);
   await p.click('.mb[data-menu="data"]'); await W(250); await p.locator(".menu:visible [role=menuitem]", { hasText: "Baseline" }).last().hover(); await W(350);
@@ -763,7 +764,7 @@ await page(async p => {
         mk("x3", "x", "Wavelength", "s3", xs), mk("r1", "y", "run", "s3", y(3)), mk("x4", "x", "Wavelength", "s4", xs), mk("r2", "y", "run", "s4", y(4)), mk("r3", "y", "run", "s4", y(5))], activeY: "y1" }, "set up two days"); });
   await p.waitForTimeout(400);
   const names = await p.evaluate(() => ["y1", "y2", "g2", "r1", "r2", "r3"].map(k => specName(colById(k))));
-  check("names say where: the folder, else the workbook, else the sheet, else the letter", JSON.stringify(names) === JSON.stringify(["sample (Day 1)", "sample (Day 2)", "background (Day 2)", "run (run)", "run (B)", "run (C)"]), JSON.stringify(names));
+  check("names say where: the folder, else the workbook, else the sheet, else the letter (with the sheet when another of its name is elsewhere)", JSON.stringify(names) === JSON.stringify(["sample (Day 1)", "sample (Day 2)", "background (Day 2)", "run (run)", "run (run 2!B)", "run (run 2!C)"]), JSON.stringify(names));
   // Subtract set up on Day 1's sample reads Day 1's background; moved to Day 2's sample, Day 2's.
   const ref = await p.evaluate(() => { openTool("ref", { col: "y1" }); const a = S.pending.step.p.ref; retargetTool("y2"); const b = S.pending.step.p.ref; cancelTool(); return [a, b]; });
   check("Subtract starts from the folder's background, and moves with the column to the other folder's", ref.join() === "g1,g2", ref.join());

@@ -3431,7 +3431,7 @@ sheet's column), review-drive's section (8; 4 fail before), the flows, the suite
   steps* the same.
 - **A graph's copy is one graph's**: the save copies one drawn by two graphs (combined with *Stay*), and a step on a graph's
   curves goes on that graph's alone (it changed the other graph too). The document's checks know the rule.
-- **Names**: *sample (Day 2)* by folder, else workbook, sheet or letter; an imported sheet whose name is taken elsewhere named
+- **Names**: *sample (Day 2)* by folder, else workbook, sheet or letter (*b!D* when another of the name is on another sheet: a letter alone may be another sheet's too, found by the suite's 27.11 check); an imported sheet whose name is taken elsewhere named
   after its workbook (*sample (Day 2)*, not *sample (2)*); the workbook window's subtitle the sheet shown (it named the first).
 - **Replace keeps a graph's processing**: *What it plots…* says a graph's curve is processed there (*processed here:
   reference*); replaced by another folder's column, the new curve takes the steps, each column a step reads taken from its folder

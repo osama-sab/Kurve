@@ -1330,7 +1330,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `activeYCol`, `errColFor`, `colById`, `makeCol`, `colLabel`, `colLetter` (letters count raw
   columns only), `specName` (with another Y column of the same name, `specDup`, counted once per list of columns, the name and
   where it is, `specWhere(c)`: its folder when the others of its name are in other folders, else its workbook, its sheet, its
-  letter: "sample (Day 2)", "Intensity (B_01)", "run (C)"; memoised in `SPN.w` with the tree, books and sheets; the user's report
+  letter (with its sheet's name when another of its name is on another sheet): "sample (Day 2)", "Intensity (B_01)", "run (C)",
+  "Intensity (b!D)"; memoised in `SPN.w` with the tree, books and sheets; the user's report
   of 10.12, FOLDER_BUGS 9). **What a command acts on** (27.11; QUALITY_SPEC S.5, `ux/spec/SUBJECT_SPEC.md`): the subject,
   `subjCol()`, from the last place worked in, `S.place` (`ws`, `graph`, `xpl`, `other`, set by `setupCtx`'s capture listeners,
   which a press on the title bar, toolbar, menus, dialogs or status bar leaves as it was; `S.wsTouch`, `S.xplTouch` its older

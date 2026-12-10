@@ -16,7 +16,7 @@ replace:
   on that graph's copies alone.
 - 6, 7, 8, 10: a sheet opened in the Explorer is the subject (`sheetSubj`); Plot setup from it starts from its columns against
   their own X; OK that changes nothing says so and leaves no log line or undo step; the window holding the grid names its sheet.
-- 9: two columns of one name are told apart by folder, else workbook, sheet or letter (`specWhere`); an imported sheet whose
+- 9: two columns of one name are told apart by folder, else workbook, sheet or letter (with the sheet when another of its name is elsewhere: `specWhere`); an imported sheet whose
   name is taken in another workbook is named after its workbook. Sheet names stay the project's (formulas read them).
 - 11: *What it plots…* says a graph's curve is processed there; Replace gives its processing to the new column, each column a
   step reads taken from its own folder by name (`stepsFor`). A separate *Do the same to…* command is not made.

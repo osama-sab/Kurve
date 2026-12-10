@@ -15497,13 +15497,14 @@ function specDup(c){ const p=P(); if(!p||!p.cols) return false; const cs=p.cols;
   return (SPN.m.get(c.name)||0)>1; }
 /* Where a column is, in the person's words, as told apart from the others of its name (FOLDER_BUGS 9: "sample (sample (2)!B)"
    said nothing of the folders Day 1 and Day 2): its folder when the others are in other folders, else its workbook, else its
-   sheet, else its letter. Worked out once a name and list of columns (SPN.w). */
+   sheet, else its letter, with its sheet's name when others of its name are on other sheets ("b!D": a letter alone may be
+   another sheet's column too). Worked out once a name and list of columns (SPN.w). */
 function specWhere(c){ const p=P(); if(!p||!specDup(c)) return ""; if(SPN.w.has(c.id)) return SPN.w.get(c.id);
   const g=p.cols.filter(o=>o&&o.role==="y"&&!o.gown&&o.name===c.name), t=treeOf(p), F=new Map(), B=new Map(), Sh=new Map();
   g.forEach(o=>{ const s=sheetOf(o,p); Sh.set(o,s); B.set(o,bookOf(s,p)); F.set(o,t.at["wb:"+B.get(o)]||null); });
   const fName=f=>{ const nm=(xFolder(t,f)||{}).name||""; return g.some(q=>F.get(q)&&F.get(q)!==f&&(xFolder(t,F.get(q))||{}).name===nm)?xPath(f,t):nm; };
   g.forEach(o=>{ const oth=g.filter(q=>q!==o), f=F.get(o);
-    const w=f&&oth.every(q=>F.get(q)!==f)?fName(f):oth.every(q=>B.get(q)!==B.get(o))?bookName(B.get(o),p):oth.every(q=>Sh.get(q)!==Sh.get(o))?sheetName(Sh.get(o)):(o.src?"derived":colLetter(o)||sheetName(Sh.get(o)));
+    const w=f&&oth.every(q=>F.get(q)!==f)?fName(f):oth.every(q=>B.get(q)!==B.get(o))?bookName(B.get(o),p):oth.every(q=>Sh.get(q)!==Sh.get(o))?sheetName(Sh.get(o)):o.src?"derived":!colLetter(o)?sheetName(Sh.get(o)):oth.every(q=>Sh.get(q)===Sh.get(o))?colLetter(o):sheetName(Sh.get(o))+"!"+colLetter(o);
     SPN.w.set(o.id,w); });
   return SPN.w.get(c.id)||""; }
 
