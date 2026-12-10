@@ -98,7 +98,7 @@ From the vendors' own help pages (found 10.12; sources at the end).
 
 ## 3. Decisions
 
-Decisions 1 and 2 were taken by the user on 10.12. The others are proposed and the user's to take.
+Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user's own design. The others are proposed.
 
 1. **Kurve as a desktop program, by Electron** (taken 10.12).
    - **What the program is:** `kurve.html` inside a small program of its own (a `desktop/` folder with a main process, a preload
@@ -118,12 +118,28 @@ Decisions 1 and 2 were taken by the user on 10.12. The others are proposed and t
    - The title says the file's name and marks unsaved changes. A new project is *Untitled* until it is first saved.
    - Opening a second project opens a second window, and the operating system switches between them. The title bar's list
      of projects goes.
-3. **Recovery, apart from saving.**
-   - Every change is journalled where only Kurve reads it: the program's own folder, not a browser profile.
-   - After a crash, the next start offers what was not saved, as Office's *Document Recovery* does. Recovery never replaces
-     *Save*.
-   - Each save also keeps the last few saved states, so a save made by mistake can be taken back. This is a proposal: how many
-     states are kept is open.
+3. **Unsaved work kept in Kurve's cache, and the person chooses what to reopen** (the user's design, taken 10.12).
+   - **What is cached.** A project whose changes are not yet in its file, or a new project never saved, is kept in Kurve's own
+     cache as it changes. The cache is the program's own folder, not a browser profile.
+   - **Closing warns.** Closing a project's window, or Kurve, with unsaved changes lists each such project and offers three
+     choices:
+     - *Save* (each, or all), which writes the file, through *Save As* for one never saved;
+     - *Close and keep in the cache*: nothing is written to the file, and the changes wait in the cache;
+     - *Cancel*.
+   - **The next start asks.** It does not open every cached project. It lists them, and the person picks which to open; the rest
+     stay in the cache. Each entry shows:
+     - the project's name;
+     - its file, or *never saved*;
+     - the date and time of its last session;
+     - what it holds, and a picture of its first graph.
+   - **Discarding.** An entry can be opened, saved without opening, or discarded: its cached changes are thrown away, and the
+     file is left as it was.
+   - **The file moved on.** If a cached project's file changed on disk since that session, for instance a colleague's copy
+     saved over it, the list says so. On opening, it asks which to keep: the cached changes, as a copy, or the file.
+   - **A crash** leaves the same entries, journalled up to the last change, so the next start offers them the same way.
+   - **Saving stays the person's act.** The cache never writes to a file by itself.
+   - **Earlier saves.** Each save keeps the last few saved states in the cache, so a save made by mistake can be taken back.
+     This part is a proposal: how many states are kept is open.
 4. **No network in the program.**
    - The fonts are bundled. Their licences, the SIL Open Font License, allow it.
    - A content policy and Electron's request filter refuse every request to the outside, so "nothing leaves the computer" is
@@ -134,12 +150,13 @@ Decisions 1 and 2 were taken by the user on 10.12. The others are proposed and t
      IndexedDB.
    - Preferences says plainly that a page opened from disk shares its storage with every other page opened from disk.
    - The desktop program is the recommended way.
-6. **Documents as tabs with splits, by default.**
+6. **Documents as tabs with splits** (taken 10.12).
    - Every workbook, graph, figure, matrix book, trend graph and report opens as a tab in the document area.
    - A tab dragged to an edge splits the area, so two or three documents can be side by side. A tab dragged out becomes a window
      of its own, as a graph can today.
    - The tool windows keep the dock on the right.
-   - The free-floating desk stays as a choice, *Window › Layout › Floating windows*, for those who want Origin's.
+   - The free-floating desk stays as a setting, *Window › Layout › Floating windows*, as proposed, unless the user would rather
+     drop it.
    - The layout (the open tabs, the splits, which is in front) is saved in the project file.
 7. **The Project Explorer is always beside the documents.** It is docked from 1100 px, can be folded to a strip of icons, and is
    a drawer only on a phone.
@@ -153,16 +170,24 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 
 - **D.1 The project is a file (M), in the page.**
   - *Open*, *Save*, *Save As*, *Revert* and *Close*. The title shows the name and an unsaved mark, and a new project is
-    *Untitled* until it is first saved. Closing a project with unsaved changes asks first.
-  - The current store becomes the recovery journal. On start, a window says what can be recovered.
+    *Untitled* until it is first saved.
+  - The current store becomes the cache of decision 3: closing warns, with *Save*, *Close and keep in the cache* and *Cancel*.
   - A start page (VS Code's Welcome, JMP's Home Window, Office's start):
     - New and Open;
-    - recent files with the first graph's picture, what each project holds and where it is, pinned at the top;
-    - Recover.
+    - **Unsaved work**, the cached projects, none of them opened until chosen, each with its file or *never saved*, the date and
+      time of its last session, what it holds and a picture; Open, Save and Discard on each;
+    - recent files with the first graph's picture, what each project holds and where it is, pinned at the top.
+  - The title bar's list of projects goes. The start page, *File › Open recent*, and Windows' own lists take its place.
   - The file side is behind one small interface (open, save, save as, the recent list), so the desktop program and the browser
     each provide it.
-  - Flow: last week's project opened from its file, changed, closed with a question, opened again from the recent list,
-    saved, reverted, recovered after the page is killed.
+  - Flow, in two parts.
+    - Last week's project opened from its file and changed. Closed, the warning lists it: *Close and keep in the cache*.
+    - A new project made and closed the same way. The next start opens nothing by itself and lists both with their last
+      session's date. Only last week's is opened: its changes are there, and the file is untouched.
+    - It is saved, then reverted.
+    - The file is changed on disk and the cached copy opened: the conflict is said, and both are kept.
+    - The page killed mid-change: the next start lists it.
+    - The new project discarded from the list.
 - **D.2 The desktop program (M).**
   - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
     and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
@@ -176,7 +201,9 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     Windows machine, GitHub Actions, if the user wants one), its flows run there through `_electron`. Then macOS and Linux;
     the Linux build can be made here.
 - **D.3 Moving in (S).**
-  - *Save every stored project as a file…*: a folder chosen, every project written as `name.kurve` with its comments, and each
+  - The projects stored by today's Kurve become the start page's unsaved work, each with the date of its last session. Nothing
+    is opened until chosen, and nothing is lost.
+  - *Save every cached project as a file…*: a folder chosen, every project written as `name.kurve` with its comments, and each
     one checked by opening it again and comparing check codes.
   - Then the browser's store is emptied, if the person says so.
 - **D.4 Between windows (S).**
@@ -314,8 +341,10 @@ and D.9 come last.
 1. ~~Electron or Tauri?~~ Electron (10.12).
 2. ~~Which systems?~~ All three, Windows first (10.12). Still open: signed (yearly fees) or unsigned (one confirmation on first
    start)?
-3. Tabs and splits as the default (recommended), with the floating desk as a choice, or the floating desk kept as the default?
-4. Should the browser's project list go once the projects are files (recommended), or stay as a second way in?
+3. ~~Tabs or the floating desk?~~ Tabs and splits (10.12). Still open: keep the floating desk as a setting, or drop it?
+4. ~~The project list?~~ It goes. Unsaved work is kept in the cache, closing warns with *Close and keep in the cache*, and the
+   next start asks which to open, with the date of each one's last session (10.12, decision 3).
+5. How many earlier saves the cache keeps, if any.
 
 ## Sources (10.12)
 
