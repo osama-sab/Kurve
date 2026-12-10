@@ -157,7 +157,7 @@ await page("Samples › Day 1 and Day 2: the same files, the same work, then acr
 
 // The second folder's work done once more from the first's graph (FOLDER_BUGS 11): Day 2's graph duplicated, moved to Day 1, its
 // curve replaced by Day 1's sample in What it plots…: the graph's processing comes with it, reading Day 1's background.
-await page("A graph's processing given to the other folder's sample by Replace", async p => {
+await page("A graph's processing given to the other folder's sample in What it plots", async p => {
   await p.locator("#xplTree .xr").first().click(); await W(p, 200);
   await p.click("#xplNew"); await W(p, 300); await p.fill("#fdXf", "Samples"); await p.click("#formOk"); await W(p, 500);
   for (const d of ["Day 1", "Day 2"]) { await row(p, "Samples").click({ button: "right" }); await W(p, 300); await ctxItem(p, "New folder here"); await W(p, 300); await p.fill("#fdXf", d); await p.click("#formOk"); await W(p, 500); }
@@ -181,11 +181,14 @@ await page("A graph's processing given to the other folder's sample by Replace",
   const opt = await read(p, () => [...document.querySelectorAll("#psuSheet option")].map(o => [o.value, o.textContent]));
   const sh = opt.find(o => /^sample(?! \(Day 2\))/.test(o[1])); if (sh) { await p.selectOption("#psuSheet", sh[0]); await W(p, 500); }
   const yi = await read(p, () => { const bs = [...document.querySelectorAll('#psuCols input[data-prole="y"]')]; return bs.findIndex(b => !b.disabled && (colById(b.dataset.pcol) || {}).role === "y"); });
-  await p.locator('#psuCols input[data-prole="y"]').nth(Math.max(0, yi)).click({ force: true }); await W(p, 300);
-  await p.locator("tr[data-pcur]").first().click(); await W(p, 200);
-  await p.click("#psuRep"); await W(p, 500);
+  // Day 1's sample ticked: on the list at once, taking this graph's processing of the same file (its row says so, a menu);
+  // the old copy taken off by its × (DESKTOP_SPEC D.12: no Replace).
+  await p.locator('#psuCols input[data-prole="y"]').nth(Math.max(0, yi)).click({ force: true }); await W(p, 400);
+  const proc = await read(p, () => { const s = document.querySelector("#psuCur select[data-cproc]"); return s ? [s.value, s.selectedOptions[0].textContent] : null; });
+  check("the sample ticked joins the list, offered this graph's processing of the same file, chosen", !!proc && !!proc[0] && /^as sample/.test(proc[1]), JSON.stringify(proc));
+  await p.locator("tr[data-pcur] [data-cdel]").first().click(); await W(p, 500);
   const cur1 = await read(p, () => [...document.querySelectorAll("tr[data-pcur]")].map(r => r.innerText.replace(/\s+/g, " ").trim()));
-  check("Replace says the new curve takes the processing", cur1.length === 1 && /sample/.test(cur1[0]) && /takes its processing: reference/.test(cur1[0]), JSON.stringify(cur1));
+  check("the old copy taken off by its ×: one curve, the new one, taking the processing", cur1.length === 1 && /sample/.test(cur1[0]) && /takes its processing: reference/.test(cur1[0]), JSON.stringify(cur1));
   await p.click("#formOk"); await W(p, 1500);
   const st = await state(p), g = st.graphs.find(q => q.name === "Graph 2");
   check("the duplicate draws its own copy of Day 1's sample, subtracting Day 1's background", g && g.curves.length === 1 && g.curves[0].gown === g.id && JSON.stringify(g.curves[0].steps) === JSON.stringify(["ref:background"]) && st.cols.find(c => c.id === g.curves[0].src).sheet === "sample", JSON.stringify(st.graphs));

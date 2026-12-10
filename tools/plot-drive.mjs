@@ -114,18 +114,21 @@ const psu = p => p.evaluate(() => ({
   curves: [...document.querySelectorAll("#psuCur [data-pcur]")].map(t => ({ id: t.dataset.pcur, against: (t.querySelector("[data-cx]") || {}).value, sel: t.getAttribute("aria-selected") === "true",
     with: [...t.querySelectorAll("[data-cpart]")].filter(s => s.value).map(s => { const r = s.dataset.cpart, side = (s.previousElementSibling.previousElementSibling || s.parentNode.querySelector(".lab")).textContent.slice(-1);
       return ({ ey: "yEr" + side, ex: "xEr" + side, lab: "labels", size: "size", col: "colour", z: "Z", ez: "zEr±" })[r] + " " + colLetter(colById(s.value)); }).join(", ") })),
-  add: !$("#psuAdd").disabled, rep: !$("#psuRep").disabled, del: !$("#psuDel").disabled, up: !$("#psuUp").disabled, dn: !$("#psuDn").disabled, ok: !$("#formOk").disabled,
-  pv: $("#pdlgSk").innerHTML, ids: [...$("#pdlgSk").querySelectorAll("[id]")].map(e => e.id) }));
+  dels: document.querySelectorAll("#psuCur [data-cdel]").length, grips: document.querySelectorAll("#psuCur [data-cgrip]").length, head: $("#psuCurH").textContent, ok: !$("#formOk").disabled,
+  pv: $("#pdlgSk").innerHTML, ids: [...$("#pdlgSk").querySelectorAll("[id]")].map(e => e.id), sers: [...new Set([...$("#pdlgSk").querySelectorAll("g[data-ser]")].map(g => g.dataset.ser))] }));
 // A column's use, through the grid of roles (PLOT_SPEC slice 7): its box ticked, and the bars' way chosen.
 const use = async (p, id, v) => {
   const role = !v ? null : v === "x" || v === "y" || v === "lab" || v === "size" ? v : v.startsWith("e:y") ? "ey" : v.startsWith("e:x") ? "ex" : v === "e:z" ? "ez" : "col";
-  if (!role) { const on = await p.$(`#psuCols [data-pcol="${id}"]:checked`); if (on) await on.uncheck(); await p.waitForTimeout(60); return; }
+  if (!role) { const on = await p.$(`#psuCols [data-pcol="${id}"]:checked`), k = on && await on.getAttribute("data-prole"); if (k) await p.uncheck(`#psuCols [data-prole="${k}"][data-pcol="${id}"]`); await p.waitForTimeout(60); return; }
   let sel = `#psuCols [data-prole="${role}"][data-pcol="${id}"]`; if (role === "col" && !(await p.$(sel))) sel = `#psuCols [data-prole="z"][data-pcol="${id}"]`;
   await p.check(sel); await p.waitForTimeout(60);
   if (/^e:[xy][+-]$/.test(v)) { await p.selectOption(`#psuCols [data-pside="${id}"]`, v[3]); await p.waitForTimeout(60); } };
 // The kind, from the gallery the Kind button opens.
 const kind = async (p, k) => { await p.click("#psuKind"); await p.waitForTimeout(150); await p.click(`.kindpick [data-pk="${k}"]`); await p.waitForTimeout(150); };
 const pickCur = (p, id) => p.click(`#psuCur [data-pcur="${id}"] .psu-cn`);
+// A curve moved by the keys (Alt+↑, Alt+↓ on its row) and taken off by its × (DESKTOP_SPEC D.12: no toolbar).
+const moveCur = async (p, id, key) => { await p.focus(`#psuCur [data-pcur="${id}"]`); await p.keyboard.press(key); await p.waitForTimeout(150); };
+const delCur = async (p, id) => { await p.click(`#psuCur [data-cdel="${id}"]`); await p.waitForTimeout(150); };
 
 console.log("Slice 2: Plot setup, rebuilt");
 await page(async p => {
@@ -133,23 +136,22 @@ await page(async p => {
   // Opened on two columns: a curve each, against their X, with nothing waiting to be added.
   await p.evaluate(id => { openPlotDlg([id.B, id.D]); }, id); await p.waitForTimeout(400);
   let r = await psu(p);
-  check("opened on B and D: two curves against A, nothing to add or replace, Up off for the first", r.curves.map(q => q.id).join() === [id.B, id.D].join() && r.curves.every(q => q.against === id.A) && !r.add && !r.rep && r.del && !r.up && r.dn && r.ok, JSON.stringify(Object.assign({}, r, { pv: r.pv.length })));
+  check("opened on B and D: two curves against A, each a row with its grip and ×, the heading counting them", r.curves.map(q => q.id).join() === [id.B, id.D].join() && r.curves.every(q => q.against === id.A) && r.dels === 2 && r.grips === 2 && r.head === "Curves (2)" && r.ok && !(await p.$("#psuAdd")) && !(await p.$("#psuRep")), JSON.stringify(Object.assign({}, r, { pv: r.pv.length })));
   check("the preview is the graph drawn as it will be, its ids its own", /<svg/.test(r.pv) && /data-ser/.test(r.pv) && r.ids.length && r.ids.every(i => i.startsWith("psu-")), r.ids.slice(0, 4).join());
   r = await p.evaluate(id => { const off = s => [...document.querySelectorAll(`#psuCols [data-pcol="${s}"]`)].filter(o => o.disabled).map(o => o.dataset.prole); return { b: off(id.B), c: off(id.C), a: off(id.A), head: [...document.querySelectorAll("#psuCols th.psu-rh")].map(t => t.textContent).join() }; }, id);
   check("the grid's roles for lines: X, Y, Y error, X error, Labels; a Y column cannot be made error bars or an X here, an X not a Y; a data column anything", r.head === "X,Y,Y error,X error,Labels" && r.b.includes("ey") && r.b.includes("x") && r.a.includes("y") && !r.c.length, JSON.stringify(r));
-  // Error bars and labels from columns: Add lights up, and the curves take them.
+  // Error bars and labels from columns: the grid decides, the curves take them at once.
   await use(p, id.C, "e:y"); await p.waitForTimeout(120);
   r = await psu(p);
-  check("C marked as Y error ±: Add offered", r.add && !r.curves[0].with.includes("yEr"), JSON.stringify(r.curves));
-  await p.click("#psuAdd"); await p.waitForTimeout(200);
-  await use(p, id.F, "lab"); await p.click("#psuAdd"); await p.waitForTimeout(200);
+  check("C ticked as Y error ±: B takes it at once", /yEr± C/.test(r.curves[0].with), JSON.stringify(r.curves));
+  await use(p, id.F, "lab"); await p.waitForTimeout(200);
   r = await psu(p);
-  check("Add: B with its error bars from C, D with labels from F (the nearest Y to its left)", /yEr± C/.test(r.curves[0].with) && /labels F/.test(r.curves[1].with) && !r.add && /data-plab/.test(r.pv), JSON.stringify(r.curves));
+  check("F ticked as labels: D takes them (the nearest Y to its left), in the preview", /yEr± C/.test(r.curves[0].with) && /labels F/.test(r.curves[1].with) && /data-plab/.test(r.pv), JSON.stringify(r.curves));
   // Order, range and axis of a curve.
-  await pickCur(p, id.D); await p.click("#psuUp"); await p.waitForTimeout(150);
+  await pickCur(p, id.D); await moveCur(p, id.D, "Alt+ArrowUp");
   r = await psu(p);
-  check("Up: D first, still selected", r.curves[0].id === id.D && r.curves[0].sel && !r.up && r.dn, JSON.stringify(r.curves));
-  await p.click("#psuDn"); await p.waitForTimeout(150);
+  check("Alt+↑ on D's row: D first, still selected", r.curves[0].id === id.D && r.curves[0].sel, JSON.stringify(r.curves));
+  await moveCur(p, id.D, "Alt+ArrowDown");
   await p.selectOption(`#psuDet [data-crng="${id.D}"]`, "row"); await p.waitForTimeout(150);
   r = await p.evaluate(id => ({ a: $(`#psuDet [data-cra="${id.D}"]`).value, b: $(`#psuDet [data-crb="${id.D}"]`).value }), id);
   check("Range by rows starts at every row", r.a === "1" && r.b === "60", JSON.stringify(r));
@@ -159,18 +161,20 @@ await page(async p => {
   await pickCur(p, id.B); await p.waitForTimeout(100);
   r = await p.evaluate(() => ({ open: !$("#formModal").hidden, ax: (document.querySelector("#psuDet [data-cax]") || {}).disabled }));
   check("Enter in a range field enters it and keeps the dialog open; the first curve's axis may be chosen too", r.open && r.ax === false, JSON.stringify(r));
-  // Remove, and Add puts it back; Replace with a ticked column.
-  await pickCur(p, id.B); await p.click("#psuDel"); await p.waitForTimeout(150);
+  // × takes a curve off and unticks it; ticking puts it back; another column ticked joins the list.
+  await delCur(p, id.B);
   r = await psu(p);
-  check("Remove takes B off; Add offers it again, its marks kept", r.curves.length === 1 && r.curves[0].id === id.D && r.add, JSON.stringify(r.curves));
-  await p.click("#psuAdd"); await p.waitForTimeout(150);
+  const g1 = await p.evaluate(id => ({ b: !!$(`#psuCols [data-pcol="${id.B}"]:checked`), c: !!$(`#psuCols [data-pcol="${id.C}"]:checked`) }), id);
+  check("× takes B off, and the grid unticks B and the error bars only it used", r.curves.length === 1 && r.curves[0].id === id.D && !g1.b && !g1.c && r.head === "Curves (1)", JSON.stringify([r.curves, g1]));
+  await use(p, id.B, "y");
+  r = await psu(p);
+  check("B ticked again: back on the list, last, selected", r.curves.map(q => q.id).join() === [id.D, id.B].join() && r.curves[1].sel, JSON.stringify(r.curves));
+  await use(p, id.E, "y"); await delCur(p, id.B);
+  r = await psu(p);
+  check("E ticked and B's ×: D and E, E selected", r.curves.map(q => q.id).join() === [id.D, id.E].join() && r.curves[1].sel, JSON.stringify(r.curves));
+  await use(p, id.E, ""); await p.waitForTimeout(150); r = await psu(p);
+  check("E unticked: off the list at once, and out of the preview", r.curves.map(q => q.id).join() === id.D && r.sers.join() === id.D, JSON.stringify([r.curves, r.sers]));
   await use(p, id.E, "y");
-  await pickCur(p, id.B); await p.waitForTimeout(100);
-  const r2 = await psu(p);
-  check("E marked Y in the grid: Add and Replace offered for the selected curve", r2.rep && r2.add, JSON.stringify([r2.rep, r2.add]));
-  await p.click("#psuRep"); await p.waitForTimeout(150);
-  r = await psu(p);
-  check("Replace: B gives way to E, in its place", r.curves.map(q => q.id).join() === [id.D, id.E].join() && r.curves[1].sel, JSON.stringify(r.curves));
   // Every sheet, and the filter.
   await p.selectOption("#psuSheet", "all"); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({ sh: [...document.querySelectorAll("#psuCols .psu-sh th")].map(t => t.textContent), n: document.querySelectorAll("#psuCols [data-pc]").length }));
@@ -185,7 +189,7 @@ await page(async p => {
   check("…though the columns were as they started: C still data", await p.evaluate(id => colById(id.C).role === "ignore" && !document.querySelector("#formModal .sheet").classList.contains("psuw"), id));
   // OK: the graph, what each curve uses, and the columns' own changes, in one undo entry.
   await p.evaluate(id => { openPlotDlg([id.B, id.D]); }, id); await p.waitForTimeout(400);
-  await use(p, id.C, "e:y+"); await use(p, id.F, "lab"); await p.click("#psuAdd"); await p.waitForTimeout(150);
+  await use(p, id.C, "e:y+"); await use(p, id.F, "lab"); await pickCur(p, id.D); await p.waitForTimeout(150);
   await p.selectOption(`#psuDet [data-crng="${id.D}"]`, "row"); await p.fill(`#psuDet [data-cra="${id.D}"]`, "11"); await p.press(`#psuDet [data-cra="${id.D}"]`, "Enter");
   await p.fill(`#psuDet [data-crb="${id.D}"]`, "20"); await p.press(`#psuDet [data-crb="${id.D}"]`, "Enter");
   await p.selectOption(`#psuDet [data-cax="${id.D}"]`, "r"); await kind(p, "scatter");
@@ -206,8 +210,8 @@ await page(async p => {
   check("…and Plot against A puts it back", await p.evaluate(id => !colById(id.B).xcol && xColFor(colById(id.B)).id === id.A, id));
   await p.evaluate(id => { openPlotDlg([id.D]); }, id); await p.waitForTimeout(400);
   await use(p, id.C, "x"); await p.waitForTimeout(150);
-  r = await p.evaluate(id => ({ opts: [...$(`#psuCur [data-cx="${id.D}"]`).options].map(o => o.value), add: !$("#psuAdd").disabled }), id);
-  check("C marked X is offered as D's X; D keeps its own X A, which is marked, so nothing waits to be added", r.opts.includes(id.C) && !r.add, JSON.stringify(r));
+  r = await p.evaluate(id => ({ opts: [...$(`#psuCur [data-cx="${id.D}"]`).options].map(o => o.value), x: $(`#psuCur [data-cx="${id.D}"]`).value }), id);
+  check("C ticked as X is offered as D's X; D keeps its own X A, which is ticked", r.opts.includes(id.C) && r.x === id.A, JSON.stringify(r));
   await p.selectOption(`#psuCur [data-cx="${id.D}"]`, id.C); await p.waitForTimeout(150);
   await p.click("#formOk"); await p.waitForTimeout(400);
   const r4 = await p.evaluate(id => ({ c: colById(id.C).role, b: xColFor(colById(id.B)).id === id.A, d: xColFor(colById(id.D)).id === id.C, e: xColFor(colById(id.E)).id === id.A, toast: [...document.querySelectorAll("#toast, .toast")].map(e => e.textContent).join(" ") }), id);
@@ -243,12 +247,12 @@ await page(async p => {
   check("What it plots… in the Plot menu, the curve's and the plot's right-click and the graph's ⋯ menu", r.plot && r.right && r.empty && r.win, JSON.stringify(r));
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
   await p.click("#psuKind"); await p.waitForTimeout(150);
-  r = await p.evaluate(() => ({ title: $("#formTitle").textContent, ok: $("#formOk").textContent, cur: [...document.querySelectorAll("#psuCur [data-pcur]")].map(t => t.dataset.pcur), kind: $("#psuKindN").textContent, checked: [...document.querySelectorAll(".kindpick [data-pk]")].filter(b => b.getAttribute("aria-checked") === "true").length, hist: $('.kindpick [data-pk="hist"]').disabled, into: !!$("#pdlgInto"), hello: /Hello there/.test($("#pdlgSk").innerHTML), add: !$("#psuAdd").disabled, ax: document.querySelectorAll("#psuDet [data-cax]").length }));
+  r = await p.evaluate(() => ({ title: $("#formTitle").textContent, ok: $("#formOk").textContent, cur: [...document.querySelectorAll("#psuCur [data-pcur]")].map(t => t.dataset.pcur), kind: $("#psuKindN").textContent, checked: [...document.querySelectorAll(".kindpick [data-pk]")].filter(b => b.getAttribute("aria-checked") === "true").length, hist: $('.kindpick [data-pk="hist"]').disabled, into: !!$("#pdlgInto"), hello: /Hello there/.test($("#pdlgSk").innerHTML), ax: document.querySelectorAll("#psuDet [data-cax]").length, nw: !!$("#psuToNew") }));
   await p.keyboard.press("Escape"); await p.waitForTimeout(150);
-  check("opened on the graph: its curves in order, the selected one's axis, no kind chosen (each keeps its own), no histogram, no Into, its labels in the preview, nothing to add", r.title === "What Graph 1 plots" && r.ok === "OK" && r.cur.join() === [id.B, id.D, id.E].join() && r.kind === "As drawn now" && r.checked === 0 && r.hist && !r.into && r.hello && !r.add && r.ax === 1 && await p.evaluate(() => !$("#formModal").hidden), JSON.stringify(r));
+  check("opened on the graph: its curves in order, the selected one's axis, no kind chosen (each keeps its own), no histogram, no Into but Make a new graph instead, its labels in the preview", r.title === "What Graph 1 plots" && r.ok === "OK" && r.cur.join() === [id.B, id.D, id.E].join() && r.kind === "As drawn now" && r.checked === 0 && r.hist && !r.into && r.nw && r.hello && r.ax === 1 && await p.evaluate(() => !$("#formModal").hidden), JSON.stringify(r));
   // Take one off, reorder, a range: OK is one step, said in the log.
-  await pickCur(p, id.E); await p.click("#psuDel");
-  await pickCur(p, id.D); await p.click("#psuUp");
+  await delCur(p, id.E);
+  await pickCur(p, id.D); await moveCur(p, id.D, "Alt+ArrowUp");
   await pickCur(p, id.B); await p.selectOption(`#psuDet [data-crng="${id.B}"]`, "row"); await p.fill(`#psuDet [data-crb="${id.B}"]`, "30"); await p.press(`#psuDet [data-crb="${id.B}"]`, "Enter"); await p.waitForTimeout(150);
   const u0 = await p.evaluate(() => undoStack.length);
   await p.click("#formOk"); await p.waitForTimeout(400);
@@ -258,7 +262,7 @@ await page(async p => {
   check("one undo puts the curves and the range back", await p.evaluate(id => { const g = P().graphs[0]; return g.cols.join() === [id.B, id.D, id.E].join() && !curveUse(id.B, g.plot).rng; }, id));
   // The active curve taken off: the graph keeps one it shows as the active one. A kind chosen: every curve.
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
-  await pickCur(p, id.B); await p.click("#psuDel"); await kind(p, "scatter");
+  await delCur(p, id.B); await kind(p, "scatter");
   await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => { const g = P().graphs[0]; return { cols: g.cols, act: P().activeY, types: g.cols.map(k => (g.plot.series[k] || {}).type) }; }, id);
   check("the active curve taken off: D is the active one; Symbols chosen: every curve drawn so", r.cols.join() === [id.D, id.E].join() && r.act === id.D && r.types.every(t => t === "scatter"), JSON.stringify(r));
@@ -266,11 +270,11 @@ await page(async p => {
   const u1 = await p.evaluate(() => undoStack.length);
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400); await p.click("#formOk"); await p.waitForTimeout(300);
   check("OK with nothing changed makes no undo step", await p.evaluate(u => undoStack.length === u, u1));
-  // Add from the marks: a data column as error bars of a curve on the graph.
+  // From the ticks: a data column as error bars of a curve on the graph.
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
-  await use(p, id.B, "y"); await use(p, id.C, "e:y"); await p.click("#psuAdd"); await p.waitForTimeout(150);
+  await use(p, id.B, "y"); await use(p, id.C, "e:y"); await p.waitForTimeout(150);
   r = await psu(p);
-  check("on the graph, Add puts B back with its error bars from C", r.curves.map(q => q.id).join() === [id.D, id.E, id.B].join() && /yEr± C/.test(r.curves[2].with), JSON.stringify(r.curves));
+  check("on the graph, B ticked is back on the list, C ticked its error bars", r.curves.map(q => q.id).join() === [id.D, id.E, id.B].join() && /yEr± C/.test(r.curves[2].with), JSON.stringify(r.curves));
   await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => ({ cols: P().graphs[0].cols, c: [colById(id.C).role, colById(id.C).of === id.B] }), id);
   check("…and OK adds it, C being B's error bars now", r.cols.join() === [id.D, id.E, id.B].join() && r.c[0] === "e" && r.c[1], JSON.stringify(r));
@@ -346,18 +350,18 @@ await page(async p => {
   check("five kinds that need another column, after the others, drawn with the data", r.n === r.k && r.n >= 23 && r.more.join() === "bubble,cmap,labels,errbox,tmap" && r.sep.includes("With another column") && r.drawn, JSON.stringify(r));
   await p.click('.kindpick [data-pk="bubble"]'); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({ ok: !$("#formOk").disabled, need: $("#psuNeed").textContent }));
-  check("Bubbles with no size: Plot off, and the note says what to mark", !r.ok && /mark one as Size beside each curve/.test(r.need), JSON.stringify(r));
-  await use(p, id.F, "size"); await p.click("#psuAdd"); await p.waitForTimeout(150);
+  check("Bubbles with no size: Plot off, and the note says what to mark", !r.ok && /tick one as Size beside each curve/.test(r.need), JSON.stringify(r));
+  await use(p, id.F, "size"); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({ ok: !$("#formOk").disabled, need: $("#psuNeed").textContent }));
   check("…a size for D alone: the note names the curve that has none", !r.ok && /\(Small has none\.\)/.test(r.need), JSON.stringify(r));
-  await pickCur(p, id.B); await p.click("#psuDel"); await p.waitForTimeout(150);
+  await delCur(p, id.B);
   r = await p.evaluate(() => ({ ok: !$("#formOk").disabled, need: $("#psuNeed").textContent }));
   await p.click("#formOk"); await p.waitForTimeout(400);
   const r2 = await p.evaluate(id => { const g = P().graphs[P().graphs.length - 1], s = g.plot.series[id.D] || {}; return { cols: g.cols, scol: s.scol, type: s.type }; }, id);
   check("…B taken off: Plot on; the graph draws D as symbols sized by F", r.ok && !r.need && r2.cols.join() === id.D && r2.scol === id.F && r2.type === "scatter", JSON.stringify([r, r2]));
   // Error boxes: an X error and a Y error.
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
-  await kind(p, "errbox"); await use(p, id.C, "e:x"); await use(p, id.F, "e:y"); await p.click("#psuAdd"); await p.waitForTimeout(200);
+  await kind(p, "errbox"); await use(p, id.C, "e:x"); await use(p, id.F, "e:y"); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ ok: !$("#formOk").disabled, pv: /data-ebox/.test($("#pdlgSk").innerHTML) }));
   await p.click("#formOk"); await p.waitForTimeout(400);
   const r3 = await p.evaluate(id => { const g = P().graphs[P().graphs.length - 1]; return { eb: (g.plot.series[id.B] || {}).eb, box: /data-ebox/.test($("#plot").innerHTML), exp: /data-ebox/.test(buildPlot(800, 500, EXPORT_PAL, true)), c: errKind(colById(id.C)), f: errKind(colById(id.F)) }; }, id);
@@ -367,16 +371,16 @@ await page(async p => {
   await p.evaluate(() => { undo(); }); await p.waitForTimeout(300);
   // Labelled points and colour by value.
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
-  await kind(p, "labels"); await use(p, id.F, "lab"); await p.click("#psuAdd"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
+  await kind(p, "labels"); await use(p, id.F, "lab"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => { const g = P().graphs[P().graphs.length - 1]; return { lab: curveUse(id.B, g.plot).lab, drawn: !!document.querySelector(`#plot g[data-plab="${id.B}"]`) }; }, id);
   check("Labelled points: labels from F beside each point", r.lab === id.F && r.drawn, JSON.stringify(r));
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
-  await kind(p, "cmap"); await use(p, id.F, "col"); await p.click("#psuAdd"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
+  await kind(p, "cmap"); await use(p, id.F, "col"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => { const g = P().graphs[P().graphs.length - 1], s = g.plot.series[id.B] || {}; return { z: s.zcol, t: s.type }; }, id);
   check("Colour by value: symbols coloured by F", r.z === id.F && r.t === "scatter", JSON.stringify(r));
   // On a graph: a kind that needs another column, said in the log.
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
-  await kind(p, "bubble"); await use(p, id.F, "size"); await p.click("#psuAdd"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
+  await kind(p, "bubble"); await use(p, id.F, "size"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => { const g = P().graphs.find(g => g.id === GID()); return { s: (g.plot.series[id.B] || {}).scol, log: (P().log || []).slice(-1)[0].text }; }, id);
   check("on a graph: Bubbles, said in the log", r.s === id.F && /drew them as bubbles/.test(r.log), JSON.stringify(r));
 }, { name: "kinds that need another column" });
@@ -387,7 +391,7 @@ await page(async p => {
   let r = await p.evaluate(id => { const it = plotItems([id.B]).find(i => i && i.label === "Plot like the last time"); return it ? { en: it.enabled !== false } : null; }, id);
   check("Plot like the last time is in the Plot list, off before Plot setup has plotted from the sheet", r && !r.en, JSON.stringify(r));
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
-  await kind(p, "bubble"); await use(p, id.F, "size"); await p.click("#psuAdd"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
+  await kind(p, "bubble"); await use(p, id.F, "size"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => { const m = ((JSON.parse(localStorage.getItem("kurve.psu") || "{}"))[S.pid] || {}).s1; return m ? { kind: m.kind, f: m.use[id.F] } : null; }, id);
   check("OK remembers the kind and what each column was, per sheet", r && r.kind === "bubble" && r.f === "size", JSON.stringify(r));
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
@@ -406,11 +410,11 @@ await page(async p => {
   await p.evaluate(id => { deleteCols([id.F]); }, id); await p.waitForTimeout(300);
   await p.evaluate(id => { plotLikeLast([id.B]); }, id); await p.waitForTimeout(400);
   r = await p.evaluate(() => ({ open: !$("#formModal").hidden, need: $("#psuNeed") ? $("#psuNeed").textContent : "" }));
-  check("…with the size column deleted, Plot like the last time opens the dialog, saying what to mark", r.open && /mark one as Size/.test(r.need), JSON.stringify(r));
+  check("…with the size column deleted, Plot like the last time opens the dialog, saying what to mark", r.open && /tick one as Size/.test(r.need), JSON.stringify(r));
   await p.click("#formCancel"); await p.waitForTimeout(200);
   // What it remembers never changes a column: error bars undone stay undone.
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
-  await kind(p, "scatter"); await use(p, id.C, "e:y"); await p.click("#psuAdd"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
+  await kind(p, "scatter"); await use(p, id.C, "e:y"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
   await p.evaluate(() => undo()); await p.waitForTimeout(300);
   await p.evaluate(id => { plotLikeLast([id.B]); }, id); await p.waitForTimeout(400);
   r = await p.evaluate(id => ({ c: colById(id.C).role, open: !$("#formModal").hidden }), id);
@@ -654,8 +658,8 @@ await page(async p => {
   check("Plot setup has the kind Map from X, Y, Z, with what it draws as its tooltip", r.card && /colour map between the points/.test(r.title), JSON.stringify(r));
   await p.click('.kindpick [data-pk="tmap"]'); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ need: (document.querySelector("#psuNeed") || {}).textContent || "", ok: document.querySelector("#formOk").disabled, head: [...document.querySelectorAll("#psuCols th.psu-rh")].map(t => t.textContent).join() }));
-  check("…its roles X, Y, Z and Z error; waiting, with a note, until a column is marked as Z", r.head === "X,Y,Z,Z error" && /mark one as Z/.test(r.need) && r.ok, JSON.stringify(r));
-  await use(p, id.Z, "col"); await p.click("#psuAdd"); await p.waitForTimeout(250);
+  check("…its roles X, Y, Z and Z error; waiting, with a note, until a column is marked as Z", r.head === "X,Y,Z,Z error" && /tick one as Z/.test(r.need) && r.ok, JSON.stringify(r));
+  await use(p, id.Z, "col"); await p.waitForTimeout(250);
   await p.click("#formOk"); await p.waitForTimeout(800);
   r = await p.evaluate(id => { const s = (GP().series || {})[id.Y] || {}; return { type: s.type, zcol: s.zcol === id.Z, img: !!document.querySelector("#plot image[data-tmap]"), bar: !!document.querySelector("#plot rect[fill='url(#zbar)']"), leg: !!document.querySelector("#plot g[data-leg]"), texts: [...document.querySelectorAll("#plot text, #plot [data-rt]")].map(e => e.textContent) }; }, id);
   check("OK: the map drawn as an image, a colour bar titled by the column, no legend entry for it", r.type === "tmap" && r.zcol && r.img && r.bar && !r.leg && r.texts.some(t => /Hardness/.test(t)), JSON.stringify(r).slice(0, 300));
@@ -1469,9 +1473,9 @@ await page(async p => {
   });
   await p.waitForTimeout(300);
   await p.evaluate(id => { openPlotDlg([id.Y]); }, id); await p.waitForTimeout(400);
-  await kind(p, "tmap"); await use(p, id.Z, "col"); await use(p, id.E, "e:z"); await p.click("#psuAdd"); await p.waitForTimeout(250);
+  await kind(p, "tmap"); await use(p, id.Z, "col"); await use(p, id.E, "e:z"); await p.waitForTimeout(250);
   let r = await p.evaluate(() => ({ with: [...document.querySelectorAll("#psuCur [data-cpart]")].map(s => s.dataset.cpart).join(), ok: !$("#formOk").disabled }));
-  check("Z and Z error marked: the curve's line says Z and Z error, Plot on", r.with === "z,ez" && r.ok, JSON.stringify(r));
+  check("Z and Z error ticked: the curve's line says Z and Z error, Plot on", r.with === "z,ez" && r.ok, JSON.stringify(r));
   await p.click("#formOk"); await p.waitForTimeout(800);
   r = await p.evaluate(id => { const e = colById(id.E); return { kind: errKind(e), of: e.of === id.Z, tag: errTag(e), log: (P().log || []).slice(-1)[0].text }; }, id);
   check("…OK: σ hardness is Hardness's Z error (zEr± in the worksheet), said in the log", r.kind === "z" && r.of && r.tag === "zEr±" && /Z error of Sheet 1!C|Z error of C/.test(r.log), JSON.stringify(r));

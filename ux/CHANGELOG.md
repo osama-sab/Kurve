@@ -3448,3 +3448,34 @@ Checked: `tools/flows/folders.mjs` (39: the session as made through the Explorer
 graphs, a reload; and the processing given to the other folder's sample by Replace), review-drive's 10.12 (6: names by workbook,
 sheet and letter, Subtract moving with its column, Every column from a folder, a shared copy from before split), `books.mjs` and
 `week.mjs` (Book 1 kept by a note typed in it; a column named by its sheet), the flows, the suite.
+
+## Plot setup: a new plot, and the curves as a list that reads (DESKTOP_SPEC D.11 and D.12, 2026-12-10)
+
+- Reported, with a screenshot: Plot setup always started from the column highlighted, so an unrelated plot meant taking those
+  curves off one by one; and the part under the columns did not follow the design system. Looked at: one curve said three times
+  (the grid, the list, a second box under it), the grid and the list able to disagree until *Add* or *Replace* was pressed, the
+  working ghost button (*Remove*) drawn with no edge while the disabled ones had a dashed edge, the selected curve a full-width
+  bar, the actions a toolbar on the heading, no colour or line beside a curve, a gap as tall as three rows.
+- **A new plot** (D.11): Plot › New plot… opens Plot setup with no curves and nothing ticked, into a new graph, the kind the one
+  used last; *New plot* beside the kind empties it in one click whatever it was opened on; *What it plots…* has *Make a new
+  graph instead* (the same setup on a new graph, the graph left as it is). What a sheet remembers still gives the kind and the
+  columns' uses, and never a curve that was not chosen.
+- **The grid decides** (D.12): a column's Y ticked is a curve at once, on the list and in the preview; unticked, or another box
+  ticked, it goes (with the marks only it used). An X, error bars, labels, a size or a colour ticked go to the curves they belong
+  to. *Add* and *Replace* went.
+- **A curve is one row, as the legend reads it**: a grip to drag it (Alt+↑, Alt+↓), a sample of its line or symbol in its colour
+  (it opens the symbols and, new, a row of colours: Automatic and the scheme's eight), its name (the column's, told apart only
+  where two share it), *against Wavelength* and its parts as chips, each a menu, and a × (Delete). A click on its words selects it;
+  its range, axis and group open inside its row. The heading says *Curves (2)*; with none, *Tick a column's Y to add a curve*.
+- On a graph, a column ticked can take the graph's own processing of a curve (*Processing*, a chip on its row; one of the same
+  file is offered by itself): what Replace did for the same work in two folders (FOLDER_BUGS 11).
+- **No gap**: the grid as tall as its rows up to eight, the space the preview leaves under the list, not between the grid and it.
+- **Ghost buttons**: a disabled ghost button keeps no edge, as when it works (`.btn.ghost:disabled`); `tools/contrast-test.mjs`
+  checks it, and DESIGN.md's states rule says so.
+
+Checked: `tools/flows/plotsetup.mjs` (22: Plot › New plot… with a column highlighted, two columns of other sheets ticked into a new
+graph alone and undone; *Make a new graph instead* leaving Graph 1 as it was; *New plot* in the dialog; four columns imported, two
+Ys ticked into the list and the preview at once, one unticked, a row dragged and moved by the keys, one taken off by its ×, a range
+in its own row, *What it plots…* with the same rows); `tools/plot-drive.mjs`'s Plot setup sections rewritten for the list (ticks in
+place of Add, × in place of Remove, Alt+↑ in place of Up, a column ticked and a curve's × in place of Replace); `folders.mjs` (the
+processing given by the row's *Processing*); `plot2-drive.mjs`, `d3.mjs`; contrast-test.

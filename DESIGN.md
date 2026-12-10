@@ -78,7 +78,9 @@ ink:** on a menu item under the pointer, a selection, a hovered or pressed butto
 
 **States differ by more than a shade.** Rest, hover (`--btn-bg-h`, a darker edge), pressed
 (`--press` and an inset shadow), focus (a 2 px `--focus` ring), on (filled with the accent) and
-disabled (`--ink-off` words, a dashed `--rule-2` edge, no fill). Disabled is never opacity: at
+disabled (`--ink-off` words, a dashed `--rule-2` edge, no fill; a ghost button, which has no edge while it works,
+keeps none disabled: with one, the disabled ghost buttons of Plot setup's toolbar looked more like buttons than the one that
+worked, 10.12). Disabled is never opacity: at
 .40–.55 it took words below 4.5:1, by an amount that depended on the control. A number or word
 on a filled status shape (a step's number, a badge, the danger button) is `--on-fill`, white in
 light and near-black in dark: white on dark mode's light green and amber read at 1.8–2.0:1.

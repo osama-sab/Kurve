@@ -150,7 +150,7 @@ async function menu3(p, ...path) {
 async function setup(p, kind, z) { await menu(p, "plot", "Plot setup"); await W(p, 500); await p.click("#psuKind"); await W(p, 300); await p.click(`.kindpick [data-pk="${kind}"]`); await W(p, 300);
   const need = await read(p, () => ({ note: (document.getElementById("psuNeed") || {}).textContent || "", ok: document.getElementById("formOk").disabled, head: [...document.querySelectorAll("#psuCols th.psu-rh")].map(t => t.textContent).join() }));
   if (z) { need.had = await p.isChecked(`#psuCols [data-prole="z"][data-pcol="${z}"]`); await p.check(`#psuCols [data-prole="z"][data-pcol="${z}"]`); await W(p, 150);
-    if (await p.isEnabled("#psuAdd")) { await p.click("#psuAdd"); await W(p, 250); } }
+    await W(p, 250); }
   await p.click("#formOk"); await W(p, 1000); return need; }
 
 await page("Points and traces in depth", async p => {
@@ -161,7 +161,7 @@ await page("Points and traces in depth", async p => {
 
   // Plot setup › 3D points: Z needed, marked, the graph made.
   const need = await setup(p, "scatter3", H.id);
-  check("Plot setup's 3D points: its roles X, Y, Z, waiting with a note until a column is marked as Z", need.head === "X,Y,Z" && /mark one as Z/.test(need.note) && need.ok, JSON.stringify(need));
+  check("Plot setup's 3D points: its roles X, Y, Z, waiting with a note until a column is ticked as Z", need.head === "X,Y,Z" && /tick one as Z/.test(need.note) && need.ok, JSON.stringify(need));
   let s = await cur3(p);
   check("…OK: a 3D graph of the 160 points, the height its Z, the axes titled by the columns", s.lay === "3d" && s.sym === 160 && s.ser[Y.id].zcol === H.id && /Height/.test(s.autos.z) && /^x/.test(s.autos.x) && /^y/.test(s.autos.y), JSON.stringify(s).slice(0, 400));
 

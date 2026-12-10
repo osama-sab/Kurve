@@ -19,7 +19,9 @@ replace:
 - 9: two columns of one name are told apart by folder, else workbook, sheet or letter (with the sheet when another of its name is elsewhere: `specWhere`); an imported sheet whose
   name is taken in another workbook is named after its workbook. Sheet names stay the project's (formulas read them).
 - 11: *What it plots…* says a graph's curve is processed there; Replace gives its processing to the new column, each column a
-  step reads taken from its own folder by name (`stepsFor`). A separate *Do the same to…* command is not made.
+  step reads taken from its own folder by name (`stepsFor`). A separate *Do the same to…* command is not made. (Since D.12 the
+  same 10.12, Replace is gone: a column ticked in *What it plots…* takes the processing by its row's *Processing* chip, one of the
+  same file chosen by itself, and the old curve goes by its ×.)
 - 13: the first workbook made in a folder takes over the untouched Book 1 (`blankFirstBook`); a drop on a folder does not yet.
 - 14: the menu had it, as *New folder inside…* after a separator; it is now *New folder here…* beside the other *here*s.
 

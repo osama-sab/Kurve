@@ -254,7 +254,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 
 **Also on the list (the user's request of 10.12)**
 
-- **D.11 A new plot in Plot setup (S).** Today Plot setup always starts from the column that is highlighted: the worksheet's
+- **D.11 A new plot in Plot setup (S).** *Done 10.12* (`tools/flows/plotsetup.mjs`). Before, Plot setup always starts from the column that is highlighted: the worksheet's
   selection, else the active column, with what its sheet remembers from the last time (`psuStart`, `psuRecall`). To make an
   unrelated plot, the person removes or replaces those curves one by one and checks where it goes. What changes:
   - **Plot › New plot…** opens Plot setup empty: no curves, nothing marked, *Into: A new graph*. The kind is the last one used,
@@ -268,7 +268,8 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Flow:** last week's project with a column highlighted. Plot › New plot… shows no curves; two columns of another sheet are
     ticked; OK makes a new graph with those two only, the graph in front unchanged. From a graph's *What it plots…*, *Make a new
     graph instead* leaves that graph as it was. Undo takes back the new graph alone.
-- **D.12 The curves on the graph, as a list that reads (M).** The user's report of 10.12, with a screenshot: the part of Plot
+- **D.12 The curves on the graph, as a list that reads (M).** *Done 10.12* (`tools/flows/plotsetup.mjs`; plot-drive's
+  sections rewritten). The user's report of 10.12, with a screenshot: the part of Plot
   setup under the columns does not follow the design system and is not intuitive. Looked at on 10.12 (1440 px, dark):
   - **One curve is said three times.** The grid marks B as Y and A as X; the list says *B Nr2 against A Wavelength*; a second
     box under it says *B Nr2* again, with Range, Axis and Group. The second box looks like a second curve.

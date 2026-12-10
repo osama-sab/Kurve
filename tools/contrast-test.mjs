@@ -78,6 +78,12 @@ for (const theme of ["light", "dark"]) for (const style of ["bench", "graphite"]
     { const s = getComputedStyle(db), bgc = painted(host); out.push({ n: "a disabled button, as drawn", v: cr(s.color, bgc), need: 4.5, f: s.color, b: bgc });
       out.push({ n: "a disabled button is not faded (opacity 1)", v: +s.opacity >= 1 ? 99 : 0, need: 1, f: s.opacity, b: "" }); }
     db.remove();
+    // A disabled ghost button (DESKTOP_SPEC D.12): no edge, as when it works, so a working ghost button never looks less like
+    // a button than a disabled one; its words --ink-off, the not-allowed pointer.
+    { const gb = document.createElement("button"); gb.className = "btn ghost"; gb.textContent = "Remove"; host.appendChild(gb); const on = getComputedStyle(gb).borderTopColor; gb.disabled = true; const s = getComputedStyle(gb), bgc = painted(host);
+      out.push({ n: "a disabled ghost button, as drawn", v: cr(s.color, bgc), need: 4.5, f: s.color, b: bgc });
+      out.push({ n: "a disabled ghost button has no edge, as when it works", v: s.borderTopStyle !== "dashed" && s.borderTopColor === on && s.cursor === "not-allowed" ? 99 : 0, need: 1, f: s.borderTopStyle + " " + s.borderTopColor + " " + s.cursor, b: on });
+      gb.remove(); }
     probe.remove(); return out;
   }, [theme, style, PAIRS]);
   for (const q of r) check(`${q.n}: ${q.v.toFixed(2)}:1 (at least ${q.need}:1)`, q.v >= q.need, `${q.f} on ${q.b}`);

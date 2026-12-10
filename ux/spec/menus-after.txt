@@ -221,6 +221,7 @@ Data
 
 Plot
   Plot setup…
+  New plot…  ## new (10.12, the user's request: DESKTOP_SPEC D.11): Plot setup empty, into a new graph
   What this graph plots…  ## new (PLOT_SPEC slice 3); off without a graph
   Plot the selected columns
     Plot setup…

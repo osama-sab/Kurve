@@ -160,6 +160,7 @@ kbd{font:600 var(--fs-cap)/1 var(--sans);border:1px solid var(--rule);border-bot
 .btn.sm{height:24px;padding:0 var(--sp-4);font-size:var(--fs-tab)}
 .btn.lg{height:34px;padding:0 var(--sp-6);font-size:var(--fs-title)}
 .btn:disabled,.btn.primary:disabled,.btn.danger:disabled{color:var(--ink-off);background:transparent;border-color:var(--rule-2);border-style:dashed;box-shadow:none;cursor:not-allowed}
+.btn.ghost:disabled{border-color:transparent;border-style:solid}
 .btn .ic{margin-left:calc(var(--sp-1) * -1)}
 select,.inp,input[type=text],input[type=number],textarea{border:1px solid var(--rule);border-radius:var(--r);background-color:var(--panel);min-width:0;transition:border-color .15s,box-shadow .15s}
 select,.inp,input[type=text],input[type=number]{height:28px;padding:0 var(--sp-4)}
@@ -1254,7 +1255,7 @@ details.more>table{margin-top:var(--sp-4)}
 .pdlg-sk{border:1px solid var(--rule);border-radius:var(--r);background:var(--panel)}
 .pdlg-sk svg{display:block;width:100%;height:auto}
 .sheet.plotdlg.psuw{width:min(1120px,100%)}
-.psu{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top top" "tabs tabs" "cols pv" "cur pv";gap:var(--sp-5) var(--sp-6);align-items:start}
+.psu{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top top" "tabs tabs" "cols pv" "cur pv";grid-template-rows:auto auto auto 1fr;gap:var(--sp-5) var(--sp-6);align-items:start}
 .psu-top{grid-area:top;display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 .psu-top .sp{flex:1}
 .psu-kind{display:inline-flex;align-items:center;gap:var(--sp-3);padding-left:var(--sp-2)}
@@ -1273,8 +1274,8 @@ details.more>table{margin-top:var(--sp-4)}
 .psu-h .gh{margin:0}
 .psu-h .sp{flex:1}
 .psu-h input[type=search]{margin-left:auto;width:10em}
-.psu-cols{border:1px solid var(--rule);border-radius:var(--r);max-height:260px;overflow:auto}
-.psu-cur{border:1px solid var(--rule);border-radius:var(--r);max-height:210px;overflow:auto}
+.psu-cols{border:1px solid var(--rule);border-radius:var(--r);max-height:calc(8 * 27px + 30px);overflow:auto}
+.psu-cur{border:1px solid var(--rule);border-radius:var(--r);max-height:340px;overflow:auto}
 .psu-cols>.lab,.psu-cur>.lab{margin:var(--sp-4)}
 .psu-t,.psu-c{width:100%}
 .psu-t th{position:sticky;top:0;background:var(--panel-2);z-index:1}
@@ -1288,24 +1289,38 @@ details.more>table{margin-top:var(--sp-4)}
 .psu-t select.psu-side{font-size:var(--fs-cap);margin:0 0 0 var(--sp-1);padding:0 18px 0 var(--sp-1);height:20px;min-height:0;width:auto;background-position:right 4px center}
 .psu-t select,.psu-c select,.psu-det select{font-size:var(--fs-tab)}
 .psu-c tr[data-pcur]{cursor:default}
-.psu-c td.l{line-height:1.9}
+.psu-c tr[data-pcur]+tr td{border-top:1px solid var(--rule)}
 .psu-c tr.sel td{background:var(--ws-sel)}
 .psu-c tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .psu-c tr[data-pcur]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
-.psu-c td.psu-sym{width:30px;padding-right:0}
-.psu-cn{margin-right:var(--sp-3);white-space:nowrap}
-.psu-p{display:inline-flex;align-items:center;gap:var(--sp-1);margin-right:var(--sp-3);white-space:nowrap}
+.psu-c tr.psu-drag td{background:var(--panel-3)}
+.psu-c td.psu-g{width:16px;padding:0 0 0 var(--sp-2)}
+.psu-grip{display:inline-flex;color:var(--faint);cursor:grab;padding:var(--sp-1) 0}
+.psu-grip:hover{color:var(--ink-2)}
+body.psu-dragging,body.psu-dragging *{cursor:grabbing!important;user-select:none}
+.psu-c td.psu-sym{width:32px;padding-left:var(--sp-1);padding-right:0}
+.psu-c td.psu-x{width:32px;text-align:right;padding-left:0}
+.psu-c td.psu-main{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+.psu-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.psu-cn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.psu-p{display:inline-flex;align-items:center;gap:var(--sp-1);white-space:nowrap}
 .psu-p>.lab{color:var(--muted)}
-.psu-c .psu-p select{border-color:transparent;background-color:transparent;padding-left:var(--sp-1)}
-.psu-c .psu-p select:hover,.psu-c .psu-p select:focus{border-color:var(--rule)}
+.psu-c .psu-p select{height:24px;min-height:0;padding:0 20px 0 var(--sp-2);border-radius:var(--r-s);background-color:var(--panel);background-position:right 5px center}
+.psu-fx{color:var(--ink-2)}
+.psu-empty{margin:var(--sp-4)}
+.psu-samp{display:block}
+.symc{width:22px;height:22px;padding:0;border:1px solid var(--rule);border-radius:var(--r-s);background:var(--c,var(--panel));cursor:pointer}
+.symc.auto{background:linear-gradient(135deg,var(--data) 0 50%,var(--panel) 50% 100%)}
+.symc[aria-checked="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.symg-c{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--rule)}
+.symgrid .symg-c:first-child{margin-top:0;padding-top:0;border-top:0}
+.symg-c .lab{margin-right:var(--sp-2)}
 .symb{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid var(--rule);border-radius:var(--r-s);background:var(--panel);cursor:pointer}
 .symb:hover{border-color:var(--ink-2)}
-.psu-addp{padding:0 var(--sp-2);min-width:0}
-.psu-det{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--rule);border-radius:var(--r);background:var(--panel-2)}
+.psu-addp{padding:0 var(--sp-2);min-width:0;height:24px}
+.psu-det{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--rule)}
 .psu-det:empty{display:none}
-.psu-dn{margin-right:var(--sp-4)}
-.psu-acts{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
-.psu-acts .btn.icon{min-width:28px;padding-left:var(--sp-2);padding-right:var(--sp-2)}
+.psu-x .btn.icon{min-width:26px;padding-left:var(--sp-1);padding-right:var(--sp-1)}
 .psu-rg{white-space:nowrap}
 .psu-rg input{width:5em;margin-left:var(--sp-2)}
 .psu-rg span:not(.lab){margin-left:var(--sp-2);color:var(--muted)}
@@ -1314,9 +1329,10 @@ details.more>table{margin-top:var(--sp-4)}
 .psu-none{margin:var(--sp-6)}
 .pgal [data-pk]:disabled{border-style:dashed;cursor:not-allowed}
 .pgal [data-pk]:disabled .pgl{color:var(--ink-off)}
-.psu-on{display:flex;align-items:baseline;gap:var(--sp-2)}
+.psu-on{display:inline-flex;align-items:baseline;gap:var(--sp-2)}
+.psu-where{display:inline-flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 @media (max-width:860px){
-  .psu{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "tabs" "cols" "cur" "pv"}
+  .psu{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "tabs" "cols" "cur" "pv";grid-template-rows:none}
   .psu-tabs{display:flex}
   .psu-pvp{position:static}
   .psu:not([data-tab="cols"]) .psu-colsp,.psu:not([data-tab="cur"]) .psu-curp{display:none}
@@ -17399,22 +17415,29 @@ function symGlyph(k,color,w,bg){ w=w||22; const r=w*0.26, d=symD(k||"circle",w/2
   return `<svg class="symg" viewBox="0 0 ${w} ${w}" width="${w}" height="${w}" aria-hidden="true"><path d="${d}" fill="${op?(/^o/.test(k)?(bg||"var(--panel)"):"none"):color}" stroke="${color}" stroke-width="${op?1.6:0.8}" stroke-linejoin="round"/></svg>`; }
 /* The symbols to see and choose from (PLOT_SPEC slice 7): a grid of every one, filled, open and drawn as
    strokes, in the curve's colour, the chosen one ringed, with the size below; ←/→/↑/↓, Enter, Escape. pick(k,
-   size) hears a symbol (size null) or a size (k null). In the pickers' slot (fpOpen), so it works over a dialog. */
+   size) hears a symbol (size null) or a size (k null). In the pickers' slot (fpOpen), so it works over a dialog.
+   o.colors {cur, list: [[hex, name]]} adds a row of colours (Automatic first): pick(null, null, hex or "" for automatic);
+   o.noSym leaves the symbols and size out (a curve drawn as a line: its colour alone). */
 function openSymbolGrid(btn,cur,pick,o){ o=o||{}; closeFontPicker(); closeColorPicker();
-  const col=o.color||"var(--data)", el=document.createElement("div"); el.className="fpick symgrid"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Symbols");
-  el.innerHTML=`<div class="symg-l" role="listbox" aria-label="Symbol">${SYMS.map(([k,l])=>`<button type="button" role="option" data-symk="${k}" title="${esc(l)}" aria-label="${esc(l)}" aria-selected="${k===cur}">${symGlyph(k,col,26)}</button>`).join("")}</div>`
-    +(o.size!=null?`<div class="symg-f"><label for="symgSz">Size</label><input type="text" id="symgSz" inputmode="decimal" value="${esc(String(o.size))}" aria-label="Symbol size"><span class="lab">1 to 10</span></div>`:"");
+  let col=o.color||"var(--data)"; const el=document.createElement("div"), cs=o.colors; el.className="fpick symgrid"; el.setAttribute("role","dialog"); el.setAttribute("aria-label",o.noSym?"Colour":cs?"Symbol and colour":"Symbols");
+  const symsHtml=()=>SYMS.map(([k,l])=>`<button type="button" role="option" data-symk="${k}" title="${esc(l)}" aria-label="${esc(l)}" aria-selected="${k===cur}">${symGlyph(k,col,26)}</button>`).join("");
+  el.innerHTML=(o.noSym?"":`<div class="symg-l" role="listbox" aria-label="Symbol">${symsHtml()}</div>`)
+    +(cs?`<div class="symg-c" role="radiogroup" aria-label="Colour"><span class="lab">Colour</span><button type="button" role="radio" class="symc auto" data-symc="" aria-checked="${!cs.cur}" title="Automatic: the graph's colours" aria-label="Automatic"></button>${cs.list.map(([h,n])=>`<button type="button" role="radio" class="symc" data-symc="${esc(h)}" aria-checked="${cs.cur===h}" title="${esc(n)}" aria-label="${esc(n)}" style="--c:${esc(h)}"></button>`).join("")}</div>`:"")
+    +(o.size!=null&&!o.noSym?`<div class="symg-f"><label for="symgSz">Size</label><input type="text" id="symgSz" inputmode="decimal" value="${esc(String(o.size))}" aria-label="Symbol size"><span class="lab">1 to 10</span></div>`:"");
   document.body.appendChild(el); placePop(el,btn); btn.setAttribute("aria-expanded","true");
-  const bs=[...el.querySelectorAll("[data-symk]")], per=8;
-  el.addEventListener("click",e=>{ const b=e.target.closest("[data-symk]"); if(!b) return; const k=b.dataset.symk; closeFontPicker(); pick(k,null); });
+  const bs=[...el.querySelectorAll("[data-symk]")], cb=[...el.querySelectorAll("[data-symc]")], per=8;
+  el.addEventListener("click",e=>{ const c=e.target.closest("[data-symc]"); if(c){ const h=c.dataset.symc; cb.forEach(b=>b.setAttribute("aria-checked",String(b===c))); col=h||o.color||"var(--data)";
+      const l=el.querySelector(".symg-l"); if(l){ l.innerHTML=symsHtml(); bs.splice(0,bs.length,...l.querySelectorAll("[data-symk]")); } pick(null,null,h); return; }
+    const b=e.target.closest("[data-symk]"); if(!b) return; const k=b.dataset.symk; closeFontPicker(); pick(k,null); });
   el.addEventListener("keydown",e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); closeFontPicker(); return; }
+    const j=cb.indexOf(document.activeElement); if(j>=0){ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(d){ e.preventDefault(); cb[(j+d+cb.length)%cb.length].focus({preventScroll:true}); } return; }
     const i=bs.indexOf(document.activeElement); if(i<0) return; const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:per,ArrowUp:-per}[e.key];
     if(d){ e.preventDefault(); const n=bs[Math.max(0,Math.min(bs.length-1,i+d))]; n.focus({preventScroll:true}); } });
   const sz=el.querySelector("#symgSz"); if(sz){ const set=()=>{ const v=parseNum(sz.value); if(v!=null&&v>=1&&v<=10){ sz.classList.remove("bad"); pick(null,v); } else sz.classList.add("bad"); };
     sz.addEventListener("change",set); sz.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); set(); } }); }
   const out=e=>{ if(!el.contains(e.target)&&e.target!==btn&&!btn.contains(e.target)) closeFontPicker(); };
   document.addEventListener("pointerdown",out,true);
-  fpOpen={el,btn,out,model:true}; (bs.find(b=>b.dataset.symk===cur)||bs[0]).focus({preventScroll:true}); }
+  fpOpen={el,btn,out,model:true}; const f=o.noSym?(cb.find(b=>b.getAttribute("aria-checked")==="true")||cb[0]):bs.find(b=>b.dataset.symk===cur)||bs[0]; if(f) f.focus({preventScroll:true}); }
 /* One spectrum as SVG: fill, sticks, line, symbols, each one path whatever
    the number of points. */
 /* ---- Styling details ----------------------------------------------------------------
@@ -21461,7 +21484,7 @@ function graphMenuItems(id,at){
     cfg.layout==="ternary"?{label:"Ternary",sub:()=>ternMenuItems()}:null,
     cfg.layout==="radar"?{label:"Radar",sub:()=>radarMenuItems()}:null,
     cfg.layout==="3d"?{label:"3D",sub:()=>d3MenuItems()}:null,
-    {label:"What it plots…",run:()=>plotsOf(),enabled:!ro&&!!GID(),title:"Its curves: add, replace, take off and order them, and what each draws"},
+    {label:"What it plots…",run:()=>plotsOf(),enabled:!ro&&!!GID(),title:"Its curves: tick columns to add them, take them off, order them, and what each draws; or the same on a new graph"},
     {label:"Format graph…",run:()=>openPlotDetails(id||(act&&act.id),id&&id!=="__fit"?"series":"frame")},
     {label:"Copy the graph as a picture",run:copyGraphPicture,enabled:has||graphDrawable(),title:"A PNG on the clipboard, to paste into a document or slides"},
     {label:"Export",sub:exportItems});
@@ -37752,15 +37775,15 @@ ${DL([["Bars","A line from the lower end to the upper end, with caps."],["Band",
 ${DL([["Line, Symbols, Line + symbols, Sticks, Area, Steps, Columns","How the curves are drawn. Until you choose, a curve is drawn by the <em>Automatic</em> type: a line for many evenly spaced points (500 or more, or 40 or more in order and evenly spaced), symbols for a few or unevenly spaced ones. The curve's right-click <em>Plot type</em> has <em>Automatic</em> first, with what it picked."],["Histogram, Box chart, Violin plot","The distribution of each column's values. "+DA("dists","Distributions")],["Stacked panels, Offset, Heat map","With several curves, how they share the graph."],["Add to a graph","Onto a graph you already have (a closed one opens again)."]])}
 <p>A project has no graph until you plot: each Plot makes a new graph, as in Origin, unless you add to one. A graph shows one column at least: taking off its last is deleting the graph, which its ⋯ menu does, the first graph like any other.</p>
 <h2 id="setup">Plot setup</h2>
-<p>${MP("Plot › Plot setup…")} (first in the worksheet's <em>Plot</em> list too, and what <em>Plot</em> opens when no column is selected) sets the whole plot in one dialog, as Origin's Plot Setup does, in three parts, with the graph itself beside them drawn as it will be (its processing, error bars, ranges and axes included). It starts from what is selected in the worksheet: a curve for each column, against its X, with its error bars.</p>
+<p>${MP("Plot › Plot setup…")} (first in the worksheet's <em>Plot</em> list too, and what <em>Plot</em> opens when no column is selected) sets the whole plot in one dialog, as Origin's Plot Setup does, in three parts, with the graph itself beside them drawn as it will be (its processing, error bars, ranges and axes included). It starts from what is selected in the worksheet: a curve for each column, against its X, with its error bars. ${MP("Plot › New plot…")} opens it empty instead, whatever is selected: no curves, nothing ticked, into a new graph, the kind the one used last. <em>New plot</em> beside the kind empties it the same way in one click.</p>
 ${DL([["Kind","A button with the kind's picture, opening the gallery: each kind a card drawn with the curves, so you choose by what you see: line, symbols, line and symbols, columns, area, steps, drop lines; stacked panels, offset, two Y axes, heat map, box chart, violin plot, histogram; and those that need another column beside each curve: bubbles (sized by a column marked Size), colour by value (coloured by a column marked Colour, with a colour bar), labelled points (a column marked Labels), error boxes (a box round each point spanning its X and Y errors) and a map from X, Y, Z (a column marked Z, and its Z error). Until each curve has what its kind needs, a note says what to mark and Plot waits. The graph shows a kind while the pointer or the focus is on its card; the arrow keys move between them."],
 ["Columns","The columns of a sheet, or of every sheet, with their rows and a sparkline, and a filter, as a grid: a box for each role the kind takes, and a column ticks one. Lines and symbols take X, Y, Y error, X error and Labels (a Y error's or X error's list beside its box says ±, + or −); a map from X, Y, Z takes X, Y, Z and Z error; bubbles take Size, colour by value Colour. It starts from the worksheet's roles. A column's role changes only where nothing is lost: a Y column cannot become an X or error bars here (the worksheet's header menu does that), but other data can be anything."],
-["Curves on the graph","The list the graph will have, each curve in one line saying what it uses: against which X (any X of its sheet, or the row number), its Y error, X error, labels, size, colour or Z, each a list to change it, and <em>+</em> for one it lacks. A kind drawn with symbols shows each curve's symbol: it opens every symbol, filled, open and as strokes, with the size. <em>Add</em> puts the columns marked Y on it, each against its own X when that is marked, else the nearest X marked to its left, with the error bars marked for it (else the nearest Y to their left). <em>Replace</em> puts the columns marked Y that are not on it yet in place of the selected curve, <em>Remove</em> takes it off, ↑ and ↓ (Alt+↑, Alt+↓) set the order. The curve selected shows its range (all, rows, or X when X rises or falls steadily), its axis (the left or the right, but the first) and its group below the list."],
+["Curves","The list the graph will have, and the grid decides it: a column's Y ticked is a curve at once (in the list and the graph beside), unticked it goes. Each curve takes its own X when that is ticked, else the nearest X ticked to its left; error bars, labels, a size or a colour ticked go to the curve they belong to (their own column's, else the nearest Y to their left). Each curve is one row, as the legend reads it: a grip to drag it (Alt+↑ and Alt+↓ by the keys), a sample of its line or symbol in its colour (it opens the symbols, filled, open and as strokes, with the size, and the colours), its name, what it is plotted against (any X of its sheet, or the row number) and its Y error, X error, labels, size, colour or Z, each a menu to change it, <em>+</em> for one it lacks, and × to take it off (Delete). A click on a row selects it, and its range (all, rows, or X when X rises or falls steadily), its axis and its group open in it."],
 ["Into","A new graph, or one you have: then the graph shows its curves with the new ones."]])}
 <p>OK is one step to undo. What it changes of the columns themselves (other data made an X or error bars, a column's X, error bars given to another column) is the columns', so it is said: those are the same on every graph. What each curve draws (its range, its axis, its labels, its order) is the graph's alone. Cancel changes nothing. Below 860 px the columns and the curves are tabs, with the graph under each.</p>
 <p>Plot setup remembers, in this browser, how it last plotted from each sheet: the kind, and what each column was. Opened again on that sheet it starts from them, the columns selected still being the curves. <em>Plot like the last time</em> (in the worksheet's <em>Plot</em> list and ${MP("Plot › Plot the selected columns")}) plots the columns selected that way at once, and opens Plot setup instead when what that kind needs is missing. What it remembers never changes a column: an X or error bars come back only where the column still is one.</p>
 <h2 id="plots">What a graph plots</h2>
-<p><em>What it plots…</em> (a graph's ⋯ menu, a panel's menu, the graph's right-click, ${MP("Plot › What this graph plots…")}) is the same dialog opened on that graph, as Origin's Layer Contents: its curves in the list, in their order, with their ranges and axes, and its labels and format in the preview. Add, replace, take off and reorder them; no kind is chosen, so each curve keeps how it is drawn until you pick one. OK changes that graph in one step; a curve taken off loses what it drew there, and when it was the active one, the graph's first curve is. <em>Curves on it</em>, in the same menus, stays the quick way to show or hide one.</p>
+<p><em>What it plots…</em> (a graph's ⋯ menu, a panel's menu, the graph's right-click, ${MP("Plot › What this graph plots…")}) is the same dialog opened on that graph, as Origin's Layer Contents: its curves in the list, in their order, with their ranges and axes, and its labels and format in the preview. Tick columns to add them, take curves off by their ×, drag them into another order; no kind is chosen, so each curve keeps how it is drawn until you pick one. A column ticked there can take the graph's own processing of a curve (its <em>Processing</em> menu; one of the same file is offered by itself). OK changes that graph in one step; a curve taken off loses what it drew there, and when it was the active one, the graph's first curve is. <em>Make a new graph instead</em> sends the same setup to a new graph, the graph it was opened on left as it is. <em>Curves on it</em>, in the same menus, stays the quick way to show or hide one.</p>
 <h2>What is plotted</h2>
 ${DL([["A Y column","As it is: a column, with its processing."],["Other data","Plotting it makes it a Y column. "+DA("import#columns","Other data")],["An X column","Selected with Y columns, it is what they are plotted against: each against the selected X nearest to its left."],["Error bars","Come with their column."]])}
 <p>Every graph keeps its own list of columns: a column you make later is not added to one until you plot it there, or tick it in its ⋯ menu's <em>Columns on it</em>.</p>
@@ -40331,7 +40354,7 @@ function figMenuItems(fid){
 function figPanelItems(gid){
   const f=figOf(gid), ro=S.readOnly||!P(); if(!f) return []; const F=f.fig, c=F.cells.find(q=>q.gid===gid), ys=yCols().filter(q=>!q.gown||q.gown===gid||inGraph(q,gid)), on=graphCols(gid);
   return [{label:"Curves on it", enabled:!!ys.length, sub:()=>ys.map(q=>{ const shown=on.includes(q); return {label:specName(q), checked:shown, enabled:!ro&&!(shown&&on.length<2), run:()=>toggleGraphCol(gid,q.id)}; })},
-    {label:"What it plots…", enabled:!ro, title:"Its curves: add, replace, take off and order them, and what each draws", run:()=>plotsOf(gid)},
+    {label:"What it plots…", enabled:!ro, title:"Its curves: tick columns to add them, take them off, order them, and what each draws; or the same on a new graph", run:()=>plotsOf(gid)},
     {label:"Rename…", enabled:!ro, run:()=>renameGraph(gid)},
     {label:"Move", enabled:!ro, sub:()=>[["Up",-1,0],["Down",1,0],["Left",0,-1],["Right",0,1]].map(([l,dr,dc])=>({label:l,enabled:c.r+dr>=0&&c.c+dc>=0&&c.r+dr+(c.rs||1)<=F.rows&&c.c+dc+(c.cs||1)<=F.cols,run:()=>figMovePanel(gid,dr,dc)}))},
     {label:"Span", enabled:!ro&&(F.rows>1||F.cols>1), title:"Across several rows or columns of the figure", note:(c.rs||1)>1||(c.cs||1)>1?`${c.rs||1} × ${c.cs||1}`:"", sub:()=>figSpanItems(gid)},
@@ -40847,16 +40870,16 @@ const PLOT_DLG_KINDS=[
 // Where the gallery's kinds start a new row, and its heading.
 const PLOT_DLG_SEP={stack:"With several columns",bubble:"With another column",dot:"Categories",polar:"Coordinates",scatter3:"3D"};
 // What each kind that needs another column draws, and what it needs beside every curve.
-const MORE_KINDS={bubble:{need:"scol",words:"bubbles",say:"Bubbles take their size from a column: mark one as Size beside each curve, and Add."},
-  cmap:{need:"zcol",words:"symbols coloured by a column",say:"The colour comes from a column: mark one as Colour beside each curve, and Add."},
-  labels:{need:"lab",words:"labelled points",say:"The labels come from a column: mark one as Labels beside each curve, and Add."},
-  tmap:{need:"zcol",words:"a map of a column's values over X and Y",say:"The map's values come from a column: mark one as Z beside each curve, and Add."},
-  scatter3:{need:"zcol",words:"points in 3D",say:"A point in 3D takes its height from a column: mark one as Z beside each curve, and Add."},
-  line3:{need:"zcol",words:"a line in 3D",say:"A line in 3D takes its height from a column: mark one as Z beside each curve, and Add."},
-  surf3:{need:"zcol",words:"a surface in 3D through the points",say:"A surface takes its height from a column: mark one as Z beside each curve, and Add."},
-  vecam:{need:"vam",words:"arrows by angle and length",say:"An arrow needs an angle and a length: mark a column as Angle and one as Length beside each curve, and Add."},
-  vecxy:{need:"vxy",words:"arrows to a second point",say:"An arrow needs its second point: mark a column as X₂ and one as Y₂ beside each curve, and Add."},
-  errbox:{need:"xy",eb:"box",words:"error boxes",say:"A box needs errors in X and in Y: mark an X error and a Y error beside each curve, and Add."}};
+const MORE_KINDS={bubble:{need:"scol",words:"bubbles",say:"Bubbles take their size from a column: tick one as Size beside each curve."},
+  cmap:{need:"zcol",words:"symbols coloured by a column",say:"The colour comes from a column: tick one as Colour beside each curve."},
+  labels:{need:"lab",words:"labelled points",say:"The labels come from a column: tick one as Labels beside each curve."},
+  tmap:{need:"zcol",words:"a map of a column's values over X and Y",say:"The map's values come from a column: tick one as Z beside each curve."},
+  scatter3:{need:"zcol",words:"points in 3D",say:"A point in 3D takes its height from a column: tick one as Z beside each curve."},
+  line3:{need:"zcol",words:"a line in 3D",say:"A line in 3D takes its height from a column: tick one as Z beside each curve."},
+  surf3:{need:"zcol",words:"a surface in 3D through the points",say:"A surface takes its height from a column: tick one as Z beside each curve."},
+  vecam:{need:"vam",words:"arrows by angle and length",say:"An arrow needs an angle and a length: tick a column as Angle and one as Length beside each curve."},
+  vecxy:{need:"vxy",words:"arrows to a second point",say:"An arrow needs its second point: tick a column as X₂ and one as Y₂ beside each curve."},
+  errbox:{need:"xy",eb:"box",words:"error boxes",say:"A box needs errors in X and in Y: tick an X error and a Y error beside each curve."}};
 // The plot type a kind gives each curve: its own for a type, symbols for one that needs more columns, none for a layout.
 const D3_KINDS={scatter3:"scatter",line3:"line",surf3:"tmap",wfall3:"line"};
 const psuType=k=>{ const K=PLOT_DLG_KINDS.find(q=>q[0]===k); return !K?null:K[2]==="type"?k:K[2]==="more"?(k==="tmap"?"tmap":"scatter"):K[2]==="d3"?D3_KINDS[k]:null; };
@@ -40871,7 +40894,7 @@ function psuTernGroup(st){ if(st.kind!=="ternary"||st.gid||!st.curves.length||st
   st.curves=out; if(!out.some(q=>q.y.id===st.sel)) st.sel=out[0].y.id; }
 // What the kind chosen still needs, in words, or "".
 function psuNeed(st){ if(st.kind==="ternary"&&st.curves.length){ const lack=st.curves.filter(q=>!q.tb||!q.tc);
-    return lack.length?`A ternary curve has three parts: its values and two more columns. Mark them as B and C beside each curve, and Add. ${lack.length===st.curves.length?"":`(${andList(lack.map(q=>specName(q.y)))} ${lack.length===1?"has":"have"} none.)`}`.trim():""; }
+    return lack.length?`A ternary curve has three parts: its values and two more columns. Tick them as B and C beside each curve. ${lack.length===st.curves.length?"":`(${andList(lack.map(q=>specName(q.y)))} ${lack.length===1?"has":"have"} none.)`}`.trim():""; }
   const M=MORE_KINDS[st.kind]; if(!M||!st.curves.length) return "";
   const lack=st.curves.filter(q=>M.need==="xy"?!(q.e.some(e=>e.k[0]==="x")&&q.e.some(e=>e.k[0]==="y")):M.need==="vam"?!(q.va&&q.vm):M.need==="vxy"?!(q.vx2&&q.vy2):!q[M.need]);
   return lack.length?`${M.say} ${lack.length===st.curves.length?"":`(${andList(lack.map(q=>specName(q.y)))} ${lack.length===1?"has":"have"} none.)`}`.trim():""; }
@@ -41057,16 +41080,16 @@ function psuStart(cids){
   return {use,curves}; }
 // A graph's curves as the dialog's list, with what each uses and the marks they make.
 function psuFromGraph(g){
-  const pl=g.plot||{}, use={}, rng={}, ax={}, grp={}, ser=pl.series||{}, sym={}, ssz={};
+  const pl=g.plot||{}, use={}, rng={}, ax={}, grp={}, ser=pl.series||{}, sym={}, ssz={}, color={};
   const curves=graphCols(g.id).map(y=>{ const u=curveUse(y.id,pl), eo=errColsOf(y.id), s=ser[y.id]||{}, col=k=>{ const c=k&&colById(k); return c||null; };
     if(u.rng) rng[y.id]=Object.assign({},u.rng); if(u.ax) ax[y.id]=u.ax; if(u.grp) grp[y.id]=u.grp;
-    if(s.sym) sym[y.id]=s.sym; if(s.ss!=null) ssz[y.id]=s.ss; const zc=col(s.zcol);
+    if(s.sym) sym[y.id]=s.sym; if(s.ss!=null) ssz[y.id]=s.ss; if(s.color) color[y.id]=s.color; const zc=col(s.zcol);
     return {y,x:xColFor(y),e:Object.keys(eo).filter(k=>k!=="z").map(k=>({c:eo[k],k})),lab:col(u.lab),zcol:zc,scol:col(s.scol),ez:zc?errColsOf(zc.id).z||null:null,tb:col(s.tB),tc:col(s.tC),...(()=>{ const v=vecOf(s.vec); return {va:v&&v.kind==="am"?col(v.a):null,vm:v&&v.kind==="am"?col(v.m):null,vx2:v&&v.kind==="xy"?col(v.x2):null,vy2:v&&v.kind==="xy"?col(v.y2):null}; })(),type:s.type||(!pl.style||pl.style==="auto"?autoType(y.id):pl.style)}; });
   curves.forEach(q=>{ if(!q.y.src) use[q.y.id]="y"; if(q.x) use[q.x.id]="x"; q.e.forEach(({c,k})=>{ use[c.id]="e:"+k; });
     if(q.lab&&!use[q.lab.id]) use[q.lab.id]="lab"; if(q.zcol&&!use[q.zcol.id]) use[q.zcol.id]="col"; if(q.scol&&!use[q.scol.id]) use[q.scol.id]="size"; if(q.ez&&!use[q.ez.id]) use[q.ez.id]="e:z";
     if(q.tb&&!use[q.tb.id]) use[q.tb.id]="tb"; if(q.tc&&!use[q.tc.id]) use[q.tc.id]="tc";
     ["va","vm","vx2","vy2"].forEach(k=>{ if(q[k]&&!use[q[k].id]) use[q[k].id]=k; }); });
-  return {use,curves,rng,ax,grp,grps:clone(pl.grps||{}),sym,ss:ssz}; }
+  return {use,curves,rng,ax,grp,grps:clone(pl.grps||{}),sym,ss:ssz,color}; }
 // The dialog's groups in the order of their first curves (a group of one too, so others can join it).
 function psuGroups(st){ const out=[]; st.curves.forEach(q=>{ const g=st.grp[q.y.id]; if(!g) return; let o=out.find(z=>z.g===g); if(!o){ o={g,ids:[]}; out.push(o); } o.ids.push(q.y.id); });
   return out.map((o,i)=>Object.assign(o,{name:`Group ${i+1}`,step:((st.grps||{})[o.g]||{}).step||"all"})); }
@@ -41122,6 +41145,7 @@ function plotSetupPv(st,kind,W,H){
       { const vv=psuVec(q,st.kind); if(vv) s.vec=vv; else if(g0||K) delete s.vec; }
       if(st.sym[y.id]) s.sym=st.sym[y.id]; if(st.ss[y.id]!=null) s.ss=st.ss[y.id]; tp.series[y.id]=s; });
     cur.filter(q=>q.y.src).forEach(q=>{ const s=Object.assign({},tp.series[q.y.id]); if(K&&psuType(kind)) s.type=psuType(kind); tp.series[q.y.id]=s; });
+    cur.forEach(q=>{ const s=tp.series[q.y.id]=Object.assign({},tp.series[q.y.id]), c=(st.color||{})[q.y.id]; if(c) s.color=c; else if(c==="") delete s.color; if(!K&&!g0&&q.type&&!s.type) s.type=q.type; });
     const pcols=g0?ids:(into?into.cols.filter(k=>!ids.includes(k)):[]).concat(ids);
     if(g0) Object.keys(tp.use).forEach(k=>{ if(!ids.includes(k)) delete tp.use[k]; });
     tp.grps=g0?clone(st.grps||{}):Object.assign({},tp.grps,clone(st.grps||{})); grpClean(tp); grpShareTypes(tp,pcols);
@@ -41133,7 +41157,9 @@ function plotSetupPv(st,kind,W,H){
   return svg?svg.replace(/\bid="([^"]+)"/g,'id="psu-$1"').replace(/url\(#([^)]+)\)/g,"url(#psu-$1)"):""; }
 // The dialog's working copy: from a graph's curves, or from the columns selected.
 function psuState(cids,g0){ const s0=g0?psuFromGraph(g0):psuStart(cids);
-  return {kind:g0?null:S.plotDlgKind||"line",use:s0.use,curves:s0.curves,sel:s0.curves.length?s0.curves[0].y.id:null,rng:s0.rng||{},ax:s0.ax||{},grp:Object.assign({},s0.grp),grps:clone(s0.grps||{}),sym:Object.assign({},s0.sym),ss:Object.assign({},s0.ss),sheet:curSheet(),q:"",into:"",tab:g0?"cur":"cols",gid:g0?g0.id:null}; }
+  return {kind:g0?null:S.plotDlgKind||"line",use:s0.use,curves:s0.curves,sel:s0.curves.length?s0.curves[0].y.id:null,rng:s0.rng||{},ax:s0.ax||{},grp:Object.assign({},s0.grp),grps:clone(s0.grps||{}),sym:Object.assign({},s0.sym),ss:Object.assign({},s0.ss),color:Object.assign({},s0.color),sheet:curSheet(),q:"",into:"",tab:g0?"cur":"cols",gid:g0?g0.id:null}; }
+// A new plot (DESKTOP_SPEC D.11): no curves, nothing ticked, into a new graph; the kind the last one used, the sheet in front.
+const psuEmpty=()=>({kind:S.plotDlgKind&&!String(S.plotDlgKind).startsWith("tpl:")?S.plotDlgKind:"line",use:{},curves:[],sel:null,rng:{},ax:{},grp:{},grps:{},sym:{},ss:{},color:{},sheet:curSheet(),q:"",into:"",tab:"cols",gid:null});
 /* Remembered setups (PLOT_SPEC slice 6): Plot setup keeps, per project and sheet in this browser
    (kurve.psu, the last 20 projects), the kind it last plotted and what each column of the sheet
    was. The dialog starts from them on that sheet (the columns selected still being the curves),
@@ -41178,30 +41204,34 @@ function plotLikeLast(cids){ const p=P(); if(!p||S.readOnly) return; const st=ps
    kind) and saying which. */
 async function openPlotDlg(cids,o){
   o=o||{}; const p=P(); if(!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
-  // On a graph (What it plots…): its curves in the list, and OK changes that graph.
-  const g0=o.gid&&graphOf(o.gid)&&!graphOf(o.gid).fig?graphOf(o.gid):null; if(o.gid&&!g0) return;
+  // On a graph (What it plots…): its curves in the list, and OK changes that graph, until New plot or Make a new graph instead.
+  let g0=o.gid&&graphOf(o.gid)&&!graphOf(o.gid).fig?graphOf(o.gid):null; if(o.gid&&!g0) return;
   const any=allCols().some(c=>!c.src&&(c.role==="y"||c.role==="ignore")&&hasVals(c))||yCols().some(c=>c.src);
   if(!g0&&!any){ toast("There is no column to plot yet: type or paste values into the worksheet, or import a file."); return; }
-  const st=psuState(cids,g0); if(!g0){ psuRecall(st); psuTernGroup(st); }
+  // A new plot (DESKTOP_SPEC D.11): no curves, nothing ticked, into a new graph, the kind the last one used.
+  const st=o.fresh?psuEmpty():psuState(cids,g0); if(!g0&&!o.fresh){ psuRecall(st); psuTernGroup(st); }
   // A column chosen from another sheet shows every sheet.
   if(Object.keys(st.use).some(id=>{ const c=colById(id); return c&&sheetOf(c)!==st.sheet; })) st.sheet="all";
-  const targets=drawGraphIds(), ss=sheetList(), many=ss.length>1, ro=v=>esc(v);
+  const ss=sheetList(), many=ss.length>1, ro=v=>esc(v);
   const fileOf=sid=>{ const fs=[...new Set(sheetCols(sid).map(c=>c.file).filter(Boolean))]; return fs.length===1&&fs[0]!==sheetName(sid)?fs[0]:""; };
   const tabs=[["cols","Columns"],["cur","Curves"]];
+  // Where OK goes: the graph it was opened on (with a way to a new graph instead), or a new graph or one to add to.
+  const whereHtml=()=>g0?`<span class="psu-on"><span class="lab">On</span> <b>${esc(graphTitle(g0.id))}</b></span><button type="button" class="btn sm" id="psuToNew" title="${esc(`The same curves on a new graph; ${graphTitle(g0.id)} stays as it is`)}">Make a new graph instead</button>`
+    :`<label for="pdlgInto">Into</label><select id="pdlgInto"><option value="">A new graph</option>${drawGraphIds().map(id=>`<option value="${id}"${st.into===id?" selected":""}>${esc(graphTitle(id))}</option>`).join("")}</select>`;
+  const byHtml=()=>{ if(g0) return ""; const bys=psuByOpts(st); return bys.length?`<div class="grid2 psu-by"><label for="psuBy" title="A curve for each value of a column of categories, each named after its value, the curves of one column a group">Group by</label><select id="psuBy"><option value="">Nothing</option>${bys.map(o=>`<option value="${o.c.id}"${o.why?" disabled":""} title="${esc(o.why||o.n+" values")}">${esc(colRef(o.c)+(o.c.name?" "+o.c.name:""))}</option>`).join("")}</select><label for="psuByAs" title="Each value's curves on one graph, or each value a panel of a figure, the panels sharing X and Y (a trellis)">Each value</label><select id="psuByAs"><option value="curves">Curves on one graph</option><option value="panels">A panel of a figure</option></select></div>`:""; };
   const html=`<div class="psu" data-tab="${st.tab}">
-    <div class="psu-top"><span class="lab" id="psuKindL">Kind</span><button type="button" class="btn psu-kind" id="psuKind" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="psuKindL psuKindN"><span class="psu-kic"></span><span id="psuKindN"></span>${ICON("chev","sm")}</button>
-      <span class="sp"></span>${g0?`<span class="psu-on"><span class="lab">On</span> <b>${esc(graphTitle(g0.id))}</b></span>`:`<label for="pdlgInto">Into</label><select id="pdlgInto"><option value="">A new graph</option>${targets.map(id=>`<option value="${id}">${esc(graphTitle(id))}</option>`).join("")}</select>`}</div>
+    <div class="psu-top"><span class="lab" id="psuKindL">Kind</span><button type="button" class="btn psu-kind" id="psuKind" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="psuKindL psuKindN"><span class="psu-kic"></span><span id="psuKindN"></span>${ICON("chev","sm")}</button><button type="button" class="btn" id="psuNew" title="Start again with no curves and nothing ticked, for a new graph">${ICON("plus","sm")}New plot</button>
+      <span class="sp"></span><span class="psu-where" id="psuWhere">${whereHtml()}</span></div>
     <div class="psu-tabs seg" role="tablist" aria-label="Parts of Plot setup">${tabs.map(([k,l])=>`<button type="button" role="tab" data-ptab="${k}" aria-selected="${st.tab===k}">${l}</button>`).join("")}</div>
     <div class="psu-colsp">
       <div class="psu-h"><span class="gh">Columns</span>${many?`<select id="psuSheet" aria-label="Which sheet">${ss.map(s=>{ const f=fileOf(s.id); return `<option value="${esc(s.id)}"${st.sheet===s.id?" selected":""}>${esc(s.name)}${f?` · ${esc(f)}`:""}</option>`; }).join("")}<option value="all"${st.sheet==="all"?" selected":""}>Every sheet</option></select>`:""}<input type="search" id="psuQ" placeholder="Filter" aria-label="Filter the columns" autocomplete="off"></div>
       <div class="psu-cols" id="psuCols"></div>
     </div>
     <div class="psu-curp">
-      <div class="psu-h"><span class="gh">Curves on the graph</span><span class="lab" id="psuN"></span><span class="sp"></span><span class="psu-acts"><button type="button" class="btn sm" id="psuAdd" title="Put the columns marked Y on the graph, each with what is marked beside it; a curve already there takes its marks again">Add</button><button type="button" class="btn sm" id="psuRep" title="The selected curve gives way to the columns marked Y that are not on the graph yet">Replace</button><button type="button" class="btn sm ghost" id="psuDel" title="Take the selected curve off (Delete)">Remove</button><button type="button" class="btn sm ghost icon" id="psuUp" title="Earlier in the list (Alt+↑): drawn before, and named first in the legend" aria-label="Up">↑</button><button type="button" class="btn sm ghost icon" id="psuDn" title="Later in the list (Alt+↓)" aria-label="Down">↓</button></span></div>
+      <div class="psu-h"><span class="gh" id="psuCurH">Curves</span></div>
       <div id="psuNeed"></div>
       <div class="psu-cur" id="psuCur"></div>
-      <div class="psu-det" id="psuDet"></div>
-      ${g0?"":(()=>{ const bys=psuByOpts(st); return bys.length?`<div class="grid2 psu-by"><label for="psuBy" title="A curve for each value of a column of categories, each named after its value, the curves of one column a group">Group by</label><select id="psuBy"><option value="">Nothing</option>${bys.map(o=>`<option value="${o.c.id}"${o.why?" disabled":""} title="${esc(o.why||o.n+" values")}">${esc(colRef(o.c)+(o.c.name?" "+o.c.name:""))}</option>`).join("")}</select><label for="psuByAs" title="Each value's curves on one graph, or each value a panel of a figure, the panels sharing X and Y (a trellis)">Each value</label><select id="psuByAs"><option value="curves">Curves on one graph</option><option value="panels">A panel of a figure</option></select></div>`:""; })()}
+      <div id="psuByW">${byHtml()}</div>
     </div>
     <div class="psu-pvp"><div class="pdlg-sk psu-sk" id="pdlgSk" role="img" aria-label="The graph as it will be"></div></div></div>`;
   const sh=$("#formModal .sheet"); sh.classList.remove("small"); sh.classList.add("plotdlg","psuw");
@@ -41210,7 +41240,8 @@ async function openPlotDlg(cids,o){
   // A redraw keeps the field that had the keys, and its caret.
   const refocus=fn=>{ const a=document.activeElement, key=a&&box.contains(a)&&a!==box?[...a.attributes].filter(t=>t.name.startsWith("data-")||t.name==="id").map(t=>`[${t.name}="${CSS.escape(t.value)}"]`).join(""):""; let ss0=null; try{ ss0=a.selectionStart; }catch(e){} fn();
     if(key){ const n=box.querySelector(key); if(n&&n!==a){ n.focus(); try{ if(ss0!=null) n.setSelectionRange(ss0,ss0); }catch(e){} } } };
-  const pal=readPalette(), curCol=q=>{ const i=st.curves.indexOf(q); return i===0?pal.data:yTint(q.y.id); };
+  // A curve's colour: one chosen here, else the one the preview drew it in (so a sample matches the graph and its legend), else its tint.
+  const drawnCol={}, curCol=q=>st.color[q.y.id]||drawnCol[q.y.id]||yTint(q.y.id);
   const tplOfKind=()=>st.kind&&String(st.kind).startsWith("tpl:")?allTemplates().find(q=>"tpl:"+q.id===st.kind)||null:null;
   const kindOf=()=>{ const t=tplOfKind(); if(t) return [st.kind,t.name,"tpl"]; return st.kind?PLOT_DLG_KINDS.find(q=>q[0]===st.kind)||null:null; };
   const showKind=()=>{ const K=kindOf(), T=tplOfKind(); box.querySelector(".psu-kic").innerHTML=T?plotKindIcon(PLOT_DLG_KINDS.some(q=>q[0]===T.kind)?T.kind:"line"):K?plotKindIcon(K[0]):plotKindIcon(st.curves.some(q=>q.type==="tmap")?"tmap":"linesym"); $("#psuKindN").textContent=K?K[1]:"As drawn now"; };
@@ -41239,41 +41270,90 @@ async function openPlotDlg(cids,o){
     ["ey","ex","lab","size",tm?"z":"col","ez"].forEach(r=>{ if(partCol(q,r)||need==="scol"&&r==="size"||need==="zcol"&&(r==="z"||r==="col")||need==="lab"&&r==="lab"||need==="xy"&&(r==="ey"||r==="ex")) out.push(r); });
     return out; };
   const addable=q=>{ const R=psuRoles(st,[]).keys.filter(k=>k!=="x"&&k!=="y"), have=partsOf(q); return R.concat(q.zcol&&!R.includes("ez")?["ez"]:[]).filter(r=>!have.includes(r)&&(r!=="ez"||q.zcol)&&candOf(q,r).length); };
+  // A column in a chip: its name, with its letter where another column of the list has that name too; the letter for one with none.
+  const optName=(c,list)=>{ const n=c.name||""; return !n?colLetter(c):list.some(o=>o!==c&&o.name===n)?`${n} (${colLetter(c)})`:n; };
   const partSel=(q,role)=>{ const c=partCol(q,role), cs=candOf(q,role), s=role==="ey"||role==="ex"?partSide(q,role):"";
-    return `<span class="psu-p"><span class="lab">${PSU_ROLE[role][0]}${role==="ey"||role==="ex"?` ${s==="+"?"+":s==="-"?"−":"±"}`:""}</span> <select data-cpart="${role}" data-cy="${q.y.id}" aria-label="${esc(`${PSU_ROLE[role][0]} of ${specName(q.y)}`)}"><option value="">none</option>${cs.map(o=>`<option value="${o.id}"${o===c?" selected":""}>${ro(colLetter(o))}${o.name?" "+ro(o.name):""}</option>`).join("")}</select></span>`; };
+    return `<span class="psu-p"><span class="lab">${PSU_ROLE[role][0]}${role==="ey"||role==="ex"?` ${s==="+"?"+":s==="-"?"−":"±"}`:""}</span> <select data-cpart="${role}" data-cy="${q.y.id}" aria-label="${esc(`${PSU_ROLE[role][0]} of ${specName(q.y)}`)}"><option value="">none</option>${cs.map(o=>`<option value="${o.id}"${o===c?" selected":""}>${ro(optName(o,cs))}</option>`).join("")}</select></span>`; };
   const drawsSym=q=>st.kind?PSU_SYMK.has(st.kind):q.type==="scatter"||q.type==="linesym";
-  const curHtml=()=>{ const cur=st.curves;
-    $("#psuN").textContent=cur.length?`${cur.length}`:"";
-    if(!cur.length) return `<p class="lab">Mark a column as Y and press Add.</p>`;
-    const noX=isDistLayout(st.kind)||st.kind==="hist", anySym=cur.some(drawsSym);
-    return `<table class="ptab psu-c"><tbody>${cur.map(q=>{ const y=q.y, sym=st.sym[y.id]||"circle";
+  const drawsLine=q=>st.kind?!PSU_SYMK.has(st.kind)||st.kind==="linesym":q.type!=="scatter";
+  // A curve's sample, as the legend draws it: its line, its symbol, or both, in its colour.
+  const sampleSvg=q=>{ const col=curCol(q), sym=st.sym[q.y.id]||"circle", l=drawsLine(q), s=drawsSym(q);
+    return `<svg class="psu-samp" viewBox="0 0 26 16" width="26" height="16" aria-hidden="true">${l?`<path d="M2 8H24" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`:""}${s?`<path d="${symD(sym,13,8,4.2)}" fill="${symOpen(sym)?(/^o/.test(sym)?"var(--panel)":"none"):col}" stroke="${col}" stroke-width="${symOpen(sym)?1.5:0.8}" stroke-linejoin="round"/>`:""}</svg>`; };
+  // The graph's own processing a column ticked on it may take (a copy of its curve, processed on this graph: FOLDER_BUGS 11).
+  const ownSteps=c=>(c.pipe||[]).slice(c.from==="raw"?((colById(c.src)||{}).pipe||[]).length:0);
+  const procFrom=()=>g0?graphCols(g0.id).filter(c=>c.gown===g0.id&&ownSteps(c).length):[];
+  const procSel=q=>{ const y=q.y, fs=procFrom(); if(!g0||y.src||y.gown||!fs.length) return "";
+    return `<span class="psu-p"><span class="lab">Processing</span> <select data-cproc="${y.id}" aria-label="${esc(`The processing of ${specName(y)} on this graph`)}"><option value="">none here</option>${fs.map(c=>`<option value="${c.id}"${(st.inherit||{})[y.id]===c.id?" selected":""}>${ro(`as ${specName(c)}`)}</option>`).join("")}</select></span>`; };
+  const curHtml=()=>{ const cur=st.curves, hd=cur.length?`Curves (${cur.length})`:"Curves", tb=box.querySelector('[data-ptab="cur"]'); $("#psuCurH").textContent=hd; if(tb) tb.textContent=hd;
+    if(!cur.length) return `<p class="lab psu-empty">Tick a column's Y to add a curve.</p>`;
+    const noX=isDistLayout(st.kind)||st.kind==="hist", two=cur.length>1;
+    return `<table class="ptab psu-c"><tbody>${cur.map(q=>{ const y=q.y, sym=st.sym[y.id]||"circle", nm=specName(y), sel=st.sel===y.id;
       const xs=y.src?[]:[...new Set(sheetCols(sheetOf(y)).filter(c=>c.role==="x"||st.use[c.id]==="x").concat(q.x&&sheetOf(q.x)===sheetOf(y)?[q.x]:[]))];
-      const against=noX||ternOn()?"":y.src?`<span class="psu-p"><span class="lab">against</span> <span title="A column made from another takes its X">${q.x?`<b>${ro(colRef(q.x))}</b> ${ro(q.x.name||"")}`:"the row number"}</span></span>`
-        :`<span class="psu-p"><span class="lab">against</span> <select data-cx="${y.id}" aria-label="What ${ro(colRef(y))} is plotted against">${xs.map(c=>`<option value="${c.id}"${q.x===c?" selected":""}>${ro(colLetter(c))}${c.name?" "+ro(c.name):""}</option>`).join("")}<option value=""${q.x?"":" selected"}>Row number</option></select></span>`;
+      const against=noX||ternOn()?"":y.src?`<span class="psu-p"><span class="lab">against</span> <span class="psu-fx" title="A column made from another takes its X">${q.x?ro(q.x.name||colRef(q.x)):"the row number"}</span></span>`
+        :`<span class="psu-p"><span class="lab">against</span> <select data-cx="${y.id}" aria-label="What ${ro(nm)} is plotted against">${xs.map(c=>`<option value="${c.id}"${q.x===c?" selected":""}>${ro(optName(c,xs))}</option>`).join("")}<option value=""${q.x?"":" selected"}>Row number</option></select></span>`;
       const parts=noX?"":partsOf(q).map(r=>partSel(q,r)).join(""), more=!noX&&addable(q).length;
-      return `<tr data-pcur="${y.id}" tabindex="0" aria-selected="${st.sel===y.id}"${st.sel===y.id?` class="sel"`:""}>${anySym?`<td class="psu-sym">`:""}${anySym&&drawsSym(q)?`<button type="button" class="symb" data-csym="${y.id}" title="${esc(`Symbol: ${symName(sym)}`)}" aria-label="${esc(`Symbol of ${specName(y)}: ${symName(sym)}`)}" aria-haspopup="dialog">${symGlyph(sym,curCol(q),18)}</button>`:""}${anySym?"</td>":""}`
-        +`<td class="l"><span class="psu-cn"><b>${ro(colRef(y)||"")}</b> ${ro(y.name||specName(y))}</span>${psuOwnHtml(y,st)} ${against}${parts}${more?`<button type="button" class="btn sm psu-addp" data-cadd="${y.id}" aria-haspopup="menu" title="Error bars, labels, a size or colour from a column">+</button>`:""}</td></tr>`; }).join("")}</tbody></table>`; };
-  // The curve selected: its range, its axis and its group.
-  const detHtml=()=>{ const q=st.curves.find(q=>q.y.id===st.sel); if(!q) return "";
-    const y=q.y, r=st.rng[y.id], by=r?r.by:"", sp=psuSpan(q), i=st.curves.indexOf(q), K=(kindOf()||[])[2], lay=g0&&(g0.plot||{}).layout, ov=st.kind?K==="type"||K==="more":!lay||lay==="overlay", gl=psuGroups(st), g=gl.find(o=>o.g===st.grp[y.id]);
-    return `<span class="psu-dn"><b>${ro(colRef(y)||"")}</b> ${ro(y.name||specName(y))}</span>`
-      +`<span class="psu-p psu-rg"><span class="lab">Range</span> <select data-crng="${y.id}" aria-label="What of ${ro(specName(y))} the graph draws"><option value=""${!by?" selected":""}>All</option><option value="row"${by==="row"?" selected":""}>Rows</option><option value="x"${by==="x"?" selected":""}${sp.mono?"":` disabled title="X must rise or fall steadily to draw part of it by X"`}>X</option></select>${by?`<input type="text" inputmode="decimal" data-cra="${y.id}" value="${r?ro(String(r.a)):""}" aria-label="From"><span>to</span><input type="text" inputmode="decimal" data-crb="${y.id}" value="${r?ro(String(r.b)):""}" aria-label="To">`:""}</span>`
-      +(ov?`<span class="psu-p"><span class="lab">Axis</span> <select data-cax="${y.id}" aria-label="Axis of ${ro(specName(y))}">${Y_AXES.map(([v,l])=>`<option value="${v}"${(st.ax[y.id]||"")===v?" selected":""}>${l}</option>`).join("")}</select></span>`:"")
-      +`<span class="psu-p"><span class="lab" title="Curves that share their plot type, and step their colour, symbol or line style together">Group</span> <select data-cgrp="${y.id}" aria-label="Group of ${ro(specName(y))}"><option value="">None</option>${gl.map(o=>`<option value="${o.g}"${st.grp[y.id]===o.g?" selected":""}>${o.name}</option>`).join("")}<option value="new">New group</option></select></span>`
+      const tip=drawsSym(q)?`Symbol and colour of ${nm}: ${symName(sym)}`:`Colour of ${nm}`;
+      return `<tr data-pcur="${y.id}" tabindex="0" aria-selected="${sel}"${sel?` class="sel"`:""}>`
+        +`<td class="psu-g">${two?`<span class="psu-grip" data-cgrip="${y.id}" title="Drag to move it (Alt+↑, Alt+↓): drawn in this order, and named so in the legend">${ICON("grip","sm")}</span>`:""}</td>`
+        +`<td class="psu-sym"><button type="button" class="symb" data-csym="${y.id}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-haspopup="dialog">${sampleSvg(q)}</button></td>`
+        +`<td class="l psu-main"><div class="psu-line"><span class="psu-cn">${ro(nm)}</span>${psuOwnHtml(y,st)}${against}${procSel(q)}${parts}${more?`<button type="button" class="btn sm psu-addp" data-cadd="${y.id}" aria-haspopup="menu" title="Error bars, labels, a size or colour from a column">+</button>`:""}</div>${sel?`<div class="psu-det" id="psuDet">${detHtml(q)}</div>`:""}</td>`
+        +`<td class="psu-x"><button type="button" class="btn sm ghost icon" data-cdel="${y.id}" title="Take it off (Delete)" aria-label="${esc(`Take ${nm} off`)}">${ICON("x","sm")}</button></td></tr>`; }).join("")}</tbody></table>`; };
+  // The curve selected: its range, its axis and its group, in its own row under its line.
+  const detHtml=q=>{ const y=q.y, r=st.rng[y.id], by=r?r.by:"", sp=psuSpan(q), K=(kindOf()||[])[2], lay=g0&&(g0.plot||{}).layout, ov=st.kind?K==="type"||K==="more":!lay||lay==="overlay", gl=psuGroups(st), g=gl.find(o=>o.g===st.grp[y.id]), nm=specName(y);
+    return `<span class="psu-p psu-rg"><span class="lab">Range</span> <select data-crng="${y.id}" aria-label="What of ${ro(nm)} the graph draws"><option value=""${!by?" selected":""}>All</option><option value="row"${by==="row"?" selected":""}>Rows</option><option value="x"${by==="x"?" selected":""}${sp.mono?"":` disabled title="X must rise or fall steadily to draw part of it by X"`}>X</option></select>${by?`<input type="text" inputmode="decimal" data-cra="${y.id}" value="${r?ro(String(r.a)):""}" aria-label="From"><span>to</span><input type="text" inputmode="decimal" data-crb="${y.id}" value="${r?ro(String(r.b)):""}" aria-label="To">`:""}</span>`
+      +(ov?`<span class="psu-p"><span class="lab">Axis</span> <select data-cax="${y.id}" aria-label="Axis of ${ro(nm)}">${Y_AXES.map(([v,l])=>`<option value="${v}"${(st.ax[y.id]||"")===v?" selected":""}>${l}</option>`).join("")}</select></span>`:"")
+      +`<span class="psu-p"><span class="lab" title="Curves that share their plot type, and step their colour, symbol or line style together">Group</span> <select data-cgrp="${y.id}" aria-label="Group of ${ro(nm)}"><option value="">None</option>${gl.map(o=>`<option value="${o.g}"${st.grp[y.id]===o.g?" selected":""}>${o.name}</option>`).join("")}<option value="new">New group</option></select></span>`
       +(g&&g.ids.length>1?`<span class="psu-p"><span class="lab">${g.name} steps</span> <select data-gstep="${g.g}" aria-label="What ${g.name.toLowerCase()} steps">${GRP_STEPS.map(([k,l])=>`<option value="${k}"${g.step===k?" selected":""}>${l}</option>`).join("")}</select></span>`:""); };
-  let pvT=0; const sk=k=>{ const el=box.querySelector("#pdlgSk"); if(!el) return; clearTimeout(pvT); const draw=()=>{ if(!el.isConnected) return; const w=Math.max(260,Math.round(el.clientWidth||520)), h=Math.max(150,Math.round(w*0.62)); el.innerHTML=plotSetupPv(st,k||st.kind,w,h)||`<p class="lab psu-none">Nothing to draw yet</p>`; }; if(k) draw(); else pvT=setTimeout(draw,40); };
-  // What Add and Replace put on: every column marked Y, with its marks.
-  const built=()=>psuBuild(st);
-  // The list Replace would make: the selected curve gives way to the columns marked Y that are not curves yet; null when none is.
-  const fresh=()=>built().filter(n=>!st.curves.some(q=>q.y===n.y));
-  const replaced=()=>{ const b=fresh(), i=st.curves.findIndex(q=>q.y.id===st.sel); if(!b.length||i<0) return null;
-    return st.curves.slice(0,i).concat(b,st.curves.slice(i+1)); };
-  const acts=()=>{ const b=built(), i=st.curves.findIndex(q=>q.y.id===st.sel);
-    $("#psuAdd").disabled=!b.some(n=>{ const q=st.curves.find(q=>q.y===n.y); return !q||psuSig(q)!==psuSig(n); });
-    $("#psuRep").disabled=!replaced();
-    $("#psuDel").disabled=i<0; $("#psuUp").disabled=i<1; $("#psuDn").disabled=i<0||i>=st.curves.length-1;
-    const n=st.curves.length, need=psuNeed(st), nb=$("#psuNeed"); okb.disabled=!n||!!need; if(nb&&nb.dataset.t!==need){ nb.dataset.t=need; nb.innerHTML=need?noteHtml("warn",need):""; } okb.textContent=g0?"OK":st.kind==="hist"?(n>1?"Make the histograms":"Make the histogram"):"Plot"; };
-  const refresh=all=>{ refocus(()=>{ if(all) $("#psuCols").innerHTML=colsHtml(); $("#psuCur").innerHTML=curHtml(); $("#psuDet").innerHTML=detHtml(); }); showKind(); acts(); sk(); };
+  const samples=el=>{ st.curves.forEach(q=>{ const g=el.querySelector(`g[data-ser="${CSS.escape(q.y.id)}"]`), m=g&&[...g.querySelectorAll("path,circle,rect,line,polyline")].map(e=>{ const s=e.getAttribute("stroke"), f=e.getAttribute("fill"); return s&&s!=="none"&&!/^url/.test(s)?s:f&&f!=="none"&&!/^url/.test(f)?f:null; }).find(Boolean);
+      if(m) drawnCol[q.y.id]=m; const b=cur.querySelector(`[data-csym="${CSS.escape(q.y.id)}"]`); if(b) b.innerHTML=sampleSvg(q); }); };
+  let pvT=0; const sk=k=>{ const el=box.querySelector("#pdlgSk"); if(!el) return; clearTimeout(pvT); const draw=()=>{ if(!el.isConnected) return; const w=Math.max(260,Math.round(el.clientWidth||520)), h=Math.max(150,Math.round(w*0.62)); el.innerHTML=plotSetupPv(st,k||st.kind,w,h)||`<p class="lab psu-none">Nothing to draw yet</p>`; if(!k) samples(el); }; if(k) draw(); else pvT=setTimeout(draw,40); };
+  const acts=()=>{ const n=st.curves.length, need=psuNeed(st), nb=$("#psuNeed"); okb.disabled=!n||!!need; if(nb&&nb.dataset.t!==need){ nb.dataset.t=need; nb.innerHTML=need?noteHtml("warn",need):""; } okb.textContent=g0?"OK":st.kind==="hist"?(n>1?"Make the histograms":"Make the histogram"):"Plot"; };
+  const refresh=all=>{ refocus(()=>{ if(all) $("#psuCols").innerHTML=colsHtml(); $("#psuCur").innerHTML=curHtml(); }); showKind(); acts(); sk(); };
+  /* The grid decides (D.12): a column's Y ticked puts its curve on the list (and in the preview) at once, unticked takes it off;
+     an X ticked goes to the curves after it that take it, as psuBuild reads the marks; a part (error bars, labels, a size, a
+     colour…) to the curve it belongs to there; unticked, it leaves the curve. What a curve's own line set stays as it was. */
+  const PART_K=["lab","zcol","scol","ez","tb","tc","va","vm","vx2","vy2"];
+  const partsUsed=q=>q.e.map(e=>e.c).concat(PART_K.map(k=>q[k]).filter(Boolean));
+  const hasPart=(q,c)=>partsUsed(q).includes(c);
+  const dropPart=(q,c)=>{ q.e=q.e.filter(e=>e.c!==c); PART_K.forEach(k=>{ if(q[k]===c){ q[k]=null; if(k==="zcol") q.ez=null; } }); };
+  const takeOff=c=>{ const i=st.curves.findIndex(q=>q.y===c); if(i<0) return; const q=st.curves[i]; st.curves.splice(i,1);
+    // What only it used is unticked, so the grid shows what the curves use.
+    [q.x].concat(partsUsed(q)).forEach(o=>{ if(o&&o!==c&&!st.curves.some(z=>z.x===o||hasPart(z,o))&&st.use[o.id]&&st.use[o.id]!=="y") delete st.use[o.id]; });
+    if(st.use[c.id]==="y") delete st.use[c.id];
+    if(st.sel===c.id){ const n=st.curves[i]||st.curves[i-1]; st.sel=n?n.y.id:null; } };
+  const putOn=c=>{ if(st.curves.some(q=>q.y===c)) return; const n=psuBuild(st).find(q=>q.y===c); if(!n) return;
+    // Its own error bars come with it, as from a selection; parts another curve has taken stay with that one.
+    const eo=errColsOf(c.id); Object.keys(eo).filter(k=>k!=="z").forEach(k=>{ const ec=eo[k]; if(!n.e.some(e=>e.c===ec)&&!st.curves.some(z=>hasPart(z,ec))){ n.e.push({c:ec,k}); st.use[ec.id]="e:"+k; } });
+    n.e=n.e.filter(e=>!st.curves.some(z=>hasPart(z,e.c))); PART_K.forEach(k=>{ if(n[k]&&st.curves.some(z=>hasPart(z,n[k]))) n[k]=null; });
+    if(n.x&&!st.use[n.x.id]) st.use[n.x.id]="x";
+    // On a graph, the same column's processing here goes with it (the same file in another folder: FOLDER_BUGS 11).
+    if(g0&&!c.src){ const f=procFrom().find(q=>{ const r=rootOf(q)||q; return r!==c&&ownName(r)===ownName(c); }); if(f){ st.inherit=st.inherit||{}; st.inherit[c.id]=f.id; } }
+    st.curves.push(n); st.sel=c.id; };
+  // An X ticked: the curves the marks now give it take it; unticked: the curves on it take what the marks give them.
+  const reX=(c,on)=>{ const b=psuBuild(st); st.curves.forEach(q=>{ if(q.y.src) return; const n=b.find(z=>z.y===q.y); if(!n) return; if(on?n.x===c:q.x===c) q.x=n.x; }); };
+  const toPart=(c,u)=>{ const b=psuBuild(st), n=b.find(z=>z.x!==c&&hasPart(z,c)); let q=n&&st.curves.find(z=>z.y===n.y);
+    if(!q&&(u==="tb"||u==="tc")){ const cs=sheetCols(sheetOf(c)), at=cs.indexOf(c); for(let j=at-1;j>=0&&!q;j--) q=st.curves.find(z=>z.y===cs[j])||null; q=q||st.curves[0]||null; }
+    if(!q) return;
+    if(u.startsWith("e:")&&u!=="e:z"){ const k=u.slice(2); q.e.filter(e=>e.c!==c&&e.k===k).forEach(e=>{ if(st.use[e.c.id]===u) delete st.use[e.c.id]; }); q.e=q.e.filter(e=>e.c!==c&&e.k!==k).concat([{c,k}]); return; }
+    const k=u==="lab"?"lab":u==="col"?"zcol":u==="size"?"scol":u==="e:z"?"ez":u; if(k==="ez"&&!q.zcol) return;
+    const old=q[k]; if(old&&old!==c&&st.use[old.id]===u) delete st.use[old.id]; q[k]=c; };
+  const gridSet=(id,k,on)=>{ const c=colById(id); if(!c) return; const tm=tmOn(), was=useRole(st.use[id]||"",tm), u=on?roleUse(k,st.use[id]||""):"";
+    if(on&&psuWhyNot(c,u)) return;
+    if(on) st.use[id]=u; else delete st.use[id];
+    if(was==="y"&&!(on&&k==="y")) takeOff(c);
+    else if(was&&was!=="y"&&was!=="x") st.curves.forEach(q=>dropPart(q,c));
+    if(was==="x"&&!(on&&k==="x")) reX(c,false);
+    if(!on) return;
+    if(k==="y") putOn(c); else if(k==="x") reX(c,true); else toPart(c,u); };
+  // Back to nothing (D.11): no curves, nothing ticked, into a new graph.
+  const toNew=()=>{ if(!g0) return; const pl=g0.plot||{}; g0=null; st.gid=null; st.inherit={};
+    if(!st.kind){ const lay=pl.layout&&pl.layout!=="overlay"?pl.layout:null, ts=[...new Set(st.curves.map(q=>q.type).filter(Boolean))], d3={scatter:"scatter3",line:"line3",tmap:"surf3"};
+      st.kind=lay==="3d"?(ts.length===1&&d3[ts[0]])||null:lay&&PLOT_DLG_KINDS.some(q=>q[0]===lay)?lay:ts.length===1&&PLOT_DLG_KINDS.some(q=>q[0]===ts[0]&&q[2]==="type")?ts[0]:null; }
+    $("#formTitle").textContent="Plot setup"; whereSet(); $("#psuByW").innerHTML=byHtml(); refresh(true); };
+  const empty=()=>{ Object.assign(st,{curves:[],use:{},sel:null,rng:{},ax:{},grp:{},grps:{},sym:{},ss:{},color:{},inherit:{},into:""}); if(!st.kind||String(st.kind).startsWith("tpl:")&&!tplOfKind()) st.kind=S.plotDlgKind||"line";
+    if(g0) toNew(); else { whereSet(); refresh(true); } const t=box.querySelector('[data-ptab="cols"]'); if(t&&getComputedStyle(box.querySelector(".psu-tabs")).display!=="none") t.click(); };
+  const whereSet=()=>{ const w=$("#psuWhere"); w.innerHTML=whereHtml(); const tn=w.querySelector("#psuToNew"); if(tn) tn.onclick=()=>{ toNew(); const i=$("#pdlgInto"); if(i) i.focus(); };
+    const it=w.querySelector("#pdlgInto"); if(it) it.onchange=()=>{ st.into=it.value; sk(); }; };
   // The kind: the gallery in the pickers' slot, cards drawn with the curves; hovering or focusing one previews it.
   const kbtn=box.querySelector("#psuKind");
   const openKinds=()=>{ closeFontPicker(); const el=document.createElement("div"); el.className="fpick kindpick"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Kind of plot");
@@ -41289,60 +41369,61 @@ async function openPlotDlg(cids,o){
     document.addEventListener("pointerdown",out,true);
     fpOpen={el,btn:kbtn,out,model:true,onClose:()=>sk()}; (bs.find(b=>b.dataset.pk===st.kind)||bs[0]).focus({preventScroll:true}); };
   kbtn.onclick=()=>{ if(fpOpen&&fpOpen.btn===kbtn) closeFontPicker(); else openKinds(); };
+  box.querySelector("#psuNew").onclick=empty;
   // Below 860 px the columns and the curves are tabs.
   box.querySelector(".psu-tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-ptab]"); if(!b) return; st.tab=b.dataset.ptab; root.dataset.tab=st.tab; box.querySelectorAll("[data-ptab]").forEach(q=>q.setAttribute("aria-selected",String(q===b))); });
-  const cbox=box.querySelector("#psuCols"), cur=box.querySelector("#psuCur"), det=box.querySelector("#psuDet");
-  const setUse=(id,v)=>{ const c=colById(id); if(!c) return; if(v&&psuWhyNot(c,v)) return; if(v) st.use[id]=v; else delete st.use[id]; };
+  const cbox=box.querySelector("#psuCols"), cur=box.querySelector("#psuCur");
   cbox.addEventListener("change",e=>{ const t=e.target;
-    if(t.matches("[data-prole]")){ const id=t.dataset.pcol, k=t.dataset.prole; setUse(id,t.checked?roleUse(k,st.use[id]||""):"");
-      // A curve's column marked as B or C: it leaves the list and becomes that part of the nearest curve on its left (else the first).
-      if(t.checked&&(k==="tb"||k==="tc")){ const c=colById(id), i=st.curves.findIndex(q=>q.y.id===id); if(i>=0){ st.curves.splice(i,1); if(st.sel===id) st.sel=st.curves.length?st.curves[0].y.id:null; }
-        const cs=sheetCols(sheetOf(c)), at=cs.indexOf(c); let tgt=null; for(let j=at-1;j>=0&&!tgt;j--) tgt=st.curves.find(q=>q.y===cs[j])||null; tgt=tgt||st.curves[0]||null;
-        if(tgt){ const old=tgt[k]; if(old&&old!==c&&st.use[old.id]===k) delete st.use[old.id]; tgt[k]=c; } }
-      refresh(true); return; }
-    if(t.matches("[data-pside]")){ const id=t.dataset.pside, u=st.use[id]||""; if(u.startsWith("e:")) setUse(id,u.slice(0,3)+t.value); st.curves.forEach(q=>q.e.forEach(e=>{ if(e.c.id===id) e.k=e.k[0]+t.value; })); refresh(true); } });
-  const pick=id=>{ st.sel=id; refresh(); const tr=cur.querySelector(`[data-pcur="${CSS.escape(id)}"]`); if(tr&&!cur.contains(document.activeElement)) tr.focus(); };
-  cur.addEventListener("pointerdown",e=>{ const tr=e.target.closest("[data-pcur]"); if(tr&&st.sel!==tr.dataset.pcur){ st.sel=tr.dataset.pcur; cur.querySelectorAll("[data-pcur]").forEach(q=>{ const on=q===tr; q.classList.toggle("sel",on); q.setAttribute("aria-selected",String(on)); }); det.innerHTML=detHtml(); acts(); } });
-  const move=d=>{ const i=st.curves.findIndex(q=>q.y.id===st.sel), j=i+d; if(i<0||j<0||j>=st.curves.length) return; [st.curves[i],st.curves[j]]=[st.curves[j],st.curves[i]]; refresh(); const tr=cur.querySelector(`[data-pcur="${CSS.escape(st.sel)}"]`); if(tr) tr.focus(); };
-  const remove=()=>{ const i=st.curves.findIndex(q=>q.y.id===st.sel); if(i<0) return; st.curves.splice(i,1); const n=st.curves[i]||st.curves[i-1]; st.sel=n?n.y.id:null; refresh(); const tr=n&&cur.querySelector(`[data-pcur="${CSS.escape(n.y.id)}"]`); if(tr) tr.focus(); else $("#psuAdd").focus(); };
-  cur.addEventListener("keydown",e=>{ const tr=e.target.closest("[data-pcur]"); if(!tr||e.target!==tr) return; const i=st.curves.findIndex(q=>q.y.id===tr.dataset.pcur);
-    if((e.key==="ArrowUp"||e.key==="ArrowDown")&&e.altKey){ e.preventDefault(); move(e.key==="ArrowUp"?-1:1); }
+    if(t.matches("[data-prole]")){ gridSet(t.dataset.pcol,t.dataset.prole,t.checked); refresh(true); return; }
+    if(t.matches("[data-pside]")){ const id=t.dataset.pside, u=st.use[id]||""; if(u.startsWith("e:")) st.use[id]=u.slice(0,3)+t.value; st.curves.forEach(q=>q.e.forEach(e=>{ if(e.c.id===id) e.k=e.k[0]+t.value; })); refresh(true); } });
+  const rowOf=id=>cur.querySelector(`[data-pcur="${CSS.escape(id)}"]`);
+  const pick=id=>{ st.sel=id; refresh(); const tr=rowOf(id); if(tr) tr.focus(); };
+  const move=(d,id)=>{ id=id||st.sel; const i=st.curves.findIndex(q=>q.y.id===id), j=i+d; if(i<0||j<0||j>=st.curves.length) return; [st.curves[i],st.curves[j]]=[st.curves[j],st.curves[i]]; st.sel=id; refresh(); const tr=rowOf(id); if(tr) tr.focus(); };
+  const remove=id=>{ const c=colById(id||st.sel); if(!c) return; const i=st.curves.findIndex(q=>q.y===c); if(i<0) return; takeOff(c); refresh(true);
+    const n=st.curves[i]||st.curves[i-1], tr=n&&rowOf(n.y.id); if(tr) tr.focus(); else kbtn.focus(); };
+  // A click on a row's words (not one of its menus or buttons) selects it, and its range, axis and group open under its line.
+  cur.addEventListener("click",e=>{ const t=e.target;
+    const db=t.closest("[data-cdel]"); if(db){ remove(db.dataset.cdel); return; }
+    const sb=t.closest("[data-csym]"); if(sb){ const id=sb.dataset.csym, q=st.curves.find(q=>q.y.id===id); if(!q) return; const sym=drawsSym(q), pl=g0?g0.plot||{}:GP();
+      openSymbolGrid(sb,st.sym[id]||"circle",(k,v,col)=>{ if(k) st.sym[id]=k; if(v!=null) st.ss[id]=v; if(col!==undefined) st.color[id]=col; refresh(); const nb=cur.querySelector(`[data-csym="${CSS.escape(id)}"]`); if(nb&&(k||col!==undefined)) nb.focus(); },
+        {color:curCol(q),size:sym?(st.ss[id]!=null?st.ss[id]:3):null,noSym:!sym,colors:{cur:st.color[id]||"",list:Array.from({length:8},(_,i)=>[tintAt(i,false,pl.scheme),`Colour ${i+1}`])}}); return; }
+    const ab=t.closest("[data-cadd]"); if(ab){ const q=st.curves.find(q=>q.y.id===ab.dataset.cadd); if(!q) return;
+      toggleMenu(ab,()=>addable(q).map(r=>({label:PSU_ROLE[r][0],sub:()=>candOf(q,r).map(c=>({label:`${colLetter(c)}${c.name?" "+c.name:""}`,run:()=>setPart(q,r,c)}))})),{label:"Add to the curve"}); return; }
+    if(t.closest("select,input,button,[data-cgrip]")) return;
+    const tr=t.closest("[data-pcur]"); if(tr&&st.sel!==tr.dataset.pcur) pick(tr.dataset.pcur); });
+  cur.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.matches("[data-cra],[data-crb]")){ e.preventDefault(); e.stopPropagation(); e.target.dispatchEvent(new Event("change",{bubbles:true})); return; }
+    const tr=e.target.closest("[data-pcur]"); if(!tr||e.target!==tr) return; const i=st.curves.findIndex(q=>q.y.id===tr.dataset.pcur);
+    if((e.key==="ArrowUp"||e.key==="ArrowDown")&&e.altKey){ e.preventDefault(); move(e.key==="ArrowUp"?-1:1,tr.dataset.pcur); }
     else if(e.key==="ArrowUp"||e.key==="ArrowDown"){ e.preventDefault(); const n=st.curves[i+(e.key==="ArrowUp"?-1:1)]; if(n) pick(n.y.id); }
-    else if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); remove(); } });
-  // A part of a curve set from its line (or the + menu): the curve takes it, and the grid shows the mark.
+    else if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); remove(tr.dataset.pcur); } });
+  // A row dragged by its grip: the curves reordered as it passes the others' middles.
+  cur.addEventListener("pointerdown",e=>{ const g=e.target.closest("[data-cgrip]"); if(!g||e.button!==0) return; e.preventDefault(); const id=g.dataset.cgrip; document.body.classList.add("psu-dragging");
+    const mark=()=>{ const tr=rowOf(id); if(tr) tr.classList.add("psu-drag"); }; mark();
+    const mv=ev=>{ const rows=[...cur.querySelectorAll("tr[data-pcur]")].filter(r=>r.dataset.pcur!==id), i=st.curves.findIndex(q=>q.y.id===id); if(i<0) return;
+      let t=0; rows.forEach(r=>{ const b=r.getBoundingClientRect(); if(ev.clientY>b.top+b.height/2) t++; });
+      if(t!==i){ const [q]=st.curves.splice(i,1); st.curves.splice(t,0,q); refocus(()=>{ $("#psuCur").innerHTML=curHtml(); }); mark(); } };
+    const up=()=>{ window.removeEventListener("pointermove",mv); window.removeEventListener("pointerup",up); window.removeEventListener("pointercancel",up); document.body.classList.remove("psu-dragging"); refresh(); const tr=rowOf(id); if(tr) tr.focus(); };
+    window.addEventListener("pointermove",mv); window.addEventListener("pointerup",up); window.addEventListener("pointercancel",up); });
+  // A part of a curve set from its line (or the + menu): the curve takes it, and the grid shows the tick.
   const setPart=(q,role,c)=>{ const old=partCol(q,role), side=role==="ey"||role==="ex"?partSide(q,role):"";
     if(old&&st.use[old.id]&&useRole(st.use[old.id],tmOn())===role) delete st.use[old.id];
+    if(c) st.curves.forEach(z=>{ if(z!==q) dropPart(z,c); });
     if(role==="ey"||role==="ex"){ q.e=q.e.filter(e=>e.k[0]!==role[1]).concat(c?[{c,k:role[1]+side}]:[]); }
     else if(role==="tb") q.tb=c; else if(role==="tc") q.tc=c; else if(role==="va"||role==="vm"||role==="vx2"||role==="vy2") q[role]=c; else if(role==="lab") q.lab=c; else if(role==="size") q.scol=c; else if(role==="col"||role==="z"){ q.zcol=c; if(!c) q.ez=null; } else if(role==="ez") q.ez=c;
     if(c) st.use[c.id]=role==="ey"||role==="ex"?"e:"+role[1]+side:PSU_ROLE[role][1]; refresh(true); };
   cur.addEventListener("change",e=>{ const t=e.target;
     if(t.matches("[data-cx]")){ const q=st.curves.find(q=>q.y.id===t.dataset.cx); if(q){ q.x=t.value?colById(t.value):null; if(!t.value||psuSpan(q).mono===false) { if(st.rng[q.y.id]&&st.rng[q.y.id].by==="x") delete st.rng[q.y.id]; } } refresh(); return; }
-    if(t.matches("[data-cpart]")){ const q=st.curves.find(q=>q.y.id===t.dataset.cy); if(q) setPart(q,t.dataset.cpart,t.value?colById(t.value):null); } });
-  cur.addEventListener("click",e=>{ const t=e.target;
-    const sb=t.closest("[data-csym]"); if(sb){ const id=sb.dataset.csym, q=st.curves.find(q=>q.y.id===id); if(!q) return;
-      openSymbolGrid(sb,st.sym[id]||"circle",(k,v)=>{ if(k) st.sym[id]=k; if(v!=null) st.ss[id]=v; refresh(); const nb=cur.querySelector(`[data-csym="${CSS.escape(id)}"]`); if(nb&&k) nb.focus(); },{color:curCol(q),size:st.ss[id]!=null?st.ss[id]:3}); return; }
-    const ab=t.closest("[data-cadd]"); if(ab){ const q=st.curves.find(q=>q.y.id===ab.dataset.cadd); if(!q) return;
-      toggleMenu(ab,()=>addable(q).map(r=>({label:PSU_ROLE[r][0],sub:()=>candOf(q,r).map(c=>({label:`${colLetter(c)}${c.name?" "+c.name:""}`,run:()=>setPart(q,r,c)}))})),{label:"Add to the curve"}); } });
-  det.addEventListener("change",e=>{ const t=e.target;
+    if(t.matches("[data-cpart]")){ const q=st.curves.find(q=>q.y.id===t.dataset.cy); if(q) setPart(q,t.dataset.cpart,t.value?colById(t.value):null); return; }
+    if(t.matches("[data-cproc]")){ st.inherit=st.inherit||{}; if(t.value) st.inherit[t.dataset.cproc]=t.value; else delete st.inherit[t.dataset.cproc]; refresh(); return; }
     if(t.matches("[data-crng]")){ const id=t.dataset.crng, q=st.curves.find(q=>q.y.id===id); if(!t.value) delete st.rng[id]; else { const s=psuSpan(q); st.rng[id]=t.value==="row"?{by:"row",a:1,b:Math.max(1,s.rows)}:{by:"x",a:+fmt(s.x0,8),b:+fmt(s.x1,8)}; } refresh(); return; }
     if(t.matches("[data-cra],[data-crb]")){ const id=t.dataset.cra||t.dataset.crb, r=st.rng[id], v=parseNum(t.value); if(r&&v!=null&&Number.isFinite(v)){ if(t.dataset.cra) r.a=v; else r.b=v; } else if(r) t.value=String(t.dataset.cra?r.a:r.b); sk(); return; }
     if(t.matches("[data-cax]")){ if(t.value) st.ax[t.dataset.cax]=t.value; else delete st.ax[t.dataset.cax]; sk(); return; }
     if(t.matches("[data-cgrp]")){ const id=t.dataset.cgrp; if(t.value==="new"){ const g=newGrpId(); st.grps[g]={step:"all"}; st.grp[id]=g; } else if(t.value) st.grp[id]=t.value; else delete st.grp[id]; refresh(); return; }
     if(t.matches("[data-gstep]")){ st.grps[t.dataset.gstep]={step:t.value}; sk(); } });
-  // Enter in a range field enters it, not the dialog.
-  det.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.matches("[data-cra],[data-crb]")){ e.preventDefault(); e.stopPropagation(); e.target.dispatchEvent(new Event("change",{bubbles:true})); } });
-  $("#psuAdd").onclick=()=>{ const b=built(); if(!b.length) return; b.forEach(n=>{ const i=st.curves.findIndex(q=>q.y===n.y); if(i>=0) st.curves[i]=Object.assign(n,{type:st.curves[i].type}); else st.curves.push(n); }); st.sel=b[b.length-1].y.id; refresh(); };
-  // A graph's own processed curve replaced by plain columns gives them its processing (FOLDER_BUGS 11): the same steps, each
-  // column a step reads taken by its name from the new column's folder (stepsFor), said in the row before OK.
-  $("#psuRep").onclick=()=>{ const f=fresh(), n=replaced(); if(!n) return; const old=(st.curves.find(q=>q.y.id===st.sel)||{}).y;
-    if(g0&&old&&old.gown===g0.id&&(old.pipe||[]).length){ st.inherit=st.inherit||{}; f.forEach(q=>{ if(!q.y.src&&!q.y.gown) st.inherit[q.y.id]=old.id; }); }
-    st.curves=n; st.sel=f[0].y.id; refresh(); };
-  $("#psuDel").onclick=remove; $("#psuUp").onclick=()=>move(-1); $("#psuDn").onclick=()=>move(1);
   { const shs=box.querySelector("#psuSheet"); if(shs) shs.onchange=()=>{ st.sheet=shs.value; refresh(true); };
-    const q=box.querySelector("#psuQ"); q.oninput=()=>{ st.q=q.value; refocus(()=>{ $("#psuCols").innerHTML=colsHtml(); }); }; q.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); } });
-    const it=box.querySelector("#pdlgInto"); if(it) it.onchange=()=>{ st.into=it.value; sk(); }; }
-  refresh(true); setTimeout(()=>{ const b=g0?box.querySelector(`#psuCur [data-pcur]`):kbtn; if(b) b.focus(); },0);
-  let r; try{ r=await pr; } finally{ sh.classList.remove("plotdlg","psuw"); sh.classList.add("small"); clearTimeout(pvT); if(fpOpen&&fpOpen.btn&&box.contains(fpOpen.btn)) closeFontPicker(); }
+    const q=box.querySelector("#psuQ"); q.oninput=()=>{ st.q=q.value; refocus(()=>{ $("#psuCols").innerHTML=colsHtml(); }); }; q.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); } }); }
+  whereSet(); refresh(true); setTimeout(()=>{ const b=g0?box.querySelector(`#psuCur [data-pcur]`):kbtn; if(b) b.focus(); },0);
+  let r; try{ r=await pr; } finally{ sh.classList.remove("plotdlg","psuw"); sh.classList.add("small"); clearTimeout(pvT); if(fpOpen&&fpOpen.btn&&box.contains(fpOpen.btn)) closeFontPicker(); document.body.classList.remove("psu-dragging"); }
   if(r) psuApply(st,{into:r.pdlgInto||undefined,g0,by:r.psuBy||null,byAs:r.psuByAs==="panels"&&!r.pdlgInto?"panels":"curves"});
 }
 /* What OK does, from the dialog or from Plot like the last time: the columns' own changes, then a
@@ -41357,12 +41438,12 @@ function psuApply(st,o){ const g0=o.g0||null, into=o.into;
   if(kind&&kind[2]==="hist"){ histogramCols(ids); return; }
   pushUndo(g0?`changing what ${graphName(g0.id)} plots`:`plotting ${andList(curves.map(q=>specName(q.y)))}`);
   const said=psuColChanges(curves);
-  const ov=kind?kind[2]==="type"||kind[2]==="more"||st.kind==="overlay":(g0.plot||{}).layout==null||(g0.plot||{}).layout==="overlay", M=kind&&MORE_KINDS[st.kind];
+  const ov=kind?kind[2]==="type"||kind[2]==="more"||st.kind==="overlay":!g0||(g0.plot||{}).layout==null||(g0.plot||{}).layout==="overlay", M=kind&&MORE_KINDS[st.kind], col=st.color||{};
   if(g0){ psuSetGraph(g0.id,curves,st,kind,ov,said); return; }
   const use={}, series={};
   curves.forEach(q=>{ const y=q.y, u={}; if(st.rng[y.id]&&rngOk(st.rng[y.id])) u.rng=st.rng[y.id]; if(st.ax[y.id]&&ov) u.ax=st.ax[y.id]; if(q.lab) u.lab=q.lab.id; if(st.grp[y.id]) u.grp=st.grp[y.id]; if(Object.keys(u).length) use[y.id]=u;
     const vv=psuVec(q,st.kind);
-    if(q.zcol||q.scol||q.tb||q.tc||vv||(M&&M.eb)||st.sym[y.id]||st.ss[y.id]!=null) series[y.id]=Object.assign({},q.zcol?{zcol:q.zcol.id}:{},q.scol?{scol:q.scol.id}:{},q.tb?{tB:q.tb.id}:{},q.tc?{tC:q.tc.id}:{},vv?{vec:vv}:{},M&&M.eb?{eb:M.eb}:{},st.sym[y.id]?{sym:st.sym[y.id]}:{},st.ss[y.id]!=null?{ss:st.ss[y.id]}:{}); });
+    if(q.zcol||q.scol||q.tb||q.tc||vv||(M&&M.eb)||st.sym[y.id]||st.ss[y.id]!=null||col[y.id]||!kind&&q.type) series[y.id]=Object.assign({},q.zcol?{zcol:q.zcol.id}:{},q.scol?{scol:q.scol.id}:{},q.tb?{tB:q.tb.id}:{},q.tc?{tC:q.tc.id}:{},vv?{vec:vv}:{},M&&M.eb?{eb:M.eb}:{},st.sym[y.id]?{sym:st.sym[y.id]}:{},st.ss[y.id]!=null?{ss:st.ss[y.id]}:{},col[y.id]?{color:col[y.id]}:{},!kind&&q.type?{type:q.type}:{}); });
   // Group by: each curve's place taken by a curve per value, one group a column (1.2d).
   const by=o.by?colById(o.by):null; let ids2=ids, grps=st.grps, split="";
   if(by&&!g0){ const sp=psuSplit(curves,by,use,series); if(sp){ ids2=sp.ids; grps=Object.assign({},st.grps||{},sp.grps); split=`${andList(curves.map(q=>specName(q.y)))} split by ${by.name||colRef(by)} into ${sp.ids.length} curves`; } }
@@ -41463,7 +41544,7 @@ function psuSetGraph(gid,curves,st,kind,ov,said){
     const s=Object.assign({},ser[y.id]); if(q.zcol) s.zcol=q.zcol.id; else delete s.zcol; if(q.scol) s.scol=q.scol.id; else delete s.scol;
     if(q.tb) s.tB=q.tb.id; else delete s.tB; if(q.tc) s.tC=q.tc.id; else delete s.tC;
     { const vv=psuVec(q,st.kind); if(vv) s.vec=vv; else if(kind||!(q.va||q.vm||q.vx2||q.vy2)) delete s.vec; }
-    if(st.sym[y.id]) s.sym=st.sym[y.id]; if(st.ss[y.id]!=null) s.ss=st.ss[y.id];
+    if(st.sym[y.id]) s.sym=st.sym[y.id]; if(st.ss[y.id]!=null) s.ss=st.ss[y.id]; { const c=(st.color||{})[y.id]; if(c) s.color=c; else if(c==="") delete s.color; }
     if(kind&&psuType(st.kind)) s.type=psuType(st.kind); if(kind&&MORE_KINDS[st.kind]&&MORE_KINDS[st.kind].eb) s.eb=MORE_KINDS[st.kind].eb; if(Object.keys(s).length) ser[y.id]=s; else delete ser[y.id]; });
   tp.use=use; tp.series=ser; g.cols=ids; tp.grps=clone(st.grps||{}); grpClean(tp); grpShareTypes(tp,ids);
   if(kind&&psuLayout(st.kind)){ tp.layout=psuLayout(st.kind); if(st.kind==="heat") Object.assign(tp,{mapKind:"both",mapY:"series"}); }
@@ -41507,7 +41588,7 @@ function graphWinItems(id){
     {label:"Rename…", enabled:!ro, run:()=>renameGraph(id)},
     {label:"Curves on it", enabled:!!ys.length, sub:()=>ys.map(c=>{ const shown=on.includes(c);
       return {label:specName(c), checked:shown, enabled:!ro&&!(shown&&on.length<2), run:()=>toggleGraphCol(id,c.id)}; })},
-    {label:"What it plots…", enabled:!ro, title:"Its curves: add, replace, take off and order them, and what each draws", run:()=>plotsOf(id)},
+    {label:"What it plots…", enabled:!ro, title:"Its curves: tick columns to add them, take them off, order them, and what each draws; or the same on a new graph", run:()=>plotsOf(id)},
     {label:"Duplicate", enabled:!ro, run:()=>duplicateGraph(id)},
     {label:"Save as a template…", title:"Its look and what it plots, to make other graphs from (Plot › Templates)", run:()=>saveTemplateAs(id)},
     drawGraphIds().length>1?{label:"Link the X zoom of the graphs", checked:S.linkX, title:"Zooming one graph shows the same X range on the others", run:()=>setLinkX(!S.linkX)}:null,
@@ -41801,7 +41882,8 @@ function plotMenu(){
   const p=P(), has=!!(p&&pointsAll().length), cfg=plotCfg(), edit=!!p&&!S.readOnly, act=activeYCol(), m=S.mode, g=!!(p&&GID());
   const tool=(k,l)=>({label:l, radio:true, checked:m===k, enabled:has&&g, run:()=>setMode(k)});
   return [{label:"Plot setup…", run:()=>openPlotDlg(wsSelColIds()), enabled:!!p&&!S.readOnly, title:"Choose the kind of plot, what each column is and the curves on the graph, drawn as it will be"},
-    {label:"What this graph plots…", run:()=>plotsOf(), enabled:edit&&g&&!isFigId(GID()), title:"Its curves: add, replace, take off and order them, and what each draws"},
+    {label:"New plot…", run:()=>openPlotDlg(null,{fresh:true}), enabled:!!p&&!S.readOnly, title:"Plot setup with nothing in it: tick the columns for a new graph, whatever is selected"},
+    {label:"What this graph plots…", run:()=>plotsOf(), enabled:edit&&g&&!isFigId(GID()), title:"Its curves: tick columns to add them, take them off, order them, and what each draws; or the same on a new graph"},
     {label:"Plot the selected columns", sub:()=>plotItems(wsSelColIds()), enabled:!!p&&!S.readOnly},
     {label:"Plot a matrix", title:"A matrix drawn as a map: an image, filled contours or contour lines", sub:()=>matPlotItems(), enabled:!!p&&!S.readOnly},
     {label:"Templates", title:"Graphs saved with their look and what they plot: plot the selected columns into one", sub:()=>templateItems(wsSelColIds()), enabled:!!p},

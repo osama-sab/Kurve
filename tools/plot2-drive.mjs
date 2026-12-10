@@ -763,10 +763,10 @@ if (section("7.4")) {
     // By hand: C taken off the curve (a note), then marked again in the grid.
     await p.selectOption('select[data-cpart="tc"]', ""); await p.waitForTimeout(150);
     r = await p.evaluate(() => ({ need: ($("#psuNeed") || {}).textContent || "", ok: $("#formOk").disabled }));
-    check("a curve without its C: the note says so and Plot waits", /Mark them as B and C/.test(r.need) && r.ok, JSON.stringify(r));
+    check("a curve without its C: the note says so and Plot waits", /Tick them as B and C/.test(r.need) && r.ok, JSON.stringify(r));
     await p.click(`input[data-prole="tc"][data-pcol="${cs[2].id}"]`); await p.waitForTimeout(150);
     r = await p.evaluate(() => ({ need: ($("#psuNeed") || {}).textContent || "", parts: [...document.querySelectorAll('select[data-cpart="tb"], select[data-cpart="tc"]')].map(e => e.value), curves: document.querySelectorAll("tr[data-pcur]").length }));
-    check("C marked in the grid: the curve on its left takes it, the note goes", r.curves === 1 && r.parts.join() === `${cs[1].id},${cs[2].id}` && !/Mark them/.test(r.need), JSON.stringify(r));
+    check("C marked in the grid: the curve on its left takes it, the note goes", r.curves === 1 && r.parts.join() === `${cs[1].id},${cs[2].id}` && !/Tick them/.test(r.need), JSON.stringify(r));
     const sv = await p.evaluate(() => { const s = $("#pdlgSk"); return s ? s.innerHTML.length : 0; });
     check("…the preview draws the triangle", sv > 1000 && await p.evaluate(() => !!document.querySelector("#pdlgSk [data-ternframe]")), sv);
     await p.click("#formOk"); await p.waitForTimeout(500);
@@ -871,11 +871,10 @@ if (section("7.5")) {
     // Plot setup on Vectors: angle and length, the roles, a note until each curve has its angle and length.
     await p.evaluate(ids => { S.plotDlgKind = "vecam"; openPlotDlg(ids); }, [Yc.id]); await p.waitForTimeout(400);
     let r = await p.evaluate(() => ({ roles: [...document.querySelectorAll(".psu-rh")].map(e => e.textContent), need: ($("#psuNeed") || {}).textContent || "", ok: $("#formOk").disabled }));
-    check("Plot setup on Vectors: angle and length: the roles Angle and Length, a note, Plot waiting", ["X", "Y", "Angle", "Length"].every(k => r.roles.includes(k)) && /mark a column as Angle and one as Length/.test(r.need) && r.ok, JSON.stringify(r));
+    check("Plot setup on Vectors: angle and length: the roles Angle and Length, a note, Plot waiting", ["X", "Y", "Angle", "Length"].every(k => r.roles.includes(k)) && /tick a column as Angle and one as Length/.test(r.need) && r.ok, JSON.stringify(r));
     await p.click(`input[data-prole="va"][data-pcol="${A.id}"]`); await p.waitForTimeout(150); await p.click(`input[data-prole="vm"][data-pcol="${M.id}"]`); await p.waitForTimeout(150);
-    await p.click("#psuAdd"); await p.waitForTimeout(250);
     r = await p.evaluate(() => ({ need: ($("#psuNeed") || {}).textContent || "", parts: [...document.querySelectorAll('select[data-cpart="va"], select[data-cpart="vm"]')].map(e => e.value) }));
-    check("Angle and Length marked and added: the curve's line shows them, the note goes", r.parts.join() === `${A.id},${M.id}` && !r.need, JSON.stringify(r));
+    check("Angle and Length ticked: the curve's line shows them at once, the note goes", r.parts.join() === `${A.id},${M.id}` && !r.need, JSON.stringify(r));
     await p.click("#formOk"); await p.waitForTimeout(500);
     check("OK draws the arrows", await p.evaluate(() => document.querySelectorAll("#plot [data-vecshaft]").length === 1));
   }, { name: "7.5 Plot setup for vectors" });

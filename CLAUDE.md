@@ -135,8 +135,8 @@ with a chip on the bar that says whose and goes back (`#wsStage`; no switch on t
 import puts every column of the file there (beside data, on a sheet of its own named after the file), as X, Y, error bars or other data (not plotted),
 and plots nothing: columns are plotted when ready, by selecting them and pressing
 **Plot** on the worksheet's bar, or in **Plot setup…** (the kind as pictures, what each column
-is, the curves on the graph with their ranges, axes and groups, the graph itself as its preview;
-the same dialog on a graph is *What it plots…*). Columns move by dragging their letters, their values align left, centre
+is, ticked in a grid that decides the curves, each curve a row with its range, axis and group, the graph itself as its preview;
+Plot › New plot… the same from nothing; the same dialog on a graph is *What it plots…*, with *Make a new graph instead*). Columns move by dragging their letters, their values align left, centre
 or right, and the value box above the grid is a formula bar. Every text on the graph is
 typed **formatted** (as in a word processor: raised and lowered characters, symbols from a long
 list, no preview) or in **LaTeX** (the source and a preview), chosen per browser, and stored as
@@ -2731,22 +2731,31 @@ graph first, with the taskbar kept at the bottom of the screen.
   a row per column with its rows and sparkline (`.psu-n`, `.psu-spk`, gone on a phone), a box
   `input[data-prole][data-pcol]` per role, one ticked a column, refused where `psuWhyNot(c, u)`
   says (disabled, the reason its title), a Y or X error's way `select[data-pside]`; `st.use` the
-  uses (`PSU_USES`, `e:z` the Z error); **Curves on the graph** (`st.curves`, `[{y, x (null for
+  uses (`PSU_USES`, `e:z` the Z error); **Curves** (`#psuCurH`, *Curves (2)*; `st.curves`, `[{y, x (null for
   the row number), e:[{c, k}], lab, zcol, scol, ez, type}]`, started by `psuStart(cids)` from the
   selection as `plotCols` reads it, with the marks they make; `psuBuild(st)` the curves the marks
   make: a Y against its own X when marked, else the nearest X marked to its left; an error column
   to its own Y when marked, else the nearest Y to its left; a Z error to the curve whose Z it
-  belongs to, else the nearest Z to its left; Add takes every curve marked, Replace (`fresh`) the
-  marked Ys not on the list, `psuSig` tells two apart; `#psuAdd`, `#psuRep`, `#psuDel`, `#psuUp`,
-  `#psuDn`), each curve a line (`tr[data-pcur]`, `.psu-cn`, selected by a press or ↑/↓, Alt+↑/↓
-  and Delete): against `data-cx`, its parts `select[data-cpart][data-cy]` (`partsOf`: what it
-  has and what its kind needs; `candOf`, `setPart`, which the grid's marks follow), `+`
-  `[data-cadd]` a menu of what it lacks (`addable`), and with a kind drawn with symbols
-  (`PSU_SYMK`, or the curve's type on a graph) its symbol `[data-csym]` opening `openSymbolGrid`
-  (`st.sym`, `st.ss`, written as the series' `sym` and `ss`); the curve selected's range
-  `data-crng` with `data-cra`/`data-crb` (by X only when `psuSpan(q)` finds X steady), axis
-  `data-cax` (not the first) and group `data-cgrp` with its steps `data-gstep` in `#psuDet`;
-  Into (`#pdlgInto`); and the preview `#pdlgSk`, `plotSetupPv(st, kind, W, H)`: the
+  belongs to, else the nearest Z to its left; `psuSig` tells two apart). **The grid decides**
+  (DESKTOP_SPEC D.12, the user's report of 10.12: Add and Replace went): `gridSet(id, k, on)` (a column ticks
+  one box; ticking a Y puts its curve on the list at once, `putOn` (psuBuild's curve, its own error
+  columns with it, parts another curve has kept there), unticking or another box takes it off,
+  `takeOff` (the marks only it used unticked); an X ticked or unticked, `reX(c, on)`, the curves psuBuild gives
+  it or that had it; a part, `toPart`, to the curve psuBuild gives it (`hasPart`, `dropPart`, `PART_K`), a B or C with no
+  Y left of it the first curve). Each curve one row as the legend reads it (`tr[data-pcur]`, `aria-selected`, selected
+  by a click on its words or ↑/↓; Alt+↑/↓ and Delete on the row): a grip `[data-cgrip]` (dragged by pointer events on
+  `window`, `.psu-drag`, `body.psu-dragging`), a sample `[data-csym]` (`sampleSvg`: its line, its symbol or both in its
+  colour, `curCol`) opening `openSymbolGrid` with `o.colors` (Automatic and eight of the scheme's, `st.color`, the
+  series' `color`; `o.noSym` for a curve drawn as a line), its name `.psu-cn` (`specName`), *against* `select[data-cx]`
+  and its parts `select[data-cpart][data-cy]` as chips (`partsOf`: what it has and what its kind needs; `candOf`,
+  `setPart`; `optName`: a column's name, its letter where two share one), on a graph *Processing* `select[data-cproc]`
+  (`procFrom`: the graph's own copies with steps, `st.inherit`, one of the same file chosen by itself, FOLDER_BUGS 11),
+  `+` `[data-cadd]` a menu of what it lacks (`addable`), and × `[data-cdel]`; the row selected opens its range
+  `data-crng` with `data-cra`/`data-crb` (by X only when `psuSpan(q)` finds X steady), axis `data-cax` and group
+  `data-cgrp` with its steps `data-gstep` under its line (`#psuDet` inside the row, `detHtml(q)`); with none, *Tick a
+  column's Y to add a curve*. **A new plot** (D.11): `psuEmpty()` (no curves, nothing ticked, into a new graph, the kind
+  `S.plotDlgKind`, the sheet in front), `openPlotDlg(null, {fresh:true})` (Plot › New plot…), the top bar's `#psuNew`
+  (`empty`, whatever the dialog was opened on); Into (`#pdlgInto`, in `#psuWhere`, `whereHtml`/`whereSet`); and the preview `#pdlgSk`, `plotSetupPv(st, kind, W, H)`: the
   graph itself, a graph `__psu` and the columns' changes (`put`) made for one drawing through
   `withGraph` and `buildPlot` and taken back, ids prefixed `psu-` (a histogram still
   `plotDlgSketch` through `plotDlgSer` and `plotDraw`). Below 860 px the columns and the curves
@@ -2781,7 +2790,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   *What Graph 1 plots*, `psuFromGraph(g)` the graph's curves with their ranges, axes, labels,
   colour and size and the marks they make, no kind chosen (`st.kind` null: each curve keeps its
   type, the gallery checked only when one is picked; the histogram card disabled), no Into but
-  *On <graph>*, the preview the graph itself changed in place for one drawing (its annotations
+  *On <graph>* and *Make a new graph instead* (`#psuToNew`, `toNew()`: `g0` let go, the kind the graph's layout or its
+  curves' one type, else none and each curve its own type in `psuApply`; the graph left as it is), the preview the graph itself changed in place for one drawing (its annotations
   and zoom), OK `psuSetGraph(gid, curves, st, kind, ov, said)`: the list, each curve's `use` and
   `series` (`zcol`, `scol`, a type when chosen) or the layout, one undo entry (none when nothing
   changed), the active curve moved to the first when taken off the graph in front, a log line and
@@ -4379,7 +4389,11 @@ and combined into twelve curves drawn alike, then a colour profile from the Curv
 a reload; the Pan tool and the middle button held through wheel turns, a zoom box and a polygon through one); `scan.mjs` the user's
 request of 08.12 (qudi's NV scan with its axes titled from the file, the X–Y lines typed onto an emitter and moved by a click on a
 profile, the Reader found near another and climbed to its top, kept and undone, a reload; a depth scan's z; its graph read with the
-toolbar's tools; 390 px). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+toolbar's tools; 390 px); `plotsetup.mjs` the user's reports of 10.12 (DESKTOP_SPEC D.11 and D.12: Plot › New plot… with a
+column highlighted, empty, two columns of other sheets ticked into a new graph alone, undone; What it plots… sent to a new graph
+by *Make a new graph instead*, the graph left as it was; New plot in the dialog; four columns imported, two Ys ticked into the list
+and the preview at once, one unticked, a row dragged by its grip and moved by Alt+↑/↓, one taken off by its ×, the last given a
+range in its own row, What it plots… showing the same rows). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6552,6 +6566,14 @@ in What it plots… giving the graph's processing to the other folder's column (
 Plot setup from it, OK that changes nothing, the workbook window's subtitle, the untouched Book 1 taken over, *New folder here…*.
 `tools/flows/folders.mjs` the story.
 
+Then, 10.12, the next of DESKTOP_SPEC's list (the user's reports of the same day): D.11 and D.12 done. Plot › New plot… and Plot
+setup's *New plot* start from nothing, whatever is highlighted; *What it plots…* has *Make a new graph instead*. The curves are a
+list the grid decides (a Y ticked is a curve at once, unticked it goes; Add and Replace went), each curve one row as the legend
+reads it (a grip, its sample in its colour opening the symbols and colours, its name, what it is plotted against and its parts as
+chips, a ×), the row selected opening its range, axis and group in itself; on a graph a column ticked can take the graph's own
+processing of a curve of the same file (*Processing*, the old Replace's). A disabled ghost button keeps no edge (it had one, and
+looked more like a button than the ghost buttons that worked). `tools/flows/plotsetup.mjs` the story.
+
 ## Known gaps
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
@@ -6894,7 +6916,9 @@ Plot setup from it, OK that changes nothing, the workbook window's subtitle, the
   X–Y lines) read the left axis's curves only; stacked panels still put the active curve's panel at the top, so choosing a curve
   in a stacked graph brings its panel up; at 390 px four axes leave the plot about 110 px; a range is by rows or by X, not both
 - Plot setup: a Z error is kept and read by the map's readout, not drawn (3D will draw it, PARITY_SPEC 7.8); a
-  symbol's size is one per curve (not sized by a column there: Bubbles do that)
+  symbol's size is one per curve (not sized by a column there: Bubbles do that); a curve's colour there is Automatic or one of
+  the scheme's eight (any colour is the Format pane's); a column of a graph's own processing given to another column only in
+  What it plots… on that graph, and the X marks given to curves follow the grid (an X unticked that a curve still uses keeps it)
 - Plot setup: a Y column cannot be made an X or error bars there (nor an X a Y): the worksheet's
   header menu changes those roles; a curve is a column (a graph cannot draw one column twice, as
   against two X columns); colour and size from a column are set here but styled in the Format
