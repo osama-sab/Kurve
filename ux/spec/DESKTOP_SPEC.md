@@ -96,12 +96,14 @@ From the vendors' own help pages (found 10.12; sources at the end).
 4. **What belongs together is shown:** Prism's families.
 5. **Saving is the person's act, and recovery is automatic and separate:** Office's AutoRecover, Origin's backup.
 
-## 3. Decisions (proposed; the user's to take)
+## 3. Decisions
 
-1. **Kurve as a desktop program, by Electron.**
+Decisions 1 and 2 were taken by the user on 10.12. The others are proposed and the user's to take.
+
+1. **Kurve as a desktop program, by Electron** (taken 10.12).
    - **What the program is:** `kurve.html` inside a small program of its own (a `desktop/` folder with a main process, a preload
      script and an installer's settings).
-   - **What it does:** Windows, macOS and Linux; `.kurve` registered for double-click and *Open with*; a real window per
+   - **What it does:** Windows first, then macOS and Linux (taken 10.12); `.kurve` registered for double-click and *Open with*; a real window per
      project; native Open and Save dialogs; recent files in the operating system's lists.
    - **Why Electron:** it brings its own Chromium, the engine every test of Kurve runs in today (13 drives, 11 flows and the browser tests beside them), so the
      program behaves as tested on every system, and Playwright drives it (`_electron`).
@@ -170,8 +172,9 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - a graph copied from one to the other;
     - a request to the outside refused;
     - the window closed with unsaved changes.
-  - The Linux build is made here. Windows and macOS installers are made on those systems, or by a hosted build (GitHub
-    Actions) if the user wants one.
+  - Windows first (decision 2): an installer built and tested on Windows (on the user's computer, or by a hosted build on a
+    Windows machine, GitHub Actions, if the user wants one), its flows run there through `_electron`. Then macOS and Linux;
+    the Linux build can be made here.
 - **D.3 Moving in (S).**
   - *Save every stored project as a file…*: a folder chosen, every project written as `name.kurve` with its comments, and each
     one checked by opening it again and comparing check codes.
@@ -239,10 +242,48 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Flow:** last week's project with a column highlighted. Plot › New plot… shows no curves; two columns of another sheet are
     ticked; OK makes a new graph with those two only, the graph in front unchanged. From a graph's *What it plots…*, *Make a new
     graph instead* leaves that graph as it was. Undo takes back the new graph alone.
+- **D.12 The curves on the graph, as a list that reads (M).** The user's report of 10.12, with a screenshot: the part of Plot
+  setup under the columns does not follow the design system and is not intuitive. Looked at on 10.12 (1440 px, dark):
+  - **One curve is said three times.** The grid marks B as Y and A as X; the list says *B Nr2 against A Wavelength*; a second
+    box under it says *B Nr2* again, with Range, Axis and Group. The second box looks like a second curve.
+  - **The two halves can disagree.** A column ticked in the grid is not on the graph, nor in the preview, until *Add* or
+    *Replace* is pressed. This is Origin's way; the user found it unintuitive, and here it is the cause of D.11's extra steps.
+  - **The enabled button looks less like a button than the disabled ones.** *Remove* is a ghost button: it has no edge while it
+    works. *Add*, *Replace*, ↑ and ↓ are drawn with the disabled look, a dashed edge, so they look more like buttons. The cause
+    is a class, not this dialog: every ghost button, 53 in the page, gains an edge when disabled (`.btn:disabled`).
+  - **The selected curve is a full-width filled bar.** Its *against A Wavelength* is a menu, but nothing shows it but a chevron
+    after the words, so the bar reads as one large list box.
+  - **Its actions are a toolbar on the heading.** Elsewhere in Kurve a list's actions are on its rows: the constants, the
+    conditional formatting rules, the peaks, the bands.
+  - **No curve shows how it will be drawn.** There is no colour, line or symbol beside its name, so the list does not connect
+    with the preview or the legend.
+  - **A gap.** An empty space as tall as three rows sits between the grid and the heading.
 
-**The order.** D.11 can go first: it needs none of the decisions below and is a day's work. Then D.1 to D.4: the file and the
-window are what everything after them rests on (the layout saved in the file, recent files, one window per project). Then D.5 to
-D.7, which are most of the daily friction inside a project. D.8 and D.9 come last.
+  What changes:
+  - **The grid decides.** Ticking a column's Y puts a curve on the list and in the preview at once, and unticking takes it off.
+    X, errors and labels ticked change the curves they belong to. *Add* and *Replace* go.
+  - **A curve is one row, as the legend reads it.** Each row has, in order:
+    - a grip to drag it (Alt+↑ and Alt+↓ by the keys);
+    - a sample of its line or symbol in its colour, which opens the symbol and colour grid;
+    - its name: the column's long name, with the letter or the sheet only where two columns share a name (`specName`'s
+      rule);
+    - *against Wavelength*, and its parts (± *Y error C*, *labels D*) as small chips, each a menu with its chevron;
+    - a × at the end (Delete by the keys).
+  - **The selected row opens in place.** Its Range, Axis and Group show inside that row, under its line, and the name is not
+    repeated. The row is marked as the app's lists mark a selection.
+  - **No toolbar.** The heading says *Curves (2)*. With none, the list says *Tick a column's Y to add a curve*.
+  - **No gap.** The grid is as tall as its rows, up to eight, and then scrolls.
+  - **Ghost buttons fixed everywhere.** A disabled ghost button keeps no edge; its words turn `--ink-off` and it takes the
+    not-allowed pointer. DESIGN.md's states rule says so, and contrast-test checks it.
+  - **The same on a graph** (*What it plots…*) and in D.11's empty setup.
+  - **Checks.** Flow: a sheet of four columns. Tick two Ys and both are in the preview; untick one; drag the other above a third;
+    remove it with ×; give the last one a range in its own row; open *What it plots…* on the graph made and find the same rows.
+    `tools/plot-drive.mjs`'s Plot setup sections are rewritten for the new list.
+
+**The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
+daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
+in the file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8
+and D.9 come last.
 
 ## 5. The desktop program's safety
 
@@ -270,9 +311,9 @@ D.7, which are most of the daily friction inside a project. D.8 and D.9 come las
 
 ## 7. Open questions for the user
 
-1. Electron (recommended) or Tauri?
-2. Which systems need installers: Windows, macOS, Linux? Should they be signed, with the yearly fees, or unsigned, with one
-   confirmation on first start?
+1. ~~Electron or Tauri?~~ Electron (10.12).
+2. ~~Which systems?~~ All three, Windows first (10.12). Still open: signed (yearly fees) or unsigned (one confirmation on first
+   start)?
 3. Tabs and splits as the default (recommended), with the floating desk as a choice, or the floating desk kept as the default?
 4. Should the browser's project list go once the projects are files (recommended), or stay as a second way in?
 

@@ -6507,7 +6507,9 @@ many workbooks, sheets and graphs. Proposed the same day, after looking at how O
 JupyterLab do it: `ux/spec/DESKTOP_SPEC.md` (a project a `.kurve` file, one per window, with recovery apart from saving; a desktop
 program by Electron with no network; documents as tabs with splits, the Explorer always beside them, Go to by name, Back and
 Forward, related documents, an overview of the project; ten slices), and on the user's list the same day, Plot setup's *New plot* (D.11: an empty
-setup into a new graph, not the highlighted column's). Measured on the way: pages opened from disk in Chromium share
+setup into a new graph, not the highlighted column's) and its curves as a list that reads (D.12: the grid decides, a curve
+one row as the legend reads it, no toolbar; a disabled ghost button no longer drawn with an edge). Decided 10.12: Electron, and
+Windows first, then macOS and Linux. Measured on the way: pages opened from disk in Chromium share
 one storage, so any HTML file opened from disk can read every stored project. Its decisions are the user's; nothing built yet.
 
 ## Known gaps
