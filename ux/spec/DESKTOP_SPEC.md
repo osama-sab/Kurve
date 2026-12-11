@@ -99,7 +99,8 @@ From the vendors' own help pages (found 10.12; sources at the end).
 ## 3. Decisions
 
 Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user's own design. Signing with a certificate of
-our own replaced *unsigned for now* on 11.12. The others are proposed.
+our own replaced *unsigned for now* on 11.12, and is done last, just before the program is given out (11.12). The others are
+proposed.
 
 1. **Kurve as a desktop program, by Electron** (taken 10.12).
    - **What the program is:** `kurve.html` inside a small program of its own (a `desktop/` folder with a main process, a preload
@@ -127,6 +128,8 @@ our own replaced *unsigned for now* on 11.12. The others are proposed.
      - **What it does not do:** SmartScreen still warns for the first downloads, until the publisher's reputation builds; an
        EV certificate gives no shortcut since 2024. The publisher every install shows is the certificate's name: a person's,
        if it is issued to a person.
+     - **When:** last, just before the program is given out (the user's choice of 11.12). Until then every build is unsigned
+       and for testing only; the certificate is bought, and the build signed, once the program is ready for other people.
      - **Later:** macOS needs Apple's Developer ID (99 dollars a year) and notarisation; Linux needs nothing.
 2. **A project is a `.kurve` file, one per window.**
    - *Save* writes back to the file it came from; *Save As* writes a copy; *Revert* goes back to the last save.
@@ -214,8 +217,9 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Windows first (decision 2): an installer built and tested on Windows (on the user's computer, or by a hosted build on a
     Windows machine, GitHub Actions, if the user wants one), its flows run there through `_electron`. Then macOS and Linux;
     the Linux build can be made here.
-  - Signed (decision 1): the program, the installer and the uninstaller, timestamped, checked by `signtool verify` in the
-    build; a build that is not signed is not published.
+  - Signed (decision 1), at the end, before the program is given out: the program, the installer and the uninstaller,
+    timestamped, checked by `signtool verify` in the build. Until then builds are unsigned and for testing; a build given out
+    is signed.
 - **D.3 Moving in (S).**
   - The projects stored by today's Kurve become the start page's unsaved work, each with the date of its last session. Nothing
     is opened until chosen, and nothing is lost.
@@ -299,6 +303,29 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Limits it should state:** sorting by name relies on how files are named, so the table is always shown before a run
     unless the person turns that off; a background on another wavelength grid is interpolated onto the signal's (the
     subtraction already does it) and refused where the two do not overlap.
+  - **Written by a person's AI too** (the user's question of 11.12: can people have their own AI assistant write recipes?).
+    Yes, if the file is made for it, and that makes it easier for people to read too:
+    - **One plain format:** a recipe is JSON, `{"kind": "kurve-recipe", "version": 1, …}`, described by a schema that comes
+      with Kurve (in its Help, and as a JSON Schema file). Every field is named in words: a step by the name its menu shows
+      (*Subtract or divide by another column*, *Smooth*), not the code's (`ref`, `smooth`); a setting by its label in the step's
+      form; units written out (`"nm"`); files and columns by their role or name, never an internal id. Today's *Processing
+      steps as JSON* uses the code's names, and is where this starts.
+    - **Kurve writes the same form.** A recipe saved from the work done once is already a file an assistant can read and change
+      (*the same, but 600 to 750 nm and the temperature in the title*).
+    - **A description for the assistant:** Help › Recipes has *Copy a description for an AI*: the schema, what each field
+      means, two worked examples and the rules below, as text to paste into whatever assistant a person uses. Kurve sends
+      nothing anywhere itself (no network, decision 4).
+    - **Checked before anything runs, in words:** a recipe that does not read is refused with every mistake on its line and what
+      was expected (an unknown step, *did you mean Subtract baseline?*; a field missing; a range backwards), as text that can be
+      pasted back to the assistant. A recipe that reads is shown on its first group, figure and all, before any file is written.
+    - **Data, never code:** a recipe holds settings, names and formulas, and its formulas go through Kurve's own formula reader
+      (`compileExpr`), which runs arithmetic and nothing else. A recipe cannot run a program, reach the network, or write
+      anywhere but the folder chosen for its figures (§5), so one written by an assistant or a colleague is as safe to open as a
+      `.kurve` file.
+    - **The graph's look:** a recipe names a saved style or template, or carries the few settings a person sets (size, range,
+      titles, labels, fonts); a graph's other settings, in the code's own keys, travel as one block marked for an assistant to
+      leave alone.
+    - **Versions:** an older recipe is read and upgraded; a newer one is refused in words (*made by a newer Kurve*).
   - **Order:** the window and the recipe work in the page (the browser gives the PNGs as one zip, through `zipWrite`); the
     double-click, the shortcut and the command line need D.2.
   - **Open:** the recipe's name (*recipe* is the working name); one figure per group, or every group in one figure, or both;
@@ -362,7 +389,8 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
 in the file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8
-and D.9 come last. D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before.
+and D.9 come last. D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before. Signing comes last, just
+before the program is given out.
 
 ## 5. The desktop program's safety
 
@@ -393,7 +421,7 @@ and D.9 come last. D.13, if the user takes it, after D.2: its window and its rec
 
 1. ~~Electron or Tauri?~~ Electron (10.12).
 2. ~~Which systems?~~ All three, Windows first (10.12). ~~Signed?~~ With a certificate of our own (11.12, in place of
-   unsigned for now).
+   unsigned for now), bought and used last, before the program is given out (11.12).
 3. ~~Tabs or the floating desk?~~ Tabs and splits, the floating desk kept as a setting (10.12).
 4. ~~The project list?~~ It goes. Unsaved work is kept in the cache, closing warns with *Close and keep in the cache*, and the
    next start asks which to open, with the date of each one's last session (10.12, decision 3).

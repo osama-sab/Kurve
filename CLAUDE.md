@@ -6559,7 +6559,10 @@ DESKTOP_SPEC decision 1); and a check of the user's idea of a recipe, a saved ru
 dropped in (a signal and its background for each colour centre) and writes a PNG of each with the background subtracted, an
 exact X range and labels from the files' headers. On the user's Andor pair Kurve's own functions, chained by a script, did it
 in about 0.7 s, and found three gaps (Y not fitted to a typed X range, a long title cut off, an export named after the project).
-Proposed as D.13, after D.2.
+Proposed as D.13, after D.2. The same day: the certificate is left to the end, just before the program is given out (builds
+until then unsigned, for testing), and recipes are to be written by people's own AI assistants as well as by Kurve: plain JSON
+with a schema, steps and settings by the names the menus show, *Copy a description for an AI* in Help, every mistake refused in
+words that can be pasted back, data and formulas only, never code (D.13).
 
 Then, 10.12, the user's report: the same workflow in two subfolders goes wrong, above all plotting and transforming a graph with
 other columns. Found the same day and noted: `ux/spec/FOLDER_BUGS.md` (14 entries: *Every column* replacing another
