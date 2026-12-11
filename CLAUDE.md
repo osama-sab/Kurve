@@ -6553,6 +6553,14 @@ Windows first, then macOS and Linux; documents as tabs and splits; the title bar
 cache (closing warns: Save, Close and keep in the cache, Cancel; the next start asks which cached project to open, with each
 one's last session's date). Then: the floating desk kept as a setting, installers unsigned for now, the cache keeping only the previous save.
 
+Then, 11.12, the user's choices: installers signed with a certificate of our own (in place of unsigned: OV from a certificate
+authority, its key in the authority's cloud service or on a token, the program, installer and uninstaller timestamped;
+DESKTOP_SPEC decision 1); and a check of the user's idea of a recipe, a saved run that opens a small window, sorts the files
+dropped in (a signal and its background for each colour centre) and writes a PNG of each with the background subtracted, an
+exact X range and labels from the files' headers. On the user's Andor pair Kurve's own functions, chained by a script, did it
+in about 0.7 s, and found three gaps (Y not fitted to a typed X range, a long title cut off, an export named after the project).
+Proposed as D.13, after D.2.
+
 Then, 10.12, the user's report: the same workflow in two subfolders goes wrong, above all plotting and transforming a graph with
 other columns. Found the same day and noted: `ux/spec/FOLDER_BUGS.md` (14 entries: *Every column* replacing another
 graph's background subtraction, a step on this graph changing another graph that shares its curve, *Average* ticking every

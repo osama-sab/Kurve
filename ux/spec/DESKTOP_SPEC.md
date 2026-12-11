@@ -98,7 +98,8 @@ From the vendors' own help pages (found 10.12; sources at the end).
 
 ## 3. Decisions
 
-Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user's own design. The others are proposed.
+Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user's own design. Signing with a certificate of
+our own replaced *unsigned for now* on 11.12. The others are proposed.
 
 1. **Kurve as a desktop program, by Electron** (taken 10.12).
    - **What the program is:** `kurve.html` inside a small program of its own (a `desktop/` folder with a main process, a preload
@@ -110,9 +111,23 @@ Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user'
    - **The alternative, Tauri:** about a tenth of the size, but it uses the system's web view, which is Safari's engine on macOS
      and WebKitGTK on Linux. Kurve would be untested there, and some functions it uses (this computer's fonts, the list of
      displays) do not exist there.
-   - **The cost:** an installer of about 100 MB, and a build for the installer (the page itself keeps no build step). Code
-     signing, to avoid the systems' warnings, costs a yearly fee (Apple; a certificate for Windows); unsigned, the program
-     opens after one extra confirmation. **Unsigned for now** (taken 10.12).
+   - **The cost:** an installer of about 100 MB, and a build for the installer (the page itself keeps no build step).
+   - **Signed with a certificate of our own** (taken 11.12, in place of *unsigned for now*). Unsigned, Windows warns at every
+     install and an institute's IT may refuse the program outright; signed, IT can allow it with one rule for its publisher.
+     - **The certificate:** a standard (OV) code-signing certificate from a certificate authority, about €100–400 a year,
+       issued to a person or an organisation after it checks who they are. Cheaper ways: Certum's Open Source certificate
+       (about €69 a year) or SignPath Foundation (free), both only for software under an open-source licence, which Kurve
+       does not have yet; Microsoft's own signing service (Azure Artifact Signing) only if an institute applies as an
+       organisation, since individuals in the EU cannot yet.
+     - **The key** is kept on a hardware token or in the authority's cloud signing service (required of every code-signing
+       certificate since 2023). With the cloud service, GitHub Actions signs each build; with a token, the build is signed on
+       a Windows computer the token is plugged into.
+     - **What is signed:** the program, its installer and its uninstaller, each with a timestamp, so the signatures stay
+       valid after the certificate expires.
+     - **What it does not do:** SmartScreen still warns for the first downloads, until the publisher's reputation builds; an
+       EV certificate gives no shortcut since 2024. The publisher every install shows is the certificate's name: a person's,
+       if it is issued to a person.
+     - **Later:** macOS needs Apple's Developer ID (99 dollars a year) and notarisation; Linux needs nothing.
 2. **A project is a `.kurve` file, one per window.**
    - *Save* writes back to the file it came from; *Save As* writes a copy; *Revert* goes back to the last save.
    - The title says the file's name and marks unsaved changes. A new project is *Untitled* until it is first saved.
@@ -199,6 +214,8 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Windows first (decision 2): an installer built and tested on Windows (on the user's computer, or by a hosted build on a
     Windows machine, GitHub Actions, if the user wants one), its flows run there through `_electron`. Then macOS and Linux;
     the Linux build can be made here.
+  - Signed (decision 1): the program, the installer and the uninstaller, timestamped, checked by `signtool verify` in the
+    build; a build that is not signed is not published.
 - **D.3 Moving in (S).**
   - The projects stored by today's Kurve become the start page's unsaved work, each with the date of its last session. Nothing
     is opened until chosen, and nothing is lost.
@@ -251,6 +268,41 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Tasks timed as a person does them: find sample B's fitted graph, compare two projects' graphs side by side, go back to the
     sheet a graph came from, put three graphs in a figure, recover after a crash.
   - Two lab days of 40 minutes.
+
+- **D.13 A recipe: from files to figures (M, proposed 11.12).** The user's request: a saved recipe opens a small window, the
+  files are dropped in and sorted (a signal and its background, for each of several colour centres), and Kurve writes a PNG
+  for each with the background subtracted, the exact X range and labels taken from the raw files.
+  - **Made by doing it once.** The work is done by hand on one pair in a project (the import, the steps, the graph, the range,
+    the labels, the export's size), and *File › Save as a recipe…* takes it from the graph and its column, as a template takes
+    a graph's look (PLOT2_SPEC 7.7). There is no settings form to learn. A recipe holds:
+    - how files are sorted: a role from the name (`_BG`, `background`, `dark` for the background) and a group from the rest of
+      the name or a header field;
+    - the steps of the signal, with the background subtracted, scaled by the headers' exposure × accumulations when the two
+      differ;
+    - the graph (a template), its X range in its units, and Y fitted to what is in that range or typed;
+    - labels with placeholders filled from the files: `{group}`, `{file}`, any header field (`{Exposure Time (secs)}`);
+    - the export (size, tick numbers in points, dpi), and file names by a pattern (`{group}_bg.png`).
+  - **The window.** Double-clicking a recipe file, a shortcut to it, or files dropped on the shortcut opens a small window
+    (the same `kurve.html`, with only this window shown): the recipe's name, Import and a drop area, a table of the files
+    sorted into groups and roles (set by the rules, changed by a list or by dragging; a file without a partner said, never
+    guessed), a picture of each group's figure, the folder they go to, and *Make the figures*. Beside each PNG, if asked: the
+    project as a `.kurve` file and a CSV of what is drawn. The PNG's text records the recipe and the raw files' check codes.
+  - **Without a window:** `kurve --recipe NV.kurverecipe files… --out folder`, for a script or a measurement program.
+  - **Viability, measured 11.12** on the user's Andor pair (Nr1, Nr1_BG): Kurve's own functions, chained by a script, take the
+    two files to a PNG of 85 × 60 mm at 600 dpi in about 0.7 s after a page start of 0.4 s, with the background subtracted,
+    630 to 800 nm shown and the header's exposure, grating, temperature and date in a label. Nothing new was needed in the
+    reading, the subtraction, the drawing or the export. It found three gaps, each a fix for everyone too:
+    1. Y left automatic with X's limits typed is fitted to all the data, here ±1.5×10⁶ from the laser line, not to the range
+       shown; a range shown needs *Y fitted to it*.
+    2. A long title is cut off at the figure's edge; a label made from headers can be long, so it wraps or shrinks.
+    3. An export is named after the project; a recipe names each figure after its group.
+  - **Limits it should state:** sorting by name relies on how files are named, so the table is always shown before a run
+    unless the person turns that off; a background on another wavelength grid is interpolated onto the signal's (the
+    subtraction already does it) and refused where the two do not overlap.
+  - **Order:** the window and the recipe work in the page (the browser gives the PNGs as one zip, through `zipWrite`); the
+    double-click, the shortcut and the command line need D.2.
+  - **Open:** the recipe's name (*recipe* is the working name); one figure per group, or every group in one figure, or both;
+    whether a recipe also fits (a peak's position in a label).
 
 **Also on the list (the user's request of 10.12)**
 
@@ -310,14 +362,15 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
 in the file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8
-and D.9 come last.
+and D.9 come last. D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before.
 
 ## 5. The desktop program's safety
 
 - **The page cannot reach the computer.** It runs with Node switched off, in Chromium's sandbox, with context isolation, so it
   has no access to the computer beyond what the preload script lends it.
 - **The preload lends a handful of calls:** open a file chosen in the system's dialog, save to a file the person opened or
-  chose, the recent list, show a file in its folder, open a new window, and mark the window as edited.
+  chose, the recent list, show a file in its folder, open a new window, and mark the window as edited; for a recipe (D.13),
+  write new files into the folder the person chose for its figures, and nowhere else.
 - **The main process opens only files the person chose,** in a dialog or through the system (a double-click, *Open with*, a
   drop). Every path is checked, and a `.kurve` file goes through the same checks as today (`pfCheck`'s refusals in words, the
   size limit).
@@ -339,7 +392,8 @@ and D.9 come last.
 ## 7. Open questions for the user
 
 1. ~~Electron or Tauri?~~ Electron (10.12).
-2. ~~Which systems?~~ All three, Windows first; unsigned for now (10.12).
+2. ~~Which systems?~~ All three, Windows first (10.12). ~~Signed?~~ With a certificate of our own (11.12, in place of
+   unsigned for now).
 3. ~~Tabs or the floating desk?~~ Tabs and splits, the floating desk kept as a setting (10.12).
 4. ~~The project list?~~ It goes. Unsaved work is kept in the cache, closing warns with *Close and keep in the cache*, and the
    next start asks which to open, with the date of each one's last session (10.12, decision 3).
@@ -370,3 +424,12 @@ and D.9 come last.
   [Automated testing](https://electronjs.org/docs/latest/tutorial/automated-testing);
   [Playwright, Electron](https://playwright.dev/docs/api/class-electron)
 - [Tauri, configuration](https://v2.tauri.app/reference/config/)
+
+## Sources on signing (11.12)
+
+- [Code signing options for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options);
+  [SmartScreen reputation](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
+- [Artifact Signing outside the US and Canada](https://github.com/Azure/artifact-signing-action/issues/81)
+- [EV certificates no longer give immediate reputation](https://www.todesktop.com/blog/posts/windows-apps-psa-ev-certs-do-not-grant-immediate-reputation-anymore)
+- [Certum, code signing](https://shop.certum.eu/code-signing.html); [SignPath Foundation](https://signpath.org/)
+- [GÉANT TCS](https://security.geant.org/services/tcs/); [the end of the Sectigo contract](https://uni-jena.de/en/286869/2024-11-20-sectigo-end-of-contract)
