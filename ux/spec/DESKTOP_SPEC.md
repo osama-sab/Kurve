@@ -209,6 +209,9 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
     and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
     documents; fonts bundled; no network.
+  - Native dialogs keep the page's two places (12.12, the user's report of the import opening in the browser's cache): data
+    files start where data was last imported, project files where a project was last opened or saved, each given to the dialog
+    as its `defaultPath` and kept with the program's settings, so neither an export nor a project saved elsewhere moves them.
   - Flow (through Playwright's `_electron`):
     - a `.kurve` file opened as the system would hand it over, and a second one in a second window;
     - a graph copied from one to the other;

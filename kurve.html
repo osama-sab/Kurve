@@ -27678,7 +27678,10 @@ async function matFromColsDlg(){ const p=P(); if(!p||S.readOnly) return; const m
   const b=matBookNew(s); matSaveNew([b],{undo:"making a matrix from columns",log:`made the matrix ${s.name} from ${what}`});
   matOpen(b.id,s.id); if(text) toast(`${text} cell${text===1?" holds":"s hold"} text, left empty in ${s.name}.`); }
 // Data › Matrix › From a picture…: a PNG or JPEG, its grey values or one channel, 0 to 255.
-function matFromPicture(){ if(S.readOnly||!P()) return; const inp=document.createElement("input"); inp.type="file"; inp.accept="image/png,image/jpeg,.png,.jpg,.jpeg";
+async function matFromPicture(){ if(S.readOnly||!P()) return;
+  const fs=await pickOpen("data",{types:[{description:"Pictures",accept:{"image/png":[".png"],"image/jpeg":[".jpg",".jpeg"]}}]});
+  if(fs){ if(fs[0]) matPicture(fs[0]); return; } if(fs===null) return;
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="image/png,image/jpeg,.png,.jpg,.jpeg";
   inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(f) matPicture(f); }; inp.click(); }
 async function matPicture(f){ let bm; try{ bm=await createImageBitmap(f); }catch(e){ toast(`${f.name} is not a picture this browser can read.`); return; }
   const w=bm.width, h=bm.height; if(w*h>MAT_MAX){ toast(`${f.name} has ${(w*h).toLocaleString("en")} pixels; a matrix holds ${MAT_MAX.toLocaleString("en")} at most.`); return; }
@@ -33935,6 +33938,7 @@ function pfDoc(pid){ const q=pid===S.pid?P():(S.projects||[]).find(x=>x.id===pid
   return {format:"kurve-project",fv:PF_FV,v:q.v||null,saved:new Date().toISOString(),by:who(),fp:(q.raw&&q.raw.fp)||"",project:pr,comments:pfComments(pid),extra:{}}; }
 async function pfGzip(text){ const s=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")); return new Response(s).blob(); }
 function pfCanWrite(){ return typeof CompressionStream!=="undefined"; }
+const PF_TYPES=[{description:"Kurve project",accept:{"application/x-kurve-project":[".kurve"]}}];
 // File › Save to a file… (Ctrl+S) and Save a copy to a file… (Ctrl+Shift+S).
 async function saveProjectFile(copy){ const p=P(); if(!p) return false;
   if(!pfCanWrite()){ toast("This browser cannot write a project file (it has no CompressionStream)."); return false; }
@@ -33942,10 +33946,11 @@ async function saveProjectFile(copy){ const p=P(); if(!p) return false;
   const doc=pfDoc(S.pid); if(!doc) return false;
   const blob=await pfGzip(JSON.stringify(doc)), name=safeName(projName(p),".kurve"), pid=S.pid;
   if(typeof window.showSaveFilePicker==="function"&&!S.downloads){
+    // The save dialog starts where this project was last saved, else where the last project was taken from (PICK_ID).
     for(let tries=0;tries<2;tries++){ let h=copy?null:PF_HANDLES.get(pid);
-      try{ if(!h) h=await window.showSaveFilePicker({suggestedName:name,types:[{description:"Kurve project",accept:{"application/x-kurve-project":[".kurve"]}}]});
+      try{ if(!h){ h=await pickRun("proj",x=>window.showSaveFilePicker(x),{suggestedName:name,types:PF_TYPES}); if(h===false) break; if(!h) return false; }
         const w=await h.createWritable(); await w.write(blob); await w.close();
-        if(!copy) PF_HANDLES.set(pid,h); pfMark(pid,h.name); toast(`Saved to ${h.name}.`); return true; }
+        if(!copy) PF_HANDLES.set(pid,h); pickKeep("proj",h); pfMark(pid,h.name); toast(`Saved to ${h.name}.`); return true; }
       catch(e){ if(e&&e.name==="AbortError") return false; PF_HANDLES.delete(pid); if(tries) break; } } }
   const ok=await saveFile(name,blob,"application/gzip");
   if(ok){ pfMark(pid,name); toast(ok==="dialog"?`Saved ${name}.`:`Saved ${name} to your downloads.`); }
@@ -33990,7 +33995,8 @@ function pfCheck(doc){
   const comments=Array.isArray(doc.comments)?doc.comments.filter(c=>c&&typeof c==="object"&&!Array.isArray(c)&&typeof c.id==="string"&&c.id):[];
   return {doc:Object.assign({},doc,{project:Object.assign({},pr,{cols},mats!==undefined?{mats}:{}),comments})}; }
 // File › Open a project file…, a .kurve chosen to import or dropped on the window.
-function pickProjectFile(){ if(S.readOnly||!S.store) return; $("#projFileIn").click(); }
+async function pickProjectFile(){ if(S.readOnly||!S.store) return;
+  const fs=await pickOpen("proj",{types:PF_TYPES}); if(fs===false){ $("#projFileIn").click(); return; } if(fs&&fs[0]) openProjectFile(fs[0]); }
 const isProjFile=f=>!!f&&/\.kurve$/i.test(f.name||"");
 async function openProjectFile(f){ if(!f) return; if(S.readOnly||!S.store){ toast("You can view this workspace but not open projects into it."); return; }
   const r=await pfRead(f);
@@ -35387,9 +35393,11 @@ async function editLineList(id){
   // The dialog's own elements, not its body, which the next dialog reuses.
   const ta=$("#llText"), cnt=$("#llCount"), count=()=>{ const q=parseLineList(ta.value); cnt.textContent=q.items.length?`${q.items.length} line${q.items.length===1?"":"s"}${q.skipped?`, ${q.skipped} without a number`:""}`:""; };
   ta.addEventListener("input",count); count();
-  $("#llFile").addEventListener("click",()=>{ const inp=document.createElement("input"); inp.type="file"; inp.accept=".csv,.txt,.tsv,.dat,text/*";
-    inp.onchange=()=>{ const fl=inp.files&&inp.files[0]; if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ ta.value=String(rd.result).slice(0,200000); ta.dispatchEvent(new Event("input",{bubbles:true})); }; rd.readAsText(fl); };
-    inp.click(); });
+  $("#llFile").addEventListener("click",async()=>{ const take=fl=>{ if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ ta.value=String(rd.result).slice(0,200000); ta.dispatchEvent(new Event("input",{bubbles:true})); }; rd.readAsText(fl); };
+    const fs=await pickOpen("data",{types:[{description:"Lists of lines",accept:{"text/plain":[".csv",".txt",".tsv",".dat"]}}]});
+    if(fs){ take(fs[0]); return; } if(fs===null) return;
+    const inp=document.createElement("input"); inp.type="file"; inp.accept=".csv,.txt,.tsv,.dat,text/*";
+    inp.onchange=()=>take(inp.files&&inp.files[0]); inp.click(); });
   const r=await prom;
   if(!r) return;
   const pr=parseLineList(r.llText), item={id:own?own.id:"L"+Date.now().toString(36)+(colSeq++).toString(36),name:r.llName.trim().slice(0,60),unit:r.llUnit.trim().slice(0,20),items:pr.items};
@@ -42136,12 +42144,77 @@ function tabKeys(sel,attr,fn){
   });
 }
 /* ============================================================
+   Where the file dialogs start (the user's report of 12.12)
+   ============================================================
+   A page's file box (<input type=file>) opens where the browser last opened any file box, a place no page can set: after
+   an import and an analysis the Windows dialog opened in the browser's cache folder. Where the browser can (Chrome and
+   Edge, the page in a window of its own), Kurve opens its dialogs itself, each kind of file with a folder of its own: data
+   (files, folders, pictures, lists of lines) and projects. Each starts where the last of its kind was taken from (that file's
+   or folder's handle kept in this browser, the database kurve-pick, read at the start so the dialog opens at once after the
+   click) and has an id, so the browser keeps the folder too. Elsewhere, under automation and in claude.ai, the box as before. */
+const PICK_ID={data:"kurve-data",proj:"kurve-projects"};
+const PICKH={}; // the handles kept: {data, proj}
+let PICKDB=null;
+function pickDb(){ if(PICKDB) return PICKDB;
+  PICKDB=new Promise(res=>{ try{ const r=indexedDB.open("kurve-pick",1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore("h"); }catch(e){} };
+    r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(e){ res(null); } });
+  return PICKDB; }
+async function pickLoad(){ const db=await pickDb(); if(!db) return;
+  await Promise.all(Object.keys(PICK_ID).map(k=>new Promise(res=>{ try{ const q=db.transaction("h").objectStore("h").get(k);
+    q.onsuccess=()=>{ const h=q.result; if(h&&typeof h.kind==="string"&&!(k in PICKH)) PICKH[k]=h; res(); }; q.onerror=()=>res(); }catch(e){ res(); } }))); }
+async function pickKeep(k,h){ if(!h) return; PICKH[k]=h; const db=await pickDb(); if(!db) return;
+  try{ db.transaction("h","readwrite").objectStore("h").put(h,k); }catch(e){} }
+// Kurve's own dialogs: the API there, a page of its own (not claude.ai's frame) and no automation, unless a test asks
+// (kurve.pickfsa, with the pickers stubbed).
+function pickNative(dir){ const fn=dir?window.showDirectoryPicker:window.showOpenFilePicker;
+  if(typeof fn!=="function"||S.downloads) return false;
+  try{ if(window.top!==window.self) return false; }catch(e){ return false; }
+  if(navigator.webdriver){ try{ return localStorage.getItem("kurve.pickfsa")==="1"; }catch(e){ return false; } }
+  return true; }
+// Runs a picker from where the last file of its kind was taken, and again without it when that place has gone.
+// The result; null when cancelled; false when it cannot be shown (then the caller's box).
+async function pickRun(k,fn,o){ const st=PICKH[k], base=Object.assign({id:PICK_ID[k]},o);
+  try{ return await fn(st?Object.assign({startIn:st},base):base); }
+  catch(e){ if(e&&e.name==="AbortError") return null;
+    if(!st) return false;
+    try{ return await fn(base); }catch(e2){ return e2&&e2.name==="AbortError"?null:false; } } }
+// The files chosen (an array), null when cancelled, false to fall back to the box.
+async function pickOpen(k,o){ if(!pickNative()) return false; o=o||{};
+  const hs=await pickRun(k,x=>window.showOpenFilePicker(x),Object.assign({multiple:!!o.multiple},o.types?{types:o.types}:{}));
+  if(!hs) return hs; if(!hs.length) return null;
+  const fs=[]; try{ for(const h of hs) fs.push(await h.getFile()); }catch(e){ toast("That file could not be read."); return null; }
+  pickKeep(k,hs[0]); return fs; }
+// A folder's files with their paths (the folder's name first, as the box gives them), hidden ones left out, IMP_MAX at most.
+async function pickFolderFiles(){ if(!pickNative(true)) return false;
+  const d=await pickRun("data",x=>window.showDirectoryPicker(x),{mode:"read"}); if(!d) return d;
+  pickKeep("data",d); const out=[]; let more=false;
+  const walk=async(h,path)=>{ for await(const [name,c] of h.entries()){ if(more) return; if(/^\./.test(name)) continue;
+      if(c.kind==="file"){ if(out.length>=IMP_MAX){ more=true; return; } const f=await c.getFile(); try{ f._kpath=path+name; }catch(e){} out.push(f); }
+      else await walk(c,path+name+"/"); } };
+  try{ await walk(d,d.name+"/"); }catch(e){ toast("The folder could not be read."); return null; }
+  if(more) toast(`Importing the first ${IMP_MAX} files of the folder: it holds more.`);
+  return out; }
+// The data files' extensions, the box's (one list).
+function pickDataTypes(){ const a=($("#fileIn")&&$("#fileIn").getAttribute("accept"))||"";
+  const ex=a.split(",").map(s=>s.trim()).filter(s=>/^\.[A-Za-z0-9+]{1,15}$/.test(s));
+  return ex.length?[{description:"Data files",accept:{"application/octet-stream":ex}}]:null; }
+// What the import box does with what is chosen, whichever way it was chosen.
+function takeFiles(fs){ const pf=fs.filter(isProjFile), rest=fs.filter(f=>!isProjFile(f));
+  pf.reduce((q,f)=>q.then(()=>openProjectFile(f)),Promise.resolve()); if(rest.length>1) readFilesIn(rest); else if(rest[0]) readFileIn(rest[0]); }
+function takeFolder(fs){ fs=fs.filter(f=>!/(^|\/)\./.test(f._kpath||f.webkitRelativePath||f.name)&&!isProjFile(f));
+  if(fs.length) readFilesIn(fs,{dir:true}); else toast("The folder holds no files to import."); }
+/* ============================================================
    Projects
    ============================================================ */
 // The file picker; replace (from File › Replace the data…, after asking) makes the import replace the project.
-function pickFile(replace){ if(S.readOnly||!S.store) return; S.impReplace=replace===true?true:null; $("#fileIn").click(); }
+async function pickFile(replace){ if(S.readOnly||!S.store) return; S.impReplace=replace===true?true:null;
+  const fs=await pickOpen("data",{multiple:true,types:pickDataTypes()});
+  if(fs===false){ $("#fileIn").click(); return; }
+  if(!fs){ S.impReplace=null; return; }
+  takeFiles(fs); }
 // File › Import a folder…: every file of a folder and its subfolders, which become folders of the project (IMPORT_SPEC).
-function pickFolder(){ if(S.readOnly||!S.store) return; S.impReplace=null; $("#dirIn").click(); }
+async function pickFolder(){ if(S.readOnly||!S.store) return; S.impReplace=null;
+  const fs=await pickFolderFiles(); if(fs===false){ $("#dirIn").click(); return; } if(fs) takeFolder(fs); }
 async function replaceData(){ const p=P(); if(!p||S.readOnly) return;
   if(!await confirmDlg("Replace the data?",`Everything in “${projName(p)}”, its columns, graphs and fits, is replaced by the file you choose next. Undo brings it back.`,"Choose a file…",true)) return;
   pickFile(true); }
@@ -42210,7 +42283,7 @@ async function loadExample(kind){
    Boot
    ============================================================ */
 function wireStatic(){
-  setupRanges(); setupSupify(); setupCmdk(); setupNotes(); setupAnaActs(); setupMentions(); setupAway(); setupCtx(); loadLayout(); setupWins(); setupGraph(); setupWs(); setupDrop(); wireXpl(); setupPlotDetails(); setupRichTools(); setupCombos(); setupMotionKeep(); setupExportFigure(); fitToolbar(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitToolbar); wireStepForms($("#pane-tool"));
+  pickLoad(); setupRanges(); setupSupify(); setupCmdk(); setupNotes(); setupAnaActs(); setupMentions(); setupAway(); setupCtx(); loadLayout(); setupWins(); setupGraph(); setupWs(); setupDrop(); wireXpl(); setupPlotDetails(); setupRichTools(); setupCombos(); setupMotionKeep(); setupExportFigure(); fitToolbar(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitToolbar); wireStepForms($("#pane-tool"));
   document.querySelectorAll(".rb[data-rmenu]").forEach(b=>b.addEventListener("click",()=>toggleMenu(b,()=>menuItems(b.dataset.rmenu),{label:b.textContent.trim()})));
   // With a menu open, the pointer passing over another menu's name opens it only after
   // resting there 150 ms, so a pointer crossing the bar on its way to a submenu changes nothing.
@@ -42235,10 +42308,9 @@ function wireStatic(){
   $("#importBtn").onclick=pickFile; $("#emptyImport").onclick=pickFile; $("#wsEmptyImport").onclick=pickFile;
   { const ws=$("#ws"), gone=()=>{ if(!S.wsEmptyGone){ S.wsEmptyGone=true; wsEmptyShow(); } }; ws.addEventListener("pointerdown",gone,true); ws.addEventListener("keydown",gone,true); }
   $("#emptyPlot").onclick=()=>openPlotDlg(wsSelColIds());
-  $("#fileIn").addEventListener("change",e=>{ const fs=[...e.target.files]; e.target.value=""; const pf=fs.filter(isProjFile), rest=fs.filter(f=>!isProjFile(f));
-    pf.reduce((q,f)=>q.then(()=>openProjectFile(f)),Promise.resolve()); if(rest.length>1) readFilesIn(rest); else if(rest[0]) readFileIn(rest[0]); });
+  $("#fileIn").addEventListener("change",e=>{ const fs=[...e.target.files]; e.target.value=""; takeFiles(fs); });
   $("#projFileIn").addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) openProjectFile(f); });
-  $("#dirIn").addEventListener("change",e=>{ const fs=[...e.target.files].filter(f=>!/(^|\/)\./.test(f.webkitRelativePath||f.name)&&!isProjFile(f)); e.target.value=""; if(fs.length) readFilesIn(fs,{dir:true}); else toast("The folder holds no files to import."); });
+  $("#dirIn").addEventListener("change",e=>{ const fs=[...e.target.files]; e.target.value=""; takeFolder(fs); });
   $("#addColBtn").onclick=e=>toggleMenu(e.currentTarget,wsInsertItems,{label:"Insert"});
   // With columns to plot selected, the quick list (and Plot setup… at its top); with none, the dialog.
   { const pb=$("#wsPlotBtn"); pb.onclick=()=>{ const sel=wsSelColIds(); if(!plotWhat(sel).ys.length&&!(menuOpen&&menuOpen.trigger===pb)){ openPlotDlg(sel); return; } toggleMenu(pb,()=>plotItems(sel),{label:"Plot"}); }; }

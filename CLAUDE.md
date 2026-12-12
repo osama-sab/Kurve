@@ -996,6 +996,18 @@ graph first, with the taskbar kept at the bottom of the screen.
   80 % of its cells). A column made from one carries `tfmt` (`impBuild`, `batchFile`'s `xt`);
   the worksheet shows it with `tfmtText`, and a graph against such an X numbers its axis that
   way unless the axis's format is set (`buildPlot`, `timeTicks`).
+  **Where the file dialogs start** (the user's report of 12.12: after an import, an analysis and an export, the next import's
+  dialog opened in the browser's cache folder; a page's file box opens wherever the browser last opened one, and a page cannot
+  set that): `pickOpen(k, o)`, `pickFolderFiles()` and `pickRun(k, fn, o)` open the File System Access pickers
+  (`showOpenFilePicker`, `showDirectoryPicker`, `showSaveFilePicker`) with an `id` of their own (`PICK_ID`: `data` the files
+  and folders imported, `proj` the `.kurve` files) and `startIn` the last file or folder chosen of that kind (`PICKH`, kept in
+  IndexedDB's `kurve-pick` (store `h`) by `pickKeep`, read at boot by `pickLoad`): a start no longer there is tried again
+  without it; a cancel is nothing (`S.impReplace` cleared). `pickNative(dir)` says when: the API there, not inside a frame or
+  the claude.ai runtime, not under automation unless `kurve.pickfsa` is "1" (the drive stubs the pickers); else, or when the
+  picker refuses with and without its start, the old file box (`#fileIn`, `#dirIn`, `#projFileIn`, the picture's and the line
+  list's). `pickDataTypes()` (the file box's `accept` as the picker's types), `takeFiles(fs)` (project files opened, the rest
+  read as before), `takeFolder(fs)` (hidden files and project files left out); `pickFile`, `pickFolder`, `pickProjectFile`,
+  `saveProjectFile`, `matFromPicture` and the line list go through them (`PF_TYPES` the project files').
   Files arrive through `readFileIn` (the Import button, Ctrl+O) and `importText`, which refuses
   binary instrument files with a reason (`looksBinary`). **The dialog never plots**: the
   columns go into the worksheet (`impGraphs(p, ids, "none", fresh)` closes an empty first
@@ -4422,7 +4434,9 @@ columns in other languages, a narrow window of its own, the dock's edge dragged 
 and back; 19.11, =9 typed into an empty sheet's F(x)= row giving 32 values that follow the sheet,
 and a radius from 280 down to 50 with jitter imported as X and drawn with no step back, as recorded
 when asked, masked, exported and decimated, an angle past 360° in two runs, a loop kept round, 2θ
-and φ as axis names); add a section to it for each report fixed.
+and φ as axis names; 12.12, the import's picker starting where the last file was chosen, after a step, an export and a reload,
+a cancel, a start no longer there, a refusal falling back to the file box, a folder, the project files' own place); add a
+section to it for each report fixed.
 `node tools/lab-day.mjs [path] [minutes] [seed]` (Playwright) is a working day of erratic use through
 the pointer and keys (typing junk into cells and fields, sizing columns and rows, zooming, every
 pointer tool, wandering the menus and right-click menus, dialogs answered at random, windows
@@ -4757,6 +4771,12 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   And a script that reads `kurve.html` in text mode writes it back with LF: convert back to
   CRLF, or the diff claims every line changed and hides what really did. It happened again in wave 5's first slice and went
   unseen for seven commits: `tools/suite.sh` checks it first now (`crlf`).
+- **A page's file box opens where the browser last opened one.** Kurve's import box is an `<input type=file>`, and Chrome
+  keeps one last folder for every such box of every page; the user found the import opening in the browser's cache folder after
+  an analysis and an export. No page can set that folder; the File System Access pickers can (an `id` and a `startIn` handle),
+  so the import, the folder, the project files and the pictures each start where that kind of file was last chosen, and only a
+  browser without them keeps the browser's own folder. A test that asked for a file chooser never saw this: the drive stubs the
+  pickers and checks what each was asked to start in.
 - **The preview pane serves a snapshot**, so `location.reload()` re-runs stale code. Navigate to
   the file again after editing.
 - **Undo has to cover the panel you are working in, not just the document.** The peak set being
@@ -6597,6 +6617,11 @@ writing it, public names kept for good for every step and setting, every setting
 for what is read from a file; the three gaps fixed first for everyone; the walls ahead (fonts, folders from a browser, later
 versions, messy pairing, a schema for good) in DESKTOP_SPEC's D.13, its open questions the user's.
 
+Then, 12.12, the user's report: after an import, an analysis and an export, Windows' file dialog for the next import opened in
+the browser's cache folder. Fixed the same day: the import, Import a folder, Open and Save a project file, a picture and a list
+of lines open the browser's own pickers where it has them (Chrome and Edge), each starting where that kind of file was last
+chosen, kept across a reload; elsewhere the browser's file box as before. `tools/review-drive.mjs` 12.12 drives it.
+
 ## Known gaps
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
@@ -7003,6 +7028,10 @@ versions, messy pairing, a schema for good) in DESKTOP_SPEC's D.13, its open que
   iterations, 1e-12); *1 iteration* is a Levenberg–Marquardt step (not with the X errors); the
   list of iterations keeps the last 200 rows, is this browser's alone and is not in the
   project; *Stop* is heard between slices, so an iteration slower than a slice ends first
+- Where the file dialogs start: only where the browser has its own pickers (Chrome and Edge, Kurve opened as a page of its
+  own); Firefox and Safari, and Kurve inside claude.ai's frame, open the browser's file box wherever the browser last opened one.
+  Data files and project files each have one place (not one per project); a file dropped on the window is not remembered as a
+  place
 - Project files: a file is the project at the moment it was saved (the browser cannot keep a file
   in step with a project, nor watch one); opening one always makes a new project (Copy from another
   project merges); the file written again by Ctrl+S is remembered for the session only (after a

@@ -2894,3 +2894,14 @@ column's own original and the graphs' own copies.
 - **The empty start goes.** The first workbook made in a folder takes over the project's untouched Book 1, rather than
   leaving it empty at the top for every list to offer. Plot setup from a sheet opened in the Explorer starts from that sheet's
   columns; OK that changes nothing says so and leaves no log line.
+
+### 2026-12-12: the file dialogs start where your files are
+
+The user's report: after an import, an analysis and an export, the next import's dialog opened in the browser's cache folder.
+A page's file box opens wherever the browser last opened any file box, and a download or another page's box can move that.
+
+- **Each kind of file has its place.** The data imported (files and folders) and the project files each start where that kind
+  was last chosen, kept across a reload, so an export or a project saved elsewhere never moves where the next import opens.
+  The browser's own pickers do it where they exist (Chrome and Edge); elsewhere the browser's file box, as before.
+- **A dialog that cannot start there still opens.** A folder that has gone, or a picker the browser refuses, falls back to
+  the picker without a start, then to the file box; cancelling does nothing at all.

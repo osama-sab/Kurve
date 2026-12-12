@@ -782,6 +782,110 @@ await page(async p => {
   check("a copy drawn by two graphs is split on the next save: each graph its own, with the steps", sp.a && sp.b && sp.diff && sp.steps.join() === "1,1" && !sp.check.length, JSON.stringify(sp));
 }, { name: "10.12 the same work in two folders", vw: { width: 1600, height: 950 } });
 
+/* 12.12, the user's report: after an import and an analysis, the next import's Windows dialog opened in the browser's cache
+   folder. A file box opens where the browser last opened any file box; Kurve's own dialogs keep a folder of their own, for data
+   and for projects. No native dialog can be driven here: the pickers are stubbed (kurve.pickfsa), and the files and folders
+   they hand back are real handles in the browser's private file system, so what Kurve keeps is what a real dialog would give. */
+await page(async p => {
+  const W = t => p.waitForTimeout(t);
+  let chooser = 0; p.on("filechooser", () => chooser++);
+  const stub = () => p.evaluate(() => {
+    window.__calls = []; window.__next = null; window.__fail = null; window.__failStart = false; window.__failAll = null;
+    const rec = (kind, o) => { __calls.push({ kind, id: o.id, multiple: !!o.multiple, start: o.startIn ? o.startIn.name : null, types: (o.types || []).map(t => Object.values(t.accept).flat().join(" ")).join("|") });
+      if (__failAll) throw new DOMException("refused", __failAll);
+      if (__fail) { const f = __fail; __fail = null; throw new DOMException("refused", f); }
+      if (__failStart && o.startIn) throw new DOMException("gone", "NotFoundError"); return __next; };
+    window.showOpenFilePicker = async o => rec("open", o || {});
+    window.showSaveFilePicker = async o => rec("save", o || {});
+    window.showDirectoryPicker = async o => rec("dir", o || {}); });
+  const csvA = "Wavelength,Intensity\n" + Array.from({ length: 40 }, (_, i) => `${500 + i},${(10 + 5 * Math.sin(i / 4)).toFixed(3)}`).join("\n");
+  await p.evaluate(async t => { localStorage.setItem("kurve.pickfsa", "1");
+    const root = await navigator.storage.getDirectory();
+    const put = async (dir, name, text) => { const h = await dir.getFileHandle(name, { create: true }); const w = await h.createWritable(); await w.write(text); await w.close(); return h; };
+    const data = await root.getDirectoryHandle("Lab data", { create: true }), run1 = await root.getDirectoryHandle("Run 1", { create: true }), sub = await run1.getDirectoryHandle("sub", { create: true });
+    window.__h = { a: await put(data, "first.csv", t), b: await put(data, "second.csv", t.replace(/Intensity/, "Counts")) };
+    await put(run1, "a.csv", t); await put(sub, "b.csv", t); await put(run1, ".hidden.csv", t);
+    window.__run1 = run1; window.__projDir = await root.getDirectoryHandle("Projects", { create: true }); }, csvA);
+  await stub();
+  // The first import: Kurve's dialog, the data's id, the data types, from nowhere in particular.
+  await p.evaluate(() => { __next = [__h.a]; });
+  await p.click("#importBtn"); await p.waitForFunction(() => !$("#impModal").hidden, null, { timeout: 8000 });
+  let c = await p.evaluate(() => __calls.slice());
+  check("Import opens Kurve's own dialog: the data's folder (kurve-data), several files at once, the data's types", c.length === 1 && c[0].kind === "open" && c[0].id === "kurve-data" && c[0].multiple && /\.csv/.test(c[0].types) && /\.kurve/.test(c[0].types) && chooser === 0, JSON.stringify([c, chooser]));
+  check("…and the file chosen is read", await p.evaluate(() => S.imp && S.imp.fname === "first.csv"));
+  await p.evaluate(() => doImport()); await W(600);
+  // An analysis between, as in the report: a step and an export.
+  await p.evaluate(() => { const id = yCols().find(y => y.name === "Intensity").id; openTool("norm", { col: id }); S.pending.dest = "data"; applyTool(); }); await W(400);
+  await p.evaluate(() => exportCsv()); await W(400);
+  // The next import starts where the first file was taken from.
+  await p.evaluate(() => { __calls = []; __next = [__h.b]; });
+  await p.click("#importBtn"); await p.waitForFunction(() => !$("#impModal").hidden && S.imp.fname === "second.csv", null, { timeout: 8000 });
+  c = await p.evaluate(() => __calls.slice());
+  check("after the import, a step and an export, the next import starts in the folder of the file taken last", c.length === 1 && c[0].start === "first.csv", JSON.stringify(c));
+  await p.evaluate(() => doImport()); await W(600);
+  // Kept in this browser: after a reload the dialog still starts there.
+  await p.reload(); await ready(p); await p.evaluate(() => { prefSet("anim", false); applyAnim(); }); await W(400); await stub();
+  await p.evaluate(async () => { const root = await navigator.storage.getDirectory(), d = await root.getDirectoryHandle("Lab data"); window.__h = { a: await d.getFileHandle("first.csv"), b: await d.getFileHandle("second.csv") }; window.__run1 = await root.getDirectoryHandle("Run 1"); window.__projDir = await root.getDirectoryHandle("Projects"); __next = [__h.a]; });
+  await p.click("#importBtn"); await p.waitForFunction(() => !$("#impModal").hidden, null, { timeout: 8000 });
+  c = await p.evaluate(() => __calls.slice());
+  check("after a reload, the dialog starts where the last file was taken from (kept in this browser)", c.length === 1 && c[0].start === "second.csv", JSON.stringify(c));
+  await p.evaluate(() => closeImport()); await W(300);
+  // Cancelled: nothing read, no box opened behind it, Replace forgotten.
+  const cols0 = await p.evaluate(() => P().cols.length);
+  await p.evaluate(() => { __calls = []; __fail = "AbortError"; replaceData(); }); await W(300);
+  await p.click("#dlgOk").catch(() => {}); await W(500);
+  check("the dialog cancelled: nothing imported, no file box opened behind it, Replace the data forgotten", await p.evaluate(n => P().cols.length === n && $("#impModal").hidden && S.impReplace === null, cols0) && chooser === 0, JSON.stringify([chooser, await p.evaluate(() => S.impReplace)]));
+  // The folder of the last file gone: asked again without it.
+  await p.evaluate(() => { __calls = []; __failStart = true; __next = [__h.a]; });
+  await p.click("#importBtn"); await p.waitForFunction(() => !$("#impModal").hidden, null, { timeout: 8000 });
+  c = await p.evaluate(() => __calls.slice());
+  check("the folder of the last file gone: the dialog is asked again from the browser's own", c.length === 2 && c[0].start === "first.csv" && c[1].start === null, JSON.stringify(c));
+  await p.evaluate(() => { if (!$("#impModal").hidden) closeImport(); }); await W(300);
+  // Kurve's dialog refused (as in a frame): the file box, as before.
+  await p.evaluate(() => { __failStart = false; __failAll = "SecurityError"; });
+  const [fc] = await Promise.all([p.waitForEvent("filechooser", { timeout: 4000 }).catch(() => null), p.click("#importBtn")]);
+  check("Kurve's dialog refused by the browser: the file box opens instead", !!fc && await p.evaluate(() => $("#impModal").hidden));
+  await p.evaluate(() => { __failAll = null; });
+  // A folder: Kurve's dialog for folders, the same folder as data; its files with their paths, the hidden one left out.
+  await p.evaluate(() => { __calls = []; __next = __run1; pickFolder(); });
+  await p.waitForFunction(() => !$("#formModal").hidden, null, { timeout: 8000 }).catch(() => {});
+  c = await p.evaluate(() => __calls.slice());
+  const rows = await p.evaluate(() => [...document.querySelectorAll("#formBody tr[data-bik]")].length);
+  check("Import a folder: the folders' dialog under the data's id, two files read, the hidden one left out", c.length === 1 && c[0].kind === "dir" && c[0].id === "kurve-data" && rows === 2, JSON.stringify([c, rows]));
+  await p.click("#formOk"); await W(1200);
+  const paths = await p.evaluate(() => P().cols.filter(x => x.file).map(x => x.file).filter((v, i, a) => a.indexOf(v) === i));
+  check("…both imported", paths.includes("a.csv") && paths.includes("b.csv") && !paths.some(f => /hidden/.test(f)), JSON.stringify(paths));
+  await p.evaluate(() => { __calls = []; __next = [__h.a]; });
+  await p.click("#importBtn"); await p.waitForFunction(() => !$("#impModal").hidden, null, { timeout: 8000 });
+  c = await p.evaluate(() => __calls.slice());
+  check("…and the next import starts in that folder", c[0] && c[0].start === "Run 1", JSON.stringify(c));
+  await p.evaluate(() => { if (!$("#impModal").hidden) closeImport(); }); await W(300);
+  // Projects: a folder of their own, kept apart from the data's.
+  await p.evaluate(async () => { const blob = await pfGzip(JSON.stringify(pfDoc(S.pid))); const h = await __projDir.getFileHandle("week.kurve", { create: true }); const w = await h.createWritable(); await w.write(blob); await w.close(); window.__ph = h; });
+  const np = await p.evaluate(() => S.projects.length);
+  await p.evaluate(() => { __calls = []; __next = [__ph]; pickProjectFile(); });
+  await p.waitForFunction(n => S.projects.length > n, np, { timeout: 8000 }).catch(() => {});
+  c = await p.evaluate(() => __calls.slice());
+  check("Open a project file: the projects' dialog (kurve-projects), .kurve files, not where the data were", c.length === 1 && c[0].id === "kurve-projects" && c[0].types === ".kurve" && c[0].start === null && await p.evaluate(n => S.projects.length === n + 1, np), JSON.stringify(c));
+  await W(800);
+  await p.evaluate(async () => { __calls = []; __next = await __projDir.getFileHandle("saved.kurve", { create: true }); await saveProjectFile(false); }); await W(400);
+  c = await p.evaluate(() => __calls.slice());
+  check("Save to a file: the projects' folder, starting where the project file was taken from", c.length === 1 && c[0].kind === "save" && c[0].id === "kurve-projects" && c[0].start === "week.kurve", JSON.stringify(c));
+  const written = await p.evaluate(async () => (await (await __projDir.getFileHandle("saved.kurve")).getFile()).size);
+  check("…and the file written", written > 100, written);
+  await p.evaluate(async () => { __calls = []; __next = await __projDir.getFileHandle("copy.kurve", { create: true }); await saveProjectFile(true); }); await W(400);
+  c = await p.evaluate(() => __calls.slice());
+  check("Save a copy: starts where the project was saved last", c[0] && c[0].start === "saved.kurve", JSON.stringify(c));
+  await p.evaluate(() => { __calls = []; __next = [__h.a]; });
+  await p.click("#importBtn"); await p.waitForFunction(() => !$("#impModal").hidden, null, { timeout: 8000 });
+  check("…and the data's dialog still starts where the last data file was taken from, not at the projects", await p.evaluate(() => __calls[0] && __calls[0].start === "first.csv"), JSON.stringify(await p.evaluate(() => __calls)));
+  await p.evaluate(() => { if (!$("#impModal").hidden) closeImport(); }); await W(300);
+  // Under automation without the test's flag: the file box, as every other drive has it.
+  await p.evaluate(() => { localStorage.removeItem("kurve.pickfsa"); __calls = []; });
+  const [fc2] = await Promise.all([p.waitForEvent("filechooser", { timeout: 4000 }).catch(() => null), p.click("#importBtn")]);
+  check("under automation (no flag), the file box as before", !!fc2 && await p.evaluate(() => !__calls.length));
+}, { name: "12.12 the import dialog's folder", vw: { width: 1440, height: 900 } });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

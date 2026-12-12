@@ -40,8 +40,9 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 12.12
 
+- **Bug fixed: the import's file dialog opened in the browser's cache folder** after an analysis and an export. Imports and project files now each start where that kind of file was last chosen (Chrome and Edge); the desktop program's native dialogs will do the same. [Read](ux/spec/DESKTOP_SPEC.md#d2)
 - **D.13 looked into.** It is the Origin plan's wave 8 (automation) with a small window: one recipe format and one runner, not two. How to build it cleanly (a page of its own with a project kept in memory, the export split into making and saving, a public name kept for good for every step and setting, files checked against the recipe, placeholders LaTeX cannot mistake), the bumps ahead, and seven decisions for you. [Read](ux/spec/DESKTOP_SPEC.md#d13-wave8) · [Bumps](ux/spec/DESKTOP_SPEC.md#d13-walls) · [Diff](https://github.com/osama-sab/Kurve/commit/9a7f1f463095306f9337638a2abf7b1ab03c2fe7#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
-- **This page**, and the rule that every change to the plan adds a line here. [Read](#how-this-page-is-kept)
+- **This page**, and the rule that every change to the plan adds a line here. [Read](#how-this-page-is-kept) · [Diff](https://github.com/osama-sab/Kurve/commit/3bb2a1f5d04d0a000839479b930df9159b0ecec6#diff-1d972b4ac04c89bf54f79f2111064626b16aeb8bb9488f4ca0aed3ab1e728d2c)
 
 ### 11.12
 
