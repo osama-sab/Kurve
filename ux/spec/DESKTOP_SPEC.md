@@ -610,8 +610,8 @@ before the program is given out.
 6. ~~No network?~~ An update check, and nothing else; it can be turned off (12.12, decision 4).
 7. ~~The page in Chrome as a second way in?~~ The program only (12.12, decision 5). Open: whether the page in claude.ai ends too.
 8. ~~The Explorer always beside the documents?~~ Beside or over them, as Preferences say (12.12, decision 7).
-9. D.13: its name, figures per group or together, the placeholder form, settings per group or a recipe per centre (D.13's
-   *Open*).
+9. ~~D.13: its name, figures, settings per group?~~ *Loop*; a figure per group, all in one, or both; settings fixed or asked
+   when it runs (12.12). Open: how labels take the files' header fields (D.13's point 8).
 
 ## Sources (10.12)
 
