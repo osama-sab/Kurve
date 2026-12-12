@@ -6625,9 +6625,11 @@ chosen, kept across a reload; elsewhere the browser's file box as before. `tools
 Then, 12.12, the user's decisions on DESKTOP_SPEC: an update check from GitHub's public releases and nothing else on the
 network (it can be turned off); the program only, with a portable build for computers where nothing may be installed (whether
 the page in claude.ai ends too is open); the Project Explorer beside the documents or over them, a preference. On D.13: no
-fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); a run keeps no project unless asked, its PNGs
-saying how they were made. Still open: the recipe's name, figures per group or together, the placeholder form, settings per
-group or a recipe per centre.
+fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); figures per group, all in one, or both, as the
+person chooses; settings fixed or asked when it runs, with a preview, so one window makes Nr1 to Nr3 at one range and Nr4 and
+Nr5 at another; a run file beside the figures (the recipe as run, the values asked, the raw files' paths and check codes) that
+rebuilds the project, in place of a `.kurve` a run. Still open: the recipe's name, and fields in labels kept as parts of the
+file rather than `[[field]]` in the text (proposed after the user asked whether the latter holds up).
 
 ## Known gaps
 

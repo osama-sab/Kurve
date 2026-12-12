@@ -304,13 +304,16 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - the steps of the signal, with the background subtracted, scaled by the headers' exposure × accumulations when the two
       differ;
     - the graph (a template), its X range in its units, and Y fitted to what is in that range or typed;
-    - labels with placeholders filled from the files: `{group}`, `{file}`, any header field (`{Exposure Time (secs)}`);
-    - the export (size, tick numbers in points, dpi), and file names by a pattern (`{group}_bg.png`).
+    - labels with fields filled from the files: the group, the file, any header field (*Exposure Time (secs)*; point 8);
+    - the export (size, tick numbers in points, dpi), and file names by a pattern of the same fields (the group, then `_bg.png`).
   - **The window.** Double-clicking a recipe file, a shortcut to it, or files dropped on the shortcut opens a small window
     (the same `kurve.html`, with only this window shown): the recipe's name, Import and a drop area, a table of the files
     sorted into groups and roles (set by the rules, changed by a list or by dragging; a file without a partner said, never
-    guessed), a picture of each group's figure, the folder they go to, and *Make the figures*. Beside each PNG, if asked: the
-    project as a `.kurve` file and a CSV of what is drawn. The PNG's text records the recipe and the raw files' check codes.
+    guessed), the settings the recipe leaves to be asked (<a href="#d13-ask">below</a>) with a preview of each figure as they
+    change, what is made (a figure per group, all the groups in one figure, or both: the person's choice, fixed in the recipe
+    or asked; decided 12.12), the folder they go to, and *Make the figures*. The window stays open for the next files. Beside
+    the figures: a run file (<a href="#d13-keep">below</a>) and, if asked, a CSV of what is drawn. The PNG's text records the
+    recipe and the raw files' check codes.
   - **Without a window:** `kurve --recipe NV.kurverecipe files… --out folder`, for a script or a measurement program.
   - **Viability, measured 11.12** on the user's Andor pair (Nr1, Nr1_BG): Kurve's own functions, chained by a script, take the
     two files to a PNG of 85 × 60 mm at 600 dpi in about 0.7 s after a page start of 0.4 s, with the background subtracted,
@@ -390,14 +393,22 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
        the data start on). A file that reads otherwise (another unit, no overlap with the range, a field missing) is listed with
        the reason and left out, never drawn wrong, and a recipe can carry the import's settings, so a file the automatic
        reading gets wrong is read as the person read it once.
-    8. **Placeholders that cannot be mistaken.** The prototype's `{Exposure Time (secs)}` collides with three things already
-       in Kurve's text: a LaTeX group, a label's `{x}` (its position) and the fitted peaks' `{n}`, `{name}`, `{xc}` (`NAT_PH`).
-       A recipe's placeholders need a form of their own: `[[Exposure Time (secs)]]` is free in Kurve's LaTeX (a bracket is
-       plain text there). They are filled when a group is made, so the project holds the finished text, and each value is
-       escaped for LaTeX (`natEsc`), as a header can hold `_`, `$` or `\`. A number may be formatted
-       (`[[Exposure Time (secs) | 0.0]]`), and a sum or product of fields is a formula (`compileExpr`). For a person, a label
-       is filled by *Insert a field*, a list of the files' header fields, so the brackets are seldom typed by hand; for the app,
-       a field is found without mistaking LaTeX, and a field a file lacks is refused by name before anything runs.
+    8. **Fields in labels kept as data, not as text to search** (proposed 12.12, after the user asked whether `[[field]]`
+       holds up down the line). The prototype's `{Exposure Time (secs)}` collides with Kurve's text (a LaTeX group, a label's
+       `{x}`, the fitted peaks' `{n}`, `{name}`, `{xc}`: `NAT_PH`). A marker of its own, `[[field]]`, is how mail merge and
+       Mustache templates work, and it would do at first, but its costs grow:
+       - a literal `[[` needs an escape rule, and LaTeX writes `[[a, b]]` for a commutator;
+       - a header field whose name holds a bracket or the format's bar (`Range [nm]`) cannot be written plainly;
+       - each new need (a number format, a default, a unit) extends a small language every recipe and every assistant must
+         know, and every reader of the file must parse.
+       So the recipe file holds a label as parts, text and fields: `["Exposure ", {"field": "Exposure Time (secs)", "format":
+       "0.0"}, " s"]`. Nothing to escape, any field name, and a new option is a new key that an older Kurve refuses by name. In
+       the label's box a field is a chip, put in from *Insert a field* (the files' header fields) or by typing `[[`, which opens
+       that list, so a person never writes the parts by hand. Fields are filled when a group is made, so the project holds the
+       finished text, and each value is escaped for LaTeX (`natEsc`), as a header can hold `_`, `$` or `\`: a value is never
+       pasted into what reads it, as a database query takes its values as parameters. A sum or product of fields is a formula
+       (`compileExpr`). A field a file lacks is refused by name before anything runs; one renamed by a newer version of the
+       instrument's software stops the run in words, and the window offers to point the recipe at the new name.
     9. **What a recipe keeps of the graph.** A template (PLOT2_SPEC 7.7) leaves out titles, annotations, typed ranges and
        breaks (`TPL_DROP`), all of which a recipe needs. A recipe is a template and those, with their placeholders; `tplOfGraph`
        stays as it is.
@@ -425,12 +436,15 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - **Real sorting is messier than one pair.** Not every sample has a background of its own: one dark for many, the background
       nearest in time (the header's date), or several averaged. Decided 12.12: the person sets it (<a href="#d13-pair">below</a>),
       and the table says which file went with which.
-    - **Several colour centres, several ranges.** NV (637 nm) and SiV (737 nm) want different X ranges and labels: settings per
-      group chosen by a rule (*groups whose name starts with SiV: 725 to 750 nm*), or one recipe per centre.
+    - **Several colour centres, several ranges.** NV (637 nm) and SiV (737 nm) want different X ranges and labels. Decided
+      12.12: settings the recipe asks for when it runs (<a href="#d13-ask">below</a>), so Nr1 to Nr3 are made at one range and
+      then Nr4 and Nr5 at another, in the same window.
     - **Memory.** A run holds every group's columns until it ends. One project for the run (a record of all of it) unless it
       passes a size, then a project per group, dropped after its figure.
-    - **A schema is forever.** The public names (point 4) and the placeholder form (point 8) cannot change once a recipe is in
-      someone's folder: decided before the first recipe leaves the building, and held by point 4's test.
+    - **A schema is kept.** The public names (point 4) and the file's form (point 8) are what recipes in people's folders are
+      written in. A recipe carries its version, and a later Kurve upgrades an older recipe as it upgrades an older project
+      (`migrate`), so a change stays possible, but each one is an upgrade written and tested for good: decided before the first
+      recipe leaves the building, and held by point 4's test.
   - <a name="d13-pair"></a>**Pairing by the person's own patterns** (decided 12.12, the user's answer: each person names files
     their own way). A recipe holds the pattern of a signal and of its background, `*` standing for the group's name:
     - the user's `Nr*` and `Nr*_BG` pair `Nr3.asc` with `Nr3_BG.asc` as group *3*; others write `*_sig` and `*_dark`, or
@@ -440,15 +454,25 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - saved from work done by hand, the patterns are guessed from the two files' names and shown to be changed;
     - before a run the table shows every pair; a signal with no background, or two backgrounds for one group, is said by name,
       never guessed.
-  - <a name="d13-keep"></a>**No project kept by a run, unless asked** (decided 12.12). What that means:
-    - **What stays:** the PNGs, each with how it was made in its text (point 11: the recipe and its check code, Kurve's
-      version, each file's name and SHA-256), enough to make it again from the same files and to tell they are the same files;
-      the run's report beside them (each group, its files, what was done, what was left out and why).
-    - **What goes:** changing one figure by hand after the run's window has closed (moving a label, a range for one group): the
-      recipe is changed and run again, a few seconds. While the window is open, *Open in Kurve* on a group opens its project
-      from the run's memory, to look at or save like any. The numbers drawn are not kept unless *A CSV beside each figure* is
-      ticked.
-    - **Asked for:** *Keep the projects* in the recipe writes a `.kurve` beside each figure, for whoever wants them.
+  - <a name="d13-ask"></a>**Settings fixed, or asked when it runs** (decided 12.12, the user's design). Each setting of a
+    recipe is fixed, or left open with a value to start from and asked in the run window: a tick beside it when the recipe is
+    saved, *Ask when it runs* (none by default). Dropping Nr1 to Nr3, the person sets the asked X range, watches each figure's
+    preview change, and makes them; then drops Nr4 and Nr5, sets another range, and makes those. The figures of one run share
+    the values asked, and its run file records them. A recipe with nothing asked runs straight from a drop.
+  - <a name="d13-keep"></a>**A run file instead of a project** (decided 12.12, the user's design). Beside the figures each run
+    writes one small file, `<name>.kurverun` (JSON, a few kilobytes):
+    - the recipe as it was run (a copy, so a recipe edited later changes nothing), the values asked and given, the files read
+      (each one's name, its path relative to the run file, its size and SHA-256), the groups and what each made, what was left
+      out and why, Kurve's version and the date;
+    - opened in Kurve, it reads the files again and rebuilds the run's project as it was when the figures were made, to look
+      at, change, or save as `.kurve`; *Make again* writes the figures anew. Nothing is lost while the raw files are kept.
+    - **Consequences:** the run file needs the raw files. Moved with them (the folder copied elsewhere), it finds them by their
+      relative paths; else it asks for the folder, and a file whose check code differs is named and refused, never used. A
+      later Kurve rebuilds it the same way (a recipe writes every setting, point 5) and says when it cannot promise the same
+      numbers (its version is in the file).
+    - **Beside it:** each PNG's text says the same in short (point 11), so a figure found alone still says what made it;
+      while the run window is open, *Open in Kurve* on a group; *A CSV beside each figure* and *Keep the projects* for whoever
+      wants the numbers or the `.kurve` files themselves.
   - **Effect on the code:** additive in the main. New: `MemStore`, the recipe page's boot and its one window, the recipe format
     (read, checked with line numbers, written), the public names, the runner, the sinks. Changed: the export (split), the Y
     axis (fitted to the range shown) and the title (fitted to the width), `boot()` (the store by the page's mode). Untouched:
@@ -460,11 +484,13 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     description for an AI and the refusals; (f) in the desktop program, the double-click, the shortcut and the command line
     (D.2). (a) and (b) are worth doing whatever is decided.
   - **Decided 12.12:** no fitting in a recipe yet (later, once the program is stable); files paired by the person's own
-    patterns (<a href="#d13-pair">above</a>); no project kept by a run unless asked (<a href="#d13-keep">above</a>).
-  - **Open:** the name, one with Kurve in it (proposed 12.12: *Kurs*, German for course or route, Kurve's first letters;
-    *Bahn*, the path in *Bahnkurve*, physics' word for a trajectory; or English *Route*); one figure per group, every group in
-    one figure, or both; the placeholder form (`[[field]]` proposed); settings per group in one recipe, or a recipe per
-    centre.
+    patterns (<a href="#d13-pair">above</a>); a figure per group, all in one, or both, as the person chooses; settings fixed
+    or asked when it runs (<a href="#d13-ask">above</a>); a run file beside the figures instead of a project
+    (<a href="#d13-keep">above</a>).
+  - **Open:** the name, one with a curve's sense in it (*Kurs*, *Bahn* and *Route* did not fit; proposed again 12.12:
+    *Plotline*, a plot's line and a story's line from beginning to end; *Loop*, a curve that comes back to its start, as a run
+    is made again; *Stencil*, as the drafting curve, the *Kurvenlineal*, draws the same curve again); the fields in labels as
+    parts of the file (proposed, point 8).
 
 **Also on the list (the user's request of 10.12)**
 
