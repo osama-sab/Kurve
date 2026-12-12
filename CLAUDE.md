@@ -6628,9 +6628,17 @@ the page in claude.ai ends too is open); the Project Explorer beside the documen
 fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); figures per group, all in one, or both, as the
 person chooses; settings fixed or asked when it runs, with a preview, so one window makes Nr1 to Nr3 at one range and Nr4 and
 Nr5 at another; a run file beside the figures (the recipe as run, the values asked, the raw files' paths and check codes) that
-rebuilds the project, in place of a `.kurve` a run. The recipe is called *Loop* (File › Save as a loop…, `NV.kurveloop`).
-Still open: how labels take the files' header fields (five ways written; a list of fields named once, with labels as parts,
-recommended).
+rebuilds the project, in place of a `.kurve` a run. The recipe is called *Loop* (File › Save as a loop…, `NV.kurveloop`);
+its labels take header fields through a list of fields named once, with labels as parts, under eight rules that keep it from
+causing bugs (DESKTOP_SPEC D.13, point 8). The page in claude.ai stays as it is; the work is done with the program from now on.
+
+Then, 12.12, the user's remark: *we have to improve the import wizard engine, since files come in different formats*.
+Measured on ten spectrometer exports the same day: a header written after the data is lost, a field named with °, µ, ¹ or ä
+is dropped (`parseMeta`'s `\w`), a key and value split by a tab just before the data are taken for the columns' names, the
+same name in two sections keeps one, more than 40 fields or a name past 48 characters go silently, and a Windows-1252 or
+UTF-16 file without a byte-order mark is misread (`readAsText` as UTF-8). The plan is `ux/spec/FILES_SPEC.md` (the Origin
+plan's wave 9 begun: headers whole, encodings, values read one way, a reading kept by name, Andor's `.sif`, a corpus of real
+files with people's own kept out of the repository in `tools/ref/private/`), its first four slices before the loop.
 
 ## Known gaps
 
@@ -7150,6 +7158,10 @@ recommended).
   sub-columns); several sheets come in with the automatic choices (one at a time for the dialog's);
   the export writes values, names, units and comments, frozen, and nothing of the graphs; an HTML
   table pasted is the first table on the clipboard, a nested table's text joined to its cell
+- A file's header (measured 12.12, FILES_SPEC §1): only the lines before the data are read; a field whose name has a letter
+  outside ASCII (°, µ, ¹, ä) is dropped, as is a name past 48 characters or a field past the 40th, silently; a key and value
+  split by a tab on the line just before the data are taken for the columns' names; the same name in two sections keeps the
+  first; text is read as UTF-8 (a byte-order mark honoured), so Windows-1252's ° is lost and UTF-16 without a mark unreadable
 - Binary instrument formats other than SPC, OPUS and Princeton's SPE are not read, nor SPC's old
   format (before 1996) or its log block, nor an OPUS file's other blocks (one spectrum is read, the
   first of absorbance, single channel, interferogram), nor an SPE file's regions of interest or

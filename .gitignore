@@ -7,3 +7,5 @@ ux/profiles/
 __pycache__/
 # tools/suite.sh run output
 .suite-logs/
+# People's own instrument files for the file corpus (FILES_SPEC decision 7): read by the tests, never published.
+tools/ref/private/

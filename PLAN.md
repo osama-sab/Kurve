@@ -11,10 +11,11 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 ## Where the plan stands
 
 - **Now: Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
-  project is a file. Its seven decisions taken (12.12): the program only, an update check, the Explorer's place a preference.
-  D.13, the recipe, proposed and looked into; it is built as the Origin plan's wave 8. Signing comes last.
+  project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
+  check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
+  are read as instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
-  [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (with D.13), [9 more files](ux/spec/PARITY_SPEC.md#wave-9-more-files),
+  [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (with D.13), [9 more files](ux/spec/FILES_SPEC.md) (its first part before D.13),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
 - **Bugs noted** ([FOLDER_BUGS](ux/spec/FOLDER_BUGS.md)): fixed but 12, which waits for D.5 (tabs and splits).
 - **How Kurve is built** ([QUALITY_SPEC](ux/spec/QUALITY_SPEC.md#3-the-new-way-of-working)): since 27.11 every change starts
@@ -29,15 +30,16 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
-- **D.13, the loop** ([Read](ux/spec/DESKTOP_SPEC.md#d13-build)): how labels take the files' header fields (five ways
-  written; a list of fields named once, with labels as parts, recommended).
-- **The program only:** does it end the page in claude.ai too? ([Read](ux/spec/DESKTOP_SPEC.md#3-decisions))
+- **Files as instruments write them** ([Read](ux/spec/FILES_SPEC.md#2-decisions-proposed-1212)): the seven decisions and
+  five slices, proposed; and your instruments' files for the corpus, kept out of GitHub
+  ([Read](ux/spec/FILES_SPEC.md#4-what-is-asked-of-the-user)).
 
 ## Changes, newest first
 
 
 ### 12.12
 
+- **Decided:** the page in claude.ai stays as it is, the work done with the program from now on; D.13's labels take header fields through a list of fields named once, with labels as parts, under eight rules that keep it from causing bugs. **Proposed:** files read as instruments write them (FILES_SPEC, the Origin plan's wave 9 begun), from ten files measured: a header after the data lost, names with ° or µ dropped, a key and value split by a tab taken for the columns' names, Windows-1252 and UTF-16 misread. [Read (files)](ux/spec/FILES_SPEC.md) · [Read (fields)](ux/spec/DESKTOP_SPEC.md#d13-build) · [Read (claude.ai)](ux/spec/DESKTOP_SPEC.md#3-decisions)
 - **Decided:** D.13's recipe is called *Loop* (File › Save as a loop…, `NV.kurveloop`). **Written:** four other ways for labels to take a file's header fields, beside `[[field]]` text; a list of fields named once, with labels as parts, recommended. [Read (name)](ux/spec/DESKTOP_SPEC.md#d13) · [Read (fields)](ux/spec/DESKTOP_SPEC.md#d13-build) · [Diff](https://github.com/osama-sab/Kurve/commit/ca0a3a6bc3a893ea111486993e0a8fa62b85de55#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
 - **D.13 decided further:** figures per group, all in one, or both, as the person chooses; settings fixed or asked when it runs, with a preview (Nr1 to Nr3 at one range, then Nr4 and Nr5 at another); a run file beside the figures that rebuilds the project from the raw files. **Proposed:** fields in labels kept as data, not `[[field]]` in the text, and three new names. [Read (asked)](ux/spec/DESKTOP_SPEC.md#d13-ask) · [Read (run file)](ux/spec/DESKTOP_SPEC.md#d13-keep) · [Read (fields)](ux/spec/DESKTOP_SPEC.md#d13-build) · [Diff](https://github.com/osama-sab/Kurve/commit/c704ec1d2ec0a9460824c9c745702851cba69cb2#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
 - **Decided:** an update check and nothing else on the network; the program only (a portable build for computers where nothing may be installed); the Project Explorer beside the documents or over them, as Preferences say. **D.13:** no fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); a run keeps no project unless asked, its PNGs saying how they were made. [Read (decisions)](ux/spec/DESKTOP_SPEC.md#3-decisions) · [Read (pairing)](ux/spec/DESKTOP_SPEC.md#d13-pair) · [Read (no project)](ux/spec/DESKTOP_SPEC.md#d13-keep) · [Diff](https://github.com/osama-sab/Kurve/commit/64ef1711293210e9946b58f715cd5d1ba57448b3#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)

@@ -498,8 +498,10 @@ the export split into making and saving) is this wave's too.
 
 ## Wave 9: more files
 
-Its spec: `ux/spec/FILES_SPEC.md`. Each reader in the PARSER block, tested by `parser-test.mjs`
-on files made by the reference tools (`scipy.io`, `netCDF4`, `h5py`).
+Its spec: `ux/spec/FILES_SPEC.md` (written 12.12). It begins with the instruments' own files, which the loop (DESKTOP_SPEC
+D.13) needs: headers read whole, encodings found, values read one way, a reading kept by name, Andor's `.sif` and others as
+their files arrive (F.1 to F.5), checked on a corpus of real files. Then each reader below in the PARSER block, tested by
+`parser-test.mjs` on files made by the reference tools (`scipy.io`, `netCDF4`, `h5py`).
 
 - **9.1 MATLAB** `.mat` levels 5 and 7 (numbers, text, structures flattened, compressed elements).
 - **9.2 NetCDF classic** (CDF-1, 2 and 5): variables and attributes.

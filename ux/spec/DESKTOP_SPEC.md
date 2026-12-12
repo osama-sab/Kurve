@@ -173,8 +173,10 @@ preference.
    - **Consequences:** a computer whose network blocks GitHub never hears of an update, and works as before; a person who turns
      the check off installs new versions by hand, as first proposed.
 5. **The program only** (taken 12.12, in place of *the page in Chrome as a second way in*).
-   - People get Kurve as the installed program. The page opened from disk in a browser is not offered to them, nor (to be
-     confirmed) the page in claude.ai with its shared projects.
+   - People get Kurve as the installed program. The page opened from disk in a browser is not offered to them.
+   - **The page in claude.ai stays** (decided 12.12, later): it keeps working as it is, with its shared projects. From now on
+     the work is done with the program and for it: what the program adds (its file dialogs, a project opened by a double
+     click, a loop run from a shortcut) need not reach the page in claude.ai, and a change is judged in the program.
    - `kurve.html` stays the program's inside, so development, the drives and the flows go on running it in Chromium as today.
      The parts only a browser needs are not built further: saving back through the browser's file access, and a warning
      that pages opened from disk share their storage. The file dialogs fixed on 12.12 serve until the program is out.
@@ -425,9 +427,24 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
        - *A LaTeX command*, `\field{exposure}`: every text in Kurve is stored as LaTeX already, so there is no new syntax and
          no new escape rule, and an older Kurve shows the command as typed. But in the JSON file each backslash is doubled
          (`\\field`), awkward for whoever writes a recipe by hand or by an assistant.
-       Recommended: the list of fields named once (where the messy header names, formats, units and fallbacks live) with
-       labels as parts naming its short names; the run window's table shows each file's values, so they are checked before
-       a figure is made.
+       **Decided 12.12** (the user: *if the approach does not cause bugs down the line*): the list of fields named once (where
+       the messy header names, formats, units and fallbacks live) with labels as parts naming its short names; the run
+       window's table shows each file's values, so they are checked before a figure is made. What keeps it from causing bugs,
+       each a rule with its test:
+       - a label names only fields of the list: checked on every save and opening of a loop, as `projCheck` checks a project;
+         a field in use is deleted by a second press that says who reads it, as a constant is (`constDlg`);
+       - a short name is a plain word, never `group`, `file` or another built-in, never twice (`constNameWhy`'s rules);
+       - a value goes into a label escaped (`natEsc`): a fuzzer of header values holding `_`, `$`, `\`, `{`, `}`, `^`, `%`,
+         `~` and any script typesets each and compares the text drawn with the value;
+       - a value is read once, one way (FILES_SPEC decision 3): a format applies to a number only, and the table shows each
+         value as it will be printed;
+       - header names are compared trimmed, with spaces run together and capitals ignored; two that match one name are
+         refused by name, never one chosen;
+       - a field is read from the group's first file (the signal), said in the table's heading;
+       - a loop file carries its version, and each change to the format is an upgrade tested to give every older loop's
+         labels the same text;
+       - a loop written by hand or by an assistant is checked part by part, refused with where and why
+         (*title, part 2: no field "exposur"; the fields are exposure, temp*).
     9. **What a recipe keeps of the graph.** A template (PLOT2_SPEC 7.7) leaves out titles, annotations, typed ranges and
        breaks (`TPL_DROP`), all of which a recipe needs. A recipe is a template and those, with their placeholders; `tplOfGraph`
        stays as it is.
@@ -507,9 +524,11 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     or asked when it runs (<a href="#d13-ask">above</a>); a run file beside the figures instead of a project
     (<a href="#d13-keep">above</a>).
   - **Decided 12.12, later:** the name, *Loop*: a curve that comes back to its start, as a run is made again (after *Kurs*,
-    *Bahn*, *Route*, *Plotline* and *Stencil*).
-  - **Open:** how labels take the files' header fields (point 8: text with a marker, parts, a list of fields named once, the
-    worksheet's header rows, a LaTeX command; recommended, a list of fields named once with labels as parts).
+    *Bahn*, *Route*, *Plotline* and *Stencil*); labels take the files' header fields through a list of fields named once,
+    with labels as parts, and the rules of point 8 that keep it from causing bugs.
+  - **Needs first:** files read as instruments write them, whole and the same way every time, and a reading kept by name
+    (FILES_SPEC F.1 to F.4, the user's remark of 12.12: *we have to improve the import wizard engine, since files come in
+    different formats*).
 
 **Also on the list (the user's request of 10.12)**
 
@@ -608,10 +627,10 @@ before the program is given out.
    next start asks which to open, with the date of each one's last session (10.12, decision 3).
 5. ~~How many earlier saves?~~ The previous save only (10.12).
 6. ~~No network?~~ An update check, and nothing else; it can be turned off (12.12, decision 4).
-7. ~~The page in Chrome as a second way in?~~ The program only (12.12, decision 5). Open: whether the page in claude.ai ends too.
+7. ~~The page in Chrome as a second way in?~~ The program only (12.12, decision 5); the page in claude.ai stays as it is.
 8. ~~The Explorer always beside the documents?~~ Beside or over them, as Preferences say (12.12, decision 7).
-9. ~~D.13: its name, figures, settings per group?~~ *Loop*; a figure per group, all in one, or both; settings fixed or asked
-   when it runs (12.12). Open: how labels take the files' header fields (D.13's point 8).
+9. ~~D.13: its name, figures, settings per group, labels' fields?~~ *Loop*; a figure per group, all in one, or both; settings
+   fixed or asked when it runs; a list of fields named once, with labels as parts (12.12).
 
 ## Sources (10.12)
 
