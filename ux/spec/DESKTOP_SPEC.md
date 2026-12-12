@@ -295,9 +295,11 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 
 - <a name="d13"></a>**D.13 A recipe: from files to figures (L, proposed 11.12; looked into 12.12).** The user's request: a saved recipe opens a small window, the
   files are dropped in and sorted (a signal and its background, for each of several colour centres), and Kurve writes a PNG
-  for each with the background subtracted, the exact X range and labels taken from the raw files.
+  for each with the background subtracted, the exact X range and labels taken from the raw files. **Its name, decided 12.12:
+  *Loop*** (File › Save as a loop…, the file `NV.kurveloop`); this section says *recipe* for the idea. The glossary
+  (UX_SPEC §3.6) takes the word when it is built, and Help's search will find a loop of a curve (a line joined round) beside it.
   - **Made by doing it once.** The work is done by hand on one pair in a project (the import, the steps, the graph, the range,
-    the labels, the export's size), and *File › Save as a recipe…* takes it from the graph and its column, as a template takes
+    the labels, the export's size), and *File › Save as a loop…* takes it from the graph and its column, as a template takes
     a graph's look (PLOT2_SPEC 7.7). There is no settings form to learn. A recipe holds:
     - how files are sorted: patterns the person writes for the signal and the background, `*` standing for the group (the
       user's `Nr*` and `Nr*_BG`; decided 12.12, <a href="#d13-pair">below</a>), or a header field;
@@ -314,7 +316,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     or asked; decided 12.12), the folder they go to, and *Make the figures*. The window stays open for the next files. Beside
     the figures: a run file (<a href="#d13-keep">below</a>) and, if asked, a CSV of what is drawn. The PNG's text records the
     recipe and the raw files' check codes.
-  - **Without a window:** `kurve --recipe NV.kurverecipe files… --out folder`, for a script or a measurement program.
+  - **Without a window:** `kurve --loop NV.kurveloop files… --out folder`, for a script or a measurement program.
   - **Viability, measured 11.12** on the user's Andor pair (Nr1, Nr1_BG): Kurve's own functions, chained by a script, take the
     two files to a PNG of 85 × 60 mm at 600 dpi in about 0.7 s after a page start of 0.4 s, with the background subtracted,
     630 to 800 nm shown and the header's exposure, grating, temperature and date in a label. Nothing new was needed in the
@@ -409,6 +411,23 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
        pasted into what reads it, as a database query takes its values as parameters. A sum or product of fields is a formula
        (`compileExpr`). A field a file lacks is refused by name before anything runs; one renamed by a newer version of the
        instrument's software stops the run in words, and the window offers to point the recipe at the new name.
+       **Other ways** (written 12.12, the user's question):
+       - *A list of fields, named once.* The recipe lists the fields it reads, each under a short name of its own choosing
+         (`exposure`), with where it comes from (a header field, or the first of several names, so a field renamed by the
+         instrument's software or called otherwise by a second instrument is one more name), its number format and its unit.
+         Labels name the short name. A rename is one line, not every label; and as short names are plain words, whatever
+         marks them in a label is never ambiguous.
+       - *The worksheet's header rows*, as Origin's legends read a column's label rows (`%(1, @LL)`, its parameter rows): the
+         import already puts each file's header fields in rows of the worksheet (`wsMetaAll`), and a label is set to read one
+         (a legend entry *from the header field Exposure Time*). No template, the values seen and corrected in the sheet before a
+         figure is made, and it serves any project, not only a recipe; but a label of several fields and words needs a template
+         after all.
+       - *A LaTeX command*, `\field{exposure}`: every text in Kurve is stored as LaTeX already, so there is no new syntax and
+         no new escape rule, and an older Kurve shows the command as typed. But in the JSON file each backslash is doubled
+         (`\\field`), awkward for whoever writes a recipe by hand or by an assistant.
+       Recommended: the list of fields named once (where the messy header names, formats, units and fallbacks live) with
+       labels as parts naming its short names; the run window's table shows each file's values, so they are checked before
+       a figure is made.
     9. **What a recipe keeps of the graph.** A template (PLOT2_SPEC 7.7) leaves out titles, annotations, typed ranges and
        breaks (`TPL_DROP`), all of which a recipe needs. A recipe is a template and those, with their placeholders; `tplOfGraph`
        stays as it is.
@@ -487,10 +506,10 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     patterns (<a href="#d13-pair">above</a>); a figure per group, all in one, or both, as the person chooses; settings fixed
     or asked when it runs (<a href="#d13-ask">above</a>); a run file beside the figures instead of a project
     (<a href="#d13-keep">above</a>).
-  - **Open:** the name, one with a curve's sense in it (*Kurs*, *Bahn* and *Route* did not fit; proposed again 12.12:
-    *Plotline*, a plot's line and a story's line from beginning to end; *Loop*, a curve that comes back to its start, as a run
-    is made again; *Stencil*, as the drafting curve, the *Kurvenlineal*, draws the same curve again); the fields in labels as
-    parts of the file (proposed, point 8).
+  - **Decided 12.12, later:** the name, *Loop*: a curve that comes back to its start, as a run is made again (after *Kurs*,
+    *Bahn*, *Route*, *Plotline* and *Stencil*).
+  - **Open:** how labels take the files' header fields (point 8: text with a marker, parts, a list of fields named once, the
+    worksheet's header rows, a LaTeX command; recommended, a list of fields named once with labels as parts).
 
 **Also on the list (the user's request of 10.12)**
 

@@ -6628,8 +6628,9 @@ the page in claude.ai ends too is open); the Project Explorer beside the documen
 fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); figures per group, all in one, or both, as the
 person chooses; settings fixed or asked when it runs, with a preview, so one window makes Nr1 to Nr3 at one range and Nr4 and
 Nr5 at another; a run file beside the figures (the recipe as run, the values asked, the raw files' paths and check codes) that
-rebuilds the project, in place of a `.kurve` a run. Still open: the recipe's name, and fields in labels kept as parts of the
-file rather than `[[field]]` in the text (proposed after the user asked whether the latter holds up).
+rebuilds the project, in place of a `.kurve` a run. The recipe is called *Loop* (File › Save as a loop…, `NV.kurveloop`).
+Still open: how labels take the files' header fields (five ways written; a list of fields named once, with labels as parts,
+recommended).
 
 ## Known gaps
 
