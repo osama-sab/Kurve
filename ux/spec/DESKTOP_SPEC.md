@@ -99,8 +99,9 @@ From the vendors' own help pages (found 10.12; sources at the end).
 ## 3. Decisions
 
 Decisions 1, 2, 3 and 6 were taken by the user on 10.12; decision 3 is the user's own design. Signing with a certificate of
-our own replaced *unsigned for now* on 11.12, and is done last, just before the program is given out (11.12). The others are
-proposed.
+our own replaced *unsigned for now* on 11.12, and is done last, just before the program is given out (11.12). Decisions 4, 5
+and 7 were taken on 12.12, each changed from what was proposed: an update check, the program only, and the Explorer's place a
+preference.
 
 1. **Kurve as a desktop program, by Electron** (taken 10.12).
    - **What the program is:** `kurve.html` inside a small program of its own (a `desktop/` folder with a main process, a preload
@@ -158,16 +159,29 @@ proposed.
    - **Saving stays the person's act.** The cache never writes to a file by itself.
    - **The previous save.** Each save keeps the state before it in the cache, one only, so a save made by mistake can be taken
      back (*File › Go back to the previous save*; taken 10.12).
-4. **No network in the program.**
+4. **The network: an update check, and nothing else** (taken 12.12, in place of *no network at all*).
    - The fonts are bundled. Their licences, the SIL Open Font License, allow it.
-   - A content policy and Electron's request filter refuse every request to the outside, so "nothing leaves the computer" is
-     enforced, not promised.
-   - No telemetry and no automatic update: a new version is installed by hand.
-5. **The page keeps working in Chrome from disk, as a second way in.**
-   - The same file model works there: it saves back to the file through the browser's file access, and recovery goes into its
-     IndexedDB.
-   - Preferences says plainly that a page opened from disk shares its storage with every other page opened from disk.
-   - The desktop program is the recommended way.
+   - **The check:** the program's main process (never the page) asks GitHub's public list of Kurve's releases whether a newer
+     version exists, at its start and at most once a day. The repository is public, so this needs no server of our own and no
+     key. It sends what any request sends (the computer's address) and nothing of the projects. Preferences › Updates turns it
+     off, and then nothing leaves the computer.
+   - **A new version** is said in the status bar with what changed. It is downloaded and installed only when the person says
+     so, and the installer's signature is checked for Kurve's before it runs (decision 1). An unsigned test build only says
+     that a new version exists.
+   - **Everything else is refused:** a content policy and Electron's request filter allow that one address and nothing more,
+     so "nothing else leaves the computer" is enforced, not promised. No telemetry.
+   - **Consequences:** a computer whose network blocks GitHub never hears of an update, and works as before; a person who turns
+     the check off installs new versions by hand, as first proposed.
+5. **The program only** (taken 12.12, in place of *the page in Chrome as a second way in*).
+   - People get Kurve as the installed program. The page opened from disk in a browser is not offered to them, nor (to be
+     confirmed) the page in claude.ai with its shared projects.
+   - `kurve.html` stays the program's inside, so development, the drives and the flows go on running it in Chromium as today.
+     The parts only a browser needs are not built further: saving back through the browser's file access, and a warning
+     that pages opened from disk share their storage. The file dialogs fixed on 12.12 serve until the program is out.
+   - **For a computer where nothing may be installed:** a portable build, a folder (or one `.exe`) that runs without an
+     installer or administrator rights. Whether an institute's rules let it run is its IT's decision.
+   - **Consequences:** macOS and Linux users wait for their builds (Windows first, decision 1); D.1 is built for the program
+     (its files written through the preload, D.2), the browser's way kept for the tests alone.
 6. **Documents as tabs with splits** (taken 10.12).
    - Every workbook, graph, figure, matrix book, trend graph and report opens as a tab in the document area.
    - A tab dragged to an edge splits the area, so two or three documents can be side by side. A tab dragged out becomes a window
@@ -175,8 +189,9 @@ proposed.
    - The tool windows keep the dock on the right.
    - The free-floating desk stays as a setting, *Window › Layout › Floating windows* (taken 10.12).
    - The layout (the open tabs, the splits, which is in front) is saved in the project file.
-7. **The Project Explorer is always beside the documents.** It is docked from 1100 px, can be folded to a strip of icons, and is
-   a drawer only on a phone.
+7. **The Project Explorer beside the documents or over them, as the person chooses** (taken 12.12). Preferences › Layout:
+   *Beside the documents* (the default: docked from 1100 px, folded to a strip of icons) or *Over the documents* (a drawer, as
+   today below 1600 px). On a phone it is a drawer either way.
 
 ## 4. Slices, in order
 
@@ -208,7 +223,8 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 - <a name="d2"></a>**D.2 The desktop program (M).**
   - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
     and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
-    documents; fonts bundled; no network.
+    documents; fonts bundled; an update check and nothing else on the network (decision 4); a portable build beside the
+    installer (decision 5).
   - Native dialogs keep the page's two places (12.12, the user's report of the import opening in the browser's cache): data
     files start where data was last imported, project files where a project was last opened or saved, each given to the dialog
     as its `defaultPath` and kept with the program's settings, so neither an export nor a project saved elsewhere moves them.
@@ -245,7 +261,8 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - *Undo layout* and *Reset layout*, as JMP's.
   - The floating desk is kept as a choice. The taskbar goes with the tabs, and stays with the floating desk.
 - <a name="d6"></a>**D.6 The Explorer that stays (M).**
-  - Always docked from 1100 px, with a strip of icons when folded.
+  - Docked from 1100 px, with a strip of icons when folded, or a drawer over the documents when Preferences say so
+    (decision 7).
   - A thumbnail on hover over a graph, and a sheet's first rows on hover over a sheet.
   - Colour labels, as Prism's highlights, shown on the tabs too.
   - *Show this folder's documents only*, as Origin's *View Windows in Active Folder*: opening a folder makes its documents the
@@ -282,8 +299,8 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Made by doing it once.** The work is done by hand on one pair in a project (the import, the steps, the graph, the range,
     the labels, the export's size), and *File › Save as a recipe…* takes it from the graph and its column, as a template takes
     a graph's look (PLOT2_SPEC 7.7). There is no settings form to learn. A recipe holds:
-    - how files are sorted: a role from the name (`_BG`, `background`, `dark` for the background) and a group from the rest of
-      the name or a header field;
+    - how files are sorted: patterns the person writes for the signal and the background, `*` standing for the group (the
+      user's `Nr*` and `Nr*_BG`; decided 12.12, <a href="#d13-pair">below</a>), or a header field;
     - the steps of the signal, with the background subtracted, scaled by the headers' exposure × accumulations when the two
       differ;
     - the graph (a template), its X range in its units, and Y fitted to what is in that range or typed;
@@ -317,7 +334,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
       (*the same, but 600 to 750 nm and the temperature in the title*).
     - **A description for the assistant:** Help › Recipes has *Copy a description for an AI*: the schema, what each field
       means, two worked examples and the rules below, as text to paste into whatever assistant a person uses. Kurve sends
-      nothing anywhere itself (no network, decision 4).
+      nothing anywhere itself (decision 4: an update check is the only request it makes).
     - **Checked before anything runs, in words:** a recipe that does not read is refused with every mistake on its line and what
       was expected (an unknown step, *did you mean Subtract baseline?*; a field missing; a range backwards), as text that can be
       pasted back to the assistant. A recipe that reads is shown on its first group, figure and all, before any file is written.
@@ -378,7 +395,9 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
        A recipe's placeholders need a form of their own: `[[Exposure Time (secs)]]` is free in Kurve's LaTeX (a bracket is
        plain text there). They are filled when a group is made, so the project holds the finished text, and each value is
        escaped for LaTeX (`natEsc`), as a header can hold `_`, `$` or `\`. A number may be formatted
-       (`[[Exposure Time (secs) | 0.0]]`), and a sum or product of fields is a formula (`compileExpr`).
+       (`[[Exposure Time (secs) | 0.0]]`), and a sum or product of fields is a formula (`compileExpr`). For a person, a label
+       is filled by *Insert a field*, a list of the files' header fields, so the brackets are seldom typed by hand; for the app,
+       a field is found without mistaking LaTeX, and a field a file lacks is refused by name before anything runs.
     9. **What a recipe keeps of the graph.** A template (PLOT2_SPEC 7.7) leaves out titles, annotations, typed ranges and
        breaks (`TPL_DROP`), all of which a recipe needs. A recipe is a template and those, with their placeholders; `tplOfGraph`
        stays as it is.
@@ -389,7 +408,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
         check code, Kurve's version, each raw file's name and SHA-256. A run also writes a short report beside the figures (a
         CSV: each group, its files, what was done, what was left out and why).
     12. **Recipes from elsewhere kept safe.** JSON read with a size limit; no regular expressions in the sorting rules (a
-        pattern written badly can freeze a page), only *starts with*, *ends with*, *contains*, the name's stem
+        pattern written badly can freeze a page), only patterns with `*` (matched in one pass), the name's stem
         (`impNameKey`) and header fields; formulas through `compileExpr`; file names from patterns through `safeName`, so a
         header cannot write `../`; output only into the folder chosen.
   - <a name="d13-walls"></a>**Bumps and walls ahead** (12.12):
@@ -404,14 +423,32 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
       not change an old recipe's figures: a step's behaviour is chosen by a setting the recipe writes, never by a changed
       default. A recipe names the Kurve that made it; a later one says when it cannot promise the same numbers.
     - **Real sorting is messier than one pair.** Not every sample has a background of its own: one dark for many, the background
-      nearest in time (the header's date), or several averaged. The rules need *one for every group* and *the nearest in time*
-      beside *by name*, and the table says which file went with which.
+      nearest in time (the header's date), or several averaged. Decided 12.12: the person sets it (<a href="#d13-pair">below</a>),
+      and the table says which file went with which.
     - **Several colour centres, several ranges.** NV (637 nm) and SiV (737 nm) want different X ranges and labels: settings per
       group chosen by a rule (*groups whose name starts with SiV: 725 to 750 nm*), or one recipe per centre.
     - **Memory.** A run holds every group's columns until it ends. One project for the run (a record of all of it) unless it
       passes a size, then a project per group, dropped after its figure.
     - **A schema is forever.** The public names (point 4) and the placeholder form (point 8) cannot change once a recipe is in
       someone's folder: decided before the first recipe leaves the building, and held by point 4's test.
+  - <a name="d13-pair"></a>**Pairing by the person's own patterns** (decided 12.12, the user's answer: each person names files
+    their own way). A recipe holds the pattern of a signal and of its background, `*` standing for the group's name:
+    - the user's `Nr*` and `Nr*_BG` pair `Nr3.asc` with `Nr3_BG.asc` as group *3*; others write `*_sig` and `*_dark`, or
+      `sample *` and `bg *`. The extension is left out, capitals are ignored (as Windows does), and a name both patterns match
+      (`Nr3_BG` matches `Nr*` too) is the more specific one's, the pattern with more fixed letters;
+    - instead of a background pattern: *one file for every group*, or *the nearest in time* by a header field;
+    - saved from work done by hand, the patterns are guessed from the two files' names and shown to be changed;
+    - before a run the table shows every pair; a signal with no background, or two backgrounds for one group, is said by name,
+      never guessed.
+  - <a name="d13-keep"></a>**No project kept by a run, unless asked** (decided 12.12). What that means:
+    - **What stays:** the PNGs, each with how it was made in its text (point 11: the recipe and its check code, Kurve's
+      version, each file's name and SHA-256), enough to make it again from the same files and to tell they are the same files;
+      the run's report beside them (each group, its files, what was done, what was left out and why).
+    - **What goes:** changing one figure by hand after the run's window has closed (moving a label, a range for one group): the
+      recipe is changed and run again, a few seconds. While the window is open, *Open in Kurve* on a group opens its project
+      from the run's memory, to look at or save like any. The numbers drawn are not kept unless *A CSV beside each figure* is
+      ticked.
+    - **Asked for:** *Keep the projects* in the recipe writes a `.kurve` beside each figure, for whoever wants them.
   - **Effect on the code:** additive in the main. New: `MemStore`, the recipe page's boot and its one window, the recipe format
     (read, checked with line numbers, written), the public names, the runner, the sinks. Changed: the export (split), the Y
     axis (fitted to the range shown) and the title (fitted to the width), `boot()` (the store by the page's mode). Untouched:
@@ -422,10 +459,12 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     cannot be undone; (d) a recipe saved from a graph and run in its own tab, the figures into a folder or a zip; (e) the
     description for an AI and the refusals; (f) in the desktop program, the double-click, the shortcut and the command line
     (D.2). (a) and (b) are worth doing whatever is decided.
-  - **Open:** the recipe's name (*recipe* is the working name); one figure per group, every group in one figure, or both;
-    whether a recipe also fits (a peak's position in a label); the placeholder form (`[[field]]` proposed); settings per group
-    in one recipe, or a recipe per centre; which background rules (by name, one for all, nearest in time); whether a run keeps
-    its project (one `.kurve` a run) unless told not to.
+  - **Decided 12.12:** no fitting in a recipe yet (later, once the program is stable); files paired by the person's own
+    patterns (<a href="#d13-pair">above</a>); no project kept by a run unless asked (<a href="#d13-keep">above</a>).
+  - **Open:** the name, one with Kurve in it (proposed 12.12: *Kurs*, German for course or route, Kurve's first letters;
+    *Bahn*, the path in *Bahnkurve*, physics' word for a trajectory; or English *Route*); one figure per group, every group in
+    one figure, or both; the placeholder form (`[[field]]` proposed); settings per group in one recipe, or a recipe per
+    centre.
 
 **Also on the list (the user's request of 10.12)**
 
@@ -499,11 +538,12 @@ before the program is given out.
   drop). Every path is checked, and a `.kurve` file goes through the same checks as today (`pfCheck`'s refusals in words, the
   size limit).
 - **No navigation away from the page.** New windows are only Kurve's own: a document dragged out, the detached windows.
-- **No network:** a content policy allowing only the program's own files, and a request filter that refuses everything else
-  (§3.4).
+- **No network but the update check:** a content policy allowing only the program's own files, and a request filter that
+  refuses everything but the main process's one request to GitHub's list of releases, which Preferences can turn off (§3.4).
 - **Recovery and preferences stay with Kurve,** in the program's own folder under the user's profile, which no web page can
   read.
-- **Updates are installed by hand.** The program never fetches code.
+- **Updates are installed only when the person says,** from an installer whose signature is checked first; the page never
+  fetches code.
 
 ## 6. What does not change
 
@@ -522,6 +562,11 @@ before the program is given out.
 4. ~~The project list?~~ It goes. Unsaved work is kept in the cache, closing warns with *Close and keep in the cache*, and the
    next start asks which to open, with the date of each one's last session (10.12, decision 3).
 5. ~~How many earlier saves?~~ The previous save only (10.12).
+6. ~~No network?~~ An update check, and nothing else; it can be turned off (12.12, decision 4).
+7. ~~The page in Chrome as a second way in?~~ The program only (12.12, decision 5). Open: whether the page in claude.ai ends too.
+8. ~~The Explorer always beside the documents?~~ Beside or over them, as Preferences say (12.12, decision 7).
+9. D.13: its name, figures per group or together, the placeholder form, settings per group or a recipe per centre (D.13's
+   *Open*).
 
 ## Sources (10.12)
 

@@ -6622,6 +6622,13 @@ the browser's cache folder. Fixed the same day: the import, Import a folder, Ope
 of lines open the browser's own pickers where it has them (Chrome and Edge), each starting where that kind of file was last
 chosen, kept across a reload; elsewhere the browser's file box as before. `tools/review-drive.mjs` 12.12 drives it.
 
+Then, 12.12, the user's decisions on DESKTOP_SPEC: an update check from GitHub's public releases and nothing else on the
+network (it can be turned off); the program only, with a portable build for computers where nothing may be installed (whether
+the page in claude.ai ends too is open); the Project Explorer beside the documents or over them, a preference. On D.13: no
+fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); a run keeps no project unless asked, its PNGs
+saying how they were made. Still open: the recipe's name, figures per group or together, the placeholder form, settings per
+group or a recipe per centre.
+
 ## Known gaps
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders

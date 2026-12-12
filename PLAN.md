@@ -11,7 +11,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 ## Where the plan stands
 
 - **Now: Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
-  project is a file. D.13, the recipe, proposed and looked into; it is built as the Origin plan's wave 8. Signing comes last.
+  project is a file. Its seven decisions taken (12.12): the program only, an update check, the Explorer's place a preference.
+  D.13, the recipe, proposed and looked into; it is built as the Origin plan's wave 8. Signing comes last.
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (with D.13), [9 more files](ux/spec/PARITY_SPEC.md#wave-9-more-files),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
@@ -28,19 +29,18 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
-- **D.13, the recipe** ([Read](ux/spec/DESKTOP_SPEC.md#d13-walls)): the placeholder form (`[[field]]` proposed); settings
-  per group in one recipe, or a recipe per colour centre; the background rules (by name, one for every group, the nearest
-  in time); whether a run keeps its project; the name *recipe*; one figure per group, all in one, or both; whether a
-  recipe fits.
-- **The desktop plan's proposed decisions** ([Read](ux/spec/DESKTOP_SPEC.md#3-decisions)): 4 (no network in the program),
-  5 (the page keeps working in Chrome), 7 on (the Explorer beside the documents, and the rest), taken unless you say otherwise.
+- **D.13, the recipe** ([Read](ux/spec/DESKTOP_SPEC.md#d13-walls)): its name (*Kurs*, *Bahn* or *Route* proposed); one
+  figure per group, all in one, or both; the placeholder form (`[[field]]` proposed); settings per group in one recipe, or a
+  recipe per colour centre.
+- **The program only:** does it end the page in claude.ai too? ([Read](ux/spec/DESKTOP_SPEC.md#3-decisions))
 
 ## Changes, newest first
 
 
 ### 12.12
 
-- **Bug fixed: the import's file dialog opened in the browser's cache folder** after an analysis and an export. Imports and project files now each start where that kind of file was last chosen (Chrome and Edge); the desktop program's native dialogs will do the same. [Read](ux/spec/DESKTOP_SPEC.md#d2)
+- **Decided:** an update check and nothing else on the network; the program only (a portable build for computers where nothing may be installed); the Project Explorer beside the documents or over them, as Preferences say. **D.13:** no fitting yet; files paired by patterns each person writes (`Nr*` and `Nr*_BG`); a run keeps no project unless asked, its PNGs saying how they were made. [Read (decisions)](ux/spec/DESKTOP_SPEC.md#3-decisions) · [Read (pairing)](ux/spec/DESKTOP_SPEC.md#d13-pair) · [Read (no project)](ux/spec/DESKTOP_SPEC.md#d13-keep)
+- **Bug fixed: the import's file dialog opened in the browser's cache folder** after an analysis and an export. Imports and project files now each start where that kind of file was last chosen (Chrome and Edge); the desktop program's native dialogs will do the same. [Read](ux/spec/DESKTOP_SPEC.md#d2) · [Diff](https://github.com/osama-sab/Kurve/commit/985cd8270b164c943fc893fae09fa9f15fefbf64#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
 - **D.13 looked into.** It is the Origin plan's wave 8 (automation) with a small window: one recipe format and one runner, not two. How to build it cleanly (a page of its own with a project kept in memory, the export split into making and saving, a public name kept for good for every step and setting, files checked against the recipe, placeholders LaTeX cannot mistake), the bumps ahead, and seven decisions for you. [Read](ux/spec/DESKTOP_SPEC.md#d13-wave8) · [Bumps](ux/spec/DESKTOP_SPEC.md#d13-walls) · [Diff](https://github.com/osama-sab/Kurve/commit/9a7f1f463095306f9337638a2abf7b1ab03c2fe7#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
 - **This page**, and the rule that every change to the plan adds a line here. [Read](#how-this-page-is-kept) · [Diff](https://github.com/osama-sab/Kurve/commit/3bb2a1f5d04d0a000839479b930df9159b0ecec6#diff-1d972b4ac04c89bf54f79f2111064626b16aeb8bb9488f4ca0aed3ab1e728d2c)
 
