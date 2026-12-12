@@ -185,7 +185,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
 
 **Between projects**
 
-- **D.1 The project is a file (M), in the page.**
+- <a name="d1"></a>**D.1 The project is a file (M), in the page.**
   - *Open*, *Save*, *Save As*, *Revert* and *Close*. The title shows the name and an unsaved mark, and a new project is
     *Untitled* until it is first saved.
   - The current store becomes the cache of decision 3: closing warns, with *Save*, *Close and keep in the cache* and *Cancel*.
@@ -205,7 +205,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - The file is changed on disk and the cached copy opened: the conflict is said, and both are kept.
     - The page killed mid-change: the next start lists it.
     - The new project discarded from the list.
-- **D.2 The desktop program (M).**
+- <a name="d2"></a>**D.2 The desktop program (M).**
   - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
     and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
     documents; fonts bundled; no network.
@@ -220,20 +220,20 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Signed (decision 1), at the end, before the program is given out: the program, the installer and the uninstaller,
     timestamped, checked by `signtool verify` in the build. Until then builds are unsigned and for testing; a build given out
     is signed.
-- **D.3 Moving in (S).**
+- <a name="d3"></a>**D.3 Moving in (S).**
   - The projects stored by today's Kurve become the start page's unsaved work, each with the date of its last session. Nothing
     is opened until chosen, and nothing is lost.
   - *Save every cached project as a file…*: a folder chosen, every project written as `name.kurve` with its comments, and each
     one checked by opening it again and comparing check codes.
   - Then the browser's store is emptied, if the person says so.
-- **D.4 Between windows (S).**
+- <a name="d4"></a>**D.4 Between windows (S).**
   - *Window* lists every open project's window.
   - A sheet, a graph or a column dragged from one project's window into another's is copied, as *Copy from another project…*
     does today.
 
 **Inside a project**
 
-- **D.5 Tabs and splits (L).**
+- <a name="d5"></a>**D.5 Tabs and splits (L).**
   - The document area as in §3.6: tabs with the document's kind as an icon and its name, a close button, unsaved work marked,
     overflow into a list.
   - A tab dragged to an edge splits the area. Splits can be resized, and are remembered in the file.
@@ -241,39 +241,39 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     side by side, all should respond.
   - *Undo layout* and *Reset layout*, as JMP's.
   - The floating desk is kept as a choice. The taskbar goes with the tabs, and stays with the floating desk.
-- **D.6 The Explorer that stays (M).**
+- <a name="d6"></a>**D.6 The Explorer that stays (M).**
   - Always docked from 1100 px, with a strip of icons when folded.
   - A thumbnail on hover over a graph, and a sheet's first rows on hover over a sheet.
   - Colour labels, as Prism's highlights, shown on the tabs too.
   - *Show this folder's documents only*, as Origin's *View Windows in Active Folder*: opening a folder makes its documents the
     tabs. A pinned tab stays when the folder changes.
   - A search over the project or one folder.
-- **D.7 Going and coming back (M).**
+- <a name="d7"></a>**D.7 Going and coming back (M).**
   - *Go to* (Ctrl+P): type any part of a workbook's, sheet's, graph's, figure's, matrix's, column's or analysis's name. Each
     result shows its kind, where it is (*Samples › Book 2 › Sheet 3*) and a small picture; Enter opens it. Ctrl+K keeps the
     commands.
   - *Back* and *Forward* (Alt+← and Alt+→) through the documents visited.
   - Ctrl+Tab to the last used, with pictures. These cover Prism's ping-pong and Origin's seesaw.
   - A breadcrumb over each document: *Project › Folder › Workbook › Sheet*. Each part opens a list of its siblings.
-- **D.8 What belongs together (M).**
+- <a name="d8"></a>**D.8 What belongs together (M).**
   - Every document gets *Related*, as Prism's family:
     - a sheet's graphs, analyses and result sheets;
     - a graph's sheets and columns, its analyses and fits, and the figures it is a panel of;
     - a matrix's graphs and the analyses made from it.
   - It is shown under the Explorer for the document in front, and on each tab's menu.
   - Renaming a sheet offers to rename the graphs named after it.
-- **D.9 The project at a glance (M).**
+- <a name="d9"></a>**D.9 The project at a glance (M).**
   - A document of its own, *Overview of the project*, as Tableau's sheet sorter and Prism's gallery: every graph, figure,
     sheet and matrix as a picture with its name, grouped by folder, by workbook or by the data it comes from, with a filter.
   - Several can be selected and acted on (open side by side, put in a figure, move, export, delete), and items dragged onto a
     folder are moved.
-- **D.10 A bug bash on many (M).**
+- <a name="d10"></a>**D.10 A bug bash on many (M).**
   - Five projects open; one of 50 graphs, 20 workbooks of several sheets and 10 figures.
   - Tasks timed as a person does them: find sample B's fitted graph, compare two projects' graphs side by side, go back to the
     sheet a graph came from, put three graphs in a figure, recover after a crash.
   - Two lab days of 40 minutes.
 
-- **D.13 A recipe: from files to figures (M, proposed 11.12).** The user's request: a saved recipe opens a small window, the
+- <a name="d13"></a>**D.13 A recipe: from files to figures (L, proposed 11.12; looked into 12.12).** The user's request: a saved recipe opens a small window, the
   files are dropped in and sorted (a signal and its background, for each of several colour centres), and Kurve writes a PNG
   for each with the background subtracted, the exact X range and labels taken from the raw files.
   - **Made by doing it once.** The work is done by hand on one pair in a project (the import, the steps, the graph, the range,
@@ -306,10 +306,10 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Written by a person's AI too** (the user's question of 11.12: can people have their own AI assistant write recipes?).
     Yes, if the file is made for it, and that makes it easier for people to read too:
     - **One plain format:** a recipe is JSON, `{"kind": "kurve-recipe", "version": 1, …}`, described by a schema that comes
-      with Kurve (in its Help, and as a JSON Schema file). Every field is named in words: a step by the name its menu shows
-      (*Subtract or divide by another column*, *Smooth*), not the code's (`ref`, `smooth`); a setting by its label in the step's
-      form; units written out (`"nm"`); files and columns by their role or name, never an internal id. Today's *Processing
-      steps as JSON* uses the code's names, and is where this starts.
+      with Kurve (in its Help, and as a JSON Schema file). Every field is named in words: a step and each of its settings by a
+      public name that is readable and kept for good (`subtract-column`, `scaled-by`; point 4 below), the menu's label accepted
+      too, never the code's (`ref`, `k`); units written out (`"nm"`); files and columns by their role or name, never an internal
+      id. Today's *Processing steps as JSON* uses the code's names, and is where this starts.
     - **Kurve writes the same form.** A recipe saved from the work done once is already a file an assistant can read and change
       (*the same, but 600 to 750 nm and the temperature in the title*).
     - **A description for the assistant:** Help › Recipes has *Copy a description for an AI*: the schema, what each field
@@ -326,14 +326,107 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
       titles, labels, fonts); a graph's other settings, in the code's own keys, travel as one block marked for an assistant to
       leave alone.
     - **Versions:** an older recipe is read and upgraded; a newer one is refused in words (*made by a newer Kurve*).
-  - **Order:** the window and the recipe work in the page (the browser gives the PNGs as one zip, through `zipWrite`); the
-    double-click, the shortcut and the command line need D.2.
-  - **Open:** the recipe's name (*recipe* is the working name); one figure per group, or every group in one figure, or both;
-    whether a recipe also fits (a peak's position in a label).
+  - <a name="d13-wave8"></a>**One thing with the Origin plan's wave 8.** PARITY_SPEC's wave 8, *automation*, already plans
+    recipes read back onto columns (8.1), a project saved as a template of its structure and mapped onto new data (8.2), and
+    many files through a template with a summary and a report (8.3). D.13 is those three with a small window, files sorted into
+    pairs, and figures as the output. Built apart they would be two formats and two runners for one job; so D.13 is wave 8's
+    first piece: one recipe format (8.1 and 8.2's), one runner (8.3's), and D.13 adds the window, the sorting and the figures.
+  - <a name="d13-build"></a>**How it is built, cleanly** (looked into 12.12, the user's question: what is missing for a clean
+    implementation, and how it touches the code underneath):
+    1. **One engine, not two.** A run calls what a person's clicks call: the import of many files (S.4's `impAuto` and
+       `impPlan`, which already group by the name's stem or a header field), the steps (`addPipeStep`), the graph (`plotCols`
+       with a template), the export (`expBuild`), all through `save()`, so its rules (filing, workbooks, a graph's own copy,
+       `projCheck`) hold for a recipe as for a person. Nothing in a recipe writes the document by a path of its own: a second
+       engine would drift from the first at its first change.
+    2. **Its own page, and a project kept in memory.** Kurve is one project a page (`S`, `P()` and the undo stack are the
+       page's). A run opens a page of its own (a browser tab; in the desktop program a window, D.4), which boots with a fourth
+       store, `MemStore`: the store's interface (`watchProjects`, `create`, `save`…) held in memory and never written to the
+       browser's storage. The person's projects are untouched, and a run leaves nothing behind unless asked. `boot()` picks the
+       store once, by the page's mode. *Keep the project* writes it as a `.kurve` file through `pfDoc`, which reads the page's
+       own project and so works as it is. `MemStore` serves the tests and previews too.
+    3. **The export split into making and saving.** `doExportFigure` makes the picture, saves it and says so in one function.
+       Split: `figureFile(o)` gives `{blob, name, w, h, notes}` (SVG, PDF, PNG or TIFF, the dpi, the provenance), and the
+       dialog's export is `figureFile`, `saveFile` and its message. A run hands each group's file to a sink: a folder the
+       person picks (Chrome and Edge, `showDirectoryPicker`), else one zip (`zipWrite`), and in the desktop program the
+       preload's write into the folder chosen (§5). Every export goes through the split, so it is done once and checked by the
+       drives that export today.
+    4. **A public name for every step and setting.** A recipe is an interface: a file written by Kurve or by someone's
+       assistant must read the same in every later Kurve. The menus' labels change (*Subtract background* became *Subtract
+       baseline* on 28.10) and the code's keys are cryptic (`ref`, `k`, `fit`). So each of the 35 steps and its 132 settings
+       gets a public name, readable and frozen (`subtract-column`, `scaled-by`, `fitted-from`), the label of the day accepted
+       too and written beside it for a reader. The JSON Schema and *Copy a description for an AI* are made from those names,
+       and a test compares them with a committed list, so none changes or vanishes by accident. This is the largest piece of
+       D.13 and the one that cannot be redone: a name shipped is kept for good.
+    5. **Every setting written, and what is measured said.** A recipe writes every setting of every step, not only the ones
+       changed, so a later Kurve whose default moves still draws the same figure (Kurve's rule already: a step from before
+       keeps its numbers). Fourteen steps measure their starting settings from the data (`init`: a smoothing window from the
+       narrowest band, a baseline's stiffness); for each such setting the recipe says which it is, the number, or `"measured"`
+       on each file. Saved from work done by hand it keeps the number used, unless the person ticks *Measure it on each file*.
+    6. **Columns by role.** A setting that names a column (the column subtracted, the columns averaged: the setting types
+       `refcol`, `col`, `cols`, `catcol`) holds a role in a recipe (`background`), turned into the column's id when the files
+       are read; a group missing that role is refused in words.
+    7. **The files checked against the recipe.** A recipe keeps what its first files were like: the X's name and unit, its
+       range, the columns read, the header fields its labels use, and the import's settings (delimiter, decimal mark, the line
+       the data start on). A file that reads otherwise (another unit, no overlap with the range, a field missing) is listed with
+       the reason and left out, never drawn wrong, and a recipe can carry the import's settings, so a file the automatic
+       reading gets wrong is read as the person read it once.
+    8. **Placeholders that cannot be mistaken.** The prototype's `{Exposure Time (secs)}` collides with three things already
+       in Kurve's text: a LaTeX group, a label's `{x}` (its position) and the fitted peaks' `{n}`, `{name}`, `{xc}` (`NAT_PH`).
+       A recipe's placeholders need a form of their own: `[[Exposure Time (secs)]]` is free in Kurve's LaTeX (a bracket is
+       plain text there). They are filled when a group is made, so the project holds the finished text, and each value is
+       escaped for LaTeX (`natEsc`), as a header can hold `_`, `$` or `\`. A number may be formatted
+       (`[[Exposure Time (secs) | 0.0]]`), and a sum or product of fields is a formula (`compileExpr`).
+    9. **What a recipe keeps of the graph.** A template (PLOT2_SPEC 7.7) leaves out titles, annotations, typed ranges and
+       breaks (`TPL_DROP`), all of which a recipe needs. A recipe is a template and those, with their placeholders; `tplOfGraph`
+       stays as it is.
+    10. **The three gaps first, for everyone.** Y fitted to what is in the X range shown (a setting of the Y axis, on the
+        linked zoom's `resolveYAuto`); a title that wraps or shrinks to the figure's width; an export named by a pattern. Each
+        is a change every user gets, made and tested before the recipe.
+    11. **Provenance.** The PNG's text (an `iTXt` chunk, beside the `pHYs` that `pngWithDpi` adds): the recipe's name and
+        check code, Kurve's version, each raw file's name and SHA-256. A run also writes a short report beside the figures (a
+        CSV: each group, its files, what was done, what was left out and why).
+    12. **Recipes from elsewhere kept safe.** JSON read with a size limit; no regular expressions in the sorting rules (a
+        pattern written badly can freeze a page), only *starts with*, *ends with*, *contains*, the name's stem
+        (`impNameKey`) and header fields; formulas through `compileExpr`; file names from patterns through `safeName`, so a
+        header cannot write `../`; output only into the folder chosen.
+  - <a name="d13-walls"></a>**Bumps and walls ahead** (12.12):
+    - **Fonts.** Offline, a PNG uses the fonts on that computer, so one recipe can give two figures on two computers, and the
+      Google fonts the browser fetches are not there. D.2's fonts bundled with the program make figures the same everywhere;
+      until then a recipe names its fonts and a run says when one was replaced.
+    - **The command line needs a browser.** The drawing measures text with a canvas and the export rasterises with one, so
+      nothing runs in plain Node: `kurve --recipe` is Electron with a hidden window (D.2), and a Linux machine with no screen
+      needs a virtual display (Xvfb) or Electron's offscreen mode.
+    - **Many files from the browser.** Only Chrome and Edge let a page write into a folder; elsewhere the figures come as one zip.
+    - **Later versions of Kurve.** A step whose method improves (calibration's centre by a fit over its top three points) must
+      not change an old recipe's figures: a step's behaviour is chosen by a setting the recipe writes, never by a changed
+      default. A recipe names the Kurve that made it; a later one says when it cannot promise the same numbers.
+    - **Real sorting is messier than one pair.** Not every sample has a background of its own: one dark for many, the background
+      nearest in time (the header's date), or several averaged. The rules need *one for every group* and *the nearest in time*
+      beside *by name*, and the table says which file went with which.
+    - **Several colour centres, several ranges.** NV (637 nm) and SiV (737 nm) want different X ranges and labels: settings per
+      group chosen by a rule (*groups whose name starts with SiV: 725 to 750 nm*), or one recipe per centre.
+    - **Memory.** A run holds every group's columns until it ends. One project for the run (a record of all of it) unless it
+      passes a size, then a project per group, dropped after its figure.
+    - **A schema is forever.** The public names (point 4) and the placeholder form (point 8) cannot change once a recipe is in
+      someone's folder: decided before the first recipe leaves the building, and held by point 4's test.
+  - **Effect on the code:** additive in the main. New: `MemStore`, the recipe page's boot and its one window, the recipe format
+    (read, checked with line numbers, written), the public names, the runner, the sinks. Changed: the export (split), the Y
+    axis (fitted to the range shown) and the title (fitted to the width), `boot()` (the store by the page's mode). Untouched:
+    the pipeline, the drawing, the store's interface, `save()`'s rules. Checked by a flow (a recipe saved from a graph, run on
+    three pairs, one pair broken), a drive of the schema and its refusals (a recipe with an assistant's mistakes in it), point
+    4's test of the names, and the command line among D.2's flows.
+  - **Order:** (a) the three gaps; (b) the export split and `MemStore`; (c) the public names and the schema, the decision that
+    cannot be undone; (d) a recipe saved from a graph and run in its own tab, the figures into a folder or a zip; (e) the
+    description for an AI and the refusals; (f) in the desktop program, the double-click, the shortcut and the command line
+    (D.2). (a) and (b) are worth doing whatever is decided.
+  - **Open:** the recipe's name (*recipe* is the working name); one figure per group, every group in one figure, or both;
+    whether a recipe also fits (a peak's position in a label); the placeholder form (`[[field]]` proposed); settings per group
+    in one recipe, or a recipe per centre; which background rules (by name, one for all, nearest in time); whether a run keeps
+    its project (one `.kurve` a run) unless told not to.
 
 **Also on the list (the user's request of 10.12)**
 
-- **D.11 A new plot in Plot setup (S).** *Done 10.12* (`tools/flows/plotsetup.mjs`). Before, Plot setup always starts from the column that is highlighted: the worksheet's
+- <a name="d11"></a>**D.11 A new plot in Plot setup (S).** *Done 10.12* (`tools/flows/plotsetup.mjs`). Before, Plot setup always starts from the column that is highlighted: the worksheet's
   selection, else the active column, with what its sheet remembers from the last time (`psuStart`, `psuRecall`). To make an
   unrelated plot, the person removes or replaces those curves one by one and checks where it goes. What changes:
   - **Plot › New plot…** opens Plot setup empty: no curves, nothing marked, *Into: A new graph*. The kind is the last one used,
@@ -347,7 +440,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Flow:** last week's project with a column highlighted. Plot › New plot… shows no curves; two columns of another sheet are
     ticked; OK makes a new graph with those two only, the graph in front unchanged. From a graph's *What it plots…*, *Make a new
     graph instead* leaves that graph as it was. Undo takes back the new graph alone.
-- **D.12 The curves on the graph, as a list that reads (M).** *Done 10.12* (`tools/flows/plotsetup.mjs`; plot-drive's
+- <a name="d12"></a>**D.12 The curves on the graph, as a list that reads (M).** *Done 10.12* (`tools/flows/plotsetup.mjs`; plot-drive's
   sections rewritten). The user's report of 10.12, with a screenshot: the part of Plot
   setup under the columns does not follow the design system and is not intuitive. Looked at on 10.12 (1440 px, dark):
   - **One curve is said three times.** The grid marks B as Y and A as X; the list says *B Nr2 against A Wavelength*; a second
