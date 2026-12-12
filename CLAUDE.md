@@ -6,7 +6,11 @@ embeds; offline the standard fonts stand in). Open the
 file in a browser to run it. The file uses CRLF line endings;
 keep them (see the rules at the end). **DESIGN.md** records why the interface looks and
 behaves as it does (contrast, menus, typing, the worksheet's conventions); every round that
-changes the interface updates it with the decision and the reason.
+changes the interface updates it with the decision and the reason. **PLAN.md** is the plan at
+a glance (where it stands, what waits for a decision, every change to it newest first): a change
+to a plan (a spec in `ux/spec/`, the roadmap here) adds one line at the top of its Changes, with
+*Read* (the section, by its anchor) and *Diff* (the commit, added by the next commit), and the
+commit's message begins `Plan:`.
 
 ## The screen
 
@@ -6584,6 +6588,14 @@ reads it (a grip, its sample in its colour opening the symbols and colours, its 
 chips, a ×), the row selected opening its range, axis and group in itself; on a graph a column ticked can take the graph's own
 processing of a curve of the same file (*Processing*, the old Replace's). A disabled ghost button keeps no edge (it had one, and
 looked more like a button than the ghost buttons that worked). `tools/flows/plotsetup.mjs` the story.
+
+Then, 12.12, the user's requests: a way to follow the plan's changes without reading the specs through, `PLAN.md` (an
+overview of one page, each change a line with a link to its section and to its diff); and D.13 looked into: it is the Origin
+plan's wave 8 (one format and one runner for recipes, analysis templates and batches), built on the import, the steps, the
+templates and the export as they are, in a page of its own with a store in memory, the export split into making a figure and
+writing it, public names kept for good for every step and setting, every setting written, columns by their role, `[[field]]`
+for what is read from a file; the three gaps fixed first for everyone; the walls ahead (fonts, folders from a browser, later
+versions, messy pairing, a schema for good) in DESKTOP_SPEC's D.13, its open questions the user's.
 
 ## Known gaps
 

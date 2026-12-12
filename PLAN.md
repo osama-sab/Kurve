@@ -1,0 +1,114 @@
+# The plan at a glance
+
+The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. This page is the short way in.
+
+- **Overview:** this page. Where each plan stands, what waits for your decision, and every change to the plan, newest first,
+  one line each.
+- **Detail:** each change has two links. *Read* opens the part of the plan as it reads now. *Diff* opens the commit at that
+  file: on GitHub, the page icon above a Markdown file in a commit (*Display the rich diff*) shows the text with what was
+  added in green and what went in red.
+
+## Where the plan stands
+
+- **Now: Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
+  project is a file. D.13, the recipe, proposed and looked into; it is built as the Origin plan's wave 8. Signing comes last.
+- **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
+  [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (with D.13), [9 more files](ux/spec/PARITY_SPEC.md#wave-9-more-files),
+  [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
+- **Bugs noted** ([FOLDER_BUGS](ux/spec/FOLDER_BUGS.md)): fixed but 12, which waits for D.5 (tabs and splits).
+- **How Kurve is built** ([QUALITY_SPEC](ux/spec/QUALITY_SPEC.md#3-the-new-way-of-working)): since 27.11 every change starts
+  from a person's task tested through the interface.
+- **Done:** the design system ([DS_SPEC](ux/spec/DS_SPEC.md)), the curve fit ([FIT_SPEC](ux/spec/FIT_SPEC.md),
+  [FIT2_SPEC](ux/spec/FIT2_SPEC.md)), Plot setup ([PLOT_SPEC](ux/spec/PLOT_SPEC.md)), foundations, statistics, the
+  worksheet, signal processing, many variables, plots ([FOUNDATION](ux/spec/FOUNDATION_SPEC.md),
+  [STATS](ux/spec/STATS_SPEC.md), [SHEET](ux/spec/SHEET_SPEC.md), [SIGNAL](ux/spec/SIGNAL_SPEC.md),
+  [MULTI](ux/spec/MULTI_SPEC.md), [PLOT2](ux/spec/PLOT2_SPEC.md), [D3](ux/spec/D3_SPEC.md)), qudi and ImageJ
+  ([QUDI_SPEC](ux/spec/QUDI_SPEC.md), [IMAGE_SPEC](ux/spec/IMAGE_SPEC.md)), the stabilisation
+  ([BOOK](ux/spec/BOOK_SPEC.md), [IMPORT](ux/spec/IMPORT_SPEC.md), [SUBJECT](ux/spec/SUBJECT_SPEC.md)).
+
+## Waiting for your decision
+
+- **D.13, the recipe** ([Read](ux/spec/DESKTOP_SPEC.md#d13-walls)): the placeholder form (`[[field]]` proposed); settings
+  per group in one recipe, or a recipe per colour centre; the background rules (by name, one for every group, the nearest
+  in time); whether a run keeps its project; the name *recipe*; one figure per group, all in one, or both; whether a
+  recipe fits.
+- **The desktop plan's proposed decisions** ([Read](ux/spec/DESKTOP_SPEC.md#3-decisions)): 4 (no network in the program),
+  5 (the page keeps working in Chrome), 7 on (the Explorer beside the documents, and the rest), taken unless you say otherwise.
+
+## Changes, newest first
+
+
+### 12.12
+
+- **D.13 looked into.** It is the Origin plan's wave 8 (automation) with a small window: one recipe format and one runner, not two. How to build it cleanly (a page of its own with a project kept in memory, the export split into making and saving, a public name kept for good for every step and setting, files checked against the recipe, placeholders LaTeX cannot mistake), the bumps ahead, and seven decisions for you. [Read](ux/spec/DESKTOP_SPEC.md#d13-wave8) · [Bumps](ux/spec/DESKTOP_SPEC.md#d13-walls) · [Diff](https://github.com/osama-sab/Kurve/commit/9a7f1f463095306f9337638a2abf7b1ab03c2fe7#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+- **This page**, and the rule that every change to the plan adds a line here. [Read](#how-this-page-is-kept)
+
+### 11.12
+
+- **Signing last**, just before the program is given out (builds until then unsigned, for testing). **Recipes an AI can write**: plain JSON with a schema, mistakes refused in words, data and formulas only. [Read (signing)](ux/spec/DESKTOP_SPEC.md#3-decisions) · [Read (recipes)](ux/spec/DESKTOP_SPEC.md#d13) · [Diff](https://github.com/osama-sab/Kurve/commit/6581676819cf9e7fe317a3e88220ce8485dc3436#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+- **Installers signed** with a certificate of our own, in place of unsigned. **D.13 proposed**: a recipe from files to figures, checked on the Andor pair (0.7 s a figure, three gaps found). [Read](ux/spec/DESKTOP_SPEC.md#d13) · [Diff](https://github.com/osama-sab/Kurve/commit/0d3fcb6f702f4d96ac3a921eb329a842737740e0#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+
+### 10.12
+
+- **D.11 and D.12 done**: Plot › New plot… starts empty; Plot setup's curves are a list the grid decides. [Read](ux/spec/DESKTOP_SPEC.md#d11) · [Diff](https://github.com/osama-sab/Kurve/commit/f36c7253b3c500701d32ad848874dc8c07715ce6#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+- **The same work in two folders fixed** (FOLDER_BUGS 1 to 11, 13, 14; 12 waits for tabs and splits, D.5). [Read](ux/spec/FOLDER_BUGS.md) · [Diff](https://github.com/osama-sab/Kurve/commit/4ce41d22fef217d56917f75647518c14bb058d4e#diff-7df017b909c44cc8eabe372a04af6e3913cef927eeaef1bfb2bdf99b6fe8eb7e)
+- **Fourteen bugs noted** in the same work done in two subfolders. [Read](ux/spec/FOLDER_BUGS.md) · [Diff](https://github.com/osama-sab/Kurve/commit/4bd9e10f0c3f173f24a07742e1fc5aeae84f0b17#diff-7df017b909c44cc8eabe372a04af6e3913cef927eeaef1bfb2bdf99b6fe8eb7e)
+- **Decided**: documents as tabs and splits; the project list goes, unsaved work kept in a cache, the next start asks which to open. [Read](ux/spec/DESKTOP_SPEC.md#3-decisions) · [Diff](https://github.com/osama-sab/Kurve/commit/becf77440a34fac0fb10ebc6498652a705c288f0#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+- **Decided**: Electron, Windows first. **D.12 added** (Plot setup's curves as a list that reads). [Read](ux/spec/DESKTOP_SPEC.md#d12) · [Diff](https://github.com/osama-sab/Kurve/commit/2e240dc4228da93ad982c138f22bdfbd4c755653#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+- **D.11 added** (a new plot from nothing, not the highlighted column's). [Read](ux/spec/DESKTOP_SPEC.md#d11) · [Diff](https://github.com/osama-sab/Kurve/commit/6ecd2667680a594d90ffdfab12363f57f89b4c9f#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+- **Proposed**: Kurve as a desktop program, a project a file, and finding your way in a project (D.1 to D.10). [Read](ux/spec/DESKTOP_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/4206ad3f0d8b2f8a79796f1e8d0aabbb95284f8f#diff-a77f5e588d7771d422283fa646384a57e4862de01860fd654ed72245679e4c12)
+
+### 08.12
+
+- **I.8 added and done**: a scan's axes, colour bar and grid; the Reader and X–Y lines on it. [Read](ux/spec/IMAGE_SPEC.md#slices) · [Diff](https://github.com/osama-sab/Kurve/commit/1d8918e21563e68cc7d9f27c298859f27da6c57f#diff-9b6e2d1180b0c338f4af8e5e36e932ce0907f7b85e2b4238a4ad5a5af79f9f16)
+- **Fixed**: a graph draws its own curves alone (the same plot repeated across samples and projects). [Read](CLAUDE.md#roadmap) · [Diff](https://github.com/osama-sab/Kurve/commit/cf913c9f3f56c118ce297b8f6d12f0c7deffd47f#diff-6ebdb617a8104a7756d0cf36578ab01103dc9f07e4dc6feb751296b9c402faf7)
+- **Fixed**: a step done on a graph is that graph's, and goes with it. [Read](CLAUDE.md#roadmap) · [Diff](https://github.com/osama-sab/Kurve/commit/40e6b9dad064e8990e12f925f87b6f5bf9cc52c5#diff-6ebdb617a8104a7756d0cf36578ab01103dc9f07e4dc6feb751296b9c402faf7)
+
+### 07.12
+
+- **Fixed**: the wheel while a drag is held. **Added**: colour profiles for every curve of a graph. [Read](CLAUDE.md#roadmap) · [Diff](https://github.com/osama-sab/Kurve/commit/6c523f615b029fac50b942b185194bdc295ed51e#diff-6ebdb617a8104a7756d0cf36578ab01103dc9f07e4dc6feb751296b9c402faf7)
+
+### 03.12
+
+- **7.8b done** (points and traces in 3D): the Origin plan's wave 7 is done. [Read](ux/spec/PLOT2_SPEC.md#78-3d-last) · [Diff](https://github.com/osama-sab/Kurve/commit/1761b522fcc1f16cf2539768fc6352eb4087f533#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53)
+- **7.8a done** (a matrix's 3D surface); D3_SPEC written. [Read](ux/spec/D3_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/a12b3c66bb144e75078bbd847c00bb427d87a78c#diff-36009c88cdc4d432684e277c23c089d5d7b5c5cf9a54b2a1a503ebce5e14977e)
+- **7.7 done** (graph templates). [Read](ux/spec/PLOT2_SPEC.md#77-graph-templates) · [Diff](https://github.com/osama-sab/Kurve/commit/a37a662316ffff4902350d17ce8c84c27c28d3d3#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53)
+
+### 02.12
+
+- **7.6 done** (up to four Y axes; choosing a curve never moves it). [Read](ux/spec/PLOT2_SPEC.md#76-more-axes) · [Diff](https://github.com/osama-sab/Kurve/commit/0c8da949043f5575bc11a65b66101bc3e11d7b24#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53)
+
+### 28.11
+
+- **Stabilisation done** (S.6, the bug bash and its fixes): wave 7 resumes. [Read](ux/spec/QUALITY_SPEC.md#4-stabilisation-in-order) · [Diff](https://github.com/osama-sab/Kurve/commit/ef019103bc94efdf25c1dca201f6667e4406cf96#diff-b993d267f3a4b12b31c7904d4857dc520d3e1351012bf07d32695f4a62ded902)
+- **S.5 done**: one subject for every command. [Read](ux/spec/SUBJECT_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/77ad3e312faa99691f2704fe8a0a59943cb0fc8f#diff-8881db5e3c107fcd21bd1cb42e660d5f94203eff0de072f0548b5be6b4353c82)
+- **S.4 done**: many files at once, each into a folder, workbook and sheet. [Read](ux/spec/IMPORT_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/fea88ab05facbf406d44f8cfca7bf0014d2d7514#diff-03cdd6cd0a7d0b1667991e25b8aef05af910ab0903224895a039129cde09fa32)
+- **S.3 done**: workbooks. [Read](ux/spec/BOOK_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/4c13090585e7b1b2e2d381c5aca9d678cd7a928b#diff-ad73d75309611c53d2bf787eb90ec8a90210f68a8a519c3ab371e3aaba1d8a19)
+
+### 27.11
+
+- **S.2 done**: the document's rules checked after every save; tests that go through the interface. [Read](ux/spec/QUALITY_SPEC.md#4-stabilisation-in-order) · [Diff](https://github.com/osama-sab/Kurve/commit/d320ca462b5e55aa36573a7ebf13a16e02637130#diff-b993d267f3a4b12b31c7904d4857dc520d3e1351012bf07d32695f4a62ded902)
+- **A new way of working** (why the tests missed the reports of 27.11); features stop for a stabilisation. [Read](ux/spec/QUALITY_SPEC.md#3-the-new-way-of-working) · [Diff](https://github.com/osama-sab/Kurve/commit/2a95b00eedbe054c659e21b346e01e1b66bac4ef#diff-b993d267f3a4b12b31c7904d4857dc520d3e1351012bf07d32695f4a62ded902)
+- **7.2 to 7.5 done**: statistical charts, polar graphs, ternary graphs, vectors and radar charts. [Read](ux/spec/PLOT2_SPEC.md) · [7.2](https://github.com/osama-sab/Kurve/commit/fce1d261e2c3c9c27b95e75a46541dac7e7cfd65#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53) · [7.3](https://github.com/osama-sab/Kurve/commit/69e55037acdf76d91ee4930fe925f000595b5162#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53) · [7.4](https://github.com/osama-sab/Kurve/commit/23e97326861befab503b383b04cd377493d32c25#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53) · [7.5](https://github.com/osama-sab/Kurve/commit/310395a3f97ab78627916212f6f505b6e742a613#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53)
+
+### 26.11
+
+- **Wave 7 planned** (plots, PLOT2_SPEC); 7.1 done (charts of categories). [Read](ux/spec/PLOT2_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/8c72868a2a0815ea1004c94b86a3641f25519b79#diff-d860d12a04dd020512a2cdad0dca64fd05912680e7562b1d0e2fc46fe8b36b53)
+
+### 25.11
+
+- **I.7 done** (scale bar, channels, histogram). [Read](ux/spec/IMAGE_SPEC.md#slices) · [Diff](https://github.com/osama-sab/Kurve/commit/b09f40c3250a1048c470a56d506529324a074e22#diff-9b6e2d1180b0c338f4af8e5e36e932ce0907f7b85e2b4238a4ad5a5af79f9f16)
+- **The reports of 25.11 fixed**: column moves, the worksheet's bar, linked zoom, steps on a graph's curves, spectra lined up, several items at once. [Read](CLAUDE.md#roadmap) · [Diff](https://github.com/osama-sab/Kurve/commit/7ac39cff47fe0a1ef79cb5411b55a56e58533903#diff-6ebdb617a8104a7756d0cf36578ab01103dc9f07e4dc6feb751296b9c402faf7)
+
+### Before 25.11
+
+CLAUDE.md's [Roadmap](CLAUDE.md#roadmap), and each plan's history on GitHub (*History* above the file).
+
+## How this page is kept
+
+- Every commit that changes the plan (a file in `ux/spec/`, a decision, the Roadmap) adds a line at the top of *Changes*,
+  under its date: one sentence, the words that matter in bold, *Read* to the section (a slice without a heading has an
+  anchor, `<a name="d13">`), *Diff* to the commit at that file. A line's *Diff* is added by the next commit, as a commit
+  cannot name itself.
+- *Where the plan stands* and *Waiting for your decision* are brought up to date in the same commit.
+- Plan commits begin with `Plan:`, so the plan's history alone is `git log --grep '^Plan:'`.
