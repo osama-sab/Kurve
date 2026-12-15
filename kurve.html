@@ -14258,6 +14258,9 @@ function textColsOf(F,dec,ncol){ const tc=new Array(ncol).fill(0), nc=new Array(
 function colFields(res,j){ const out=[], skip=new Set(res.skipped||[]);
   for(let i=res.start;i<res.end;i++){ if(skip.has(i)) continue; const f=splitLine(res.lines[i],res.delim); if(f.length!==res.ncol) continue; const t=String(f[j]==null?"":f[j]).trim(); out.push(res.xl?t:t.replace(/^"|"$/g,"")); }
   return out; }
+// A decimal point no thousands separator can be (1.5, 0.25, 12.3456, 22900.53, 2.35e+06), and the same for a comma.
+const DEC_PT=/^[+-]?(?:\d+\.\d{1,2}|\d*\.\d{4,}|\d{4,}\.\d+|0\.\d+|\d+\.\d+[eE][+-]?\d+|\.\d+)$/,
+  DEC_CM=/^[+-]?(?:\d+,\d{1,2}|\d*,\d{4,}|\d{4,},\d+|0,\d+|\d+,\d+[eE][+-]?\d+|,\d+)$/;
 function classify(t,dec){ if(t===""||MISSING.test(t)) return 0; return toNumber(t,dec)!=null?1:-1; }
 function rowScore(fields,dec){
   let cells=0,nums=0,text=0;
@@ -14290,18 +14293,25 @@ function detectFormat(lines){
     const rows=sample.filter(l=>splitLine(l,d.id).length===ncol).slice(-200);
     // A comma delimiter rules out a comma decimal, so only try "." there.
     for(const dec of (d.id===","?["."]:[".",","])){
-      let dataLines=0, cells=0, nums=0, leadZero=0, fieldsSeen=0;
+      let dataLines=0, cells=0, nums=0, leadZero=0, fieldsSeen=0; const colPt=new Array(ncol).fill(0), colCm=new Array(ncol).fill(0); let usEu=false;
       const LEADZERO=/^0[0-9]/, txtCol=textColsOf(rows.map(l=>splitLine(l,d.id)),dec,ncol);
       // Text columns decide which lines are data, and still count against purity, so a reading that
-      // turns a column of numbers into text (the wrong decimal mark) loses.
+      // turns a column of numbers into text (the wrong decimal mark) loses. A line with a word in it counts half: a header
+      // of names and values ("Parameter 1  0.25", split on spaces into a word and two numbers) is not the data that a
+      // reading of it as tabs finds in full (the user's report of 15.12).
       for(const l of rows){ const parts=splitLine(l,d.id), s=rowScore(parts.filter((_,j)=>!txtCol[j]),dec), all=rowScore(parts,dec);
-        if(s.nums>0&&s.ok>=0.6){ dataLines++; cells+=all.cells; nums+=all.nums;
-          for(const c of parts){ const t=c.trim(); if(t===""){ continue; } fieldsSeen++; if(LEADZERO.test(t)) leadZero++; } } }
+        if(s.nums>0&&s.ok>=0.6){ dataLines+=all.ok===1?1:0.5; cells+=all.cells; nums+=all.nums;
+          parts.forEach((c,j)=>{ const t=c.trim(); if(t==="") return; fieldsSeen++; if(LEADZERO.test(t)) leadZero++;
+            if(/^[+-]?\d*\.\d/.test(t)) colPt[j]++; if(/\d,\d/.test(t)) colCm[j]++; if(/\d,\d{3}\.\d|\d\.\d{3},\d/.test(t)) usEu=true; }); } }
       if(!dataLines) continue;
       const explained=dataLines/sample.length, purity=nums/cells;
       // "01937" is the right-hand half of a split decimal, not a datum anyone writes.
       const zeroPenalty=fieldsSeen?(leadZero/fieldsSeen)*2.5:0;
-      const score=explained*3+purity*2+Math.min(ncol,12)*0.04+(dec==="."?0.01:0)-zeroPenalty;
+      // A column of commas before three digits and no decimal point ("456,125\t22900", or beside Andor's counts written
+      // 2.3548e+06): both readings take every value, and the point's small edge made a wavelength written to three
+      // decimals a thousand times too large. With tabs, semicolons or spaces between the fields the comma is the decimal mark.
+      const cmEdge=dec===","&&!usEu&&colCm.some((n,j)=>n>0&&!colPt[j])?0.02:0;
+      const score=explained*3+purity*2+Math.min(ncol,12)*0.04+(dec==="."?0.01:0)+cmEdge-zeroPenalty;
       if(score>best.score) best={delim:d.id,dec,score,ncol};
     }
   }
@@ -14325,12 +14335,23 @@ function findBlock(lines,delim,dec,ncol){
   for(let i=1;i<F.length-1;i++){ if(isData[i]||!F[i]||!F[i].some(c=>classify(c.trim(),dec)===1)||!isData[i-1]) continue;
     let j=i; while(j<F.length&&j-i<3&&!isData[j]&&F[j]&&F[j].some(c=>classify(c.trim(),dec)===1)) j++;
     if(j<F.length&&isData[j]) for(let k=i;k<j;k++) isData[k]=true; }
-  let bs=-1,be=-1,cs=-1;
-  for(let i=0;i<=isData.length;i++){
-    if(isData[i]){ if(cs<0) cs=i; }
-    else if(cs>=0){ if(i-cs>be-bs){ bs=cs; be=i; } cs=-1; }
-  }
-  return bs<0?{start:0,end:0}:{start:bs,end:be};
+  // The runs of data lines. A header of name-value lines ("Exposure (s)\t1", "#Laser=\t532") has the shape of two-column
+  // data, and the text column lets it in: run into the data it was one block, its first column more text than numbers, the X
+  // lost to the row number; longer than a short scan it outvoted the data (the user's report of 15.12). Lines whose first
+  // cell is text next to lines all of numbers are two runs, and lines all of numbers win over a longer run that is not, when
+  // there are three of them and a tenth as many.
+  const pure=F.map((f,i)=>!!isData[i]&&f.every(c=>classify(c.trim(),dec)!==-1)), keyed=i=>!!isData[i]&&!pure[i]&&classify(F[i][0].trim(),dec)===-1;
+  const runs=[]; let cs=-1;
+  for(let i=0;i<=isData.length;i++){ if(isData[i]){ if(cs<0) cs=i; } else if(cs>=0){ runs.push([cs,i]); cs=-1; } }
+  const parts=[], allPure=(a,b)=>{ for(let i=a;i<b;i++) if(!pure[i]) return false; return true; };
+  runs.forEach(([a,b])=>{ let k=a+1; while(k<b&&pure[k]===pure[a]) k++; let m=k; while(m<b&&pure[m]===pure[k]) m++;
+    const kA=pure[a]?k:a, kB=pure[a]?b:k, ok=m===b&&k-a>=3&&b-k>=3&&(()=>{ for(let i=kA;i<kB;i++) if(!keyed(i)) return false; return true; })();
+    if(ok) parts.push([a,k,pure[a]],[k,b,pure[k]]); else parts.push([a,b,allPure(a,b)]); });
+  if(!parts.length) return {start:0,end:0};
+  const len=q=>q[1]-q[0]; let pick=parts.reduce((x,q)=>len(q)>len(x)?q:x);
+  if(!pick[2]){ const pb=parts.reduce((x,q)=>q[2]&&len(q)>=3&&(!x||len(q)>len(x))?q:x,null); if(pb&&len(pb)>=0.1*len(pick)) pick=pb; }
+  // The line above data that follow name-value lines is one of them, not the columns' names.
+  return {start:pick[0],end:pick[1],afterKeys:parts.some(q=>!q[2]&&q[1]===pick[0])};
 }
 function parseMeta(lines){
   const meta={};
@@ -14398,20 +14419,40 @@ const X_NAME=/^\s*(x|t|time|elapsed|wavelength|wave\s*number|wavenumber|raman\s*
 // An error column's name, in the languages lab files come in (err, sd, sigma, σ, uncertainty;
 // Fehler, Std.Abw., Unsicherheit; erreur, incertitude; errore, incertezza; incertidumbre).
 const ERR_NAME=/(^|[\s_.(-])(err|error|errors|sd|std|stdev|sigma|σ|dev|unc|uncertainty|fehler|messfehler|stabw|stdabw|std\.?\s?abw|unsicherheit|erreur|incertitude|errore|incertezza|incertidumbre)([\s_.)-]|$)/i;
+/* An index: a pixel's, a point's or a frame's number, whole numbers stepping by one. */
+const INDEX_NAME=/^\s*(pixels?|px|index|idx|no\.?|nr\.?|num(ber)?|#|points?|pt|rows?|columns?|cols?|frames?|id|channels?|chan|ch|n|i)\s*([\(\[].*[\)\]])?\s*$/i;
+function isIndexCol(a){ const v=a.filter(x=>x!=null); if(v.length<3||!Number.isInteger(v[0])) return false;
+  for(let i=1;i<v.length;i++) if(Math.abs(v[i]-v[i-1])!==1) return false; return true; }
+/* A sweep there and back (a field swept up and down, a potential cycled, a temperature raised and lowered): values that run
+   one way, turn and run the other, in long stretches. A column of measurements turns at every other point. */
+function sweepLike(a){ const v=a.filter(x=>x!=null&&Number.isFinite(x)); if(v.length<12) return false;
+  let dir=0, turns=0, moves=0;
+  for(let i=1;i<v.length;i++){ const d=Math.sign(v[i]-v[i-1]); if(!d) continue; moves++; if(dir&&d!==dir) turns++; dir=d; }
+  return turns>0&&moves>=8&&turns<=Math.max(2,moves/8); }
 function detectRoles(header,cols){
-  const n=cols.length, roles=new Array(n).fill("y");
+  const n=cols.length, roles=new Array(n).fill("y"), nm=i=>header?String(header[i]||""):"", err=i=>ERR_NAME.test(nm(i));
   // One column has nothing to be plotted against but its row number (xi -1).
   if(n===1) return {roles,xi:-1};
   // X is the first column that rises or falls steadily, else the first named as an
   // axis, else the first column when it runs one way apart from noise (a position read
-  // with jitter); with none, every column is a Y against its row number (UX_SPEC 3.7):
+  // with jitter) or is swept there and back; with none, every column is a Y against its row number (UX_SPEC 3.7):
   // groups of measurements side by side have no X, and making the first one X lost it.
   let xi=cols.findIndex(c=>isMonotonic(c)!==0);
+  // An index first (Pixel, Wavelength, Intensity; LightField's Frame, Row, Column, Wavelength) is not the X when a column
+  // after it runs one way and is not whole numbers: that one is, and the index is kept as data (the user's report of 15.12:
+  // the pixels, 1, 2, 3…, read as X and the wavelength as a curve).
+  const idx=[];
+  if(xi>=0&&n>=3&&isIndexCol(cols[xi])&&(!header||!nm(xi).trim()||INDEX_NAME.test(nm(xi)))){
+    const j=cols.findIndex((c,k)=>k>xi&&!err(k)&&isMonotonic(c)!==0&&c.some(v=>v!=null&&!Number.isInteger(v)));
+    if(j>=0){ idx.push(xi); xi=j; } }
   if(xi<0&&header) xi=header.findIndex((h,i)=>X_NAME.test(String(h||""))&&!/err|error|unc|sigma|σ|\bsd\b/i.test(String(h||""))&&cols[i]&&cols[i].some(v=>v!=null));
-  if(xi<0&&cols[0]&&nearOneWay(cols[0])!==0&&!(header&&ERR_NAME.test(String(header[0]||"")))) xi=0;
-  if(xi<0){ if(header) header.forEach((h,i)=>{ if(ERR_NAME.test(String(h))) roles[i]="e"; }); return {roles,xi:-1}; }
-  roles[xi]="x";
+  if(xi<0&&cols[0]&&!err(0)&&(nearOneWay(cols[0])!==0||sweepLike(cols[0]))) xi=0;
   if(header) header.forEach((h,i)=>{ if(i!==xi&&ERR_NAME.test(String(h))) roles[i]="e"; });
+  if(xi<0) return {roles,xi:-1};
+  roles[xi]="x"; idx.forEach(i=>{ roles[i]="d"; });
+  // A column of one value (a frame's or a row's number written on every line) is not a curve beside others: kept as data.
+  if(n>=3){ const one=cols.map((c,i)=>{ if(roles[i]!=="y") return false; let a=null, k=0; for(const v of c){ if(v==null) continue; if(a==null) a=v; else if(v!==a) return false; k++; } return k>=2; });
+    if(roles.some((r,i)=>r==="y"&&!one[i])) one.forEach((o,i)=>{ if(o) roles[i]="d"; }); }
   return {roles,xi};
 }
 
@@ -14715,7 +14756,8 @@ function analyzeFile(raw,opt){
   const text=unwrapQuoted(String(raw).replace(/^﻿/,"").replace(/\r\n?/g,"\n"));
   const lines=text.split("\n");
   const auto=detectFormat(lines);
-  const delim=opt.delim||auto.delim, dec=opt.dec||auto.dec;
+  // decHint: the decimal mark the other files of a run were read with (impAutoAll), each column still read with its own.
+  const delim=opt.delim||auto.delim, dec=opt.dec||opt.decHint||auto.dec;
   const ncol=opt.delim?(modalCols(lines.slice(0,300),delim,1).value||auto.ncol):auto.ncol;
   const blk=findBlock(lines,delim,dec,ncol);
   let start=opt.start!=null?opt.start:blk.start;
@@ -14732,10 +14774,16 @@ function analyzeFile(raw,opt){
   // A names row is the last non-blank line above the data with the same shape.
   let headerRow=null, headerAt=-1;
   if(opt.header===false){ /* user said none */ }
+  else if(opt.headerAt==null&&blk.afterKeys&&start===blk.start){ /* the line above is a header's name and value */ }
   else if(opt.headerAt!=null&&opt.headerAt>=0){ headerAt=opt.headerAt; headerRow=splitLine(lines[headerAt]||"",delim).map(s=>s.trim().replace(/^"|"$/g,"")); }
   else for(let i=start-1;i>=0&&i>=start-3;i--){
     if(lines[i].trim()==="") continue;
     const f=splitLine(lines[i],delim);
+    // A header's name and value is not the columns' names: a first cell ending in = or : ("#Date=", "Exposure:"), or a
+    // name and numbers under another line of the same shape ("Parameter 79\t97.5" over "Parameter 80\t98.75").
+    const kv=g=>g.length===ncol&&classify(g[0].trim(),dec)===-1&&g.slice(1).some(c=>classify(c.trim(),dec)===1)&&g.slice(1).every(c=>classify(c.trim(),dec)!==-1);
+    let up=-1; for(let k=i-1;k>=0;k--) if(lines[k].trim()!==""){ up=k; break; }
+    if(f.length===ncol&&(/[:=]\s*$/.test(f[0].trim().replace(/^"|"$/g,""))||(kv(f)&&up>=0&&kv(splitLine(lines[up],delim))))) break;
     if(f.length===ncol&&f.some(c=>c.trim()!==""&&toNumber(c,dec)===null)){ headerRow=f.map(s=>s.trim().replace(/^"|"$/g,"")); headerAt=i; }
     else if(ncol===1&&f.length===1&&f[0].trim()!==""&&toNumber(f[0],dec)===null){ headerRow=[f[0].trim().replace(/^"|"$/g,"")]; headerAt=i; }
     break;
@@ -14750,11 +14798,21 @@ function analyzeFile(raw,opt){
         headerRow=f.map((nm,j)=>{ const u=headerRow[j].replace(/^[\(\[]\s*|\s*[\)\]]$/g,""); return u&&!/[\(\[].*[\)\]]\s*$/.test(nm)?(nm?nm+" ("+u+")":u):nm; }); headerAt=i; }
       break; } }
 
+  // A decimal mark for each column (the user's report of 15.12): Andor writes the wavelength with the decimal comma of the
+  // computer's language and the counts with a point (22900.53, 2.3548e+06), and read with the file's comma, a point before
+  // three digits was a thousands separator: 229.053 counts became 229 053. A column that shows the other mark (DEC_PT,
+  // DEC_CM: a point or a comma no thousands separator can be) and never the file's own is read with the other.
+  const cdec=new Array(ncol).fill(dec); let decProof=null;
+  if(!opt.dec&&!xl){ const pt=new Array(ncol).fill(0), cm=new Array(ncol).fill(0); let hasPt=0, hasCm=0;
+    for(let i=start;i<end;i++){ const f=splitLine(lines[i],delim); if(f.length!==ncol) continue;
+      for(let j=0;j<ncol;j++){ const t=f[j].trim(); if(DEC_PT.test(t)) pt[j]++; else if(DEC_CM.test(t)) cm[j]++; if(/\d\.\d/.test(t)) hasPt++; if(/\d,\d/.test(t)) hasCm++; } }
+    for(let j=0;j<ncol;j++){ if(dec===","&&pt[j]&&!cm[j]) cdec[j]="."; else if(dec==="."&&cm[j]&&!pt[j]) cdec[j]=","; }
+    decProof={pt:pt.reduce((a,b)=>a+b,0),cm:cm.reduce((a,b)=>a+b,0),hasPt,hasCm}; }
   const rows=[], skipped=[], tk=Array.from({length:ncol},()=>({n:0,date:0,time:0})), txt=[];
   for(let i=start;i<end;i++){
     const f=splitLine(lines[i],delim);
     if(f.length!==ncol){ skipped.push(i); continue; }
-    const row=f.map(c=>toNumber(c,dec)), k=rows.length; rows.push(row);
+    const row=f.map((c,j)=>toNumber(c,cdec[j]||dec)), k=rows.length; rows.push(row);
     // A workbook's cell was quoted only to hold its quotes, and splitLine has taken the quoting off.
     f.forEach((c,j)=>{ const t=xl?String(c).trim():String(c).trim().replace(/^"|"$/g,"");
       // What does not read as a number is kept as text, "n/a" and "<0.01" too (FOUNDATION_SPEC 1.2b).
@@ -14776,7 +14834,7 @@ function analyzeFile(raw,opt){
     if(headerRow) headerRow=headerRow.map(un); LN=lines.map(un); txt.forEach(t=>{ if(t) for(const k in t) t[k]=un(t[k]); });
     const m2={}; Object.keys(meta).forEach(k=>{ m2[un(k)]=un(meta[k]); }); meta=m2; if(xl.sheet&&!meta["Excel sheet"]) meta["Excel sheet"]=String(xl.sheet).slice(0,100); }
   return {
-    text,lines:LN,delim,dec,ncol,start,end,headerRow,headerAt,unitsAt,rows,cols,roles,paired,tka,single:ncol===1,tkind,txt,xl,
+    text,lines:LN,delim,dec,ncol,start,end,headerRow,headerAt,unitsAt,rows,cols,roles,paired,tka,single:ncol===1,tkind,txt,xl,cdec,decProof,
     auto:{delim:auto.delim,dec:auto.dec},
     meta,
     metaLineCount:metaLines.filter(l=>l.trim()!=="").length,
@@ -29988,7 +30046,7 @@ function impUseDefault(res){
   const errOf=i=>{ const h=String((res.headerRow||[])[i]||""); return /(^|[\s_(-])(x|dx)[\s_-]*(err|error|sd|unc)|x[\s_-]*error|^\s*dx\s*$/i.test(h)?"xe":/(\+|plus|upper|high)\s*\)?\s*$|^\s*(\+|plus|upper|high)/i.test(h)?"e+":/(−|minus|lower|low|-)\s*\)?\s*$|^\s*(−|minus|lower|low)/i.test(h)?"e-":"e"; };
   // A column of text (a sample's name, notes) is kept as text; one with no value at all is left out.
   const nt=i=>res.txt&&res.txt[i]?Object.keys(res.txt[i]).length:0;
-  return res.cols.map((c,i)=>{ const nn=c.reduce((s,v)=>s+(v!=null),0); return !nn?(nt(i)?"text":"skip"):nt(i)>nn?"text":res.roles[i]==="x"?"x":res.roles[i]==="e"?errOf(i):"y"; });
+  return res.cols.map((c,i)=>{ const nn=c.reduce((s,v)=>s+(v!=null),0); return !nn?(nt(i)?"text":"skip"):nt(i)>nn?"text":res.roles[i]==="x"?"x":res.roles[i]==="d"?"data":res.roles[i]==="e"?errOf(i):"y"; });
 }
 const impYs=()=>S.imp.use.map((u,i)=>u==="y"?i:-1).filter(i=>i>=0);
 // The X a Y is plotted against, as the worksheet will: the nearest X to its
@@ -30034,6 +30092,12 @@ function impFindings(){
   if(r.metaLineCount&&!r.tka&&!r.mca) out.push({id:"meta",level:"good",text:`${Object.keys(r.meta).length} metadata field${Object.keys(r.meta).length===1?"":"s"} read from ${r.metaLineCount} header line${r.metaLineCount===1?"":"s"} and kept with the project.`});
   if(r.footerCount) out.push({id:"foot",level:"info",text:`${r.footerCount} line${r.footerCount===1?"":"s"} after the data ignored.`});
   if(r.skipped.length) out.push({id:"ragged",level:"warn",text:`${r.skipped.length} row${r.skipped.length===1?"":"s"} inside the data block had the wrong number of columns and were skipped.`});
+  // Each column read with its own decimal mark, an index or a column of one value kept as data, and no X: said, as found.
+  const cd=(r.cdec||[]).map((d,j)=>d!==r.dec?j:-1).filter(j=>j>=0), mk=d=>d===","?"comma":"point", lets=js=>js.map(impLetter).join(", ");
+  if(cd.length) out.push({id:"cdec",level:"info",text:`${cd.length>1?"Columns":"Column"} ${lets(cd)} ${cd.length>1?"are":"is"} written with a decimal ${mk(r.cdec[cd[0]])}, the rest with a decimal ${mk(r.dec)}: each is read with its own.`});
+  const dd=(r.roles||[]).map((q,j)=>q==="d"&&S.imp.use[j]==="data"?j:-1).filter(j=>j>=0);
+  if(dd.length) out.push({id:"idx",level:"info",text:`${dd.length>1?"Columns":"Column"} ${lets(dd)} ${dd.length>1?"number the points or hold one value on every line, so they are":"numbers the points or holds one value on every line, so it is"} kept as data, not ${dd.length>1?"curves":"a curve"}.`});
+  if(!r.single&&ny&&!S.imp.use.includes("x")) out.push({id:"nox",level:"info",text:"No column runs one way or is named as an axis, so none is taken as X: the columns are plotted against their row numbers. Make one X in the list of columns if it is."});
   if(r.paired&&S.imp.use.join()===impPairs(r).join()) out.push({id:"paired",level:"info",text:"X,Y pairs: each Y is plotted against the X to its left."});
   else if(r.paired) out.push({id:"paired",level:"info",text:"Every other column rises or falls steadily, as an X column does. If they are X,Y pairs, read them as pairs.",fix:"pairs",fixLabel:"Read as X,Y pairs"});
   if(!ny) out.push({id:"noy",level:"info",text:"No column is a column. The columns go into the worksheet, where a formula can make one."});
@@ -30190,8 +30254,11 @@ function impBuild(){
   const fixSteps=()=>Object.keys(im.fixes).map(k=>k==="sortX"?makeStep("sort",{}):k==="dedupeX"?makeStep("dedupe",{}):k==="rate"&&r.tka?makeStep("scale",{a:1/r.tka.live,b:0,yn:"Count rate",yu:"counts/s"}):k==="ecal"&&r.mca&&r.mca.cal?makeStep("ecal",mcaCalParams(r.mca.cal)):null).filter(Boolean)
     // The calibration first: energy is what the counts are read against, whatever comes after.
     .sort((a,b)=>(a.op==="ecal"?0:1)-(b.op==="ecal"?0:1));
-  const ny=u.filter(v=>v==="y").length;
-  if(!u.includes("x")) cols.push(makeCol("x",r.single?"Channel":"Row","",r.rows.map((_,i)=>i+(im.ch0||0))));
+  const ny=u.filter(v=>v==="y").length, noX=!u.includes("x")&&!r.single;
+  // No X in the file: an analyser's one column is numbered by its channels (from the file's first); columns side by side get an
+  // empty X column before them, as a paste does, and are plotted against their row numbers. A column of 0, 1, 2… beside the
+  // worksheet's own row numbers looked like something made up, and was (the user's report of 15.12).
+  if(!u.includes("x")) cols.push(r.single?makeCol("x","Channel","",r.rows.map((_,i)=>i+(im.ch0||0))):Object.assign(makeCol("x","","",[]),{comm:"The file has no X column: its columns are plotted against their row numbers."}));
   u.forEach((k,i)=>{ if(k==="skip") return; const d=(r.cols[i]||[]).slice(); trimTail(d);
     if(k==="x"){ const n=name(i,""); cols.push(at[i]=makeCol("x",n.long,n.unit||(r.tkind&&r.tkind[i]==="time"?"s":""),d)); if(r.tkind&&r.tkind[i]) at[i].tfmt=r.tkind[i]; }
     else if(k==="y"){ const n=name(i,r.tka?"Counts":ny===1&&r.single?base:""); if(r.tka&&!n.unit) n.unit="counts";
@@ -30213,7 +30280,7 @@ function impBuild(){
   // The columns of one file stay together (the Project Explorer's file).
   const fid="f"+Math.random().toString(36).slice(2,9); cols.forEach(c=>{ c.fid=fid; if(!c.file) c.file=String(im.fname).slice(0,200); });
   const st=fixSteps();
-  return {cols,ys,base,rows:r.rows.length,stepNote:st.length?` (${st.map(s=>stepTitle(s).toLowerCase()).join(" and ")} added as processing steps)`:""};
+  return {cols,ys,base,rows:r.rows.length,noX,stepNote:st.length?` (${st.map(s=>stepTitle(s).toLowerCase()).join(" and ")} added as processing steps)`:""};
 }
 async function doImport(){
   const im=S.imp; if(!im) return;
@@ -30359,7 +30426,7 @@ function readFilesIn(files,o){
     rs.forEach(r=>{ if(r.book){ books.push(r); return; } const q=!r.fail&&typeof r.text==="string"?qudiFile(r.text,r.name):null;
       if(q&&q.fail) rest.push({name:r.name,fail:q.fail}); else if(q&&!q.table) qs.push({name:r.name,text:r.text,q}); else rest.push(r); });
     const t=qs.length?qudiTake(qs):{tables:[]}; t.tables.forEach(x=>rest.push({name:x.name,text:x.text}));
-    let go=true; if(rest.length) go=await batchImport(rest.map(impAuto),{files:rest.length});
+    let go=true; if(rest.length) go=await batchImport(impAutoAll(rest),{files:rest.length});
     if(go) for(const b of books){ const u=xlUsed(b.book), vis=u.filter(q=>!q.s.hidden); await importBook(b.book,b.name,(vis.length?vis:u).map(q=>q.i),{}); }
   });
 }
@@ -30389,15 +30456,40 @@ function batchFile(fname,text,opt){
     return k<2?{fname,name,fail:"fewer than two points"}:{fname,name,x,y,e:e&&e.some(v=>v!=null)?e:null,xn:nx.long,xu:nx.unit||(xi>=0&&res.tkind&&res.tkind[xi]==="time"?"s":""),xt:xi>=0&&res.tkind?res.tkind[xi]||null:null,yu:ny.unit||(res.tka?"counts":""),n:k,x0:lo,x1:hi,meta:res.meta,steps:res.mca&&res.mca.cal?[["ecal",mcaCalParams(res.mca.cal)]]:null}; });
 }
 // What a file is read as with the dialog's automatic choices: its columns, its spectra, its header, the folders it came in.
-function impAuto(f){
+function impAuto(f,rd){
   const fname=f.name||"file";
   if(f.fail) return {fname,fail:f.fail};
   if(looksBinary(f.text)) return {fname,fail:"a binary instrument file: export it as text"};
-  const res=analyzeFile(f.text,{fname}); if(res.jdxFail) return {fname,fail:res.jdxFail}; if(!res.rows.length) return {fname,fail:"no rows of numbers"};
-  const keep=S.imp; S.imp=Object.assign({raw:f.text,fname,opt:{fname},res,use:impUseDefault(res),pv:-1,sqrt:false},impStart(res));
+  const res=rd&&rd.res||analyzeFile(f.text,{fname}); if(res.jdxFail) return {fname,fail:res.jdxFail}; if(!res.rows.length) return {fname,fail:"no rows of numbers"};
+  const keep=S.imp; S.imp=Object.assign({raw:f.text,fname,opt:{fname},res,use:rd&&rd.use||impUseDefault(res),pv:-1,sqrt:false},impStart(res));
   try{ const b=impBuild(); if(!b.cols.some(c=>hasVals(c))) return {fname,fail:"no numbers"};
     return Object.assign(b,{fname,text:f.text,res,path:impDirs(f.path)}); }
   finally{ S.imp=keep; } }
+/* Files of one layout read alike (the user's report of 15.12: some of a run's files came in with a column of row numbers
+   where their siblings had their X). Files with the same delimiter, the same number of columns and the same names (or none)
+   and the same header's fields are one instrument's: a file whose numbers show neither decimal mark (DEC_PT, DEC_CM) is read
+   with the one its siblings show, when they all show the same one and it reads as many numbers, and the reading most of them
+   have (which column is X, which are curves, error bars, data), one with an X first, is every one's, where a file's own
+   column holds numbers there. Each file then built as impAuto builds it. */
+function impAutoAll(files){
+  const nOf=res=>res.cols.reduce((s,c)=>s+c.reduce((t,v)=>t+(v!=null),0),0);
+  const rd=files.map(f=>{ if(!f||f.fail||looksBinary(f.text)) return null; const res=analyzeFile(f.text,{fname:f.name||"file"});
+    return res.jdxFail||!res.rows.length?null:{f,res,use:impUseDefault(res)}; });
+  const key=r=>r.res.mca||r.res.xl||r.res.jdx||r.res.single?null:[r.res.delim,r.res.ncol,r.res.headerRow?r.res.headerRow.map(s=>String(s).trim().toLowerCase()).join("\u0001"):"",Object.keys(r.res.meta||{}).join("\u0001")].join("\u0002");
+  const groups=new Map(); rd.forEach(r=>{ const k=r&&key(r); if(k==null) return; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(r); });
+  groups.forEach(g=>{ if(g.length<2) return;
+    const shows=r=>{ const q=r.res.decProof; return !q?null:q.cm&&!q.pt?",":q.pt&&!q.cm?".":q.pt||q.cm?"?":""; };
+    const said=new Set(g.map(shows).filter(v=>v===","||v===".")), dec=said.size===1?[...said][0]:null;
+    // Only from siblings that write the same marks: a file of commas is not read as thousands because its siblings use points.
+    const other=dec==="."?"hasCm":"hasPt", like=r=>!r.res.decProof[other]||g.some(q=>shows(q)===dec&&q.res.decProof[other]);
+    if(dec) g.forEach(r=>{ if(shows(r)!==""||r.res.dec===dec||!like(r)) return; const r2=analyzeFile(r.f.text,{fname:r.f.name||"file",decHint:dec});
+      if(r2.rows.length===r.res.rows.length&&r2.ncol===r.res.ncol&&nOf(r2)>=nOf(r.res)){ r.res=r2; r.use=impUseDefault(r2); } });
+    const un=new Map(); g.forEach(r=>{ const k=r.use.join(); un.set(k,(un.get(k)||0)+1); });
+    const best=[...un.keys()].sort((a,b)=>(b.split(",").includes("x")-a.split(",").includes("x"))||un.get(b)-un.get(a))[0].split(",");
+    g.forEach(r=>{ if(r.use.join()===best.join()) return; const own=r.use;
+      const nu=own.map((u,i)=>u==="text"||u==="skip"||best[i]==="text"||best[i]==="skip"?u:best[i]);
+      if(nu.every((u,i)=>u!=="x"||r.res.cols[i].some(v=>v!=null))) r.use=nu; }); });
+  return files.map((f,i)=>impAuto(f,rd[i])); }
 // A file's folders, from where it was in the folder chosen or dropped ("run4/sampleC/c_01.csv": run4, sampleC).
 const impDirs=path=>String(path||"").split("/").map(s=>s.trim().slice(0,80)).filter(Boolean).slice(0,-1).slice(0,8);
 // One of batchFile's spectra as impAuto gives a file.
@@ -30586,7 +30678,7 @@ async function batchImport(items,o){
   const opts=(list,cur)=>list.map(([k,l])=>`<option value="${esc(k)}"${k===cur?" selected":""}>${esc(l)}</option>`).join("");
   const rowHtml=(b,k)=>{ const nm=esc(b.fname);
     if(b.fail) return `<tr class="skip" data-bik="${k}"><td></td><td class="nm" title="${nm}">${nm}</td><td colspan="6">Not imported: ${esc(b.fail)}</td></tr>`;
-    const sm=impSum(b), pts=`${fmtCount(sm.n)} point${sm.n===1?"":"s"}${sm.x0!=null?`, ${fmt(sm.x0,4)} to ${fmt(sm.x1,4)}${sm.xu?" "+sm.xu:""}`:""}`;
+    const sm=impSum(b), pts=`${fmtCount(sm.n)} point${sm.n===1?"":"s"}${b.noX?", no X column: against the row number":sm.x0!=null?`, ${fmt(sm.x0,4)} to ${fmt(sm.x1,4)}${sm.xu?" "+sm.xu:""}`:""}`;
     const fld=(x,list,max,lab)=>`<td class="bi${x}"><input type="text" id="bi${x}${k}"${list?` list="${list}"`:""} maxlength="${max}" autocomplete="off" aria-label="${lab} for ${nm}"></td>`;
     return `<tr data-bik="${k}"><td><input type="checkbox" id="biT${k}" aria-label="Tick ${nm}"></td><td class="nm" title="${nm}${b.path&&b.path.length?` (in ${esc(b.path.join(" › "))})`:""}">${nm}<span class="bipts">${esc(pts)}</span></td>`
       +(b.ys.length===1?fld("N","",60,"Name of the column"):`<td class="biN"><span class="ro" title="Each column keeps its own name">${b.ys.length} columns</span></td>`)
@@ -30705,7 +30797,7 @@ async function autoImport(files,o){
   { const qs=[]; files=files.filter(f=>{ const q=f&&!f.fail&&typeof f.text==="string"?qudiFile(f.text,f.name):null; if(q&&q.fail){ f.fail=q.fail; return true; }
       if(q&&!q.table){ qs.push({name:f.name,text:f.text,q}); return false; } return true; });
     if(qs.length){ const t=qudiTake(qs,{plot:!!o.gid}); files=files.concat(t.tables.map(x=>({name:x.name,text:x.text}))); if(!files.length) return {sheets:[]}; } }
-  const built=files.map(impAuto), good=built.filter(b=>!b.fail), bad=built.filter(b=>b.fail).map(b=>`${b.fname}, ${b.fail}`);
+  const built=impAutoAll(files), good=built.filter(b=>!b.fail), bad=built.filter(b=>b.fail).map(b=>`${b.fname}, ${b.fail}`);
   if(!good.length){ toast(`Nothing imported: ${bad.join("; ")}.`); logError(`Nothing imported: ${bad.join("; ")}`,"import"); return null; }
   if(!S.pid){ await createProject(blankProject(good[0].base),null); await new Promise(r=>whenOpen(r)); }
   if(!P()) return null;
@@ -30718,8 +30810,8 @@ async function autoImport(files,o){
   // Dropped anywhere but on a graph, the columns go into the worksheet and nothing is
   // plotted: a graph is made when it is asked for (Plot, or a drop on a graph).
   if(!o.gid||!(fresh||graphOf(o.gid))){ renderAll(); sheetForward();
-    const nm=ids.length===1?specName(colById(ids[0])):`${ids.length} columns`;
-    toast(`${nm} from ${what} ${ids.length===1?"is":"are"} in the worksheet${bad.length?`. Skipped: ${bad.join("; ")}`:""}.`,
+    const nm=ids.length===1?specName(colById(ids[0])):`${ids.length} columns`, nx=good.filter(b=>b.noX).length;
+    toast(`${nm} from ${what} ${ids.length===1?"is":"are"} in the worksheet${nx?`; ${nx===good.length?(nx===1?"the file has":"the files have"):`${nx} of the files have`} no X column, so ${nx===1&&good.length===1?"its":"their"} columns are plotted against their row numbers`:""}${bad.length?`. Skipped: ${bad.join("; ")}`:""}.`,
       {action:"Plot",run:()=>plotCols(ids.filter(k=>colById(k)),{})});
     return {sheets:sks}; }
   const into=fresh?null:o.gid;

@@ -140,4 +140,41 @@ await page("Several files dropped on a folder of the Explorer", async p => {
   check("…the first workbook kept its sheet", JSON.stringify(bs[0]) === JSON.stringify(b0), JSON.stringify([bs[0], b0]));
 });
 
+/* The user's report of 15.12: importing several .txt files into different workbooks, some came in with a column of 1, 2, 3…
+   in place of their X. A centre's signal and background from three instruments, as each writes them: Andor's (a header, the
+   wavelength with a decimal comma, the counts with a point where they are large), a header of names and values longer than a
+   short scan, and Pixel, Wavelength, Intensity; one background written in another order, and a file of two groups that has
+   no X at all. Each centre into a workbook of its own, typed once for its two ticked rows. */
+await page("A run of .txt files as instruments write them, each centre into its own workbook", async p => {
+  const N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("\n");
+  const sp = (i, k) => 1000 + k * 13 + Math.round(300 * Math.exp(-(((i - 40) / 6) ** 2)));
+  const andor = k => "Date and Time:                Tue Dec 8 10:37:21.408 2026\nTemperature (C):              -60\nExposure Time (secs):         1\nWavelength (nm):              500\n\n\n"
+    + N(120, i => (456.75363 + i * 0.21256).toFixed(5).replace(/0+$/, "").replace(".", ",") + "\t" + (i === 40 + k ? "2.3548e+06" : String(sp(i, k))));
+  const keyed = (k, order) => N(60, i => `Setting ${i + 1}\t${(i * 0.75).toFixed(2)}`) + "\n" + N(25, j => { const i = order ? order(j) : j; return (500 + i * 0.5).toFixed(2) + "\t" + sp(i, k); });
+  const pix = k => "Pixel\tWavelength\tIntensity\n" + N(90, i => (i + 1) + "\t" + (520.1 + i * 0.37).toFixed(3) + "\t" + sp(i, k));
+  const run = [["Nr1.txt", andor(0)], ["Nr1_BG.txt", andor(1)], ["Nr2.txt", keyed(2)], ["Nr2_BG.txt", keyed(3, j => (j * 7) % 25)],
+    ["Nr3.txt", pix(4)], ["Nr3_BG.txt", pix(5)], ["groups.txt", "Control\tDrug\n" + N(20, i => (300 + (i * 37) % 23) + "\t" + (310 + (i * 53) % 29))]];
+  const fc = p.waitForEvent("filechooser"); await p.click("#importBtn"); await (await fc).setFiles(run.map(([name, t]) => ({ name, mimeType: "text/plain", buffer: Buffer.from(t) }))); await W(p, 1200);
+  let d = await dialog(p);
+  const pts = await read(p, () => [...document.querySelectorAll("#formModal tr[data-bik] .bipts")].map(e => e.textContent));
+  check("seven files listed; each centre's file with its X range, the groups' file said to have no X", d.rows.length === 7 && /456\.8 to 482\b/.test(pts[0]) && /500 to 512/.test(pts[2]) && /520\.1 to 553/.test(pts[4]) && /no X column/.test(pts[6]) && pts.slice(0, 6).every(t => !/no X/.test(t)), JSON.stringify(pts));
+  // Each centre into a workbook of its own: its two rows ticked, the workbook typed once.
+  for (const [a, b, nm] of [[0, 1, "Centre 1"], [2, 3, "Centre 2"], [4, 5, "Centre 3"]]) {
+    for (let k = 0; k < 7; k++) { const on = k === a || k === b; if (await p.isChecked("#biT" + k) !== on) await p.click("#biT" + k); }
+    await p.fill("#biB" + a, nm); await W(p, 300); }
+  d = await dialog(p);
+  check("…each pair given its workbook", d.rows[1].b.v === "Centre 1" && d.rows[3].b.v === "Centre 2" && d.rows[5].b.v === "Centre 3", JSON.stringify(d.rows.map(r => r.b && r.b.v)));
+  await p.click("#formOk"); await W(p, 1500);
+  const sh = await read(p, () => sheetList().map(s => ({ s: s.name, b: bookName(bookOf(s.id)), cols: sheetCols(s.id).map(c => ({ role: c.role, name: c.name, d: c.data.slice(0, 3), n: c.data.filter(v => v != null).length, big: c.data.indexOf(2354800) })) })));
+  const of = n => sh.find(s => s.s === n) || { cols: [] }, X = n => of(n).cols.find(c => c.role === "x") || {};
+  check("Andor's files: in Centre 1, X the wavelength read with its comma (456.75363), never a column of row numbers", of("Nr1").b === "Centre 1" && X("Nr1").d[0] === 456.75363 && X("Nr1_BG").d[0] === 456.75363, JSON.stringify([of("Nr1"), of("Nr1_BG")]).slice(0, 400));
+  check("…the counts written 2.3548e+06 read as 2 354 800", of("Nr1_BG").cols.some(c => c.role === "y" && c.n === 120 && c.big === 41), JSON.stringify(of("Nr1_BG").cols.map(c => [c.n, c.big])));
+  check("a header of 60 names and values over a 25-point scan: the scan, X from 500", of("Nr2").b === "Centre 2" && X("Nr2").d[0] === 500 && X("Nr2").n === 25 && of("Nr2").cols.length === 2, JSON.stringify(of("Nr2").cols));
+  check("…its background, written in another order, read as its sibling is: X its own first value, not row numbers", X("Nr2_BG").n === 25 && X("Nr2_BG").d[0] === 500 && X("Nr2_BG").d[1] === 503.5, JSON.stringify(of("Nr2_BG").cols));
+  check("Pixel, Wavelength, Intensity: the pixels kept as data, X the wavelength", of("Nr3").b === "Centre 3" && X("Nr3").name === "Wavelength" && X("Nr3").d[0] === 520.1 && of("Nr3").cols[0].role === "ignore" && of("Nr3").cols[0].name === "Pixel", JSON.stringify(of("Nr3").cols));
+  check("the groups' file: an empty X before Control and Drug, no column of 0, 1, 2…", X("groups").n === 0 && of("groups").cols.map(c => c.role + ":" + c.name).join() === "x:,y:Control,y:Drug", JSON.stringify(of("groups").cols));
+  const rowsCol = sh.some(s => s.cols.some(c => c.n > 2 && c.d[0] === 0 && c.d[1] === 1 && c.d[2] === 2));
+  check("…and no sheet anywhere holds a column of row numbers", !rowsCol, JSON.stringify(sh.map(s => s.cols.map(c => c.d.join(";")))).slice(0, 300));
+});
+
 await done();

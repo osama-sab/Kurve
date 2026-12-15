@@ -886,6 +886,42 @@ await page(async p => {
   check("under automation (no flag), the file box as before", !!fc2 && await p.evaluate(() => !__calls.length));
 }, { name: "12.12 the import dialog's folder", vw: { width: 1440, height: 900 } });
 
+console.log("15.12: importing several .txt files into workbooks, some came in with a column of row numbers in place of their X");
+await page(async p => {
+  const W = ms => p.waitForTimeout(ms), N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("\n");
+  const sp = i => 1000 + Math.round(300 * Math.exp(-(((i - 40) / 6) ** 2)));
+  const cur = () => p.evaluate(() => sheetCols(curSheet()).map(c => ({ role: c.role, name: c.name || "", d: c.data.slice(0, 3), n: c.data.filter(v => v != null).length, comm: c.comm || "" })));
+  const find = () => p.evaluate(() => impFindings().map(q => q.id + ": " + q.text));
+  // Andor's way: the wavelength with a decimal comma, the counts with a point.
+  await p.evaluate(([n, t]) => { importText(t, n); }, ["mixed.txt", N(60, i => (456.75363 + i * 0.21256).toFixed(5).replace(".", ",") + "\t" + (i % 3 ? (229.053 + i).toFixed(3) : (22900.5 + i).toFixed(1)))]); await W(400);
+  let f = await find();
+  check("a comma in X, a point in Y: the dialog says each column is read with its own mark", f.some(t => /^cdec: Column B is written with a decimal point, the rest with a decimal comma: each is read with its own/.test(t)), JSON.stringify(f));
+  await p.evaluate(() => doImport()); await W(600);
+  let c = await cur();
+  check("…imported: X 456.75363, the counts 22 900.5 and 230.053, not 230 053", c[0].role === "x" && c[0].d[0] === 456.75363 && c[1].d[0] === 22900.5 && c[1].d[1] === 230.053, JSON.stringify(c));
+  // Pixel, Wavelength, Intensity.
+  await p.evaluate(([n, t]) => { importText(t, n); }, ["pixels.txt", "Pixel\tWavelength\tIntensity\n" + N(60, i => (i + 1) + "\t" + (456.75 + i * 0.21).toFixed(3) + "\t" + sp(i))]); await W(400);
+  f = await find(); const use = await p.evaluate(() => S.imp.use.join());
+  check("an index first: Column A kept as data, said so, the wavelength X", use === "data,x,y" && f.some(t => /^idx: Column A numbers the points/.test(t)), use + " " + JSON.stringify(f));
+  await p.evaluate(() => doImport()); await W(600);
+  c = await cur();
+  check("…imported: Pixel a data column, X Wavelength", c.map(q => q.role + ":" + q.name).join() === "ignore:Pixel,x:Wavelength,y:Intensity", JSON.stringify(c));
+  // Measurements side by side: no X, said so, and no column of row numbers made up.
+  const groups = "Control\tDrug\n" + N(20, i => (300 + (i * 37) % 23) + "\t" + (310 + (i * 53) % 29));
+  await p.evaluate(([n, t]) => { importText(t, n); }, ["groups.txt", groups]); await W(400);
+  f = await find();
+  check("two groups side by side: the dialog says no column is taken as X", f.some(t => /^nox: No column runs one way or is named as an axis/.test(t)), JSON.stringify(f));
+  await p.evaluate(() => doImport()); await W(600);
+  c = await cur();
+  check("…imported: an empty X column before them, its comment saying why, no 0, 1, 2…", c.map(q => q.role + ":" + q.name).join() === "x:,y:Control,y:Drug" && c[0].n === 0 && /no X column/.test(c[0].comm), JSON.stringify(c));
+  const x0 = await p.evaluate(() => { const y = sheetCols(curSheet()).find(q => q.name === "Control"); plotCols([y.id], {}); const d = finalOf(colById(y.id)); return [d.x[0], d.x[19], d.xn]; }); await W(500);
+  check("…plotted against their row numbers, 1 to 20, as the worksheet numbers them", x0.join() === "1,20,Row", JSON.stringify(x0));
+  // Dropped: the message says which have no X.
+  await p.evaluate(([t]) => { autoImport([{ name: "g1.txt", text: t }, { name: "g2.txt", text: t }], {}); }, [groups]); await W(1200);
+  const msg = await p.evaluate(() => (document.getElementById("toastMsg") || {}).textContent || "");
+  check("two such files dropped: the message says they have no X column", /the files have no X column, so their columns are plotted against their row numbers/.test(msg), msg);
+}, { name: "15.12 a row-number column in place of X" });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

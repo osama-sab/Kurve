@@ -951,19 +951,34 @@ graph first, with the taskbar kept at the bottom of the screen.
   peaks and the Fit window with no data have theirs too.
 - **Import** (between the `==PARSER:START==`/`==PARSER:END==` markers): pure, DOM-free functions
   that sniff a file — `detectFormat` (delimiter and decimal mark decided together, since `1,5;2,5`
-  only parses if you treat `;` plus comma-decimal as one hypothesis), `findBlock` (the longest run
+  only parses if you treat `;` plus comma-decimal as one hypothesis; a line with a word in it counts half, so a header of
+  names and values split on spaces does not outvote the data read as tabs; a column of commas before three digits with no
+  point in it tips a tie to the decimal comma, `cmEdge`, unless a field is written US or European style, 1,234.5 or 1.234,5),
+  `findBlock` (the longest run
   of consistent numeric lines, so an instrument preamble and a trailing footer are found rather
-  than fought), `parseMeta`, `detectRoles` (X is the first column that rises or falls steadily,
+  than fought; the user's report of 15.12: a run of lines whose first cell is text (a header's names and values, let in by
+  the text-column rule) beside lines all of numbers, three of each at least, is two runs, and lines all of numbers win over a
+  longer run that is not when there are three of them and a tenth as many; `afterKeys` says the data follow such lines, so the
+  line above is not the columns' names), `parseMeta`, `detectRoles` (X is the first column that rises or falls steadily,
+  unless it is an index (`isIndexCol`: whole numbers stepping by one; unnamed or named by `INDEX_NAME`, pixel, index, point,
+  row, column, frame, channel…) with three columns or more and a later column running one way that is not whole numbers: that
+  one is X, the index role `d` (kept as data; Pixel, Wavelength, Intensity; LightField's Frame, Row, Column, Wavelength);
   else the first whose name matches `X_NAME`, an axis's name (radius, radial, azimuth, θ and φ among
   them; it ends in a look-ahead for letters with the `u` flag, as `\b` after a Greek letter never
   matched), else the first column when it runs one way apart from noise (`nearOneWay`: every value
   within a few places of where its value puts it in order, a position read with jitter; the user's
-  report of 19.11); with none, `xi` is -1 and every
+  report of 19.11) or is swept there and back (`sweepLike`: 8 moves or more, turns no more than a
+  eighth of them; a field swept up and down, a potential cycled, a hysteresis loop); with none, `xi` is -1 and every
   column is a Y against its row number, error columns still found by name: `ERR_NAME`, err, sd,
-  sigma, σ, uncertainty and their German, French, Italian and Spanish names), `detectPaired`,
+  sigma, σ, uncertainty and their German, French, Italian and Spanish names; with three columns or more a column of one
+  value beside other curves is `d` too), `detectPaired`,
   `analyzeFile` (a last header line of units under a line of names, `isUnitsRow`/`isUnitWord`/
   `UNIT_RE`, fills the Units row: the names become "Sample A (OD600)" and `unitsAt` is the units
-  line), and `checkColumns`
+  line; a line whose first cell ends in = or :, or a name and numbers under a line of that shape, is a header's field, not the
+  names; each column's own decimal mark, `cdec`, when it shows the other one (`DEC_PT`, `DEC_CM`: a point or a comma no
+  thousands separator can be, 1.5, 0.25, 22900.53, 2.35e+06) and never the file's: Andor writes the wavelength with the
+  computer's decimal comma and the counts with a point; `decProof` the proofs counted; `opt.decHint` a mark to start from with
+  each column still its own), and `checkColumns`
   which reports findings without applying them. `numNorm` reads numbers as documents write
   them (a minus sign −, superscript exponents 5×10⁻³, thousands set off by no-break spaces, or
   by plain spaces in a comma-decimal number, full-width digits and signs as an input method
@@ -1045,7 +1060,9 @@ graph first, with the taskbar kept at the bottom of the screen.
   Only a blank project (`projBlank(p)`: no values, one sheet never named or added to, no folders,
   graphs, matrices or analyses) is replaced by an import (`doImport`, `doBatchImport`, `autoImport`,
   `importBook`; 27.11: sheets and folders made before the first file went with it).
-  `impBuild` makes the columns in the file's order (an X of row numbers when none is X; the
+  `impBuild` makes the columns in the file's order (when none is X: an analyser's one column numbered by its channels from
+  the file's first; columns side by side an empty X column before them, its comment saying why, as a paste does (15.12: a
+  column of 0, 1, 2… beside the worksheet's own row numbers looked made up), `noX`; the
   fixes as steps on every spectrum; √N columns), `doImport` puts them in a new project, beside
   the project's (the first X shared with the last X column when `sameAxis`), or in place of
   it (the other graphs go), and `afterImport` brings the worksheet forward (`sheetForward`:
@@ -1056,8 +1073,13 @@ graph first, with the taskbar kept at the bottom of the screen.
   chosen together (`readFilesIn(files, {dir})`: a folder's sorted by path, `impSortFiles`; at most `IMP_MAX`, 200; qudi's scans
   matrices first, an Excel workbook a workbook of its own after) or a folder (File › Import a folder…, `pickFolder`, `#dirIn`
   with `webkitdirectory`; a folder dropped, `dropWalk` over `webkitGetAsEntry`, each file's `_kpath`; `readAny` gives every
-  file's `path`, the old reader `readAny0`). Each file is read as the dialog reads it with its automatic choices (`impAuto`:
-  `impBuild` on `S.imp` for the moment, `{fname, base, cols, ys, res, path (its folders, impDirs)}` or `{fname, fail}`); a
+  file's `path`, the old reader `readAny0`). Each file is read as the dialog reads it with its automatic choices (`impAuto(f,
+  rd)`: `impBuild` on `S.imp` for the moment, `{fname, base, cols, ys, res, noX, path (its folders, impDirs)}` or `{fname,
+  fail}`), the files of one layout alike (`impAutoAll(files)`, readFilesIn's and autoImport's; the user's report of 15.12:
+  files with the same delimiter, columns, names (or none) and header fields are one instrument's; a file whose numbers prove
+  neither decimal mark takes the one its siblings all prove, when they write the same marks and it reads as many numbers;
+  the reading most of them have, one with an X first, is every one's where a file's own column holds numbers there); the
+  dialog's row says *no X column: against the row number* (`b.noX`), a drop's message which files had none; a
   spectrum of `batchFile`'s (the older entry the tests use, `{fname, name, x, y, e, xn, xu, yu, n, x0, x1, meta, steps}`) is
   made one by `impFromItem`. **The plan** (`impPlan(built, arr, typed, ctx)`): the arrangement `arr` `{group (IMP_GROUPS: each,
   all, name, field, path), as (IMP_AS: sheet, book, folder), field}` (`impNameKey` the part before the last number,
@@ -4771,6 +4793,13 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   And a script that reads `kurve.html` in text mode writes it back with LF: convert back to
   CRLF, or the diff claims every line changed and hides what really did. It happened again in wave 5's first slice and went
   unseen for seven commits: `tools/suite.sh` checks it first now (`crlf`).
+- **A file read well alone can be read wrong beside its siblings, and a file read wrong alone can be read right beside them.**
+  The user's report of 15.12 named no file, and the user's own Andor files imported cleanly; the causes were found only by a
+  battery of files as other instruments write them, each read alone and then several together into workbooks. The first fix of
+  the batch (the files of one layout read alike) made things worse at once: two-column files with no header from two sources
+  shared a "layout", and one's decimal points turned the other's decimal commas into thousands. Siblings are files with the
+  same names and the same header's fields, and a decimal mark is only taken from siblings that write the same marks. Test a
+  rule that reads files together with files that are not alike.
 - **A page's file box opens where the browser last opened one.** Kurve's import box is an `<input type=file>`, and Chrome
   keeps one last folder for every such box of every page; the user found the import opening in the browser's cache folder after
   an analysis and an export. No page can set that folder; the File System Access pickers can (an `id` and a `startIn` handle),
@@ -6640,6 +6669,19 @@ UTF-16 file without a byte-order mark is misread (`readAsText` as UTF-8). The pl
 plan's wave 9 begun: headers whole, encodings, values read one way, a reading kept by name, Andor's `.sif`, a corpus of real
 files with people's own kept out of the repository in `tools/ref/private/`), its first four slices before the loop.
 
+Then, 15.12, the user's report: *importing several .txt files into different workbooks, some do not import properly and
+repeat that weird extra column with enumeration of natural numbers*. The user's own Andor files imported cleanly; a battery of
+files as instruments write them found how a file's X is lost to a column of 0, 1, 2…, and each was fixed as a class: a header
+of names and values (`Setting 1\t0.75`, LabSpec's `#Laser=\t532`) longer than a short scan was taken for the data, or run
+into it and its first column made text; its last line taken for the columns' names; an index (Pixel, LightField's Column)
+taken for X with the wavelength a curve; an X swept there and back taken for a curve; a column written with a decimal point
+in a file of decimal commas (Andor's counts beside its wavelength) read as thousands, a thousand times too large, and a
+wavelength to three decimals with a comma read the same way; files of one instrument in one run read differently; and a file
+with no X at all given a column of row numbers beside the worksheet's own. Now each column takes its own decimal mark, the
+files of one layout are read alike, a file with no X has an empty X column (said in the dialog's row, its notes and a drop's
+message), and the dialog says what it found (a column with the other mark, an index kept as data, no X).
+`tools/flows/import.mjs`'s last page and `tools/review-drive.mjs` 15.12 drive it, `tools/parser-test.mjs` 21c reads each case.
+
 ## Known gaps
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
@@ -7158,9 +7200,16 @@ files with people's own kept out of the repository in `tools/ref/private/`), its
   sub-columns); several sheets come in with the automatic choices (one at a time for the dialog's);
   the export writes values, names, units and comments, frozen, and nothing of the graphs; an HTML
   table pasted is the first table on the clipboard, a nested table's text joined to its cell
+- Reading a file's columns (15.12): a header of more than 300 lines hides the data from the delimiter's choice; a header of
+  numbers and numbers ("1\t0", "2\t3") longer than the data is taken for the data; an X in no order at all (not one way, not
+  swept) is not taken as X; a column of a point before exactly three digits in a file of decimal commas, with no other proof,
+  is read as thousands; a tab file of whole numbers with thousands commas and no decimal point anywhere is read as decimal
+  commas (the dialog's Decimal setting puts either right); a file's siblings are found by its delimiter, columns, names and
+  header fields, so bare two-column files of two sources are siblings (their decimal mark is still taken only from files that
+  write the same marks)
 - A file's header (measured 12.12, FILES_SPEC §1): only the lines before the data are read; a field whose name has a letter
-  outside ASCII (°, µ, ¹, ä) is dropped, as is a name past 48 characters or a field past the 40th, silently; a key and value
-  split by a tab on the line just before the data are taken for the columns' names; the same name in two sections keeps the
+  outside ASCII (°, µ, ¹, ä) is dropped, as is a name past 48 characters or a field past the 40th, silently (a key and value
+  split by a tab on the line just before the data are a field since 15.12, not the columns' names); the same name in two sections keeps the
   first; text is read as UTF-8 (a byte-order mark honoured), so Windows-1252's ° is lost and UTF-16 without a mark unreadable
 - Binary instrument formats other than SPC, OPUS and Princeton's SPE are not read, nor SPC's old
   format (before 1996) or its log block, nor an OPUS file's other blocks (one spectrum is read, the

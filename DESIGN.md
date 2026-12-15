@@ -2905,3 +2905,25 @@ A page's file box opens wherever the browser last opened any file box, and a dow
   The browser's own pickers do it where they exist (Chrome and Edge); elsewhere the browser's file box, as before.
 - **A dialog that cannot start there still opens.** A folder that has gone, or a picker the browser refuses, falls back to
   the picker without a start, then to the file box; cancelling does nothing at all.
+
+### 2026-12-15: a file's X is its own, and files of one instrument are read alike
+
+The user's report: importing several .txt files into different workbooks, some came in with a column of 1, 2, 3… in place of
+their X, which costs trust in the app. Reading a file is a guess from its shape; the guesses that lost the X were each fixed as
+a class, and what is still a guess is said.
+
+- **Nothing is made up.** A file with no X has an empty X column before its columns, as a paste has, and is plotted against
+  the worksheet's own row numbers; a column of 0, 1, 2… beside them repeated them and looked like data the file never had. An
+  analyser's single column keeps its channel numbers, which start where its file says.
+- **A file of one instrument reads as its siblings read.** In a run, files with the same delimiter, columns, names and header
+  fields take the reading most of them have (one with an X first), so one file in the order its background was measured, or
+  with no digit that settles its decimal mark, does not come in unlike the others. A decimal mark is only taken from files that
+  write the same marks: bare two-column files from two sources are not one instrument.
+- **Each column has its own decimal mark.** Andor writes the wavelength with the computer's decimal comma and large counts
+  with a point; read with one mark for the file, 229.053 counts became 229 053. A point or a comma no thousands separator can
+  be (1.5, 22900.53, 2.35e+06) settles a column.
+- **A header is not the data, however long.** A run of names and values is two-column data to look at; lines all of numbers
+  win over it, and its last line is not the columns' names. The pixels before a wavelength are kept as data, not taken as X.
+- **What was guessed is said where it is decided.** The dialog's row for a file with no X says *no X column: against the row
+  number*; the one-file dialog's notes say which column has the other decimal mark, which is kept as data and that none is X;
+  a drop's message says which files had no X.

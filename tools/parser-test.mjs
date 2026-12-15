@@ -527,6 +527,51 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
   check("no X: error columns are still errors", e.roles.join() === "y,e,y", e.roles.join());
 }
 
+/* ---------- 21c. files as instruments write them (the user's report of 15.12: some files of a run came in with a column of
+   row numbers in place of their X) ---------- */
+{
+  const N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("\n");
+  const sp = i => 1000 + Math.round(300 * Math.exp(-(((i - 40) / 6) ** 2)));
+  // A header of names and values longer than a short scan: the scan is the data, the header its fields, no names row.
+  const a = P.analyzeFile(N(120, i => `Key ${i}\t${(i * 1.5).toFixed(1)}`) + "\n" + N(30, i => (400 + i * 0.5).toFixed(2) + "\t" + sp(i)));
+  check("a long header of names and values over a short scan: the 30 rows of the scan", a.rows.length === 30 && a.cols[0][0] === 400 && a.roles.join() === "x,y" && a.headerRow === null, `${a.rows.length} ${a.roles} ${JSON.stringify(a.headerRow)}`);
+  check("…and the header's lines its fields", a.meta["Key 0"] === "0.0" && a.meta["Key 39"] === "58.5", JSON.stringify(Object.keys(a.meta).slice(0, 3)));
+  // The same, its names two words apart: not read as three columns split on spaces.
+  const a2 = P.analyzeFile(N(80, i => `Parameter ${i + 1}\t${(i * 1.25).toFixed(2)}`) + "\n" + N(30, i => (500 + i * 0.5).toFixed(2) + "\t" + sp(i)));
+  check("…names of two words: tabs, two columns, the scan", a2.delim === "\t" && a2.ncol === 2 && a2.rows.length === 30 && a2.cols[0][0] === 500, `${JSON.stringify(a2.delim)} ${a2.ncol} ${a2.rows.length}`);
+  const a3 = P.analyzeFile(N(80, i => `Parameter ${i + 1}\t${(i * 1.25).toFixed(2)}`) + "\n" + N(200, i => (500 + i * 0.5).toFixed(2) + "\t" + sp(i)));
+  check("…the header's last line is not the columns' names", a3.headerRow === null && a3.rows.length === 200, JSON.stringify(a3.headerRow));
+  const h = P.analyzeFile("#Acq. time (s)=\t1\n#Laser (nm)=\t532.17\n#Date=\t08.12.2026 10:37\n" + N(40, i => (100 + i * 3.1).toFixed(3) + "\t" + sp(i)));
+  check("LabSpec's #Date=\t…, the line above the data, is a field, not the columns' names", h.headerRow === null && h.meta.Date === "08.12.2026 10:37" && h.rows.length === 40, JSON.stringify([h.headerRow, h.meta.Date]));
+  // An index first: the pixels are kept as data, the wavelength is X.
+  const px = P.analyzeFile("Pixel\tWavelength\tIntensity\n" + N(60, i => (i + 1) + "\t" + (456.75 + i * 0.21).toFixed(3) + "\t" + sp(i)));
+  check("Pixel, Wavelength, Intensity: the pixels data, the wavelength X", px.roles.join() === "d,x,y", px.roles.join());
+  const px2 = P.analyzeFile(N(60, i => i + "\t" + (456.75 + i * 0.21).toFixed(3) + "\t" + sp(i)));
+  check("…unnamed, counted from 0, the same", px2.roles.join() === "d,x,y", px2.roles.join());
+  const lf = P.analyzeFile("Frame,Row,Column,Wavelength,Intensity\n" + N(60, i => "1,0," + i + "," + (456.75 + i * 0.21).toFixed(3) + "," + sp(i)));
+  check("LightField's Frame, Row, Column: data (an index, and one value on every line), the wavelength X", lf.roles.join() === "d,d,d,x,y", lf.roles.join());
+  const pc = P.analyzeFile("Pixel\tCounts\n" + N(60, i => (i + 1) + "\t" + sp(i)));
+  check("…two columns, Pixel and Counts: the pixels are X, nothing else runs one way", pc.roles.join() === "x,y", pc.roles.join());
+  const tm = P.analyzeFile("Time\tTemperature\tPressure\n" + N(60, i => i + "\t" + (20 + i * 0.37).toFixed(2) + "\t" + (1 + Math.sin(i)).toFixed(3)));
+  check("…a time counted in whole seconds, named so, stays X beside a temperature rising", tm.roles.join() === "x,y,y", tm.roles.join());
+  // A sweep there and back is the axis; measurements side by side still are not.
+  const sw = P.analyzeFile(N(60, i => (i < 30 ? i * 2 : 118 - (i - 30) * 2).toFixed(1) + "\t" + (sp(i) + (i % 3) * 7)));
+  check("a sweep up and down: the first column is X", sw.roles.join() === "x,y", sw.roles.join());
+  const lp = P.analyzeFile("H (A/m)\tM\n" + N(201, k => { const v = 100 * Math.cos(k * Math.PI / 100); return v.toFixed(3) + "\t" + Math.tanh((v + (k < 100 ? -20 : 20)) / 20).toFixed(4); }));
+  check("…a hysteresis loop: H is X", lp.roles.join() === "x,y", lp.roles.join());
+  // A decimal mark for each column: Andor's comma in the wavelength and point in the counts.
+  const m1 = P.analyzeFile(N(30, i => (456.75363 + i * 0.21256).toFixed(5).replace(".", ",") + "\t" + (i % 3 ? (229.053 + i).toFixed(3) : (22900.5 + i).toFixed(1))));
+  check("a comma in X and a point in Y: each read with its own (229.053, not 229 053)", m1.cdec.join() === ",,." && m1.cols[1][1] === 230.053 && m1.cols[1][0] === 22900.5 && m1.cols[0][0] === 456.75363, `${m1.cdec} ${m1.cols[1].slice(0, 2)}`);
+  const m2 = P.analyzeFile(N(30, i => (456.75363 + i * 0.21256).toFixed(5).replace(".", ",") + "\t" + (i % 3 ? String(22900 + i) : "2.3548e+06")));
+  check("…counts written 2.3548e+06 among whole numbers", m2.cols[1][0] === 2354800 && m2.cols[1][1] === 22901, m2.cols[1].slice(0, 2).join());
+  const m3 = P.analyzeFile(N(30, i => (456.125 + i * 0.25).toFixed(3).replace(".", ",") + "\t" + (1000 + i)));
+  check("a wavelength to three decimals with a comma, no point anywhere: 456.125, not 456 125", m3.dec === "," && m3.cols[0][0] === 456.125, `${m3.dec} ${m3.cols[0][0]}`);
+  const m4 = P.analyzeFile(N(30, i => (456.125 + i * 0.25).toFixed(3).replace(".", ",") + "\t" + (i % 4 ? String(22900 + i) : "2.3548e+06")));
+  check("…and beside counts written with a point", m4.cols[0][0] === 456.125 && m4.cols[1][0] === 2354800, `${m4.cols[0][0]} ${m4.cols[1][0]}`);
+  const us = P.analyzeFile("a\tb\n" + N(30, i => (1000 + i * 25).toLocaleString("en-US") + ".5\t" + (i * 1.5).toFixed(1)));
+  check("…US thousands with a decimal point stay US (1,025.5)", us.dec === "." && us.cols[0][1] === 1025.5, `${us.dec} ${us.cols[0][1]}`);
+}
+
 /* ---------- 22. a large file stays quick ---------- */
 {
   let text = "x,y\n";
