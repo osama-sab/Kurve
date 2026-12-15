@@ -18,7 +18,7 @@ Spectrometers' text exports, written by hand in their makers' forms, through `an
 | Andor Solis, header first (the user's Nr1.asc) | 2048 rows, 23 fields | nothing (two fields with no value) |
 | Andor Solis, header after the data (another export setting) | 200 rows | **every field**: only the lines before the data are read |
 | Ocean Optics, OceanView | 200 rows, 11 fields | nothing |
-| Horiba LabSpec (`#Laser (nm)=⇥532.17`) | 200 rows, 5 of 8 | *Temperature (°C)* and *Range (cm-¹)* (a name with °, µ, ¹ or ä is not a name: `\w` is ASCII), and the last line, *Date*, **taken for the columns' names** (a key and a value split by a tab look like two names) |
+| Horiba LabSpec (`#Laser (nm)=⇥532.17`) | 200 rows, 5 of 8 | *Temperature (°C)* and *Range (cm-¹)* (a name with °, µ, ¹ or ä is not a name: `\w` is ASCII), and the last line, *Date*, **taken for the columns' names** (a key and a value split by a tab look like two names; a field since 15.12: a line whose first cell ends in = or : is not the names) |
 | German software (`Belichtungszeit (s): 0,5`) | 3 of 5 | *Temperatur (°C)*, *Länge des Spalts (µm)* |
 | Sections (`[Detector] Temperature`, `[Laser] Temperature`) | 3 fields | the second *Temperature*; the section names |
 | Fifty fields | 40 | the last ten, silently (`parseMeta` stops at 40) |
@@ -28,6 +28,16 @@ Spectrometers' text exports, written by hand in their makers' forms, through `an
 
 And a field's value is kept as written: *Tue Dec 8 10:37:21.408 2026* is not a date to Kurve (`timeOf` reads year-first dates
 only), nor *1,09* a number unless the reader of the moment (`metaParse`, the series variable's) tries it.
+
+<a id="1-columns"></a>**The columns, measured 15.12** (the user's report: several `.txt` files imported into workbooks, some came in with a
+column of 1, 2, 3… in place of their X). The data block and the X were guessed wrong, each fixed the same day as a class (CLAUDE.md,
+the roadmap's 15.12): a header of names and values longer than a short scan taken for the data, or run into it and its first column
+made text; its last line taken for the names; an index (Pixel, LightField's Column) taken for X; an X swept there and back taken for
+a curve; a point in one column of a decimal-comma file (Andor's counts, *229.053*) read as thousands, and a wavelength to three
+decimals with a comma the same; one instrument's files read differently in one run; a file with no X given a column of row numbers.
+Each column now takes its own decimal mark (`cdec`), which is part of F.3; the files of one layout in a run are read alike, which F.4's
+reading kept by name will do for files read on different days. Still open: a header of more than 300 lines, a header of numbers and
+numbers longer than the data, an X in no order at all.
 
 ## 2. Decisions (proposed 12.12)
 
@@ -66,7 +76,7 @@ only), nor *1,09* a number unless the reader of the moment (`metaParse`, the ser
 - **F.2 Encodings** (decision 4): `readAny0` reads text files as bytes and decodes them (`decodeText(u)`: `{text, enc}`); the
   dialog's findings say the encoding, and a list changes it.
 - **F.3 Values understood** (decision 3): `fieldValue`, and every reader of a field through it; a date's order said where it is
-  not sure.
+  not sure. A decimal mark for each column of the data, done 15.12 ([the columns](#1-columns)); the header's values to follow.
 - **F.4 A reading kept** (decision 5): *Save this reading…* in the dialog, the readings in File › Import's submenu, a drop on a
   folder using the folder's, refusals in words. D.13's loop holds one.
 - **F.5 Andor SIF** (decision 6), with pairs of `.sif` and `.asc` from the user's camera; then others asked for (Renishaw WDF,
