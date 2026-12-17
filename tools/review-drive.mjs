@@ -684,8 +684,8 @@ await page(async p => {
   await put(["20261119-1200-56_2D-scan_with_xz_axes_from_channel_SPCM_1.dat"]);
   let id = await front();
   const nm = await p.evaluate(id => { const s = matOf(mxSt(mxBid(id)).sid); return [s.xname, s.yname, s.xunit, s.yunit]; }, id);
-  await p.locator(`#w-${id} [data-mxax]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Axes/ }).last().click(); await W(500);
-  check(`qudi-iqo's xz scan: the axes titled from the file, ${nm[0]} (${nm[2]}) across and ${nm[1]} (${nm[3]}) up`, /\bz\b/i.test(nm[1]) && (await say()).includes(`${nm[0]} (${nm[2]})`) && (await say()).includes(`${nm[1]} (${nm[3]})`), await say());
+  // the user's report of 17.12: the axes and the colour bar are there as the scan opens (they were off until asked for)
+  check(`qudi-iqo's xz scan opens with its axes titled from the file, ${nm[0]} (${nm[2]}) across and ${nm[1]} (${nm[3]}) up, and its colour bar`, /colour bar: /.test(await say()) && /\bz\b/i.test(nm[1]) && (await say()).includes(`${nm[0]} (${nm[2]})`) && (await say()).includes(`${nm[1]} (${nm[3]})`), await say());
   // the image stays whole in the room the axes leave: its frame inside the box, square cells kept
   const geo = await p.evaluate(id => { const b = document.querySelector(`#w-${id} .mximg`), g = b._g; return { f: g.f, W: b.clientWidth, H: b.clientHeight, mx: g.mx, my: g.my, port: g.port }; }, id);
   check("at its fit the image lies inside the axes' room, every cell whole", geo.f.x0 >= geo.port.x - 0.5 && geo.f.x1 <= geo.port.x + geo.port.w + 0.5 && geo.f.y0 >= geo.port.y - 0.5 && geo.f.y1 <= geo.port.y + geo.port.h + 0.5 && geo.port.x > 20, JSON.stringify(geo));

@@ -29,15 +29,18 @@ await page("A confocal scan read: its axes from the file, an emitter found by it
   await pickFiles(p, [NV]); await W(p, 1500);
   const win = mxWin(p); await win.waitFor();
   await win.locator(".win-t").dblclick(); await W(p, 500);   // maximised, as a person makes room for a scan
-  check("the scan opens as an image, no axes yet", /an image of 64 × 64 cells/.test(await imgSays(p)) && !/axes:/.test(await imgSays(p)), await imgSays(p));
-  await axesItem(p, /^Axes/);
+  // the user's report of 17.12: the axes and the colour bar are there as soon as the scan opens, no menu to find first
   let say = await imgSays(p);
+  check("the scan opens as an image with its axes and its colour bar, no grid until asked", /an image of 64 × 64 cells/.test(say) && /axes: x position/.test(say) && /colour bar: /.test(say) && !/grid lines/.test(say), say);
   let ax = axesOf(say);
   check("Axes: x and y position in µm along the image, as the file names them, over the scan's 8 µm and half a cell", ax && ax.x === "x position (µm)" && ax.y === "y position (µm)" && Math.abs(ax.x0 - 11.94) < 0.01 && Math.abs(ax.x1 - 20.06) < 0.01 && Math.abs(ax.y0 + 3.063) < 0.01 && Math.abs(ax.y1 - 5.063) < 0.01, say);
   check("the Axes button shows the axes are on", await win.locator("[data-mxax]").getAttribute("aria-pressed") === "true");
-  await axesItem(p, "Colour bar"); await axesItem(p, "Grid lines");
+  check("the colour bar's room taken from the image's, the axes' numbers inside the window", await read(p, () => { const w = [...document.querySelectorAll(".mxwin")].find(q => q.getClientRects().length), b = w.querySelector(".mximg").getBoundingClientRect(), g = w.querySelector(".mximg")._g; return !!g && g.f.x0 > 30 && g.f.x1 < b.width - 60 && g.f.y1 < b.height - 25; }));
+  await axesItem(p, "Grid lines");
   say = await imgSays(p);
-  check("a colour bar of the count rate in c/s, and grid lines", /colour bar: Dev1Ctr0 \(c\/s\) from 200 to /.test(say) && /grid lines/.test(say), say);
+  check("a colour bar of the count rate in c/s, and grid lines when asked", /colour bar: Dev1Ctr0 \(c\/s\) from 200 to /.test(say) && /grid lines/.test(say), say);
+  await axesItem(p, "Colour bar"); say = await imgSays(p);
+  check("the colour bar switched off from the Axes menu", !/colour bar/.test(say) && /axes: x position/.test(say), say);
 
   // The X–Y lines put on an emitter by the position a spot list gave.
   const e = TRUTH.reduce((a, b) => b.A > a.A ? b : a);
@@ -87,17 +90,18 @@ await page("A confocal scan read: its axes from the file, an emitter found by it
   await win.locator(".mximg").focus(); await p.keyboard.press("Escape"); await W(p, 300);
   check("Esc: back to the Rectangle, the panel put away", await win.locator('[data-mxt="rect"]').getAttribute("aria-checked") === "true" && await win.locator(".mxrd:not([hidden])").count() === 0);
 
-  // remembered in this browser: after a reload the scan opens with its axes, colour bar and grid
+  // remembered in this browser: after a reload the scan opens with its axes and grid, the colour bar still off, then on again
   await p.reload(); await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj, null, { timeout: 20000 }); await W(p, 800);
   await p.locator("#xplTree .xr", { hasText: "Confocal xy" }).first().click(); await W(p, 900);
   say = await imgSays(p);
-  check("after a reload the scan opens with its axes, colour bar and grid again", /axes: x position \(µm\)/.test(say) && /colour bar/.test(say) && /grid lines/.test(say), say);
+  check("after a reload the scan opens as it was left: its axes and grid, no colour bar", /axes: x position \(µm\)/.test(say) && !/colour bar/.test(say) && /grid lines/.test(say), say);
+  await axesItem(p, "Colour bar"); say = await imgSays(p);
+  check("and the colour bar on again", /colour bar: Dev1Ctr0/.test(say), say);
 });
 
 await page("A depth scan: z up the side, and its graph read with the toolbar's Reader and X–Y lines", async p => {
   await pickFiles(p, [DEPTH]); await W(p, 1500);
   const win = mxWin(p); await win.waitFor();
-  await axesItem(p, /^Axes/);
   const say = await imgSays(p);
   const ax = axesOf(say);
   check("the depth scan's axes: x position across, z position up, as its file names them", ax && ax.x === "x position (µm)" && ax.y === "z position (µm)" && ax.x0 === -2.5 && ax.x1 === 2.5 && ax.y0 === -1.5 && ax.y1 === 5.5, say);
@@ -122,8 +126,7 @@ await page("A depth scan: z up the side, and its graph read with the toolbar's R
 await page("On a phone: the scan's axes and the Reader", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const win = mxWin(p); await win.waitFor(); await win.scrollIntoViewIfNeeded();
-  await axesItem(p, /^Axes/);
-  check("the axes on a phone", /axes: x position/.test(await imgSays(p)), await imgSays(p));
+  check("the axes and the colour bar on a phone, as it opens", /axes: x position/.test(await imgSays(p)) && /colour bar/.test(await imgSays(p)), await imgSays(p));
   await win.locator('[data-mxt="reader"]').click(); await W(p, 300);
   const box = await win.locator(".mximg").boundingBox();
   await p.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.45); await W(p, 300);

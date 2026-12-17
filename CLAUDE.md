@@ -2042,7 +2042,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   port, dpr, im)`; `mxImgDraw` measures the margins from the numbers in view, `mxMargins`, up to three times, refits only a view that
   was at its fit, `st.fitM`, clips the image to the port; `mxImgAt` is null outside it, a press there pans; `mxZoomTo`, `mxZoomFit`
   (`st.mag=null`, the drawing fits), `mxImgReveal` through it). `mxAxPref`/`mxAxSet(k, on)` (`kurve.mxaxes` `{ax, bar, grid}`, per
-  browser), `mxAxItems(id)` (the window's `[data-mxax]` button, the image's right-click and the Matrix menu's *Axes, colour bar and
+  browser; the axes and the colour bar on unless switched off, the grid when asked: the user's report of 17.12), `mxAxItems(id)` (the window's `[data-mxax]` button, the image's right-click and the Matrix menu's *Axes, colour bar and
   grid*), `mxAxCtx(box, ctx, s, comp)` (the box's font and tokens; `halo` the accent's opposite), `mxLabT`/`mxLabW`/`mxLabDraw`
   (tickLabel's numbers on the canvas, m×10ⁿ raised), `mxTk`, `mxAxTicks(g)`, `mxAxTitle(s, "x"|"y"|"z")` (the matrix's names and
   units, a qudi scan's *x position*, *y position* or *z position*), `mxAxesDraw` (a frame round `g.f`, ticks out, numbers, titles; the
@@ -6681,6 +6681,12 @@ with no X at all given a column of row numbers beside the worksheet's own. Now e
 files of one layout are read alike, a file with no X has an empty X column (said in the dialog's row, its notes and a drop's
 message), and the dialog says what it found (a column with the other mark, an index kept as data, no X).
 `tools/flows/import.mjs`'s last page and `tools/review-drive.mjs` 15.12 drive it, `tools/parser-test.mjs` 21c reads each case.
+
+Then, 17.12, the user's report: *for the confocal scans from qudi, I cannot see the x and y axis as well as the contrast
+axis*. The image view had them since 08.12, off until asked for from its Axes menu. Now a scan opens with its axes (x and
+y, or z, from the file) and its colour bar, the grid when asked; the window opens across most of the desk, the empty
+worksheet's headline goes when a matrix comes in, and the first fit is taken once the window's rows are filled (a depth scan
+opened cut off at its top and bottom). `tools/flows/scan.mjs` and `tools/review-drive.mjs` 08.12 check the default.
 
 ## Known gaps
 

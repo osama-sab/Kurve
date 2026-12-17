@@ -25027,7 +25027,7 @@ function awayOffer(){ const ids=((LAYOUT.awayOf||{})[S.pid]||[]).filter(id=>!AWA
   const id=ids[0]; toast(`${awayTitle(id)} was in a window of its own.`,{action:"Reopen",run:()=>{ detachWin(id); setTimeout(awayOffer,300); }}); }
 // The empty desk: shown over an empty worksheet until the first press or key in the grid.
 function wsEmptyShow(){ const el=$("#wsEmpty"); if(!el) return; const p=P();
-  const empty=!!p&&!S.readOnly&&!!S.store&&!S.wsEmptyGone&&S.sheet!=="final"&&!allCols().some(c=>hasVals(c));
+  const empty=!!p&&!S.readOnly&&!!S.store&&!S.wsEmptyGone&&S.sheet!=="final"&&!allCols().some(c=>hasVals(c))&&!(p.mats&&p.mats.length);
   if(el.hidden===empty) el.hidden=!empty; }
 function wsFoot(){ wsEmptyShow();
   const p=P(), m=S.wsm, foot=$("#wsFoot"); if(!foot||!p||!m) return;
@@ -28128,7 +28128,7 @@ function syncMatWins(){ const books=matBooks(), want=new Set(books.map(b=>mxWinI
   Object.keys(WINS).forEach(k=>{ if(WINS[k].mx&&!want.has(k)){ const el=$("#w-"+k); if(el) el.remove(); delete WINS[k]; } });
   let made=false;
   books.forEach((b,i)=>{ const id=mxWinId(b.id);
-    if(!WINS[id]){ WINS[id]={title:b.name,icon:"grid",def:[0.06+(i%6)*0.03,0.05+(i%6)*0.04,0.52,0.62],open:false,mx:b.id};
+    if(!WINS[id]){ WINS[id]={title:b.name,icon:"grid",def:[0.03+(i%6)*0.03,0.03+(i%6)*0.03,0.68,0.88],open:false,mx:b.id};
       const prev=[...document.querySelectorAll(".win.mxwin,.win.wswin")].pop()||$("#w-sheet");
       prev.insertAdjacentHTML("afterend",`<section class="win mxwin" id="w-${id}" data-win="${id}" aria-label="${esc(b.name)}"><header class="win-h">${ICON("grid","sm")}<h2 class="win-t">${esc(b.name)}</h2><span class="win-sub"></span><span class="sp"></span></header><div class="win-b mx-b">
         <div class="mxbar"><div class="seg mini mxview-sw" role="group" aria-label="View"><button data-mxv="img" aria-pressed="true" title="The matrix as an image, each cell a pixel at its true shape">Image</button><button data-mxv="cells" aria-pressed="false" title="The matrix as cells, to read and type values">Cells</button></div><span class="mxzoom"><button class="btn icon sm" data-mxz="out" title="Zoom out (−)" aria-label="Zoom out"><b aria-hidden="true">−</b></button><button class="btn sm mxmag" data-mxz="menu" aria-haspopup="menu" title="The magnification: ImageJ's levels, Fit and 100 %"></button><button class="btn icon sm" data-mxz="in" title="Zoom in (+)" aria-label="Zoom in">${ICON("plus","sm")}</button><button class="btn sm" data-mxz="fit" title="The whole image, as large as the window allows (0, or a double-click)">Fit</button><button class="btn sm" data-mxax aria-haspopup="menu" aria-pressed="false" title="Axes along the image, titled from the file (x and y, or z for a depth scan), a colour bar of the values and grid lines">Axes ${ICON("chev","sm")}</button><button class="btn sm mxlutb" data-mxlut aria-haspopup="menu" title="The lookup table: the colours the values are shown in"><span class="lsw" aria-hidden="true"></span><span class="lnm"></span>${ICON("chev","sm")}</button><button class="btn sm" data-mxbc aria-pressed="false" title="Brightness and contrast: the range of values the table spans (C)">Contrast</button><button class="btn sm" data-mxth aria-pressed="false" title="ImageJ's Threshold: the cells in a range of values shown in red, set by one of ImageJ's sixteen methods or by hand">Threshold</button><button class="btn sm" data-mxch aria-haspopup="menu" aria-pressed="false" title="Channels: the book's matrices of this size shown together, as ImageJ's composite" hidden>Channels ${ICON("chev","sm")}</button><span class="seg mini mxtools" role="radiogroup" aria-label="Tool">${MX_TOOLS.map(([k,ic,t])=>`<button type="button" role="radio" data-mxt="${k}" aria-checked="${k==="rect"}" title="${t}" aria-label="${t}">${ICON(ic,"sm")}</button>`).join("")}</span><button class="btn sm" data-mxrm aria-pressed="false" title="The ROI Manager: the selections kept with this book, measured together (T keeps the selection, M measures it)">Selections</button></span><span class="mxaddr" title="The cell: its row and column"></span><input class="mxval" type="text" spellcheck="false" aria-label="The cell's value" title="The cell's value: type a number and press Enter"><span class="sp"></span><button class="btn sm" data-mxproc aria-haspopup="menu" title="ImageJ's Process menu: filters and arithmetic, each a new matrix that follows this one">Process ${ICON("chev","sm")}</button><button class="btn sm" data-mxmenu aria-haspopup="menu" title="What can be done to this matrix">Matrix ${ICON("chev","sm")}</button><button class="btn sm" data-mxplot aria-haspopup="menu" title="Plot this matrix on a graph of its own">${ICON("chart","sm")}Plot</button></div>
@@ -28153,7 +28153,8 @@ function renderMatWin(id){ const el=$("#w-"+id), bid=mxBid(id), b=matBooks().fin
   el.querySelectorAll("[data-mxt]").forEach(b=>{ const on=b.dataset.mxt===st.tool; b.setAttribute("aria-checked",String(on)); b.tabIndex=on?0:-1; }); el.querySelector("[data-mxrm]").setAttribute("aria-pressed",String(!!st.rm));
   el.querySelectorAll("[data-mxv]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mxv===st.view)));
   ib.dataset.tool=st.tool;
-  if(img){ mxImgDraw(id); mxImgBar(id); mxBcDraw(id); mxRoiDraw(id); mxThDraw(id); } else { mxDraw(id); mxBar(id); } mxFoot(id); }
+  // the bar, the info line and the foot filled before the image is drawn: its first fit is taken in the room they leave it
+  if(img){ mxImgBar(id); mxFoot(id); mxImgDraw(id); mxImgBar(id); mxBcDraw(id); mxRoiDraw(id); mxThDraw(id); } else { mxDraw(id); mxBar(id); } mxFoot(id); }
 function mxDraw(id){ const el=$("#w-"+id), grid=el&&el.querySelector(".mxgrid"); if(!grid) return; const st=mxSt(mxBid(id)), s=matOf(st.sid); const view=grid.querySelector(".mxview"), sp=grid.querySelector(".mxsp");
   if(!s){ view.innerHTML=""; return; }
   sp.style.width=(MX_SW+s.nx*MX_CW)+"px"; sp.style.height=(MX_RH*(s.ny+2))+"px";
@@ -28347,7 +28348,7 @@ function mxAxSay(g,s,A){ const f=g.f; if(!(f.x1>f.x0&&f.y1>f.y0)) return ""; let
    (.mxrd); the toolbar's Reader and X–Y lines on a matrix's graph say the same in their card (scanRead…, shared).
    Neither changes the matrix; a point kept is the book's, one undo step. */
 function mxAxPref(){ let o=null; try{ o=JSON.parse(localStorage.getItem("kurve.mxaxes")||"null"); }catch(e){} o=o&&typeof o==="object"?o:{};
-  return {ax:o.ax===true,bar:o.bar===true,grid:o.grid===true}; }
+  return {ax:o.ax!==false,bar:o.bar!==false,grid:o.grid===true}; }   // axes and the colour bar unless switched off (the user's report of 17.12), grid lines when asked
 function mxAxSet(k,on){ const p=mxAxPref(); p[k]=on==null?!p[k]:!!on; try{ localStorage.setItem("kurve.mxaxes",JSON.stringify(p)); }catch(e){}
   // a view at its fit is fitted again in the room left; a zoom is kept
   matWinIds().forEach(id=>{ if(!winOpen(id)) return; const st=mxSt(mxBid(id)); if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null; mxImgDraw(id); mxImgBar(id); }); }

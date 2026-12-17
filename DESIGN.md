@@ -2927,3 +2927,15 @@ a class, and what is still a guess is said.
 - **What was guessed is said where it is decided.** The dialog's row for a file with no X says *no X column: against the row
   number*; the one-file dialog's notes say which column has the other decimal mark, which is kept as data and that none is X;
   a drop's message says which files had no X.
+
+### 2026-12-17: a scan opens with its axes and its colour bar
+
+- **What makes a scan readable is shown, not offered.** The image view drew its axes (x and y from the file) and a colour bar
+  since 08.12, but off until chosen from the window's Axes menu; the user looked at qudi's scans and found neither. A picture
+  of measured positions and values is read through its axes and its scale, so both are on when a scan opens; the grid, which
+  covers the image, waits to be asked for. Switching them off is remembered in this browser, as before.
+- **A scan opens large.** Its window takes most of the desk (it had half of it, over the worksheet), and the empty
+  worksheet's *Import data* card goes once the project holds a matrix.
+- **The first fit is taken where the image will be.** The window's info line and foot were filled after the image was fitted,
+  and took 34 px from it: a depth scan opened cut at its top and bottom. They are filled first.
+

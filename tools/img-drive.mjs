@@ -23,7 +23,9 @@ async function page(fn, opt = {}) {
   const ctx = await browser.newContext({ viewport: opt.vp || { width: 1440, height: 900 } }), p = await ctx.newPage(), errors = [];
   p.on("pageerror", e => errors.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)\.com|jsdelivr/, r => r.abort());
-  await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); localStorage.setItem("kurve.pref.anim", "false"); } catch (e) {} });
+  // the image's own geometry is measured here with the axes and colour bar switched off, as ImageJ shows an image (they are on
+  // by default since 17.12, and tools/flows/scan.mjs and review-drive's 08.12 check them)
+  await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); localStorage.setItem("kurve.pref.anim", "false"); localStorage.setItem("kurve.mxaxes", JSON.stringify({ ax: false, bar: false, grid: false })); } catch (e) {} });
   await p.goto(URL); await ready(p); await p.evaluate(() => { prefSet("anim", false); applyAnim(); });
   try { await Promise.race([fn(p, ctx), new Promise((_, rej) => setTimeout(() => rej(new Error("timed out: the page hung")), 240000))]); }
   catch (e) { check(opt.name + ": ran", false, e.message); }
