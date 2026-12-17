@@ -6,7 +6,7 @@ analysis on the cells within this square, where I can analyse the line scans and
 and do further analysis in Kurve. What else do you recommend? I want to analyse a new objective for a confocal setup. Don't
 code, give me suggestions, plan well before implementing."*
 
-This is a proposal: nothing is built until its questions are answered (§5). It sits beside FIJI_SPEC (images as Fiji works
+This is a proposal; its questions were answered on 17.12 (§5), and it is built after FIJI_SPEC's slices, as the user asked. It sits beside FIJI_SPEC (images as Fiji works
 them), which it uses: shapes typed by their size are Fiji's Edit › Selection › Specify (F.6), a z-stack's side view is Fiji's
 Orthogonal Views (F.5), and Fiji's own tool for this job is MetroloJ_QC (F.8, decision 6).
 
@@ -92,6 +92,19 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
    depth in diamond?), so the theory is the right one.
 7. **Which of §4 matter**, and in what order; whether MetroloJ_QC's reports (PSF profiler, field illumination, co-alignment)
    should be the model, as the Fiji tool for this job.
+
+### The answers, 17.12 <a id="5-answers"></a>
+
+1. **The side view is the counts against the line**: a line drawn through the shape (or across the scan), its profile, counts
+   against the distance along it, drawn beside the image as the line is moved.
+2. **A shape is placed where it is clicked**, not snapped (snapping can be asked for later).
+3. **Which profiles first**: explained to the user (lines through the shape, projections, the radial profile and encircled
+   energy); the line comes first, from answer 1; the others wait for the user's word.
+4. **An extracted plot is a fixed copy**: it does not change when the scan does (a snapshot, said in its comment).
+5. **One emitter at a time**, for now.
+6. **The objective's numbers cannot be given**: a basic setup for the theory, every number of it changeable (λ of excitation
+   532 nm, of emission 700 nm, NA 0.95 in air, n 1.0, a pinhole of 1 Airy unit), said as an assumption wherever it is used.
+7. **FFT, the other tools and the interface Fiji has come first** (FIJI_SPEC), then this.
 
 ## 6. Slices proposed, once answered <a id="6-slices"></a>
 
