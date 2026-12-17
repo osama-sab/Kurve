@@ -2062,6 +2062,30 @@ graph first, with the taskbar kept at the bottom of the screen.
   `S.rdr {key, mat, r, c}`, `S.rdHover {mat, r, c}`, `S.rdMatHint`; `drawReaders`, `xhState`, `rdUnits` (the matrix's), `renderRdCard`
   (`card.dataset.mat`), `wireRdCard`, `rdText`, the plot's hover and click and `graphKey`'s arrows know `g.mat`. `renderTop`'s graph
   tools ask `graphDrawable()` (a matrix's graph too).
+  **Process › FFT** (FIJI_SPEC F.2; the user's request of 17.12, *I cannot find FFT*): in MAT ImageJ 1.54f's `FHT` in Java's float
+  arithmetic (`IJFHT`, `ijFhtTables`, `ijDfht3`, `ijTransposeR`, `ijRc2DFHT` (rows, columns, Bracewell's step), `ijSwapQ`, `ijFhtPS`
+  (the power's logarithm scaled 1–254, at most e⁵⁰ apart), `ijPowerSpectrum`, `ijFhtOut`, `ijFMean`, `ijFftPad` (the image at the top
+  left of a power-of-two square, the rest its mean), `ijFftMask` (the regions drawn on a spectrum: 255 or 0, symmetrised, smoothed three
+  times by a 3 × 3 mean with the edges wrapped, as `FFT.doMasking`), `ijTileMirror`, `ijBandFilter`, `ijBandpass` (FFTFilter: the image
+  mirrored to a square 1.5 times its size, Gaussians on the large and small structures, stripes with a tolerance), `ijFhtMul`, `ijFhtDiv`,
+  `ijFdMath`), `IJ_FFT_OPS`, `IJ_FFT_MAX` (4096), `ijPow2`, `ijFftAxes(N, pw, ph)` (cycles per unit, X from −1/(2pw) to (N/2 − 1)/(N pw),
+  Y from −(N/2 − 1)/(N ph) to 1/(2ph): Kurve's row j is ImageJ's N − 1 − j), `ijLagAxes` (offsets, the middle 0), `ijFftCells`, `ijFFT(M,
+  {op: ps|raw|fht|re|im|ifft|bandpass|bpfilter|swap, regions, pass, large, small, stripes, tol})` (an empty cell the mean; `{z, N, ax,
+  pw, ph, pad, tile, cells, holes, notes}` or `{fail}`) and `ijFdMathM(MA, MB, {op: correlate|convolve|deconvolve, inv})` (square powers
+  of two of one size; a correlation's highest cell the move that brings the second onto the first). In ANA `IJ_FFT_LAB`, `IJ_FFT_OPT`,
+  `IJ_FFT_FWD` (the forward outputs), `IJ_STRIPES`, `IJ_FFT_SN` (the new sheet's suffix: `_FFT`, `_PS`, `_FHT`, `_Re`, `_Im`, `_iFFT`,
+  `_bandpass`, `_filter`, `_swapped`), `IJ_FD_LAB`, `ijAxWord` (*x frequency*, *x offset*), `ANA_KINDS.ijfft` (`typed`, `mat`, `opensMat`,
+  `baseOf`; `p.mat`, `op`, `regions` (rect, oval, poly in the spectrum's X and Y), `pass`, `from` (the spectrum), `large`, `small`,
+  `stripes`, `tol`; a frequency output numbered in cycles per X's unit (`sigRecip`), the rest at the matrix's own positions; rows of what
+  was done, the method ImageJ's command) and `ANA_KINDS.ijfdmath` (two matrices, `p.mat`, `mat2`, `op`, `inv`; the row *Highest at*).
+  Forms: `ANA_FORMS.ijfft` (`#aFTm`, `#aFTo`, `#aFTl`, `#aFTs`, `#aFTst`, `#aFTt`, `#aFTp`, hidden `#aFTr` and `#aFTf`, rows shown by
+  `data-ftr`, `#aFTmsg`) and `ANA_FORMS.ijfdmath` (`#aFDa`, `#aFDo`, `#aFDb`, `#aFDi`, `#aFDmsg`). The page: `ijFftOf(sid)` (the FFT a
+  matrix is the spectrum of), `fdPartner` (another matrix of its size not made by an analysis, else itself), `ijFftItems(sid)` (FFT,
+  Inverse FFT, FFT options…, Bandpass filter…, FD Math…, Swap quadrants: the last item of the window's Process menu and Analyze ›
+  Image › FFT), `ijFftInverse(sid)` (a spectrum's source transformed again; the selection on the spectrum or the ones kept in Selections,
+  `#ifW`, kept or taken away, `#ifP`), `ijFftRead(s, c, r)` (the readout's period in the source's unit and θ over a spectrum);
+  `ijProcRun(sid, kp, kind)`. `tools/ref/ij_fft.py` (ImageJ's FFT classes again in NumPy's float32, NumPy's |FFT|² and `fftfreq`) →
+  `fixtures/ij-fft.json`; ref-test's `ijFFT.<op>` and `ijFdMath.<op>` (exact), `ijFFT.numpy`, `ijFFT.axes`, `ijFFT.roundtrip`.
   `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
   `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
@@ -4431,7 +4455,10 @@ toolbar's tools; 390 px); `plotsetup.mjs` the user's reports of 10.12 (DESKTOP_S
 column highlighted, empty, two columns of other sheets ticked into a new graph alone, undone; What it plots… sent to a new graph
 by *Make a new graph instead*, the graph left as it was; New plot in the dialog; four columns imported, two Ys ticked into the list
 and the preview at once, one unticked, a row dragged by its grip and moved by Alt+↑/↓, one taken off by its ×, the last given a
-range in its own row, What it plots… showing the same rows). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+range in its own row, What it plots… showing the same rows). `fft.mjs` Process › FFT's (FIJI_SPEC F.2: the NV scan's power spectrum
+from the window's Process menu, numbered in cycles per µm, a period read off it, inverted back to the scan, an oval round its
+middle kept (a low pass), the Bandpass filter through its dialog, the scan correlated with itself at no offset, Swap quadrants
+undone, a cell typed over followed, a reload; Analyze › Image › FFT's options, a matrix not a power of two padded; 390 px). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6688,6 +6715,13 @@ y, or z, from the file) and its colour bar, the grid when asked; the window open
 worksheet's headline goes when a matrix comes in, and the first fit is taken once the window's rows are filled (a depth scan
 opened cut off at its top and bottom). `tools/flows/scan.mjs` and `tools/review-drive.mjs` 08.12 check the default.
 
+Then, 17.12, the user's request: *the UI is much different from Fiji ImageJ and missing lots of analysis capabilities, I cannot
+find FFT*. The plan is `ux/spec/FIJI_SPEC.md` (Fiji's menus beside Kurve's item by item, seven decisions proposed, eight slices),
+and testing a confocal objective `ux/spec/OBJECTIVE_SPEC.md` (its questions answered the same day; built after FIJI_SPEC). Slice
+F.2 done 17.12: Process › FFT on a matrix (FFT, Inverse FFT with regions drawn on the spectrum kept or taken away, FFT options,
+the Bandpass filter, FD Math, Swap quadrants), each a new matrix that follows its input, every cell ImageJ 1.54f's in float
+arithmetic, a spectrum numbered in cycles per µm with the readout's period; Custom filter not yet. `tools/flows/fft.mjs` the story.
+
 ## Known gaps
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
@@ -7190,6 +7224,9 @@ opened cut off at its top and bottom). `tools/flows/scan.mjs` and `tools/review-
   (not kept in colour); a formula reads x, y, i, j, constants and other matrices of the same size, cell by cell (no
   neighbours, no sums over a row); a matrix's graph draws it alone (no curves beside it, no readers, no cuts of it as a
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
+- Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
+  inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
+  empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
 - qudi and ImageJ: qudi's classic and qudi-iqo-modules files are read (not qudi's HDF5 or NPY storage, a 3D scan, or a
   scan's pulsed or ODMR data); ImageJ's Measure, Find Maxima (its list of maxima: not the segmented image, the point selection
   or the count alone) and Plot Profile of a straight line (no segmented or freehand line, no line wider than a pixel, no column

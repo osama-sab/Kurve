@@ -1311,5 +1311,20 @@
   "ternFlat": {"tol": 1.5e-15},
   "vecFlat": {"tol": 1.5e-15},
   "radarFlat": {"tol": 1.5e-15},
-  "d3Flat": {"tol": 2e-15}
+  "d3Flat": {"tol": 2e-15},
+  "ijFFT.ps": {"tol": 0},
+  "ijFFT.raw": {"tol": 0},
+  "ijFFT.fht": {"tol": 0},
+  "ijFFT.re": {"tol": 0},
+  "ijFFT.im": {"tol": 0},
+  "ijFFT.ifft": {"tol": 0},
+  "ijFFT.bandpass": {"tol": 0},
+  "ijFFT.bpfilter": {"tol": 0},
+  "ijFFT.swap": {"tol": 0},
+  "ijFdMath.correlate": {"tol": 0},
+  "ijFdMath.convolve": {"tol": 0},
+  "ijFdMath.deconvolve": {"tol": 0},
+  "ijFFT.numpy": {"tol": 1e-5},
+  "ijFFT.axes": {"tol": 1e-14},
+  "ijFFT.roundtrip": {"tol": 1e-6}
 }

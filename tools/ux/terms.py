@@ -79,6 +79,7 @@ KEEP = [
     ("spectrum", re.compile(r"spectral density")),                   # physics: a density per unit of X
     ("spectrum", re.compile(r"Grays, Fire, Ice, Spectrum, 3-3-2 RGB")),  # ImageJ's table of that name (IMAGE_SPEC I.3)
     ("spectrum", re.compile(r"power spectrum")),                     # physics: a signal's power by frequency (the FFT filter's search words)
+    ("raw", re.compile(r"[Rr]aw power spectrum")),                  # ImageJ's FFT Options output of that name (FIJI_SPEC F.2)
     ("spectrum", re.compile(r"_Spectra\(|\['spectra'\]|the spectra dict")),  # Python's own names
     ("analysed", re.compile(r"was analysed as typed")),             # the verb
     ("panels (windows)", re.compile(r"a panel each")),              # a figure's panels

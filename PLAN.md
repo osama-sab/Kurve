@@ -11,8 +11,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 ## Where the plan stands
 
 - **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
-  tools on the image window, then what Fiji has and Kurve lacks, FFT first. A scan's axes and colour bar shown at once (fixed
-  17.12).
+  tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; next F.1, Fiji's menus and
+  tools. A scan's axes and colour bar shown at once (fixed 17.12). Then testing a confocal objective ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)).
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
@@ -44,7 +44,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 17.12
 
-- **Decided: testing a confocal objective.** The side view is the counts against a line; a shape goes where it is clicked; an extracted plot is a fixed copy; one emitter at a time; a basic setup for the theory, every number changeable; built after FIJI_SPEC's FFT, tools and interface. [Read](ux/spec/OBJECTIVE_SPEC.md#5-answers)
+- **F.2 done: Process › FFT.** FFT, Inverse FFT with regions drawn on the spectrum kept or taken away, FFT options, the Bandpass filter, FD Math and Swap quadrants on a matrix, from the window's Process menu and Analyze › Image › FFT; every cell ImageJ 1.54f's, the spectrum numbered in cycles per µm, its readout a period. Custom filter not yet. [Read](ux/spec/FIJI_SPEC.md#f2-done)
+- **Decided: testing a confocal objective.** The side view is the counts against a line; a shape goes where it is clicked; an extracted plot is a fixed copy; one emitter at a time; a basic setup for the theory, every number changeable; built after FIJI_SPEC's FFT, tools and interface. [Read](ux/spec/OBJECTIVE_SPEC.md#5-answers) · [Diff](https://github.com/osama-sab/Kurve/commit/f6cc5521613af68c41d1a651add38d751934d80c#diff-2b6ee171f6655f6ed6917ead181a8347f75cc6345839fcd05619179c5ae29a2d)
 - **Proposed: testing a confocal objective.** The tool asked for (a shape typed by its size, centred on an emitter, its line profiles, projections, radial profile and encircled energy beside the image, each fitted and taken into Kurve) and what is recommended for an objective test: lateral and axial resolution against theory, the PSF's shape, the field, brightness against laser power, calibration, two objectives compared; advice for the scans; seven questions; seven slices once answered. [Read](ux/spec/OBJECTIVE_SPEC.md) · [Read (recommended)](ux/spec/OBJECTIVE_SPEC.md#4-recommended) · [Diff](https://github.com/osama-sab/Kurve/commit/b929840f2efd5a204046f413718e456802ac18d2#diff-2b6ee171f6655f6ed6917ead181a8347f75cc6345839fcd05619179c5ae29a2d)
 - **Proposed: images as Fiji works them.** Fiji's menus (Edit, Image, Process, Analyze) and tools on the image window, in Fiji's order and under its names; Fiji's menus compared with Kurve's item by item; eight slices, F.1 the menus and F.2 Process › FFT first. **Bug fixed:** a qudi scan's axes and colour bar were off until asked for; a scan now opens with them. [Read](ux/spec/FIJI_SPEC.md) · [Read (what is missing)](ux/spec/FIJI_SPEC.md#2-gaps) · [Read (the fix)](CLAUDE.md#roadmap) · [Diff](https://github.com/osama-sab/Kurve/commit/34b6d00c8aa672cfd466b8b904ebcddfd4ef14c5#diff-416b659f1e4a93ecc3c841cdcaa3ca01090479fad884083a23d69ff6a0984ac4)
 

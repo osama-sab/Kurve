@@ -624,6 +624,30 @@ if (fixtures["ij-process"]) {
     note("ijProcess." + grp(p), bad, `${c.name}, ${JSON.stringify(p)}${at ? ", " + at : ""}`); });
 }
 
+/* ---- ImageJ's Process › FFT (FIJI_SPEC F.2): every cell of each operation against tools/ref/ij_fft.py's port of ImageJ 1.54f (the count
+   of cells that differ, so 0 is every one equal, NaN and empty alike); outside ImageJ, the raw power spectrum against NumPy's fft2 of
+   the same padded image and the frequency axes against fftfreq ---- */
+if (fixtures["ij-fft"]) {
+  const FF = get("ijFFT"), FD = get("ijFdMathM"), AX = get("ijFftAxes"), MA = get("matAxis"), FX = fixtures["ij-fft"];
+  const dec = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+  const mat = (z, nx, ny) => ({ nx, ny, xs: [...Array(nx).keys()], ys: [...Array(ny).keys()], z });
+  const cmp = (got, w) => { let bad = 0, at = ""; if (!got || got.length !== w.length) return [w.length, `length ${got && got.length} against ${w.length}`];
+    for (let i = 0; i < w.length; i++) { const a = got[i] == null ? NaN : Math.fround(got[i]), b = w[i]; if (!(a === b || Number.isNaN(a) && Number.isNaN(b))) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } } return [bad, at]; };
+  for (const c of FX.cases) c.ops.forEach((p, k) => { const r = FF(mat(c.z, c.nx, c.ny), p), [bad, at] = r.fail ? [Infinity, r.fail] : cmp(r.z, dec(c.want[k]));
+    note("ijFFT." + p.op, bad, `${c.name}, ${JSON.stringify(Object.assign({}, p, { cells: p.cells ? p.cells.length + " cells" : undefined }))}${at ? ", " + at : ""}`); });
+  for (const c of FX.fdmath) { const r = FD(mat(c.a, c.N, c.N), c.b ? mat(c.b, c.N, c.N) : null, { op: c.op, inv: c.inv }), [bad, at] = r.fail ? [Infinity, r.fail] : cmp(r.z, dec(c.want));
+    note("ijFdMath." + c.op, bad, `${c.name}, ${c.inv ? "inverse" : "spectrum"}${at ? ", " + at : ""}`); }
+  for (const c of FX.numpy) { const r = FF(mat(c.z, c.nx, c.ny), { op: "raw" }); let mx = 0, e = 0, at = "";
+    for (const q of c.power) mx = Math.max(mx, Math.abs(q));
+    c.power.forEach((q, i) => { const d = Math.abs(r.z[i] - q) / mx; if (d > e) { e = d; at = `${c.name}, cell ${i}: ${r.z[i]} against ${q}`; } });
+    note("ijFFT.numpy", e, at || c.name); }
+  for (const c of FX.axes) { const A = AX(c.N, c.pw, c.ph), x = MA(A.x, c.N), y = MA(A.y, c.N); let e = 0, at = "";
+    for (let i = 0; i < c.N; i++) for (const [g, w, k] of [[x[i], c.x[i], "x"], [y[i], c.y[i], "y"]]) { const d = Math.abs(g - w) / (0.5 / Math.min(c.pw, c.ph)); if (d > e) { e = d; at = `N ${c.N}, ${k} ${i}: ${g} against ${w}`; } }
+    note("ijFFT.axes", e, at || `N ${c.N}`); }
+  // the inverse of a transform with nothing taken away gives the matrix back, to single precision
+  { const c = FX.cases[0], r = FF(mat(c.z, c.nx, c.ny), { op: "ifft" }); let mx = 0, e = 0; for (const q of c.z) mx = Math.max(mx, Math.abs(q)); c.z.forEach((q, i) => { e = Math.max(e, Math.abs(r.z[i] - q) / mx); });
+    note("ijFFT.roundtrip", e, c.name); }
+}
 /* ---- ImageJ's AutoThresholder and setAutoThreshold of a 32-bit image (IMAGE_SPEC I.6): each method's level on 32 histograms,
    each image's level, range and count against tools/ref/ij_threshold.py's port of ImageJ 1.54f (the count that differ) ---- */
 if (fixtures["ij-threshold"]) {

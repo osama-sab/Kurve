@@ -174,6 +174,13 @@ Data
         Abs
         Reciprocal
         NaN background…  ## the values kept, the rest empty
+      FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
+        FFT  ## the power spectrum as ImageJ's FFT window, numbered in cycles per unit
+        Inverse FFT  ## on a spectrum: the regions drawn on it kept or taken away
+        FFT options…  ## raw power spectrum, Hartley transform, real and imaginary parts
+        Bandpass filter…
+        FD Math…  ## correlate, convolve, deconvolve two matrices
+        Swap quadrants
     Threshold  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Threshold panel beside the image (also the window's Threshold button)
     Analyze particles…  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Analyze Particles, a row a particle, outlines on the image
     Spots…  ## ↓; new (QUDI_SPEC Q.5): Kurve's own, each spot fitted with its errors
@@ -373,6 +380,20 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
         Abs
         Reciprocal
         NaN background…  ## the values kept, the rest empty
+      FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
+        FFT  ## the power spectrum as ImageJ's FFT window, numbered in cycles per unit
+        Inverse FFT  ## on a spectrum: the regions drawn on it kept or taken away
+        FFT options…  ## raw power spectrum, Hartley transform, real and imaginary parts
+        Bandpass filter…
+        FD Math…  ## correlate, convolve, deconvolve two matrices
+        Swap quadrants
+    FFT  ## new (FIJI_SPEC F.2): the matrix in front's Process › FFT
+      FFT
+      Inverse FFT
+      FFT options…
+      Bandpass filter…
+      FD Math…
+      Swap quadrants
     Threshold  ## new (IMAGE_SPEC I.6): the matrix in front's Threshold panel
     Measure…  ## ImageJ's Analyze › Measure over the matrix, a rectangle, an oval or a polygon, into a result sheet
     Find maxima…  ## ImageJ's Process › Find Maxima, a row a maximum

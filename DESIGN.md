@@ -2939,3 +2939,18 @@ a class, and what is still a guess is said.
 - **The first fit is taken where the image will be.** The window's info line and foot were filled after the image was fitted,
   and took 34 px from it: a depth scan opened cut at its top and bottom. They are filled first.
 
+
+### 2026-12-17: Process › FFT where ImageJ has it, numbered in the scan's units
+
+- **A command is where the person looks for it.** The user looked for FFT and did not find it: Kurve had a transform of
+  columns (Analyze › Signal processing) and none of images. ImageJ's Process › FFT is now the last item of the image
+  window's Process menu (and Analyze › Image › FFT), with ImageJ's six commands under ImageJ's names, so someone who knows
+  Fiji finds it where Fiji has it. FIJI_SPEC F.1 will put the whole bar in Fiji's order.
+- **A spectrum is a matrix like any other, numbered in what it means.** ImageJ shows its FFT window in pixels; Kurve numbers it
+  in cycles per µm (zero at the middle, Y rising as the scan's), so its axes read as frequencies, the readout over it gives a
+  period in µm and a direction, and everything a matrix has (the lookup tables, the selection tools, Measure, the profile) works
+  on it. The values are ImageJ's to the last bit; only the numbering of the axes is Kurve's, and the report says so.
+- **What is drawn on the spectrum is the filter.** As in ImageJ, Inverse FFT takes the regions drawn on the spectrum; it asks
+  whether they are kept or taken away, where ImageJ asks the person to know that white keeps and black removes.
+- **A correlation says its answer.** FD Math's correlation is usually wanted for one number, how far one image is moved from
+  the other; its report says where the highest cell is, as the move that brings the second onto the first.

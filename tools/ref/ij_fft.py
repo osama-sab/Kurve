@@ -1,6 +1,4 @@
-"""DRAFT (17.12, paused when the user asked for a plan first): not yet run, fixtures/ij-fft.json not yet made, nothing reads it.
-
-ImageJ's Process › FFT on a 32-bit image (FIJI_SPEC F.2): the reference for Kurve's ijFFT and ijFdMathM, written again from
+"""ImageJ's Process › FFT on a 32-bit image (FIJI_SPEC F.2): the reference for Kurve's ijFFT and ijFdMathM, written again from
 ImageJ 1.54f's source (read as text from its sources jar; ImageJ itself is not run here) with NumPy's float32 wherever Java
 computes in float and Python's float where it computes in double, into fixtures/ij-fft.json.
 
@@ -385,8 +383,20 @@ def main():
     fdm("spots with itself", 64, zs, None, [("correlate", True), ("convolve", True), ("correlate", False)])
     fdm("spots with a copy moved by 3 and −2 cells", 64, zs, zm, [("correlate", True), ("convolve", True), ("deconvolve", True), ("correlate", False), ("deconvolve", False)])
     fdm("two images 32", 32, spots(32, 32, 7, n=3), stripes(32, 32, 8, period=4.0), [("correlate", True), ("convolve", True), ("deconvolve", True)])
-    out = {"about": "ImageJ 1.54f's Process › FFT on 32-bit images, written again from its source in float32 (tools/ref/ij_fft.py)",
-           "cases": cases, "fdmath": fd}
+    # Outside ImageJ: the raw power spectrum against NumPy's fft2 of the same padded image (|F|², fftshift, rows from the bottom),
+    # and the frequency axes against fftfreq (Y rising: the negated frequencies read from the bottom), with cells that are not square
+    npc = []
+    for name, nx, ny, z in (("spots 64 × 64", 64, 64, z64), ("stripes 50 × 37", 50, 37, z5037)):
+        v = to_image(z, nx, ny); x, N = pad(v, nx, ny)
+        P = np.abs(np.fft.fft2(x.reshape(N, N).astype(np.float64))) ** 2
+        P = np.fft.fftshift(P)[::-1, :].reshape(-1)
+        npc.append({"name": name, "nx": nx, "ny": ny, "z": z, "N": N, "power": [float(q) for q in P]})
+    axes = []
+    for N, pw, ph in ((64, 0.127, 0.127), (64, 0.127, 0.25), (128, 1.0, 1.0), (8, 0.5, 2.0), (256, 0.03125, 0.03125)):
+        fx = np.fft.fftshift(np.fft.fftfreq(N, d=pw)); fy = -np.fft.fftshift(np.fft.fftfreq(N, d=ph))[::-1]
+        axes.append({"N": N, "pw": pw, "ph": ph, "x": [float(q) for q in fx], "y": [float(q) for q in fy]})
+    out = {"about": "ImageJ 1.54f's Process › FFT on 32-bit images, written again from its source in float32 (tools/ref/ij_fft.py); NumPy's fft2 and fftfreq beside",
+           "cases": cases, "fdmath": fd, "numpy": npc, "axes": axes}
     with open(os.path.join(here, "fixtures", "ij-fft.json"), "w") as f: json.dump(out, f, separators=(",", ":"))
     print("wrote", os.path.join(here, "fixtures", "ij-fft.json"), file=sys.stderr)
 

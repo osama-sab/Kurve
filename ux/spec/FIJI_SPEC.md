@@ -96,7 +96,7 @@ moved to Fiji's place and name, one row, the magnification in the title, Fiji's 
 menus runs (a flow clicks each), the bar is one row at 1440 and 1024 px, the old places' commands are all reachable, the drives
 and flows find each command where Fiji has it.
 
-**F.2 Process › FFT.** <a id="f2"></a> FFT (the power spectrum as ImageJ shows it: padded with the mean to a power of two,
+**F.2 Process › FFT** (done 17.12, Custom Filter apart: [Done](#f2-done)). <a id="f2"></a> FFT (the power spectrum as ImageJ shows it: padded with the mean to a power of two,
 Fast Hartley Transform, log-scaled to 1–254, quadrants swapped; and FFT Options' raw power spectrum, Hartley transform, real
 and imaginary parts), Inverse FFT (from an FFT's matrix, the selections drawn on it kept or taken away, as ImageJ's black and
 white fills, symmetrised and smoothed three times), Bandpass Filter (large and small structures, stripes, tolerance; the image
@@ -132,3 +132,19 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.2, 17.12** <a id="f2-done"></a>: Process › FFT on a matrix, from the window's Process button, its Matrix menu and Analyze ›
+Image › FFT: **FFT** (the power spectrum as ImageJ's FFT window shows it), **Inverse FFT** (from a spectrum, the regions drawn
+on it, a rectangle, an oval or a polygon, or those kept in Selections, kept or taken away as ImageJ's white and black fills),
+**FFT options…** (the raw power spectrum, the Hartley transform, the real and imaginary parts), **Bandpass filter…** (or the
+filter itself), **FD Math…** (correlate, convolve, deconvolve; inverse or not) and **Swap quadrants**, each a new matrix that
+follows its input. ImageJ 1.54f's `FHT`, `FFT`, `FFTFilter` and `FFTMath` written out in Java's float arithmetic (`ijFFT`,
+`ijFdMathM` in the MAT block), and again in NumPy's float32 from the same source (`tools/ref/ij_fft.py`): the two agree on every
+cell of 58 results (seven images: 64², 128², 50 × 37, 40 × 40 with empty cells, 16² of one value, 5 × 3, 5 × 5; 47 outputs and
+11 of FD Math). Decision 7 as proposed: a transform is numbered in cycles per unit of the matrix (µm⁻¹ for a scan in µm),
+zero at its middle and Y rising, NumPy's `fftfreq` to 2e-16; the power spectrum against NumPy's own |FFT|² to 3e-8; the readout
+over a spectrum gives the period and direction, as ImageJ's FFT window does. A correlation's highest cell is the move that
+brings the second matrix onto the first, said in its report. Not done: **Custom filter** (another matrix as the filter), and
+Inverse FFT of FD Math's spectrum (ImageJ keeps the transform with the window; Kurve inverts an FFT's own source). The flow is
+`tools/flows/fft.mjs`.
+

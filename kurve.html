@@ -11094,6 +11094,64 @@ ANA_KINDS.ijproc={label:"Process (ImageJ)", base:"Processed", baseOf:ijProcLabel
     const method=`ImageJ 1.54f's ${op==="math"?"Process › Math › ":IJ_RANK.includes(op)?"Process › Filters › ":op==="gauss"||op==="unsharp"?"Process › Filters › ":"Process › "}${cmd.replace(/\.\.\.$/,"")} of ${mq.name} (${M.ny} × ${M.nx}): ${how}, in Java's single-precision arithmetic step by step on ImageJ's image of the matrix, its values rounded to single precision as ImageJ's 32-bit image holds them${["smooth","sharpen","edges","gauss","unsharp"].includes(op)||IJ_RANK.includes(op)?", the cells past the edge the edge's own, as ImageJ takes them":""}. ${skip?` Beyond ImageJ, the empty cells left out: ${op==="gauss"||op==="unsharp"?"the Gaussian of the values (an empty cell 0) over the Gaussian of where there are values, both ImageJ's":"each circle's cells with a value alone"}, a cell empty before left empty; ImageJ itself lets an empty cell spread.`:""} In ImageJ, on the TIFF Kurve writes for this matrix: ${macro}`;
     return {tables:[{cols}],report:{sections:[{title:lab,tables:[{head:["","Value"],rows}]}],method},notes:r.notes,
       mat:{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z:r.z,xname:M.xname||"X",xunit:xu,yname:M.yname||"Y",yunit:yu,zname,zunit,sname:`${mq.name}_${IJ_PROC_SN[mop||op]}`,disp:op==="mask"?{lut:"ij:grays"}:M.disp||null}}; }};
+/* ImageJ's Process › FFT (FIJI_SPEC F.2): the power spectrum and FFT Options' outputs (a matrix of the transform's size numbered in
+   cycles per unit, zero at its middle: Kurve's own), Inverse FFT of an FFT's source with regions of the spectrum kept or taken away,
+   the Bandpass filter (or its filter), Swap quadrants; and FD Math of two matrices. Each a new matrix that follows its input. */
+const IJ_FFT_LAB={ps:"FFT",raw:"Raw power spectrum",fht:"Hartley transform",re:"Real part",im:"Imaginary part",ifft:"Inverse FFT",bandpass:"Bandpass filter",bpfilter:"Bandpass's filter",swap:"Swap quadrants"};
+const IJ_FFT_OPT={ps:"Power spectrum, as ImageJ's FFT window",raw:"Raw power spectrum",fht:"Hartley transform",re:"Real part of the transform",im:"Imaginary part of the transform",bandpass:"Bandpass filtered",bpfilter:"The bandpass filter itself",swap:"Quadrants swapped",ifft:"Inverse FFT"};
+const IJ_FFT_FWD=["ps","raw","fht","re","im"], IJ_STRIPES=["None","Horizontal","Vertical"];
+const IJ_FFT_SN={ps:"FFT",raw:"PS",fht:"FHT",re:"Re",im:"Im",ifft:"iFFT",bandpass:"bandpass",bpfilter:"filter",swap:"swapped"};
+const IJ_FD_LAB={correlate:"Correlation",convolve:"Convolution",deconvolve:"Deconvolution"};
+// What a frequency is called ("x position" gives "x frequency") and an offset ("x offset").
+const ijAxWord=(n,w)=>`${String(n||"X").replace(/\s*position$/i,"")} ${w}`;
+ANA_KINDS.ijfft={label:"FFT (ImageJ)", base:"FFT", baseOf:p=>IJ_FFT_LAB[p&&p.op]||"FFT", titleOf:p=>`${IJ_FFT_LAB[p&&p.op]||"FFT"} (ImageJ)`, typed:true, typedWhat:"a matrix", mat:true, opensMat:true,
+  help:"ImageJ's Process › FFT on a matrix: the power spectrum, the raw power spectrum, the Hartley transform and its real and imaginary parts, the inverse with regions of the power spectrum kept or taken away, the bandpass filter and swapped quadrants, worked out as ImageJ's Fast Hartley Transform works them, each a new matrix that follows its input",
+  heavy(p,ins){ const q=ins.find(q=>q.mat); return !!q&&q.mat.z.length>(p&&(p.op==="bandpass"||p.op==="bpfilter")?1e5:2.5e5); },
+  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; const M=mq.mat, op=IJ_FFT_LAB[p.op]?p.op:null; if(!op) return {fail:"Choose an operation."};
+    const r=ijFFT({nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z},Object.assign({},p,{cells:undefined})); if(r.fail) return {fail:r.fail};
+    const xu=M.xunit||"", yu=M.yunit||"", zu=M.zunit||"", zn=M.zname||"Z", f6=v=>fmt(v,6), lab=IJ_FFT_LAB[op], ux=sigRecip(xu), uy=sigRecip(yu), sp=u=>u?" "+u:"";
+    const rows=[["Operation",lab],["Of",mq.name],["Cells",`${M.ny} × ${M.nx}`]], bp=op==="bandpass"||op==="bpfilter", st=IJ_STRIPES[+p.stripes||0], tol=p.tol==null?5:+p.tol;
+    if(r.N) rows.push(["Transformed",`${r.N} × ${r.N}`+(r.tile?", the matrix mirrored about its edges to fill it":r.pad?", the matrix at its top left on its mean":"")]);
+    if(r.N){ const dfx=1/(r.N*r.pw), dfy=1/(r.N*r.ph); rows.push(["Frequency step",`${f6(dfx)}${sp(ux)}`+(Math.abs(dfx-dfy)>1e-9*dfx?` along X, ${f6(dfy)}${sp(uy)} along Y`:"")],["Highest frequency",`${f6(0.5/r.pw)}${sp(ux)}, a period of two cells`]); }
+    if(op==="ifft") rows.push(["Regions",p.regions&&p.regions.length?`${p.regions.length}, ${r.cells} cells of the transform, ${p.pass?"kept and the rest taken away":"taken away"}`:"none: the matrix back as it was, to single precision"]);
+    if(bp) rows.push(["Large structures down to",`${f6(+p.large)} cells${xu?` (${f6(+p.large*r.pw)} ${xu})`:""}`],["Small structures up to",`${f6(+p.small)} cells${xu?` (${f6(+p.small*r.pw)} ${xu})`:""}`],["Stripes",st+(+p.stripes?`, tolerance of direction ${f6(tol)} %`:"")]);
+    let nv=0; for(const q of r.z) if(q!=null) nv++; rows.push(["Cells with a value",nv]);
+    const cols=[{k:"what",name:lab,unit:"",role:"ignore",vals:rows.map(e=>e[0])},{k:"val",name:"Value",unit:"",role:"ignore",vals:rows.map(e=>typeof e[1]==="number"?e[1]:String(e[1]))}];
+    const fwd="the Fast Hartley Transform of the matrix (on a square of a power of two: the matrix at its top left and the rest its mean, when it is not one), rows then columns and Bracewell's step";
+    const how={ps:`${fwd}; each frequency's power, (H(k)² + H(−k)²)/2, as its logarithm scaled to 1–254 (at most e⁵⁰ apart), the quadrants swapped so the zero frequency is at the middle, as ImageJ's FFT window shows it`,
+      raw:`${fwd}; each frequency's power, (H(k)² + H(−k)²)/2, unscaled, the quadrants swapped`, fht:`${fwd}, the quadrants swapped`,
+      re:`${fwd}; the Fourier transform's real part, (H(k) + H(−k))/2, relative to ImageJ's origin (the image's top left cell), the quadrants swapped`,
+      im:`${fwd}; the Fourier transform's imaginary part, (H(−k) − H(k))/2, relative to ImageJ's origin (the image's top left cell), the quadrants swapped`,
+      ifft:`${fwd}; ${p.regions&&p.regions.length?`the cells of the transform the regions cover set ${p.pass?"to 255 and the rest to 0":"to 0 and the rest to 255"}, made symmetric about the middle, smoothed three times by a 3 × 3 mean with the edges wrapped, and each value of the transform scaled by them over 255, as ImageJ does with an FFT window filled with ${p.pass?"white":"black"}; `:""}the inverse transform, cropped to the matrix's size`,
+      bandpass:`the matrix mirrored about its edges to a square of a power of two at least 1.5 times its size, its transform scaled by Gaussians that take out structures larger than ${f6(+p.large)} and smaller than ${f6(+p.small)} cells${+p.stripes?` and ${st.toLowerCase()} stripes`:""}, inverted and cropped back (ImageJ's autoscale only sets a 32-bit image's display, so the values are the filtered ones)`,
+      bpfilter:`the factor the bandpass filter scales each frequency by (structures larger than ${f6(+p.large)} and smaller than ${f6(+p.small)} cells${+p.stripes?`, ${st.toLowerCase()} stripes`:""}), on its ${r.N} × ${r.N} square, the quadrants swapped`,
+      swap:"the four quadrants swapped, the top left with the bottom right and the top right with the bottom left"}[op];
+    const bpset=`filter_large=${+p.large} filter_small=${+p.small} suppress=${st} tolerance=${tol} autoscale saturate`;
+    const macro={ps:'run("FFT");',raw:'run("FFT Options...", "raw do");',fht:'run("FFT Options...", "fast do");',re:'run("FFT Options...", "complex do"); (the stack\'s first slice)',im:'run("FFT Options...", "complex do"); (the stack\'s second slice)',
+      ifft:p.regions&&p.regions.length?`run("FFT"); then each region filled with ${p.pass?"white":"black"} on the FFT window, and run("Inverse FFT");`:'run("FFT"); run("Inverse FFT");',
+      bandpass:`run("Bandpass Filter...", "${bpset}");`,bpfilter:`run("Bandpass Filter...", "${bpset} display");`,swap:'run("Swap Quadrants");'}[op];
+    const sq=!!r.ax, cmd=op==="ps"?"FFT":op==="ifft"?"Inverse FFT":bp?"Bandpass Filter":op==="swap"?"Swap Quadrants":"FFT Options";
+    const method=`ImageJ 1.54f's Process › FFT › ${cmd} of ${mq.name} (${M.ny} × ${M.nx}): ${how}, in Java's single-precision arithmetic step by step on ImageJ's image of the matrix.${sq?` Beyond ImageJ, the result is numbered in cycles per ${xu||"cell"}, zero at its middle, with Y rising as the scan's.`:""} In ImageJ, on the TIFF Kurve writes for this matrix: ${macro}`;
+    const zname={ps:`Power spectrum of ${zn}`,raw:`Power of ${zn}`,fht:`Hartley transform of ${zn}`,re:`Real part of ${zn}'s transform`,im:`Imaginary part of ${zn}'s transform`,bpfilter:"Bandpass filter"}[op]||zn;
+    const zunit=op==="ps"||op==="bpfilter"?"":op==="raw"?sigSq(zu):zu;
+    const mat=sq?{nx:r.N,ny:r.N,x:r.ax.x,y:r.ax.y,z:r.z,xname:ijAxWord(M.xname,"frequency"),xunit:ux,yname:ijAxWord(M.yname||"Y","frequency"),yunit:uy,zname,zunit,sname:`${mq.name}_${IJ_FFT_SN[op]}`,disp:op==="ps"?{lut:"ij:grays"}:null}
+      :{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z:r.z,xname:M.xname||"X",xunit:xu,yname:M.yname||"Y",yunit:yu,zname,zunit,sname:`${mq.name}_${IJ_FFT_SN[op]}`,disp:M.disp||null};
+    return {tables:[{cols}],report:{sections:[{title:lab,tables:[{head:["","Value"],rows}]}],method},notes:r.notes,mat}; }};
+ANA_KINDS.ijfdmath={label:"FD Math (ImageJ)", base:"FD Math", baseOf:p=>IJ_FD_LAB[p&&p.op]||"FD Math", titleOf:()=>"FD Math (ImageJ)", typed:true, typedWhat:"two matrices", mat:true, opensMat:true,
+  help:"ImageJ's Process › FFT › FD Math: two matrices of one square power-of-two size correlated, convolved or deconvolved through their transforms, the result in space with its middle the zero offset, or its power spectrum",
+  heavy(p,ins){ const q=ins.find(q=>q.mat); return !!q&&q.mat.z.length>1.3e5; },
+  run(ins,p){ p=p||{}; const A=ins.find(q=>q.mat&&q.which!==2), B=ins.find(q=>q.mat&&q.which===2); if(!A||!B) return {fail:"One of its matrices has been deleted."};
+    const op=IJ_FD_LAB[p.op]?p.op:"correlate", inv=p.inv!==false, MA=A.mat, MB=B.mat, r=ijFdMathM({nx:MA.nx,ny:MA.ny,xs:MA.xs,ys:MA.ys,z:MA.z},{nx:MB.nx,ny:MB.ny,xs:MB.xs,ys:MB.ys,z:MB.z},{op,inv}); if(r.fail) return {fail:r.fail};
+    const xu=MA.xunit||"", yu=MA.yunit||"", zn=MA.zname||"Z", f6=v=>fmt(v,6), sp=u=>u?" "+u:"", lab=IJ_FD_LAB[op], N=r.N;
+    const rows=[["Operation",lab],["First",A.name],["Second",B.name],["Cells",`${N} × ${N}`],["Result",inv?"in space, its middle the zero offset":"its power spectrum, as ImageJ's FFT window shows it"]];
+    if(inv&&op==="correlate"){ let k=0; for(let i=1;i<N*N;i++) if(r.z[i]>r.z[k]) k=i; const j=Math.floor(k/N), c=k%N, X=matAxis(r.ax.x,N), Y=matAxis(r.ax.y,N);
+      rows.push(["Highest at",`${f6(X[c])}${sp(xu)} in X, ${f6(Y[j])}${sp(yu)} in Y: the move that brings the second onto the first, to a cell`]); }
+    const cols=[{k:"what",name:lab,unit:"",role:"ignore",vals:rows.map(e=>e[0])},{k:"val",name:"Value",unit:"",role:"ignore",vals:rows.map(e=>typeof e[1]==="number"?e[1]:String(e[1]))}];
+    const prod={correlate:"the first's transform times the second's complex conjugate (ImageJ's conjugateMultiply)",convolve:"the two transforms multiplied (ImageJ's multiply)",deconvolve:"the first's transform divided by the second's (ImageJ's divide, a magnitude below 1e−20 taken as 1e−20)"}[op];
+    const method=`ImageJ 1.54f's Process › FFT › FD Math of ${A.name} and ${B.name} (${N} × ${N}): the Fast Hartley Transform of each, ${prod}, then ${inv?"the inverse transform with its quadrants swapped, so the zero offset is at the middle":"the result's power spectrum, its logarithm scaled to 1–254"}, in Java's single-precision arithmetic step by step. Beyond ImageJ, the result is numbered in ${inv?`offsets in ${xu||"cells"}`:`cycles per ${xu||"cell"}`}, zero at its middle. In ImageJ: run("FD Math...", "image1=[${A.name}] operation=${lab==="Correlation"?"Correlate":lab==="Convolution"?"Convolve":"Deconvolve"} image2=[${B.name}] result=Result${inv?" do":""}");`;
+    const mat={nx:N,ny:N,x:r.ax.x,y:r.ax.y,z:r.z,xname:ijAxWord(MA.xname,inv?"offset":"frequency"),xunit:inv?xu:sigRecip(xu),yname:ijAxWord(MA.yname||"Y",inv?"offset":"frequency"),yunit:inv?yu:sigRecip(yu),
+      zname:inv?`${lab} of ${zn}`:`Power spectrum of the ${lab.toLowerCase()}`,zunit:"",sname:`${A.name}_${{correlate:"corr",convolve:"conv",deconvolve:"deconv"}[op]}`,disp:inv?MA.disp||null:{lut:"ij:grays"}};
+    return {tables:[{cols}],report:{sections:[{title:lab,tables:[{head:["","Value"],rows}]}],method},notes:r.notes,mat}; }};
 /* ImageJ's Analyze Particles (IMAGE_SPEC I.6): a threshold (a method, as setAutoThreshold, or a range) and ijParticles; a row a particle
    under ImageJ's names, a summary as ImageJ's, the outlines kept for the image, and a mask or a count mask as a matrix if asked. */
 const IJ_PA_COLS=[["n","#"],["area","Area"],["mean","Mean"],["sd","StdDev"],["mode","Mode"],["min","Min"],["max","Max"],["x","X"],["y","Y"],["xm","XM"],["ym","YM"],["perim","Perim."],["bx","BX"],["by","BY"],["w","Width"],["h","Height"],
@@ -12387,6 +12445,176 @@ function matClimb(m,r,c,o){ const nx=m.nx, ny=m.ny, z=m.z, k=Math.max(0,Math.min
 function matCut(m,axis,k){ const {X,Y}=matXY(m), nx=m.nx, ny=m.ny, row=axis==="row", n=row?nx:ny; if(!(k>=0&&k<(row?ny:nx))) return null;
   const u=[], v=[], t=[]; for(let i=0;i<n;i++){ u.push(row?X[i]:Y[i]); const w=m.z[row?k*nx+i:i*nx+k]; v.push(w==null||!Number.isFinite(+w)?null:+w); t.push(i); }
   if(n>1&&u[0]>u[n-1]){ u.reverse(); v.reverse(); t.reverse(); } return {u,v,t}; }
+/* ---- ImageJ's Process › FFT (FIJI_SPEC F.2): ij.process.FHT, ij.plugin.FFT, ij.plugin.filter.FFTFilter and ij.plugin.FFTMath of 1.54f,
+   written out in Java's single precision step by step (tools/ref/ij_fft.py the same again, in NumPy's float32) ---- */
+/* Images are ImageJ's: top row first, X rising, W × H; a transform is of a square of a power of two. */
+const IJFHT=new Map();
+// FHT's tables for a size: C and S as makeSinCosTables (θ summed in double, each cos and sin rounded to a float), the bit reversal.
+function ijFhtTables(N){ let T=IJFHT.get(N); if(T) return T; const n=N>>2, C=new Float32Array(n), S=new Float32Array(n), dth=2*Math.PI/N; let th=0;
+  for(let i=0;i<n;i++){ C[i]=Math.cos(th); S[i]=Math.sin(th); th+=dth; }
+  let L=31; while(!(N&(1<<L))) L--; const br=new Int32Array(N);
+  for(let x=0;x<N;x++){ let t=0; for(let i=0;i<=L;i++) if(x&(1<<i)) t|=1<<(L-i-1); br[x]=t; }
+  T={C,S,br,L,tmp:new Float32Array(N)}; IJFHT.set(N,T); return T; }
+// dfht3: one row's Hartley transform, in place (x a Float32Array, so each value stored is rounded to a float).
+function ijDfht3(x,b,inv,N,T){ const f=Math.fround, {C,S,br,L,tmp}=T;
+  for(let i=0;i<N;i++) tmp[i]=x[b+br[i]]; for(let i=0;i<N;i++) x[b+i]=tmp[i];
+  let gp=2, ng=N>>2;
+  for(let g=0;g<ng;g++){ const a1=g*4, a2=a1+1, a3=a1+gp, a4=a2+gp, r1=f(x[b+a1]+x[b+a2]), r2=f(x[b+a1]-x[b+a2]), r3=f(x[b+a3]+x[b+a4]), r4=f(x[b+a3]-x[b+a4]);
+    x[b+a1]=r1+r3; x[b+a2]=r2+r4; x[b+a3]=r1-r3; x[b+a4]=r2-r4; }
+  if(L>2){ gp=4; let nb=2; ng>>=1;
+    for(let st=2;st<L;st++){
+      for(let g=0;g<ng;g++){ const a0=g*gp*2; let a1=a0, a2=a1+gp, a3=a1+(gp>>1), a4=a3+gp, r1=x[b+a1];
+        x[b+a1]=x[b+a1]+x[b+a2]; x[b+a2]=r1-x[b+a2]; r1=x[b+a3]; x[b+a3]=x[b+a3]+x[b+a4]; x[b+a4]=r1-x[b+a4];
+        for(let k=1;k<nb;k++){ a1=k+a0; a2=a1+gp; a3=gp-k+a0; a4=a3+gp; const cs=k*ng, c=C[cs], s=S[cs];
+          const q1=f(f(x[b+a2]*c)+f(x[b+a4]*s)), q2=f(f(x[b+a4]*c)-f(x[b+a2]*s));
+          x[b+a2]=x[b+a1]-q1; x[b+a1]=x[b+a1]+q1; x[b+a4]=x[b+a3]+q2; x[b+a3]=x[b+a3]-q2; } }
+      gp*=2; nb*=2; ng>>=1; } }
+  if(inv) for(let i=0;i<N;i++) x[b+i]=x[b+i]/N; }
+function ijTransposeR(x,N){ for(let r=0;r<N;r++) for(let c=r+1;c<N;c++){ const t=x[r*N+c]; x[r*N+c]=x[c*N+r]; x[c*N+r]=t; } }
+// rc2DFHT: the rows, the columns (by transposing), then Bracewell's step to the true 2D Hartley transform.
+function ijRc2DFHT(x,inv,N){ const T=ijFhtTables(N), f=Math.fround;
+  for(let r=0;r<N;r++) ijDfht3(x,r*N,inv,N,T); ijTransposeR(x,N); for(let r=0;r<N;r++) ijDfht3(x,r*N,inv,N,T); ijTransposeR(x,N);
+  for(let r=0;r<=N>>1;r++) for(let c=0;c<=N>>1;c++){ const mr=(N-r)%N, mc=(N-c)%N, A=x[r*N+c], B=x[mr*N+c], Cc=x[r*N+mc], D=x[mr*N+mc], E=f(f(f(A+D)-f(B+Cc))/2);
+    x[r*N+c]=A-E; x[mr*N+c]=B+E; x[r*N+mc]=Cc+E; x[mr*N+mc]=D-E; } }
+// FFT.swapQuadrants of a W × W image (crop and insert, as ImageJ's; for an odd W its last row and column stay).
+function ijSwapQ(v,W){ const s=W>>1, o=v.slice(), cp=(x0,y0,x1,y1)=>{ for(let j=0;j<s;j++) for(let i=0;i<s;i++) v[(y1+j)*W+x1+i]=o[(y0+j)*W+x0+i]; };
+  cp(s,0,0,s); cp(0,s,s,0); cp(0,0,s,s); cp(s,s,0,0); return v; }
+// FHT.fht2ps: each cell's power, (H(k)² + H(−k)²)/2.
+function ijFhtPS(x,N){ const f=Math.fround, ps=new Float32Array(N*N);
+  for(let r=0;r<N;r++){ const mr=((N-r)%N)*N; for(let c=0;c<N;c++){ const a=x[r*N+c], q=x[mr+(N-c)%N]; ps[r*N+c]=f(f(f(a*a)+f(q*q))/2); } } return ps; }
+// FHT.getPowerSpectrum: the power's logarithm scaled to 1–254 (at most e⁵⁰ shown), the quadrants swapped.
+function ijPowerSpectrum(x,N){ const f=Math.fround, ps=ijFhtPS(x,N); let mn=3.4028234663852886e38, mx=1.401298464324817e-45;
+  for(let i=0;i<N*N;i++){ const r=ps[i]; if(r<mn) mn=r; if(r>mx) mx=r; }
+  mx=f(Math.log(mx)); mn=f(Math.log(mn)); if(Number.isNaN(mn)||f(mx-mn)>50) mn=f(mx-50); const sc=f(253.999/f(mx-mn)), out=new Float32Array(N*N);
+  for(let i=0;i<N*N;i++){ let r=f(f(f(Math.log(ps[i]))-mn)*sc); if(Number.isNaN(r)||r<0) r=0; out[i]=Math.trunc(f(r+1)); }
+  return ijSwapQ(out,N); }
+// The options' other outputs, each with its quadrants swapped: the raw power, the Hartley transform itself, the real and imaginary parts.
+function ijFhtOut(x,N,what){ const f=Math.fround; let o;
+  if(what==="raw") o=ijFhtPS(x,N);
+  else if(what==="fht") o=Float32Array.from(x);
+  else { o=new Float32Array(N*N); for(let r=0;r<N;r++){ const mr=((N-r)%N)*N; for(let c=0;c<N;c++){ const a=x[r*N+c], q=x[mr+(N-c)%N]; o[r*N+c]=what==="re"?f(f(a+q)*0.5):f(f(-a+q)*0.5); } } }
+  return ijSwapQ(o,N); }
+// FloatStatistics' mean of the values (NaN and ±∞ left out), summed in double.
+function ijFMean(v){ let s=0, n=0; for(let i=0;i<v.length;i++){ const q=v[i]; if(q>=-3.4028234663852886e38&&q<=3.4028234663852886e38){ s+=q; n++; } } return n?s/n:NaN; }
+// FFT.pad: a square of a power of two (2 at least), the image at its top left on its mean; Kurve fills an empty cell with the mean too.
+function ijFftPad(v,W,H){ const mx=Math.max(W,H); let N=2; while(N<mx) N*=2; const m=Math.fround(ijFMean(v)), x=new Float32Array(N*N); let holes=0;
+  const pad=!(N===mx&&W===H); if(pad) x.fill(m);
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){ const q=v[r*W+c]; if(Number.isFinite(q)) x[r*N+c]=q; else { x[r*N+c]=m; holes++; } }
+  return {x,N,pad,mean:m,holes}; }
+// FFT's masking (doMasking): the cells filled (pass: 255 kept, filter: 0 taken away) made symmetric about the middle, smoothed three
+// times by a 3 × 3 mean with the edges wrapped, the quadrants swapped back, and each of the Hartley transform's values scaled by it.
+function ijFftMask(x,N,cells,pass){ const v1=pass?255:0, v2=pass?0:255, p=new Uint8Array(N*N).fill(128);   // a power spectrum's cell is never 0 or 255
+  for(const i of cells) p[i]=v1;
+  for(let i=0;i<N*N;i++){ if(p[i]===v1){ if(i%N===0){ if(i>0) p[N*N-i]=v1; } else if(i<N) p[N-i]=v1; else p[N*(N+1)-i]=v1; } else p[i]=v2; }
+  const iM=new Int32Array(N), iP=new Int32Array(N); for(let i=0;i<N;i++){ iM[i]=(i-1+N)%N; iP[i]=(i+1)%N; }
+  for(let it=0;it<3;it++){ const q=p.slice(); for(let y=0;y<N;y++){ const o1=N*iM[y], o2=N*y, o3=N*iP[y];
+      for(let c=0;c<N;c++){ const s=q[o1+iM[c]]+q[o1+c]+q[o1+iP[c]]+q[o2+iM[c]]+q[o2+c]+q[o2+iP[c]]+q[o3+iM[c]]+q[o3+c]+q[o3+iP[c]]; p[o2+c]=Math.trunc((s+4)/9); } } }
+  ijSwapQ(p,N); const f=Math.fround; for(let i=0;i<N*N;i++) x[i]=f(f(x[i]*p[i])/255); return p; }
+// FFTFilter.tileMirror: the image put at (x0, y0) of a w × w square, mirrored about its edges to fill it.
+function ijTileMirror(v,W,H,w,x0,y0){ const out=new Float32Array(w*w);
+  const put=(src,dx,dy)=>{ for(let r=0;r<H;r++){ const y=dy+r; if(y<0||y>=w) continue; for(let c=0;c<W;c++){ const x=dx+c; if(x>=0&&x<w) out[y*w+x]=src[r*W+c]; } } };
+  const flipH=a=>{ const b=new Float32Array(W*H); for(let r=0;r<H;r++) for(let c=0;c<W;c++) b[r*W+c]=a[r*W+W-1-c]; return b; },
+    flipV=a=>{ const b=new Float32Array(W*H); for(let r=0;r<H;r++) for(let c=0;c<W;c++) b[r*W+c]=a[(H-1-r)*W+c]; return b; };
+  const i1=Math.ceil(x0/W), i2=Math.ceil((w-x0)/W), j1=Math.ceil(y0/H), j2=Math.ceil((w-y0)/H); let ip=Float32Array.from(v);
+  if(i1%2>0.5) ip=flipH(ip); if(j1%2>0.5) ip=flipV(ip);
+  for(let i=-i1;i<i2;i+=2) for(let j=-j1;j<j2;j+=2) put(ip,x0-i*W,y0-j*H);
+  ip=flipH(ip); for(let i=-i1+1;i<i2;i+=2) for(let j=-j1;j<j2;j+=2) put(ip,x0-i*W,y0-j*H);
+  ip=flipV(ip); for(let i=-i1+1;i<i2;i+=2) for(let j=-j1+1;j<j2;j+=2) put(ip,x0-i*W,y0-j*H);
+  ip=flipH(ip); for(let i=-i1;i<i2;i+=2) for(let j=-j1+1;j<j2;j+=2) put(ip,x0-i*W,y0-j*H);
+  return out; }
+// FFTFilter.filterLargeSmall: Gaussians in the frequency domain that take out structures larger than `large` and smaller than `small`
+// (fractions of the square's size), and horizontal (1) or vertical (2) stripes; the filter itself returned beside.
+function ijBandFilter(x,N,large,small,stripes,sst){ const f=Math.fround, ex=a=>f(Math.exp(a)), sL=large*large, sS=small*small, sT=sst*sst, F=new Float32Array(N*N).fill(1), h=N>>1;
+  const mul=(i,k)=>{ x[i]=f(x[i]*k); F[i]=f(F[i]*k); }, zero=i=>{ x[i]=0; F[i]=0; };
+  for(let j=1;j<h;j++){ const row=j*N, back=(N-j)*N, rL=ex(-(j*j)*sL), rS=ex(-(j*j)*sS);
+    for(let c=1;c<h;c++){ const bc=N-c, cL=ex(-(c*c)*sL), cS=ex(-(c*c)*sS); let k=f(f(f(1-f(rL*cL))*rS)*cS);
+      if(stripes===1) k=f(k*f(1-ex(-(c*c)*sT))); else if(stripes===2) k=f(k*f(1-ex(-(j*j)*sT)));
+      mul(c+row,k); mul(c+back,k); mul(bc+row,k); mul(bc+back,k); } }
+  const rm=N*h; let rL=ex(-h*h*sL), rS=ex(-h*h*sS), fS=ex(-h*h*sT);
+  mul(h,f(f(1-rL)*rS)); mul(rm,f(f(1-rL)*rS)); mul(h+rm,f(f(f(1-f(rL*rL))*rS)*rS));
+  if(stripes===1){ mul(h,f(1-fS)); zero(rm); mul(h+rm,f(1-fS)); } else if(stripes===2){ zero(h); mul(rm,f(1-fS)); mul(h+rm,f(1-fS)); }
+  rL=ex(-h*h*sL); rS=ex(-h*h*sS);
+  for(let c=1;c<h;c++){ const bc=N-c, cL=ex(-(c*c)*sL), cS=ex(-(c*c)*sS), a=f(f(1-cL)*cS), b=f(f(f(1-f(cL*rL))*cS)*rS);
+    if(stripes===0){ mul(c,a); mul(bc,a); mul(c+rm,b); mul(bc+rm,b); }
+    else if(stripes===1){ fS=ex(-(c*c)*sT); const t=f(1-fS); mul(c,f(a*t)); mul(bc,f(a*t)); mul(c+rm,f(b*t)); mul(bc+rm,f(b*t)); }
+    else { fS=ex(-h*h*sT); const t=f(1-fS); zero(c); zero(bc); mul(c+rm,f(b*t)); mul(bc+rm,f(b*t)); } }
+  const cL=ex(-h*h*sL), cS=ex(-h*h*sS);
+  for(let j=1;j<h;j++){ const row=j*N, back=(N-j)*N; rL=ex(-(j*j)*sL); rS=ex(-(j*j)*sS); const a=f(f(1-rL)*rS), b=f(f(f(1-f(rL*cL))*rS)*cS);
+    if(stripes===0){ mul(row,a); mul(back,a); mul(row+h,b); mul(back+h,b); }
+    else if(stripes===1){ fS=ex(-h*h*sT); const t=f(1-fS); zero(row); zero(back); mul(row+h,f(b*t)); mul(back+h,f(b*t)); }
+    else { fS=ex(-(j*j)*sT); const t=f(1-fS); mul(row,f(a*t)); mul(back,f(a*t)); mul(row+h,f(b*t)); mul(back+h,f(b*t)); } }
+  return F; }
+// FFTFilter.filter for a 32-bit image: tiled to a power of two at least 1.5 times its size, filtered, cropped back (its autoscale only
+// sets the display range, which ImageJ then resets, so the values are the filtered ones).
+function ijBandpass(v,W,H,o){ const mx=Math.max(W,H); let N=2; while(N<1.5*mx) N*=2;
+  const large=2*o.large/N, small=2*o.small/N, sharp=(100-o.tol)/100, x0=Math.round((N-W)/2), y0=Math.round((N-H)/2);
+  const x=ijTileMirror(v,W,H,N,x0,y0); ijRc2DFHT(x,false,N); const F=ijBandFilter(x,N,large,small,o.stripes|0,sharp); ijRc2DFHT(x,true,N);
+  const out=new Float32Array(W*H); for(let r=0;r<H;r++) for(let c=0;c<W;c++) out[r*W+c]=x[(y0+r)*N+x0+c];
+  return {z:out,N,x0,y0,filter:ijSwapQ(F,N)}; }
+// FHT.multiply (conj false) and conjugateMultiply, and FHT.divide: two Hartley transforms of one size, point by point.
+function ijFhtMul(h1,h2,N,conj){ const f=Math.fround, out=new Float32Array(N*N);
+  for(let r=0;r<N;r++){ const rm=(N-r)%N; for(let c=0;c<N;c++){ const cm=(N-c)%N, a=r*N+c, b=rm*N+cm, e=f(f(h2[a]+h2[b])/2), o=f(f(h2[a]-h2[b])/2);
+      out[a]=conj?h1[a]*e-h1[b]*o:h1[a]*e+h1[b]*o; } } return out; }
+function ijFhtDiv(h1,h2,N){ const f=Math.fround, out=new Float32Array(N*N);
+  for(let r=0;r<N;r++){ const rm=(N-r)%N; for(let c=0;c<N;c++){ const cm=(N-c)%N, a=r*N+c, b=rm*N+cm; let mg=f(f(h2[a]*h2[a])+f(h2[b]*h2[b])); if(mg<1e-20) mg=1e-20;
+      const e=f(h2[a]+h2[b]), o=f(h2[a]-h2[b]); out[a]=(h1[a]*e-h1[b]*o)/mg; } } return out; }
+// FFTMath.doMath: correlate (conjugate multiply), convolve (multiply) or deconvolve (divide) two images of one square power-of-two size;
+// the inverse with its quadrants swapped, or the result's power spectrum.
+function ijFdMath(v1,v2,N,op,inv){ const h1=Float32Array.from(v1); ijRc2DFHT(h1,false,N); let h2;
+  if(v2==null||v2===v1) h2=Float32Array.from(h1); else { h2=Float32Array.from(v2); ijRc2DFHT(h2,false,N); }
+  const r=op==="convolve"?ijFhtMul(h1,h2,N,false):op==="deconvolve"?ijFhtDiv(h1,h2,N):ijFhtMul(h1,h2,N,true);
+  if(!inv) return ijPowerSpectrum(r,N); ijRc2DFHT(r,true,N); return ijSwapQ(r,N); }
+// ---- Kurve's matrices through ImageJ's FFT (FIJI_SPEC F.2) ----
+const IJ_FFT_OPS=["ps","raw","fht","re","im","ifft","bandpass","bpfilter","swap"], IJ_FFT_MAX=4096;
+const ijPow2=n=>n>=2&&(n&(n-1))===0;
+// A transform's frequency matrix (N × N, in Kurve's order: row j counted up from the bottom is ImageJ's row N − 1 − j, so Y rises as
+// the scan's does): X (c − N/2)/(N·pw), Y (j + 1 − N/2)/(N·ph), in cycles per X's and Y's unit; zero at ImageJ's centre pixel (N/2, N/2).
+function ijFftAxes(N,pw,ph){ return {x:{a:-0.5/pw,b:(N/2-1)/(N*pw)},y:{a:(1-N/2)/(N*ph),b:0.5/ph}}; }
+// FD Math's result in space: each cell's offset from the middle in X's and Y's unit (for a correlation, the move that brings the second
+// matrix onto the first).
+function ijLagAxes(N,pw,ph){ return {x:{a:-N/2*pw,b:(N/2-1)*pw},y:{a:(1-N/2)*ph,b:N/2*ph}}; }
+// The cells of a transform's N × N image (ImageJ's indices) that regions in its frequencies cover, as ImageJ's fill of them would.
+function ijFftCells(N,ax,regs){ const xs=matAxis(ax.x,N), ys=matAxis(ax.y,N), G=ijGeom({v:xs},{v:ys},N,N); if(G.fail) return G; const cells=new Set();
+  for(const reg of regs||[]){ const R=ijRegion(G,xs,ys,reg); if(R.fail) return {fail:R.fail}; for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++) if(!R.mask||R.mask[y*R.w+x]) cells.add((R.y0+y)*N+R.x0+x); }
+  return {cells:[...cells].sort((a,b)=>a-b)}; }
+// A matrix through Process › FFT: p.op "ps" (ImageJ's FFT window), "raw", "fht", "re", "im" (FFT Options' outputs: N × N, frequency
+// axes), "ifft" (p.regions in the transform's frequencies, or p.cells its cells, kept with p.pass or taken away), "bandpass" or
+// "bpfilter" (p.large, p.small in cells, p.stripes 0–2, p.tol %), "swap" (a square). An empty cell is filled with the mean of the others
+// first (Kurve's: ImageJ's NaN would reach every value) and left empty in a result of the matrix's size. {z (Kurve's order), N, ax?, pw,
+// ph, pad?, tile?, cells?, holes, notes} or {fail} in words.
+function ijFFT(M,p){ const I=ijImage(M,true); if(I.fail) return I; const {G,W,H,v}=I, op=p&&p.op, notes=[];
+  if(!IJ_FFT_OPS.includes(op)) return {fail:"Choose an operation."};
+  let holes=0; for(let i=0;i<W*H;i++) if(!Number.isFinite(v[i])) holes++; if(holes===W*H) return {fail:"The matrix has no values."};
+  if(W*H<4) return {fail:"A matrix of fewer than four cells has no transform worth the name."};
+  const back=o=>{ const z=new Array(W*H).fill(null); for(let py=0;py<H;py++){ const row=G.row(py); for(let px=0;px<W;px++){ const i=py*W+px, q=o[i]; if(Number.isFinite(v[i])&&Number.isFinite(q)) z[row*W+G.col(px)]=q; } } return z; };
+  const sq=(o,N)=>{ const z=new Array(N*N); for(let r=0;r<N;r++) for(let c=0;c<N;c++) z[(N-1-r)*N+c]=o[r*N+c]; return z; };
+  const big=N=>({fail:`The transform would be ${N} × ${N} cells; Kurve takes ${IJ_FFT_MAX} × ${IJ_FFT_MAX} at most.`}), base={pw:G.pw,ph:G.ph,notes,holes};
+  if(op==="swap"){ if(W!==H) return {fail:`Swap quadrants needs a square matrix, as ImageJ's (this one is ${H} × ${W}).`}; return Object.assign(base,{z:back(ijSwapQ(Float32Array.from(v),W))}); }
+  if(holes) notes.push(`${holes} empty cell${holes===1?" was":"s were"} filled with the mean of the others before the transform (Kurve's: in ImageJ an empty cell makes every value NaN)${["ifft","bandpass"].includes(op)?", and left empty in the result":""}.`);
+  if(op==="bandpass"||op==="bpfilter"){ const L=+p.large, Sm=+p.small, tol=p.tol==null?5:+p.tol, st=p.stripes==null?0:+p.stripes;
+    if(!(L>=0&&Sm>=0)) return {fail:"The structures' sizes are numbers of cells, 0 or more."}; if(!(tol>=0&&tol<=100)) return {fail:"The tolerance of direction is from 0 to 100 %."};
+    if(![0,1,2].includes(st)) return {fail:"Stripes are none, horizontal or vertical."};
+    let N=2; while(N<1.5*Math.max(W,H)) N*=2; if(N>IJ_FFT_MAX) return big(N);
+    const m=Math.fround(ijFMean(v)), w=holes?Float64Array.from(v,q=>Number.isFinite(q)?q:m):v, r=ijBandpass(w,W,H,{large:L,small:Sm,stripes:st,tol});
+    return Object.assign(base,{N:r.N,tile:true},op==="bandpass"?{z:back(r.z)}:{z:sq(r.filter,r.N),ax:ijFftAxes(r.N,G.pw,G.ph)}); }
+  { let N=2; while(N<Math.max(W,H)) N*=2; if(N>IJ_FFT_MAX) return big(N); }
+  const P=ijFftPad(v,W,H), N=P.N; ijRc2DFHT(P.x,false,N); Object.assign(base,{N,pad:P.pad});
+  if(op==="ifft"){ let cells=Array.isArray(p.cells)?p.cells:[];
+    if(!p.cells&&p.regions&&p.regions.length){ const C=ijFftCells(N,ijFftAxes(N,G.pw,G.ph),p.regions); if(C.fail) return {fail:C.fail}; cells=C.cells; }
+    base.cells=cells.length; if(cells.length) ijFftMask(P.x,N,cells,!!p.pass); ijRc2DFHT(P.x,true,N);
+    const o=new Float32Array(W*H); for(let r=0;r<H;r++) for(let c=0;c<W;c++) o[r*W+c]=P.x[r*N+c]; return Object.assign(base,{z:back(o)}); }
+  return Object.assign(base,{z:sq(op==="ps"?ijPowerSpectrum(P.x,N):ijFhtOut(P.x,N,op),N),ax:ijFftAxes(N,G.pw,G.ph)}); }
+// FD Math of two matrices of one square power-of-two size (MB null: the first with itself): p.op "correlate", "convolve" or "deconvolve",
+// p.inv (true unless false) the result in space with its quadrants swapped (offset axes), else its power spectrum (frequency axes).
+function ijFdMathM(MA,MB,p){ const op=["correlate","convolve","deconvolve"].includes(p&&p.op)?p.op:null; if(!op) return {fail:"Choose Correlate, Convolve or Deconvolve."};
+  const A=ijImage(MA,true); if(A.fail) return A; const B=MB?ijImage(MB,true):A; if(B.fail) return B; const N=A.W, notes=[];
+  if(A.W!==A.H||!ijPow2(N)||N<4) return {fail:`FD Math needs square matrices of a power of two (64 × 64, 128 × 128, 256 × 256…), as ImageJ's; the first is ${A.H} × ${A.W}.`};
+  if(B.W!==N||B.H!==N) return {fail:`The two matrices are not the same size (${A.H} × ${A.W} and ${B.H} × ${B.W}).`}; if(N>IJ_FFT_MAX) return {fail:`Kurve takes ${IJ_FFT_MAX} × ${IJ_FFT_MAX} at most.`};
+  const fill=(I,w)=>{ let k=0; for(const q of I.v) if(!Number.isFinite(q)) k++; if(k===N*N) return null; if(!k) return Float32Array.from(I.v);
+    const m=Math.fround(ijFMean(I.v)); notes.push(`The ${w} matrix's ${k} empty cell${k===1?" was":"s were"} filled with the mean of its others (Kurve's: in ImageJ an empty cell makes every value NaN).`); return Float32Array.from(I.v,q=>Number.isFinite(q)?q:m); };
+  const a=fill(A,"first"); if(!a) return {fail:"The first matrix has no values."}; const b=MB?fill(B,"second"):null; if(MB&&!b) return {fail:"The second matrix has no values."};
+  const inv=p.inv!==false, r=ijFdMath(a,b,N,op,inv), z=new Array(N*N); for(let q=0;q<N;q++) for(let c=0;c<N;c++) z[(N-1-q)*N+c]=r[q*N+c];
+  return {z,N,inv,notes,pw:A.G.pw,ph:A.G.ph,ax:inv?ijLagAxes(N,A.G.pw,A.G.ph):ijFftAxes(N,A.G.pw,A.G.ph)}; }
 /* ==MAT:END== */
 /* ==SIG:START== Signal processing and mathematics (ux/spec/SIGNAL_SPEC.md, wave 5), pure: the transform of any
    length, windows and spectra (5.1); the later slices' filters, correlation, envelopes, wavelets, interpolation and
@@ -25948,6 +26176,56 @@ const ANA_FORMS={
       return ""; },
     valid(r){ return !ANA_FORMS.ijproc.why(r); },
     inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+  ijfft:{noGroup:true,
+    html(p){ const M=matAll().filter(q=>!matFromAna(q.s.id,S.anaEdit)), sid=p.mat&&M.some(q=>q.s.id===p.mat)?p.mat:(M.some(q=>q.s.id===matFront())?matFront():(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x)), op=IJ_FFT_LAB[p.op]?p.op:"ps";
+      const ops=IJ_FFT_FWD.concat(["bandpass","bpfilter","swap"],op==="ifft"?["ifft"]:[]);
+      return `<div class="grid2 ftdlg"><label for="aFTm">Matrix</label><select id="aFTm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
+        <label for="aFTo" class="tipd" title="What is made: ImageJ's FFT window (the power spectrum's logarithm, 1 to 254), FFT Options' raw power spectrum, Hartley transform or real and imaginary parts, the Bandpass filter's result or its filter, the quadrants swapped">Output</label><select id="aFTo">${ops.map(k=>`<option value="${k}"${k===op?" selected":""}>${IJ_FFT_OPT[k]}</option>`).join("")}</select>
+        <label for="aFTl" class="tipd" data-ftr="b" title="Structures larger than this many cells are taken away: slow changes, uneven lighting (ImageJ's Filter large structures down to)">Large structures down to</label><span class="anarows" data-ftr="b"><input id="aFTl" type="text" class="num" value="${v(p.large==null?40:p.large)}"> cells</span>
+        <label for="aFTs" class="tipd" data-ftr="b" title="Structures smaller than this many cells are taken away: noise (ImageJ's Filter small structures up to)">Small structures up to</label><span class="anarows" data-ftr="b"><input id="aFTs" type="text" class="num" value="${v(p.small==null?3:p.small)}"> cells</span>
+        <label for="aFTst" class="tipd" data-ftr="b" title="Stripes along a scan's rows (horizontal) or columns (vertical) taken away too">Suppress stripes</label><select id="aFTst" data-ftr="b">${IJ_STRIPES.map((t,i)=>`<option value="${i}"${i===(+p.stripes||0)?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aFTt" class="tipd" data-ftr="t" title="How far from exactly horizontal or vertical a stripe may be and still be taken away, in % (ImageJ's 5 to begin with)">Tolerance of direction</label><span class="anarows" data-ftr="t"><input id="aFTt" type="text" class="num" value="${v(p.tol==null?5:p.tol)}"> %</span>
+        <label for="aFTp" class="tipd" data-ftr="i" title="The regions drawn on the power spectrum: kept and the rest taken away (ImageJ's white fill), or taken away (its black fill)">The regions are</label><select id="aFTp" data-ftr="i"><option value="pass"${p.pass?" selected":""}>Kept</option><option value="filter"${p.pass?"":" selected"}>Taken away</option></select>
+        <input type="hidden" id="aFTr" value="${esc(JSON.stringify(p.regions||[]))}"><input type="hidden" id="aFTf" value="${esc(p.from||"")}"></div>
+        <p class="note" id="aFTmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijfft, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const show=r=>{ const bp=r.aFTo==="bandpass"||r.aFTo==="bpfilter", on={b:bp,t:bp&&r.aFTst!=="0",i:r.aFTo==="ifft"}; box.querySelectorAll("[data-ftr]").forEach(el=>{ el.hidden=!on[el.dataset.ftr]; }); };
+      const msg=()=>{ const r=vals(); show(r); const w=F.why(r), el=$("#aFTmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), s=matOf(o.mat), G=ijGeom(s.x,s.y,s.nx,s.ny), mx=Math.max(s.nx,s.ny), u=s.xunit||"";
+        let N=2, t; if(o.op==="bandpass"||o.op==="bpfilter"){ while(N<1.5*mx) N*=2; t=`Worked on ${N} × ${N} cells (the matrix mirrored about its edges): structures above ${fmt(o.large*G.pw,4)}${u?" "+u:""} and below ${fmt(o.small*G.pw,4)}${u?" "+u:""} taken away`; }
+        else if(o.op==="swap") t=`A new matrix of ${s.ny} × ${s.nx}, its quadrants swapped`;
+        else { while(N<mx) N*=2; t=o.op==="ifft"?`The transform of ${N} × ${N}, ${o.regions.length?`${o.regions.length} region${o.regions.length===1?"":"s"} ${o.pass?"kept":"taken away"}`:"no region"}, back to ${s.ny} × ${s.nx}`:`A new matrix of ${N} × ${N}${N!==s.nx||N!==s.ny?` (the matrix padded with its mean, as ImageJ's)`:""}, in cycles per ${u||"cell"}: steps of ${fmt(1/(N*G.pw),4)}, up to ${fmt(0.5/G.pw,4)}`; }
+        el.textContent=t+`, that follows ${matName(o.mat)}.`; };
+      box.addEventListener("input",msg); box.addEventListener("change",msg); msg(); },
+    read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, op=IJ_FFT_LAB[v.aFTo]?v.aFTo:"ps", o={mat:v.aFTm||null,op};
+      if(op==="bandpass"||op==="bpfilter"){ o.large=n(v.aFTl); o.small=n(v.aFTs); o.stripes=Math.max(0,Math.min(2,+v.aFTst||0)); o.tol=o.stripes?n(v.aFTt):5; }
+      if(op==="ifft"){ let rg=[]; try{ rg=JSON.parse(v.aFTr||"[]"); }catch(e){} o.regions=Array.isArray(rg)?rg:[]; o.pass=v.aFTp==="pass"; if(v.aFTf) o.from=v.aFTf; }
+      return o; },
+    why(r){ const o=ANA_FORMS.ijfft.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix."; const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G.fail;
+      if(s.nx*s.ny<4) return "A matrix of fewer than four cells has no transform worth the name.";
+      if(o.op==="swap"&&s.nx!==s.ny) return `Swap quadrants needs a square matrix, as ImageJ's (this one is ${s.ny} × ${s.nx}).`;
+      if(o.op==="bandpass"||o.op==="bpfilter"){ if(!(o.large>=0&&o.small>=0)) return "The structures' sizes are numbers of cells, 0 or more."; if(o.stripes&&!(o.tol>=0&&o.tol<=100)) return "The tolerance of direction is from 0 to 100 %."; }
+      let N=2; const mx=Math.max(s.nx,s.ny); while(N<(o.op==="bandpass"||o.op==="bpfilter"?1.5*mx:mx)) N*=2; if(N>IJ_FFT_MAX) return `The transform would be ${N} × ${N} cells; Kurve takes ${IJ_FFT_MAX} × ${IJ_FFT_MAX} at most.`;
+      return ""; },
+    valid(r){ return !ANA_FORMS.ijfft.why(r); },
+    inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+  ijfdmath:{noGroup:true,
+    html(p){ const M=matAll().filter(q=>!matFromAna(q.s.id,S.anaEdit)), opt=c=>M.map(q=>`<option value="${q.s.id}"${q.s.id===c?" selected":""}>${esc(matName(q.s.id))} (${q.s.ny} × ${q.s.nx})</option>`).join(""), a=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), b=p.mat2&&matOf(p.mat2)?p.mat2:a;
+      return `<div class="grid2 fddlg"><label for="aFDa">Image 1</label><select id="aFDa">${opt(a)}</select>
+        <label for="aFDo" class="tipd" title="Correlate: where the two are alike, and how far one is moved from the other; Convolve: the first blurred by the second; Deconvolve: the second's blur taken out of the first">Operation</label><select id="aFDo">${Object.entries(IJ_FD_LAB).map(([k,t])=>`<option value="${k}"${k===(p.op||"correlate")?" selected":""}>${{correlate:"Correlate",convolve:"Convolve",deconvolve:"Deconvolve"}[k]}</option>`).join("")}</select>
+        <label for="aFDb">Image 2</label><select id="aFDb">${opt(b)}</select>
+        <span></span><label class="chk tipd" title="The result back in space, its middle the zero offset (ImageJ's Do inverse transform); off, its power spectrum"><input type="checkbox" id="aFDi"${p.inv===false?"":" checked"}> Do inverse transform</label></div>
+        <p class="note" id="aFDmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijfdmath, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aFDmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), s=matOf(o.mat);
+        el.textContent=`A new matrix of ${s.ny} × ${s.nx}${o.inv?`, numbered in offsets from its middle${o.op==="correlate"?": its highest cell is where the second matches the first":""}`:", the power spectrum"}, that follows both.`; };
+      box.addEventListener("input",msg); box.addEventListener("change",msg); msg(); },
+    read(v){ return {mat:v.aFDa||null,mat2:v.aFDb||null,op:IJ_FD_LAB[v.aFDo]?v.aFDo:"correlate",inv:v.aFDi!==false}; },
+    why(r){ const o=ANA_FORMS.ijfdmath.read(r), a=o.mat&&matOf(o.mat), b=o.mat2&&matOf(o.mat2); if(!a||!b) return "Choose two matrices.";
+      if(a.nx!==a.ny||!ijPow2(a.nx)||a.nx<4) return `FD Math needs square matrices of a power of two (64 × 64, 128 × 128, 256 × 256…), as ImageJ's; ${matName(o.mat)} is ${a.ny} × ${a.nx}.`;
+      if(b.nx!==a.nx||b.ny!==a.ny) return `The two are not the same size (${a.ny} × ${a.nx} and ${b.ny} × ${b.nx}).`;
+      if(a.nx>IJ_FFT_MAX) return `Kurve takes ${IJ_FFT_MAX} × ${IJ_FFT_MAX} at most.`; return ""; },
+    valid(r){ return !ANA_FORMS.ijfdmath.why(r); },
+    inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; if(p.mat2) inp.mat2=p.mat2; else delete inp.mat2; }},
   ijparticles:{noGroup:true,
     html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x)), m=p.method||"Default", s=matOf(sid), au=s&&s.xunit?sigSq(s.xunit):"";
       return `<div class="grid2 padlg"><label for="aPAm">Matrix</label><select id="aPAm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
@@ -28705,7 +28983,7 @@ function mxRead(id,pt){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg")
   if(pt!==undefined) box._pt=pt; const p=box._pt, at=p?mxImgAt(box._g,p.x,p.y):st.isel?{r:st.r,c:st.c}:null;
   if(!at){ out.textContent=""; return; } const {X,Y}=matXYOf(s), v=s.z[at.r*s.nx+at.c], u=(t,un)=>`${fmt(t,6)}${un?" "+un:""}`;
   const bk=matBookOf(s.id), cv=mxCompOn(bk,s)?mxChans(bk,s).filter(q=>!compClean(bk.comp).off.includes(q.id)).map(q=>{ const w=q.z[at.r*q.nx+at.c]; return `${q.name} ${w==null?"empty":u(w,q.zunit)}`; }).join(" · "):null;
-  out.textContent=`${s.xname||"X"} ${u(X[at.c],s.xunit)} · ${s.yname||"Y"} ${u(Y[at.r],s.yunit)} · ${cv||(v==null?"empty":u(v,s.zunit))} · row ${at.r+1}, column ${at.c+1}`; }
+  out.textContent=`${s.xname||"X"} ${u(X[at.c],s.xunit)} · ${s.yname||"Y"} ${u(Y[at.r],s.yunit)} · ${cv||(v==null?"empty":u(v,s.zunit))} · row ${at.r+1}, column ${at.c+1}`+ijFftRead(s,at.c,at.r); }
 // Zooms to m about a point of the box (its middle by default), keeping the cell there under it.
 function mxZoomTo(id,m,px,py){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"); if(!box) return; const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return;
   const P=box._g&&box._g.port||{x:0,y:0,w:box.clientWidth,h:box.clientHeight}, ry=mxAspect(s), mx0=P.x+P.w/2, my0=P.y+P.h/2; if(st.mag==null) mxFit(st,s,P.w,P.h); if(px==null){ px=mx0; py=my0; }
@@ -28968,8 +29246,8 @@ function matFromAna(sid,aid,seen){ if(!aid) return false; seen=seen||new Set(); 
 function ijProcOpen(aid,say){ const a=anaOf(aid); if(!a) return; if(a.res&&a.res.err){ toast(`${a.name} could not be worked out: ${a.res.err}.`,{action:"Change settings…",run:()=>anaDlg(a.kind,{id:aid})}); return; }
   const s=anaMatSheet(a); if(!s) return; matOpen(a.out.mat,s.id);
   if(say) toast(`${a.name}: a new matrix, ${s.name}, that follows ${a.in.mat?matName(a.in.mat):"its input"}.`,{action:"Undo",run:undo}); }
-function ijProcRun(sid,kp){ sid=sid||matFront(); if(!matOf(sid)){ toast("No matrix is open."); return; } if(S.readOnly) return;
-  const aid=anaMakeTyped("ijproc",Object.assign({mat:sid},kp)); if(!aid) return; const a=anaOf(aid);
+function ijProcRun(sid,kp,kind){ sid=sid||matFront(); if(!matOf(sid)){ toast("No matrix is open."); return; } if(S.readOnly) return;
+  const aid=anaMakeTyped(kind||"ijproc",Object.assign({mat:sid},kp)); if(!aid) return; const a=anaOf(aid);
   if(a&&a.res&&a.res.report||a&&a.res&&a.res.err) ijProcOpen(aid,true); else { S.anaOpen=aid; toast(`${a?a.name:"It"} is being worked out; its window opens when it is done.`); } }
 function ijProcDlg(sid,op,mop){ sid=sid||matFront(); const s=matOf(sid); if(!s){ toast("No matrix is open."); return; } const p={mat:sid,op}; if(mop) p.mop=mop;
   if(op==="mask"){ const t=matThrOf(s); if(t) Object.assign(p,t.method==="manual"?{method:"manual",lo:t.lo,hi:t.hi}:{method:t.method,dark:!!t.dark,skip:!!t.skip}); }
@@ -28988,7 +29266,39 @@ function ijProcItems(sid){ const on=!S.readOnly&&!!matOf(sid), run=(op,mop)=>()=
       {label:"Add…",run:dlg("math","add")},{label:"Subtract…",run:dlg("math","sub")},{label:"Multiply…",run:dlg("math","mul")},{label:"Divide…",run:dlg("math","div")},
       {label:"Min…",title:"Values below it raised to it",run:dlg("math","min")},{label:"Max…",title:"Values above it lowered to it",run:dlg("math","max")},{label:"Gamma…",run:dlg("math","gamma")},"-",
       {label:"Log",title:"The natural logarithm, as ImageJ's",run:run("math","log")},{label:"Exp",run:run("math","exp")},{label:"Square",run:run("math","sqr")},{label:"Square root",run:run("math","sqrt")},{label:"Abs",run:run("math","abs")},{label:"Reciprocal",title:"1 over each value; 0 gives an empty cell",run:run("math","recip")},"-",
-      {label:"NaN background…",title:"Every value outside a range made empty, as ImageJ's NaN Background outside its threshold",run:dlg("math","nan")}]}]; }
+      {label:"NaN background…",title:"Every value outside a range made empty, as ImageJ's NaN Background outside its threshold",run:dlg("math","nan")}]},
+    {label:"FFT",enabled:!!matOf(sid),title:"ImageJ's Process › FFT: the frequency domain, each result a new matrix",sub:()=>ijFftItems(sid)}]; }
+/* ImageJ's Process › FFT on the page (FIJI_SPEC F.2): its menu (in the window's Process and Analyze › Image), Inverse FFT from a
+   spectrum with the regions drawn on it, and the readout's period and direction over a spectrum (as ImageJ's FFT window says). */
+// The FFT a matrix is the spectrum of (one of Process › FFT's frequency outputs), or null.
+function ijFftOf(sid){ const s=matOf(sid), a=s&&s.ana?anaOf(s.ana):null; return a&&a.kind==="ijfft"&&IJ_FFT_FWD.includes(a.p&&a.p.op)?a:null; }
+// Another matrix of the same size to correlate with (the first other one not made by an analysis, such as a spectrum), else the matrix itself.
+function fdPartner(sid){ const s=matOf(sid); if(!s) return sid; const o=matAll().find(q=>q.s.id!==sid&&q.s.nx===s.nx&&q.s.ny===s.ny&&!q.s.ana); return o?o.s.id:sid; }
+function ijFftItems(sid){ sid=sid||matFront(); const s=matOf(sid), on=!S.readOnly&&!!s, fa=!!s&&!!ijFftOf(sid), sqr=!!s&&s.nx===s.ny;
+  return [{label:"FFT",enabled:on,title:"ImageJ's Process › FFT › FFT: the matrix's power spectrum as ImageJ's FFT window shows it, a new matrix numbered in cycles per unit",run:()=>ijProcRun(sid,{op:"ps"},"ijfft")},
+    {label:"Inverse FFT",enabled:on,title:fa?"This power spectrum's matrix back again, the regions drawn on the power spectrum kept or taken away (as ImageJ's white and black fills)":"On a power spectrum (FFT, above): draw on it what to keep or take away, then Inverse FFT",run:()=>ijFftInverse(sid)},
+    {label:"FFT options…",enabled:on,title:"FFT Options' other outputs: the raw power spectrum, the Hartley transform, the transform's real or imaginary part",run:()=>anaDlg("ijfft",{p:{mat:sid,op:"raw"}})},"-",
+    {label:"Bandpass filter…",enabled:on,title:"Large structures (uneven lighting) and small ones (noise) taken away through the transform, and stripes along rows or columns, as ImageJ's Bandpass Filter",run:()=>anaDlg("ijfft",{p:{mat:sid,op:"bandpass",large:40,small:3,stripes:0,tol:5}})},
+    {label:"FD Math…",enabled:on,title:"Two matrices of one square power-of-two size correlated (how far one is moved from the other), convolved or deconvolved, as ImageJ's FD Math",run:()=>anaDlg("ijfdmath",{p:{mat:sid,mat2:fdPartner(sid),op:"correlate",inv:true}})},
+    {label:"Swap quadrants",enabled:on&&sqr,title:sqr||!s?"The four quadrants swapped, as ImageJ's Swap Quadrants":"A square matrix is needed, as ImageJ's",run:()=>ijProcRun(sid,{op:"swap"},"ijfft")}]; }
+// Inverse FFT from a spectrum: its source transformed again, the regions drawn on the spectrum (the one on the image, or the ones kept in
+// Selections) kept or taken away, as ImageJ's white and black fills on its FFT window.
+async function ijFftInverse(sid){ sid=sid||matFront(); const s=matOf(sid), a=s&&ijFftOf(sid); if(!s){ toast("No matrix is open."); return; }
+  if(!a){ toast("Inverse FFT works on a power spectrum: make one with Process › FFT › FFT, draw on it what to keep or take away, then Inverse FFT (as ImageJ's)."); return; }
+  if(!matOf(a.p.mat)){ toast("The matrix this power spectrum was made of has been deleted."); return; }
+  const bk=matBookOf(sid), st=bk&&mxSt(bk.id), cur=st&&st.sid===sid?mxRoiNow(st,s):null, ok=r=>!!r&&["rect","oval","poly"].includes(r.kind)&&(r.kind!=="poly"||(r.pts||[]).length>=3);
+  const strip=r=>r.kind==="poly"?{kind:"poly",pts:r.pts.map(q=>[+q[0],+q[1]])}:{kind:r.kind,x0:+r.x0,x1:+r.x1,y0:+r.y0,y1:+r.y1}, rois=(bk&&bk.rois||[]).filter(ok), one=ok(cur)?cur:null;
+  if(!one&&!rois.length){ ijProcRun(a.p.mat,{op:"ifft",regions:[],from:a.id},"ijfft"); return; }
+  const v=await formDlg({title:"Inverse FFT",ok:"Inverse FFT",html:`<div class="grid2 ifdlg"><label for="ifW">Regions</label><select id="ifW">${one?`<option value="cur">The ${esc(roiWord(one.kind).toLowerCase())} on the power spectrum</option>`:""}${rois.length?`<option value="rois">The ${rois.length} kept in Selections</option>`:""}<option value="none">None: the matrix back as it was</option></select>
+    <label for="ifP" class="tipd" title="Kept: only what the regions cover goes through (ImageJ's white fill), for a smooth image from the middle or one pattern alone. Taken away: what they cover is removed (ImageJ's black fill), for a periodic noise's spots">They are</label><select id="ifP"><option value="filter">Taken away</option><option value="pass">Kept, the rest taken away</option></select></div>
+    <p class="note">The power spectrum is symmetric: each region's mirror about the middle is taken with it, as ImageJ's.</p>`});
+  if(!v) return; const regions=v.ifW==="cur"?[strip(one)]:v.ifW==="rois"?rois.map(strip):[];
+  ijProcRun(a.p.mat,{op:"ifft",regions,pass:v.ifP==="pass",from:a.id},"ijfft"); }
+// Over a spectrum, the readout says the frequency's period (in the source's unit) and its direction from the X axis, as ImageJ's does.
+function ijFftRead(s,c,r){ const a=s&&s.ana?anaOf(s.ana):null; if(!a) return "";
+  const spec=a.kind==="ijfft"&&(IJ_FFT_FWD.includes(a.p&&a.p.op)||a.p&&a.p.op==="bpfilter")||a.kind==="ijfdmath"&&a.p&&a.p.inv===false; if(!spec) return "";
+  const src=matOf(a.p.mat), u=src&&src.xunit||"", {X,Y}=matXYOf(s), fx=X[c], fy=Y[r], f=Math.hypot(fx,fy);
+  if(!(f>0)) return " · the zero frequency (the mean)"; return ` · period ${fmt(1/f,4)}${u?" "+u:""}, θ ${fmt(Math.atan2(fy,fx)*180/Math.PI,4)}°`; }
 /* A matrix for ImageJ (QUDI_SPEC Q.2): the sheet as matTiff writes it, saved; the toast says the pixel size it has, that the
    values are single precision, and what could not be kept. */
 async function exportMatTiff(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s){ toast("No matrix is open."); return; }
@@ -35304,6 +35614,7 @@ function analyzeMenu(){
       {label:"Interpolate…", title:ANA_KINDS.interp.help, run:()=>anaDlg("interp"), enabled:!S.readOnly&&!!P()}]},
     {label:"Image", sub:()=>{ const ok=!S.readOnly&&!!P()&&matAll().length>0, need="A matrix is needed: Data › Matrix makes one, and a qudi scan is read as one";
       return [{label:"Process", title:ok?ANA_KINDS.ijproc.help:need, sub:()=>ijProcItems(matFront()||(matAll()[0]&&matAll()[0].s.id)), enabled:ok},
+        {label:"FFT", title:ok?ANA_KINDS.ijfft.help:need, sub:()=>ijFftItems(matFront()||(matAll()[0]&&matAll()[0].s.id)), enabled:ok},
         {label:"Threshold", title:ok?"ImageJ's Threshold on the matrix in front: the cells in a range shown in red, by one of its sixteen methods or by hand":need, run:()=>mxThOpen(matFront()||matAll()[0].s.id), enabled:ok},"-",
         {label:"Measure…", title:ok?ANA_KINDS.ijmeasure.help:need, run:()=>anaDlg("ijmeasure",{p:ijmStart()}), enabled:ok},
         {label:"Find maxima…", title:ok?ANA_KINDS.ijmaxima.help:need, run:()=>anaDlg("ijmaxima",{p:ijxStart()}), enabled:ok},
@@ -37667,7 +37978,7 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
 <p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
-{id:"matrices", g:"Data", t:"Matrices", kw:"axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
+{id:"matrices", g:"Data", t:"Matrices", kw:"fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
  lead:"A grid of values Z with its X along the top and its Y down the side, as Origin's matrix: kept in a book of its own, drawn by a graph as a map.",
  body:`<h2>Making one</h2>
 <p>${MP("Data › Matrix")} has three ways in. <em>New matrix…</em> asks for the rows and columns, X and Y from first to last (evenly spaced), and the values: empty, one number in every cell, or a formula. <em>From columns…</em> reads the block selected in the worksheet: its columns become the matrix's columns and its rows the rows; when its first row and first column are numbers running one way and the corner is empty, they are X and Y. <em>From a picture…</em> reads a PNG or JPEG: its grey values (0 to 255, weighted as ITU-R BT.601), or its red, green, blue or opacity; X counts the pixels from the left and Y from the bottom, so the picture is upright on a graph.</p>
@@ -37685,6 +37996,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <p id="channels"><b>Channels</b> (the window's Channels button, shown when the book holds two matrices or more of one size, or the Matrix menu) shows them together as ImageJ's composite: each cell of each channel through that channel's own table and range (set when it is the one shown, with Contrast), the colours added component by component and kept at 255 (or the brightest, or the darkest of them). <em>Colours: red, green, blue…</em> gives the channels ImageJ's colours in turn and turns the composite on; a channel can be left out. The readout gives each channel's value; the PNG is the composite with its scale bar.</p>
 <p id="histogram"><b>Histogram</b> (${K("H")} on the image, the image's right-click, the Matrix menu's ImageJ, or ${MP("Analyze › Image › Histogram…")}) is ImageJ's Analyze › Histogram of the selection, or of the whole matrix: 256 bins from the least value to the greatest, empty cells left out, with N, Min, Mean, Max, StdDev, Mode (and its count), Bins and Bin width as ImageJ's window writes them. <em>Log</em> draws the counts' logarithms behind, <em>Copy the list</em> gives each bin's start and count, and <em>Plot it</em> makes a Measure analysis of the same cells and its histogram on a graph.</p>
 <p><b>Process</b> (the window's Process button, its Matrix menu, or ${MP("Analyze › Image › Process")}) is ImageJ's Process menu: <em>Smooth</em>, <em>Sharpen</em> and <em>Find edges</em> (its 3 × 3 filters), <em>Gaussian blur</em> (a sigma in cells or, with <em>Scaled units</em>, in X and Y's unit; ticking it turns the sigma typed into the other unit), <em>Unsharp mask</em>, <em>Subtract background</em> (ImageJ's rolling ball of a radius in cells, the image shrunk first for a large one as ImageJ does, or its <em>sliding paraboloid</em>; a light background, smoothing first, or the background itself, as ImageJ's own checkboxes; the paraboloid refuses a matrix with empty cells, on which ImageJ's never finishes), <em>Filters</em> (Mean, Median, Minimum, Maximum and Variance over ImageJ's circle of a radius in cells) and <em>Math</em> (add, subtract, multiply, divide, min, max, gamma, log, exp, square, square root, abs, reciprocal, and NaN background, every value outside a range made empty). Each makes a new matrix, worked out as ImageJ works its 32-bit image to the last bit (its values in single precision, the cells past the edge the edge's own), in a window of its own with the source's lookup table; it follows its source as any analysis does, so a value typed into the scan, or a change of the settings (its result sheet's <em>Change settings…</em>), works it out again, and one processed matrix can be processed again. ImageJ lets an empty cell spread through a blur or a mean (an unfinished scan's last rows empty half the image); <em>Leave the empty cells out</em> works each cell out from the cells with a value about it instead, and keeps the empty ones empty. The method gives the command that does the same in ImageJ.</p>
+<p><b>FFT</b> (Process › FFT, or ${MP("Analyze › Image › FFT")}) is ImageJ's Process › FFT, worked out with ImageJ's own Fast Hartley Transform in single precision to the last bit. <em>FFT</em> makes the power spectrum as ImageJ's FFT window shows it (its logarithm scaled 1 to 254, the zero frequency at the middle) as a new matrix of a power of two a side (a matrix of another size is put at its top left on its mean, as ImageJ does), numbered in cycles per unit of the scan (µm⁻¹ for a scan in µm), so the readout over it gives the frequency's period in the scan's unit and its direction. <em>Inverse FFT</em>, on a power spectrum, gives the scan back: draw on the power spectrum what to keep (a circle round the middle smooths, as ImageJ's white fill) or what to take away (the spots of a periodic noise, its black fill), with the selection tools or the ones kept in Selections; each region's mirror about the middle is taken with it. <em>FFT options…</em> gives the raw power spectrum, the Hartley transform and the transform's real and imaginary parts; <em>Bandpass filter…</em> takes away structures larger and smaller than sizes in cells, and stripes along rows or columns, as ImageJ's; <em>FD Math…</em> correlates, convolves or deconvolves two square matrices of a power of two (correlated, the result's highest cell is the move that brings the second onto the first, said in its report); <em>Swap quadrants</em> swaps them. Each is a new matrix that follows its input.</p>
 <p>The Cells view is the grid with X along the top, Y down the side and row 1 at the top, a tab for each matrix of the book (+ adds one, a double click renames, a right-click has the rest), the cell and its value above, and below the size, whether its values are original data or computed, and the N, mean, minimum and maximum of the cells selected. It is used as the worksheet is: click, drag, Shift and the arrows select; typing, F2 or a double click edits; Delete clears; Ctrl+C and Ctrl+V copy and paste tab-separated blocks. Only what is in view is drawn, so a million cells scroll as easily as a hundred.</p>
 <h2>Original data or computed</h2>
 <p>Values typed, read from columns or a picture, or transformed in place are <strong>original data</strong>: each change is one step to undo and an entry in the matrix's own record with the check code of its values (the SHA-256 of its rows written as the worksheet's original data is). <em>Set values…</em> makes a matrix <strong>computed</strong>: a formula of <code>x</code> and <code>y</code> (each cell's X and Y), <code>i</code> and <code>j</code> (its row and column from 1), the project's ${DA("formulas#consts","constants")} and other matrices of the same size by name (<code>Base * 2 + i</code>). It is worked out again whenever what it reads changes, and says why when it cannot be (a matrix it reads gone or of another size). <em>Keep the values only</em> drops the formula and keeps the values as original data. A matrix's name is a formula's name: a letter, then letters, digits and _.</p>
