@@ -1,0 +1,134 @@
+# Images as Fiji works them
+
+The user's request of 17.12, after IMAGE_SPEC's eight slices: *"Let's focus on ImageJ, the UI is much different from Fiji
+ImageJ and missing lots of analysis capabilities, I cannot find FFT. As for the confocal scans from qudi, I cannot see the x
+and y axis as well as the contrast axis in Kurve, this is something we need to fix right now."*
+
+The axes were fixed the same day (a scan opens with its axes and colour bar; CLAUDE.md's roadmap, 17.12). This plan is the
+rest: a matrix window that a Fiji user finds their way round, and the commands Fiji has that Kurve lacks, FFT first.
+
+## 1. What it is now <a id="1-now"></a>
+
+A matrix window's bar holds Image and Cells, the zoom (−, the magnification, +, Fit), Axes, the lookup table, Contrast,
+Threshold, Channels, eight tools, Selections, then Process, Matrix and Plot. At 1440 px it takes two rows, at 1024 px three.
+ImageJ's commands are in four places: the bar's Process; Matrix (with its own ImageJ submenu: Measure, Find maxima, Profile,
+Histogram, Save as a TIFF; and Analyze particles, Spots, Shift between scans, Lookup table, Threshold, Scale bar…); the bar's
+buttons; and the main bar's Analyze › Image. A Fiji user looks for Process › FFT, Image › Adjust › Threshold, Analyze ›
+Measure, and finds none of them where they are.
+
+Fiji's own layout: one main window with **File, Edit, Image, Process, Analyze, Plugins, Window, Help** and the tools (Rectangle,
+Oval, Polygon, Freehand, Straight line, Angle, Point, Wand, Text, Magnifying glass, Hand, Colour picker); each image a window
+with a line under its title (*8.13x8.13 µm (64x64); 32-bit; 16K*) and the magnification in its title; the status bar the
+pixel under the pointer (*x=…, y=…, value=…*).
+
+## 2. Fiji's menus beside Kurve's <a id="2-gaps"></a>
+
+ImageJ 1.54f's menus as `Menus.java` and `IJ_Props.txt` build them (Fiji adds its plugins to these). ✓ Kurve has it, as
+ImageJ works it; ≈ Kurve has it another way; — missing.
+
+**Edit › Selection**: Select All, Select None ✓ (Ctrl+A, Esc); Restore Selection —; Fit Spline, Fit Circle, Fit Ellipse, Fit
+Rectangle, Interpolate, Convex Hull, Make Inverse, Create Selection, Create Mask —; Properties, Scale, Rotate, Translate,
+Enlarge, Make Band, Specify, Straighten, To Bounding Box, Line to Area, Area to Line, Image to Selection —; Add to Manager ✓ (T).
+Edit's Invert, Fill, Clear, Draw —.
+
+**Image**: Type (8-bit, 16-bit, 32-bit, RGB…) — (a matrix is 32-bit to ImageJ); Adjust: Brightness/Contrast ✓, Window/Level ≈
+(the same sliders), Threshold ✓ (sixteen methods), Size ≈ (Resample), Canvas Size —, Coordinates ≈ (Dimensions); Show Info ≈
+(Dimensions' header fields), Properties ≈ (Dimensions); Color: Merge Channels and Make Composite ≈ (Channels), Split Channels ≈
+(a book's sheets), Show LUT ≈ (the colour bar), Edit LUT —; **Stacks — entirely** (Z Project, Plot Z-axis Profile, Make
+Montage, Reslice, Orthogonal Views, 3D Project, Images to Stack…); Hyperstacks —; Crop ✓, Duplicate —, Rename ✓, Scale ≈
+(Resample); Transform: Flip ✓, Rotate 90 ✓, Rotate… —, Translate… —, Bin… —, Image to Results ≈ (To columns), Results to
+Image ≈ (From columns); Zoom ✓ (In, Out, Original Scale ≈ Fit, View 100 %, To Selection —); Overlay ≈ (results drawn, not
+edited); Lookup Tables ✓ (ImageJ's thirteen and Kurve's).
+
+**Process**: Smooth, Sharpen, Find Edges ✓; Find Maxima ✓; Enhance Contrast ✓; **Noise —** (Add Noise, Add Specified Noise,
+Salt and Pepper, Despeckle, Remove Outliers, Remove NaNs); **Shadows —**; **Binary**: Convert to Mask ✓, Make Binary, Erode,
+Dilate, Open, Close, Median, Outline, Fill Holes, Skeletonize, Distance Map, Ultimate Points, Watershed, Voronoi, Options —;
+Math ✓ (but AND, OR, XOR, Set —; Macro ≈ Set values); **FFT — entirely** (FFT, Inverse FFT, Redisplay Power Spectrum, FFT
+Options, Bandpass Filter, Custom Filter, FD Math, Swap Quadrants, Make Circular Selection); Filters: Gaussian Blur, Median,
+Mean, Minimum, Maximum, Unsharp Mask, Variance ✓, **Convolve —, Top Hat —**, the 3D filters — (no stacks), Show Circular
+Masks —; Batch —; Image Calculator ≈ (Arithmetic: add, subtract, multiply, divide; not AND, OR, XOR, Min, Max, Average,
+Difference, Copy, Transparent-zero); Subtract Background ✓.
+
+**Analyze**: Measure ✓ (every measurement always); Analyze Particles ✓; Summarize —; Distribution —; Label —; Clear Results ≈;
+Set Measurements — (all are taken); Set Scale ≈ (Dimensions), Calibrate —; Histogram ✓; Plot Profile ✓ (with a width);
+Surface Plot ≈ (Kurve's 3D surface); Gels —; Tools: ROI Manager ✓, Scale Bar ✓, Calibration Bar ✓ (the colour bar),
+Grid ≈ (grid lines), Save XY Coordinates —, Fractal Box Count —, Analyze Line Graph —, Curve Fitting ≈ (Kurve's), Synchronize
+Windows —.
+
+**Tools**: Rectangle, Oval, Polygon, Straight line, Point and Multi-point, Hand ✓; Freehand, Angle, Wand, Text, Magnifying
+glass, Colour picker, segmented and freehand lines, arrows —; Kurve's Reader and X–Y lines beside.
+
+**Fiji's plugins** (Bio-Formats, TrackMate, Coloc 2, Trainable Weka Segmentation, Auto Local Threshold, Directionality,
+OrientationJ, Stitching, 3D Viewer, Skeleton analysis…) — none. Which matter is the user's (decision 6).
+
+**Kurve beyond ImageJ**, kept: Spots (2D Gaussians with errors), intensities with their shot noise, a profile's width fitted,
+the shift between scans, Find maxima's numbers, every result following its matrix.
+
+## 3. Decisions proposed <a id="3-decisions"></a>
+
+1. **Fiji's menus on the image window.** The matrix window's bar becomes one row: **Edit, Image, Process, Analyze**, each with
+   Fiji's submenus in Fiji's order and under Fiji's names (Image › Adjust › Brightness/Contrast…, Process › FFT › FFT,
+   Analyze › Measure), then the tools, then Image and Cells. What Kurve adds goes in the same menus, under a heading *Kurve*
+   (Spots…, Shift between scans…, Axes, colour bar and grid). The Matrix, Contrast, Threshold, lookup table and Axes buttons go
+   into the menus; the magnification goes into the window's title, as Fiji's (*Confocal xy … (400 %)*). The main bar's
+   Analyze › Image stays, for whoever looks there.
+2. **Fiji's tools in Fiji's order**: Rectangle, Oval, Polygon, Freehand, Straight line, Angle, Point, Wand, Text, Magnifying
+   glass, Hand; then Kurve's Reader and X–Y lines. Fiji's keys where Kurve has none (Ctrl+Shift+A Select None, Ctrl+Shift+E
+   Restore Selection, Ctrl+Shift+D Duplicate, Ctrl+Shift+X Crop, Ctrl+Shift+C Brightness/Contrast, Ctrl+Shift+T Threshold,
+   Ctrl+M Measure, Ctrl+K Plot Profile, Ctrl+H Histogram); Kurve's single letters kept (M, K, T, H, C).
+3. **Every number as ImageJ gives it** (IMAGE_SPEC decision 10, unchanged): each command written out from ImageJ 1.54f's source,
+   Java's single-precision arithmetic step by step, checked against a port of it cell by cell.
+4. **A result is a new matrix** (IMAGE_SPEC decision 9, unchanged): Fiji changes an image in place and keeps one undo; Kurve
+   keeps the original and makes the result a matrix that follows it, named as Fiji names its windows (*FFT of …*, *Inverse FFT
+   of …*).
+5. **A stack is a book's sheets of one size.** Image › Stacks acts on them (a slider under the image, Z Project, Plot Z-axis
+   Profile, Make Montage, Reslice); Channels stays their composite. Whether a book's sheets are slices or channels is set per
+   book (Fiji's hyperstacks), slices by default.
+6. **Fiji's plugins**: which, and in what order, is the user's. Proposed first: Auto Local Threshold, Coloc 2, Directionality;
+   Bio-Formats only for the file formats the user's instruments write.
+7. **The frequency domain has its own axes** (beyond ImageJ): an FFT's matrix is numbered in cycles per unit (1/µm), zero at its
+   middle, and its readout says the period and the direction (ImageJ's *r = 12.8 p/c (1.63 µm/c), θ = 45°*).
+
+## 4. Slices <a id="4-slices"></a>
+
+**F.1 Fiji's menus and tools on the image window.** <a id="f1"></a> Decisions 1 and 2 for what Kurve has: every command it has
+moved to Fiji's place and name, one row, the magnification in the title, Fiji's keys. **Checks**: every item of the window's
+menus runs (a flow clicks each), the bar is one row at 1440 and 1024 px, the old places' commands are all reachable, the drives
+and flows find each command where Fiji has it.
+
+**F.2 Process › FFT.** <a id="f2"></a> FFT (the power spectrum as ImageJ shows it: padded with the mean to a power of two,
+Fast Hartley Transform, log-scaled to 1–254, quadrants swapped; and FFT Options' raw power spectrum, Hartley transform, real
+and imaginary parts), Inverse FFT (from an FFT's matrix, the selections drawn on it kept or taken away, as ImageJ's black and
+white fills, symmetrised and smoothed three times), Bandpass Filter (large and small structures, stripes, tolerance; the image
+mirrored to a power of two at least 1.5 times its size), Swap Quadrants, FD Math (correlate, convolve, deconvolve two
+matrices, inverse or not), Custom Filter (another matrix as the filter). **Checks**: a port of `FHT`, `FFT`, `FFTFilter`,
+`FFTMath`, `FFTCustomFilter` in float32 (`tools/ref/ij_fft.py`), every cell exact on images of 64², 128², 50 × 37, 100 × 100,
+with empty cells, stripes, masks of each shape; the frequency axes against NumPy's `fftfreq`; a flow that finds Process ›
+FFT, makes the spectrum of the NV scan, draws a circle on it, takes the inverse, and filters it.
+
+**F.3 Process › Binary.** <a id="f3"></a> Make Binary, Erode, Dilate, Open, Close, Median, Outline, Fill Holes, Skeletonize,
+Distance Map, Ultimate Points, Watershed, Voronoi, and Options (iterations, count, black background), from `BinaryProcessor`,
+`Binary` and `EDM`, exact.
+
+**F.4 Image › Transform and the rest of Process.** <a id="f4"></a> Rotate (bilinear and bicubic, the canvas enlarged or not),
+Translate, Bin (average, median, max, min, sum), Canvas Size, Duplicate, Image Calculator's every operation, Noise (with a seed
+so it is the same each time: Kurve's own, said), Shadows, Convolve (a kernel typed, normalised), Top Hat, Remove Outliers,
+Remove NaNs, Despeckle, Math's Set.
+
+**F.5 Stacks.** <a id="f5"></a> Decision 5: the slider, Z Project (average, max, min, sum, SD, median), Plot Z-axis Profile,
+Make Montage, Reslice, Images to Stack.
+
+**F.6 Tools and selections.** <a id="f6"></a> Freehand, Angle, Wand (legacy and 8-connected, a tolerance), Text, Magnifying
+glass, segmented line; Edit › Selection's Fit Circle, Fit Ellipse, Fit Spline, Convex Hull, Make Inverse, Enlarge, Specify,
+Rotate, Scale, To Bounding Box, Create Mask, Line to Area.
+
+**F.7 Analyze's rest.** <a id="f7"></a> Set Measurements (the columns chosen), Summarize, Distribution, Set Scale, Calibrate,
+Label, Save XY Coordinates.
+
+**F.8 Fiji's plugins**, as decision 6 says.
+
+## 5. The order <a id="5-order"></a>
+
+F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
+
+## 6. Done <a id="6-done"></a>

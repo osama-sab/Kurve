@@ -10,7 +10,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Where the plan stands
 
-- **Now: Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
+- **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
+  tools on the image window, then what Fiji has and Kurve lacks, FFT first. A scan's axes and colour bar shown at once (fixed
+  17.12).
+- **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
   are read as instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
@@ -30,16 +33,23 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
+- **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): seven decisions, proposed; F.1 and F.2 built on
+  them meanwhile. Above all: which of Fiji's plugins matter (decision 6), and whether a book's sheets are a stack's slices
+  (decision 5).
 - **Files as instruments write them** ([Read](ux/spec/FILES_SPEC.md#2-decisions-proposed-1212)): the seven decisions and
   five slices, proposed; and your instruments' files for the corpus, kept out of GitHub
   ([Read](ux/spec/FILES_SPEC.md#4-what-is-asked-of-the-user)).
 
 ## Changes, newest first
 
+### 17.12
+
+- **Proposed: images as Fiji works them.** Fiji's menus (Edit, Image, Process, Analyze) and tools on the image window, in Fiji's order and under its names; Fiji's menus compared with Kurve's item by item; eight slices, F.1 the menus and F.2 Process › FFT first. **Bug fixed:** a qudi scan's axes and colour bar were off until asked for; a scan now opens with them. [Read](ux/spec/FIJI_SPEC.md) · [Read (what is missing)](ux/spec/FIJI_SPEC.md#2-gaps) · [Read (the fix)](CLAUDE.md#roadmap)
+
 
 ### 15.12
 
-- **Bug fixed: some .txt files of a run came in with a column of row numbers in place of their X.** Found on files as instruments write them, each cause fixed as a class: a long header of names and values, an index before the wavelength, an X swept there and back, a decimal mark for each column (Andor's comma and point), one instrument's files read alike, no column made up when a file has no X. FILES_SPEC's list of what breaks says so; the decimal mark per column is part of F.3. [Read](ux/spec/FILES_SPEC.md#1-columns)
+- **Bug fixed: some .txt files of a run came in with a column of row numbers in place of their X.** Found on files as instruments write them, each cause fixed as a class: a long header of names and values, an index before the wavelength, an X swept there and back, a decimal mark for each column (Andor's comma and point), one instrument's files read alike, no column made up when a file has no X. FILES_SPEC's list of what breaks says so; the decimal mark per column is part of F.3. [Read](ux/spec/FILES_SPEC.md#1-columns) · [Diff](https://github.com/osama-sab/Kurve/commit/7f5d9c7f5fd48cfd0e5f86c6dec2428abe70d39e#diff-11c8fadcefcc954451296d7d4b6a3b5aea2e7f57d75f4dd0dbc8938ba610e112)
 
 ### 12.12
 
