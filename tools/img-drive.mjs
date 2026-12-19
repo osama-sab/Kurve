@@ -82,9 +82,16 @@ await page(async p => {
 console.log("I.2 The image view");
 // the matrix window of the scan, its box and drawing: the magnification, the image's place, a cell's size, the cells in view
 const fmtS = v => Number(v).toPrecision(4);
+// the matrix window's menus (FIJI_SPEC F.1): one of File, Edit, Image, Process, Analyze, then the items of the path by their labels
+// exactly (a RegExp as it is), the submenus hovered and the last clicked
+const mxMenu = async (p, win, top, ...path) => { await p.click(`#w-${win} [data-mxm="${top}"]`); await p.waitForTimeout(180);
+  for (let i = 0; i < path.length; i++) { const t = path[i], re = t instanceof RegExp ? t : new RegExp("^\\s*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
+    const it = p.locator(".menu:visible").last().locator("[role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: re }) }).first();
+    if (i < path.length - 1) { await it.hover(); await p.waitForTimeout(330); } else await it.click(); }
+  await p.waitForTimeout(150); };
 const mxw = (p) => p.evaluate(() => { const id = matWinIds()[0], el = $("#w-" + id), box = el.querySelector(".mximg"), g = box._g, st = mxSt(mxBid(id)), r = box.getBoundingClientRect();
   return { id, view: st.view, img: !box.closest(".mxiw").hidden, grid: !el.querySelector(".mxgrid").hidden, mag: st.mag, cx: st.cx, cy: st.cy, g, bx: r.x, by: r.y, W: r.width, H: r.height, dpr: devicePixelRatio,
-    info: el.querySelector(".mxdim").textContent, magTxt: el.querySelector(".mxmag").textContent, read: el.querySelector(".mxread").textContent, r: st.r, c: st.c, er: st.er, ec: st.ec }; });
+    info: el.querySelector(".mxdim").textContent, magTxt: el.querySelector(".mxmagt").textContent.replace(/^\(|\)$/g, ""), read: el.querySelector(".mxread").textContent, r: st.r, c: st.c, er: st.er, ec: st.ec }; });
 const win = async (p, g) => { await p.evaluate((g) => { const id = matWinIds()[0], st = winState(id); st.g = g; st.max = false; applyWins(); }, g); await p.waitForTimeout(350); return mxw(p); };
 // where a cell is drawn, on the page
 const cellAt = (p, r, c) => p.evaluate(([r, c]) => { const id = matWinIds()[0], box = $("#w-" + id + " .mximg"), q = mxCellRect(box._g, r, c), b = box.getBoundingClientRect(); return { x: b.x + q.x + q.w / 2, y: b.y + q.y + q.h / 2, w: q.w, h: q.h, px: q.x, py: q.y }; }, [r, c]);
@@ -108,11 +115,11 @@ await page(async p => {
   await p.focus(`#w-${w.id} .mximg`); let lv = []; const mA = w.mag;
   await p.keyboard.press("+"); w = await mxw(p); lv.push(w.mag); await p.keyboard.press("+"); w = await mxw(p); lv.push(w.mag); await p.keyboard.press("-"); w = await mxw(p); lv.push(w.mag);
   const want = await p.evaluate((m) => [ijZoomUp(m), ijZoomUp(ijZoomUp(m)), ijZoomUp(m)], mA);
-  check(`+ and − step through ImageJ's magnifications (${(mA * 100).toFixed(0)} % → ${lv.map(v => v * 100 + " %").join(" → ")}), shown on the bar (“${w.magTxt}”)`, JSON.stringify(lv) === JSON.stringify(want) && w.magTxt === w.mag * 100 + " %" && w.g.mx === w.g.my, JSON.stringify([lv, want, w.magTxt]));
-  await p.click(`#w-${w.id} [data-mxz="out"]`); await p.click(`#w-${w.id} [data-mxz="out"]`); await p.click(`#w-${w.id} [data-mxz="out"]`); w = await mxw(p);
-  check(`the − button zooms out a level each press (${(w.mag * 100).toFixed(1)} %)`, w.mag === await p.evaluate((m) => ijZoomDown(ijZoomDown(ijZoomDown(m))), lv[2]), w.mag);
-  await p.click(`#w-${w.id} [data-mxz="menu"]`); await p.waitForTimeout(150); await p.locator(".menu [role=menuitemradio], .menu [role=menuitem]").filter({ hasText: /^100 %/ }).first().click(); await p.waitForTimeout(150); w = await mxw(p);
-  check(`the magnification's list: 100 % draws a cell a pixel of the page`, w.mag === 1 && w.g.mx === 1, w.mag);
+  check(`+ and − step through ImageJ's magnifications (${(mA * 100).toFixed(0)} % → ${lv.map(v => v * 100 + " %").join(" → ")}), shown in the title (“${w.magTxt}”)`, JSON.stringify(lv) === JSON.stringify(want) && w.magTxt === w.mag * 100 + " %" && w.g.mx === w.g.my, JSON.stringify([lv, want, w.magTxt]));
+  for (let i = 0; i < 3; i++) await mxMenu(p, w.id, "image", "Zoom", "Out"); w = await mxw(p);
+  check(`Image › Zoom › Out zooms out a level each time (${(w.mag * 100).toFixed(1)} %)`, w.mag === await p.evaluate((m) => ijZoomDown(ijZoomDown(ijZoomDown(m))), lv[2]), w.mag);
+  await mxMenu(p, w.id, "image", "Zoom", "Set", /^100 %$/); w = await mxw(p);
+  check(`Image › Zoom › Set's list: 100 % draws a cell a pixel of the page`, w.mag === 1 && w.g.mx === 1, w.mag);
   // the wheel about the pointer, zoomed in past the window
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 16)); let a = await cellAt(p, 30, 36);
   await p.mouse.move(a.x + 2, a.y - 1); await p.mouse.wheel(0, -100); await p.waitForTimeout(150); w = await mxw(p); let b = await cellAt(p, 30, 36);
@@ -131,8 +138,8 @@ await page(async p => {
   check(`a drag pans the image (${(cx0 - w.cx).toFixed(2)} cells for 120 px at ${w.mag} px a cell), selecting nothing`, Math.abs((cx0 - w.cx) - 120 / w.mag) < 0.02 && !(await p.evaluate(() => mxSt(mxBid(matWinIds()[0])).isel)), JSON.stringify([cx0, w.cx]));
   b = await cellAt(p, 32, 32); await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.mouse.move(b.x + 3000, b.y + 3000, { steps: 10 }); await p.mouse.up(); w = await mxw(p);
   check(`dragged far, the image stops at its corner: it still covers the window (${w.g.tx.toFixed(0)}, ${w.g.ty.toFixed(0)})`, Math.abs(w.g.tx) < 1 && Math.abs(w.g.ty) < 1, JSON.stringify(w.g));
-  // Fit: the button, 0 and a double click
-  await p.click(`#w-${w.id} [data-mxz="fit"]`); w = await mxw(p); const fitm = w.mag;
+  // Fit: Image › Zoom › To fit, 0 and a double click
+  await mxMenu(p, w.id, "image", "Zoom", "To fit"); w = await mxw(p); const fitm = w.mag;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 24)); await p.focus(`#w-${w.id} .mximg`); await p.keyboard.press("0"); const k0 = (await mxw(p)).mag;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 24)); b = await cellAt(p, 32, 32); await p.mouse.dblclick(b.x, b.y); await p.waitForTimeout(100); const kd = (await mxw(p)).mag;
   await p.click(`#w-${w.id} [data-mxt="rect"]`);
@@ -181,13 +188,13 @@ await page(async p => {
     const L = /^ij:/.test(d.lut) ? ijLut(d.lut.slice(3)) : mxLut(d.lut, false), T = d.inv ? ijLutInv(L) : L; let bad = 0, n = 0;
     for (const [r, c] of [[0, 0], [5, 60], [17, 41], [33, 20], [40, 9], [63, 63], [31, 32], [12, 50]]) { const q = mxCellRect(g, r, c); if (q.x < 0 || q.y < 0 || q.x + q.w > g.W || q.y + q.h > g.H) continue; const a = ctx.getImageData(Math.floor((q.x + q.w / 2) * g.dpr), Math.floor((q.y + q.h / 2) * g.dpr), 1, 1).data, k = ij8(s.z[r * s.nx + c], d.lo, d.hi); n++;
       if (a[0] !== T[3 * k] || a[1] !== T[3 * k + 1] || a[2] !== T[3 * k + 2]) bad++; } return { bad, n, lut: d.lut, inv: d.inv, lo: d.lo, hi: d.hi }; });
-  // every table through the bar's list
+  // every table through Image › Lookup tables (FIJI_SPEC F.1)
   const names = await p.evaluate(() => IJ_LUTS.map(q => q[1])); let allOk = true, seen = [];
-  for (const nm of names) { await p.click(`#w-${id} [data-mxlut]`); await p.waitForTimeout(80); await p.locator(".menu .mi").filter({ hasText: new RegExp("^" + nm.replace(/[/-]/g, "\\$&") + "$") }).first().click(); await p.waitForTimeout(80);
+  for (const nm of names) { await mxMenu(p, id, "image", "Lookup tables", nm); await p.waitForTimeout(80);
     const d = await drawn(); seen.push(d.lut); if (d.bad || d.n < 6) allOk = false; }
-  check(`each of ImageJ's ${names.length} tables chosen from the bar's list, each cell drawn in its colour at ImageJ's index (${seen.length} tables, ${seen.join(" ")})`, allOk && new Set(seen).size === names.length, JSON.stringify(seen));
-  await p.click(`#w-${id} [data-mxlut]`); await p.waitForTimeout(80); await p.locator(".menu .mi").filter({ hasText: /^Fire$/ }).first().click(); await p.waitForTimeout(80);
-  await p.click(`#w-${id} [data-mxlut]`); await p.waitForTimeout(80); await p.locator(".menu .mi").filter({ hasText: /^Inverted$/ }).first().click(); await p.waitForTimeout(80);
+  check(`each of ImageJ's ${names.length} tables chosen from Image › Lookup tables, each cell drawn in its colour at ImageJ's index (${seen.length} tables, ${seen.join(" ")})`, allOk && new Set(seen).size === names.length, JSON.stringify(seen));
+  await mxMenu(p, id, "image", "Lookup tables", "Fire"); await p.waitForTimeout(80);
+  await mxMenu(p, id, "image", "Lookup tables", "Inverted"); await p.waitForTimeout(80);
   let d = await drawn(); const info = await p.evaluate(() => $("#w-" + matWinIds()[0] + " .mxdsp").textContent);
   check(`Inverted draws the table's colours in the other order (Fire inverted), said beside the size (“${info}”)`, d.inv && d.lut === "ij:fire" && !d.bad && /^Fire inverted · /.test(info), JSON.stringify([d, info]));
   const und = await p.evaluate(() => { undo(); const a = matDispOf(matOf(matFront())); undo(); const b = matDispOf(matOf(matFront())); redo(); redo(); return [a.lut, a.inv, b.lut]; });
@@ -251,7 +258,7 @@ await page(async p => {
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 8)); await p.waitForTimeout(100);
   const tools = await p.evaluate(s => [...document.querySelectorAll(s + " [data-mxt]")].map(b => [b.dataset.mxt, b.getAttribute("aria-checked")]), W);
-  check(`ImageJ's six tools on the image's bar, then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "hand,rect,oval,poly,line,point,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
+  check(`ImageJ's six tools on the image's bar in Fiji's order (FIJI_SPEC F.1), then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "rect,oval,poly,line,point,hand,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
   const st = () => p.evaluate(() => { const s = mxSt(mxBid(matWinIds()[0])); return { r: s.r, c: s.c, er: s.er, ec: s.ec, roi: s.roi, draft: s.draft, roiId: s.roiId, tool: s.tool }; });
   const drag = async (a, b, steps = 8) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps }); await p.mouse.up(); await p.waitForTimeout(80); };
   // a rectangle dragged over cells
@@ -297,7 +304,7 @@ await page(async p => {
     const rows = mean.map((v, i) => [cellTxt(nmc, i), v]).filter(r => /^Points/.test(r[0] || "")); return { rows, want: [[5, 5], [10, 40], [60, 60]].map(([r, c]) => s.z[r * s.nx + c]), rois: matBooks()[0].rois.map(r => r.name) }; });
   check(`Points: three clicked, M measures each point's value (${pm2.rows.map(r => r[1]).join(", ")}) beside the selections kept (${pm2.rois.join(", ")})`, q.roi && q.roi.pts.length === 3 && JSON.stringify(pm2.rows.map(r => r[1])) === JSON.stringify(pm2.want) && pm2.rois.length === 3, JSON.stringify(pm2));
   // the ROI Manager: its list, a row shown, renamed, deleted and undone, Show all
-  if (await p.getAttribute(`${W} [data-mxrm]`, "aria-pressed") !== "true") await p.click(`${W} [data-mxrm]`); await p.waitForTimeout(150); const rows = await p.evaluate(s => [...document.querySelectorAll(s + " .roirow .rl")].map(e => e.textContent), W);
+  if (!await p.evaluate(() => mxSt(mxBid(matWinIds()[0])).rm)) await mxMenu(p, id, "analyze", "Tools", "ROI Manager"); await p.waitForTimeout(150); const rows = await p.evaluate(s => [...document.querySelectorAll(s + " .roirow .rl")].map(e => e.textContent), W);
   await p.click(`${W} .roirow >> nth=0`); await p.waitForTimeout(150); q = await st();
   check(`the ROI Manager lists the selections kept (${rows.join(", ")}); a click shows the first on the image`, rows.length === 3 && q.roi && q.roi.kind === "rect" && Math.min(q.c, q.ec) === 21, JSON.stringify([rows, q]));
   await p.dblclick(`${W} .roirow >> nth=1`); await p.waitForTimeout(200); await p.fill("#rnN", "Background"); await p.click("#formOk"); await p.waitForTimeout(200);
@@ -335,7 +342,7 @@ console.log("I.5 Process");
 await page(async p => {
   const sid = await nv(p); await p.evaluate(() => { const id = matWinIds()[0], st = winState(id); st.g = [0.03, 0.03, 0.62, 0.9]; st.max = false; applyWins(); }); await p.waitForTimeout(300);
   const id0 = await p.evaluate(() => matWinIds()[0]), W = `#w-${id0}`;
-  // the menu by its items' names, a submenu opened by a click on its name
+  // the window's Process menu by its items' names (FIJI_SPEC F.1), a submenu opened by a click on its name
   const pick = async (btn, ...path) => { await p.click(btn); await p.waitForTimeout(120);
     for (const nm of path) { await p.locator(".menu .mi").filter({ hasText: new RegExp("^" + nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last().click(); await p.waitForTimeout(150); } };
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i] || v == null && b[i] == null);
@@ -343,7 +350,7 @@ await page(async p => {
   const last = () => p.evaluate(() => { const a = anaList().filter(x => x.kind === "ijproc").pop(), s = a && anaMatSheet(a); return a && { aid: a.id, name: a.name, sid: s && s.id, sname: s && s.name, z: s && s.z, ana: s && s.ana, disp: s && s.disp, zname: s && s.zname, zunit: s && s.zunit, front: frontWinId(), win: s && mxWinId(a.out.mat), err: a.res && a.res.err }; });
   await p.evaluate(sid => matDispSet(sid, { lut: "ij:fire" }), sid); await p.waitForTimeout(100);
   const items = await p.evaluate(() => ijProcItems(matFront()).filter(x => x && x !== "-").map(x => x.label));
-  check(`the image's bar has Process, ImageJ's menu (${items.join(", ")})`, await p.isVisible(`${W} [data-mxproc]`) && items.join("|") === "Smooth|Sharpen|Find edges|Gaussian blur…|Unsharp mask…|Binary|Subtract background…|Filters|Math|FFT", JSON.stringify(items));
+  check(`the image's bar has Process, ImageJ's menu in Fiji's order (${items.join(", ")})`, await p.isVisible(`${W} [data-mxproc]`) && items.join("|") === "Smooth|Sharpen|Find edges|Find maxima…|Enhance contrast…|Binary|Math|FFT|Filters|Image calculator…|Subtract background…", JSON.stringify(items));
   // Smooth: at once, a new matrix in its window, ImageJ's values, the source's lookup table, one undo step
   const u0 = await p.evaluate(() => undoStack.length); await pick(`${W} [data-mxproc]`, "Smooth"); await p.waitForTimeout(400); let r = await last();
   let w = await want(sid, { op: "smooth" });
@@ -351,7 +358,7 @@ await page(async p => {
   const smooth = r;
   // Gaussian blur… through its dialog: sigma in the scan's unit
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await pick(`${W} [data-mxproc]`, "Gaussian blur"); await p.waitForTimeout(200);
+  await pick(`${W} [data-mxproc]`, "Filters", "Gaussian blur"); await p.waitForTimeout(200);
   const g0 = await p.evaluate(() => ({ title: $("#formTitle") && $("#formTitle").textContent, s: $("#aIPs").value, shown: [...document.querySelectorAll("#formBody [data-ipr]")].filter(e => !e.hidden).map(e => e.dataset.ipr) }));
   await p.fill("#aIPs", "0"); await p.waitForTimeout(80); const bad0 = [await p.isDisabled("#formOk"), await p.textContent("#aIPmsg")];
   await p.fill("#aIPs", "2"); await p.check("#aIPu"); await p.waitForTimeout(80); const conv = await p.inputValue("#aIPs");
@@ -404,7 +411,7 @@ await page(async p => {
   // Analyze › Image › Process; undo; the report's Open the matrix; a reload
   const az = await p.evaluate(() => { const im = menuItems("analyze").find(i => i && i.label === "Image"), sub = im && im.sub(); const pr = sub && sub.find(i => i && i.label === "Process"); return pr ? pr.sub().filter(x => x && x !== "-").map(x => x.label) : null; });
   const nb0 = await p.evaluate(() => matBooks().length); await p.evaluate(() => undo()); await p.waitForTimeout(300); const nb1 = await p.evaluate(() => matBooks().length);
-  check(`Analyze › Image › Process has the same menu (${az && az.length} items); undo takes the last processed matrix away (${nb0} → ${nb1} books)`, az && az.length === 10 && az[9] === "FFT" && nb1 === nb0 - 1, JSON.stringify(az));
+  check(`Analyze › Image › Process has the same menu (${az && az.length} items); undo takes the last processed matrix away (${nb0} → ${nb1} books)`, az && az.length === 11 && az[7] === "FFT" && nb1 === nb0 - 1, JSON.stringify(az));
   const acts = await p.evaluate(aid => anaActs(anaOf(aid)).map(a => a.label), smooth.aid);
   await p.evaluate(() => flushEdits()); await p.waitForTimeout(800); await p.reload(); await ready(p); await p.waitForTimeout(600);
   const rl = await p.evaluate(aid => { const a = anaOf(aid), s = a && anaMatSheet(a); return s && { n: s.z.length, lut: s.disp && s.disp.lut, ok: anaSig(a) === a.sig }; }, smooth.aid);
@@ -423,7 +430,7 @@ await page(async p => {
       const d = ctx.getImageData(Math.floor((q.x + q.w / 2) * g.dpr), Math.floor((q.y + q.h / 2) * g.dpr), 1, 1).data, isRed = d[0] > 240 && d[1] < 20 && d[2] < 20, inside = t && Math.fround(v) >= t.lo && Math.fround(v) <= t.hi;
       if (inside) { inN++; if (isRed) inR++; } else { outN++; if (isRed) outR++; } } return { inR, inN, outR, outN }; }, sid);
   const u0 = await p.evaluate(() => undoStack.length);
-  await p.click(`${W} [data-mxth]`); await p.waitForTimeout(400); let t = await thr(), w = await want({ method: "Default" }), rd = await red();
+  await mxMenu(p, id, "image", "Adjust", "Threshold…"); await p.waitForTimeout(400); let t = await thr(), w = await want({ method: "Default" }), rd = await red();
   check(`Threshold opens ImageJ's panel and thresholds by Default, as ImageJ's window does (${t && t.lo} to ${t && t.hi}), one undo step; the cells in range drawn in red (${rd.inR} of ${rd.inN} sampled, ${rd.outR} of ${rd.outN} outside)`,
     t && t.method === "Default" && t.lo === w.lo && t.hi === w.hi && await p.evaluate(() => undoStack.length) === u0 + 1 && rd.inN > 0 && rd.inR === rd.inN && rd.outR === 0, JSON.stringify([t, w, rd]));
   // every method, light and dark
@@ -470,7 +477,7 @@ await page(async p => {
   const sid = await nv(p); await p.evaluate(() => { const id = matWinIds()[0], st = winState(id); st.g = [0.03, 0.03, 0.8, 0.9]; st.max = false; applyWins(); }); await p.waitForTimeout(300);
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   // the threshold panel's Particles… starts from its threshold
-  await p.click(`${W} [data-mxth]`); await p.waitForTimeout(300); await p.selectOption(`${W} [data-thm]`, "Otsu"); if (!await p.isChecked(`${W} [data-thd]`)) await p.click(`${W} [data-thd]`); await p.waitForTimeout(200);
+  await mxMenu(p, id, "image", "Adjust", "Threshold…"); await p.waitForTimeout(300); await p.selectOption(`${W} [data-thm]`, "Otsu"); if (!await p.isChecked(`${W} [data-thd]`)) await p.click(`${W} [data-thd]`); await p.waitForTimeout(200);
   await p.click(`${W} [data-tha="pa"]`); await p.waitForTimeout(300);
   const d0 = await p.evaluate(() => ({ t: $("#aPAt").value, d: $("#aPAd").checked, msg: $("#aPAmsg").textContent, title: $("#formTitle").textContent }));
   const want = (o) => p.evaluate(([o, sid]) => { const s = matOf(sid), T = ijThreshold(ijOfSheet(s), { method: o.method, dark: o.dark }); const r = ijParticles(ijOfSheet(s), Object.assign({ lo: T.lower, hi: T.upper }, o)); return r.rows.map(q => [q.cells, q.area, q.mean, q.x, q.y, q.perim, q.circ, q.feret, q.solidity]); }, [o, sid]);
@@ -544,7 +551,7 @@ await page(async p => {
   check("one undo takes the bar away", await p.evaluate(sid => !matOf(sid).sbar, sid));
   await p.evaluate(() => redo()); await p.waitForTimeout(250);
   // Upper left, vertical too, text hidden: as ijScaleBar places them.
-  await p.evaluate(sid => { matSbarSet(sid, Object.assign({}, matOf(sid).sbar, { loc: "ul", vert: true, hide: true, vh: 3 })); }, sid); await p.waitForTimeout(250);
+  await p.evaluate(sid => { matSbarSet(sid, Object.assign({}, matOf(sid).sbar, { loc: "ul", vert: true, hide: true, vh: 3 })); mxZoomFit(matWinIds()[0]); }, sid); await p.waitForTimeout(250);   // the whole image, so its corner is in view
   const ul = await p.evaluate(sid => { const s = matOf(sid), G = sbarGeom(s, s.sbar, 1), id = matWinIds()[0], box = $("#w-" + id + " .mximg"), g = box._g, ctx = box.querySelector("canvas").getContext("2d");
     const at = (x, y) => [...ctx.getImageData(Math.round((g.tx + x * g.mx) * g.dpr), Math.round((g.ty + y * g.mx) * g.dpr), 1, 1).data].slice(0, 3);
     return { h: at(G.hBar.x + G.hBar.w / 2, G.hBar.y + G.hBar.h / 2), v: at(G.vBar.x + G.vBar.w / 2, G.vBar.y + G.vBar.h / 2), vPx: G.vPx, want: Math.round(3 / ijGeom(s.x, s.y, s.nx, s.ny).ph), hBar: G.hBar, vBar: G.vBar, tw: G.hText.w, outer: G.outer, inner: G.inner }; }, sid);
@@ -553,7 +560,7 @@ await page(async p => {
   await p.evaluate(sid => { const s = matOf(sid), b = matBookOf(sid), mk = (nm, f) => Object.assign({}, s, { id: "mt" + nm, name: nm, z: s.z.map((v, i) => v == null ? null : f(v, i)), raw: undefined, sbar: undefined, disp: undefined });
     save({ mats: matBooks().map(q => q.id === b.id ? Object.assign({}, q, { sheets: q.sheets.concat([mk("Green", (v, i) => (i % 64) * 10), mk("Blue", (v, i) => Math.floor(i / 64) * 10)]) }) : q) }); }, sid); await p.waitForTimeout(400);
   await p.evaluate(sid => { mxChanItems(sid).find(i => i && /^Colours/.test(i.label)).run(); }, sid); await p.waitForTimeout(400);
-  const ch = await p.evaluate(sid => { const b = matBookOf(sid); return { on: b.comp && b.comp.on, luts: b.sheets.map(q => q.disp && q.disp.lut), btn: !$("#w-" + matWinIds()[0] + " [data-mxch]").hidden, line: $("#w-" + matWinIds()[0] + " .mxdsp").textContent }; }, sid);
+  const ch = await p.evaluate(sid => { const b = matBookOf(sid); return { on: b.comp && b.comp.on, luts: b.sheets.map(q => q.disp && q.disp.lut), btn: (mxMenuItems(matWinIds()[0], "image").find(i => i && i.label === "Color") || {}).enabled !== false && mxChanItems(sid).filter(i => i && i.label && i.checked != null && !i.radio).length === 4, line: $("#w-" + matWinIds()[0] + " .mxdsp").textContent }; }, sid);
   check(`Colours: red, green, blue gives the channels ImageJ's colours and shows them together (${ch.luts.join(", ")}; "${ch.line}")`, ch.on && ch.luts.join() === "ij:red,ij:green,ij:blue" && ch.btn && /Composite of 3 channels, added/.test(ch.line), JSON.stringify(ch));
   const px = () => p.evaluate(sid => { const id = matWinIds()[0], box = $("#w-" + id + " .mximg"), g = box._g, ctx = box.querySelector("canvas").getContext("2d"), b = matBookOf(sid), s = matOf(sid), ch = mxChans(b, s), c = compClean(b.comp);
     const want = ijComposite(ch.map(q => { const d = matDispOf(q); return { z: q.z, lo: d.lo, hi: d.hi, lut: mxLut(d.lut, d.inv), on: !c.off.includes(q.id) }; }), s.nx * s.ny, c.mode); let bad = 0, n = 0;

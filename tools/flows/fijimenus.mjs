@@ -1,0 +1,147 @@
+/* Fiji's menus on the matrix window (FIJI_SPEC F.1, the user's request of 17.12: "the UI is much different from Fiji ImageJ").
+   A person who knows Fiji opens qudi's scan of NV centres and looks for the commands where Fiji has them: File, Edit, Image,
+   Process and Analyze on the window's bar, in Fiji's order and under Fiji's names; the tools in Fiji's order; the magnification
+   in the window's title; Fiji's keys with Shift. Every item of the five menus is clicked once (a dialog it opens is left with
+   Escape), and the commands of the old buttons are still found in Data › Matrix. The bar is one row at 1440 and 1024 px.
+   Usage: node tools/flows/fijimenus.mjs [kurve.html] */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { start, read, W, pickFiles, here } from "./lib.mjs";
+
+const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
+const { check, page, done } = await start();
+
+const ex = t => new RegExp("^\\s*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
+const scanBid = p => read(p, () => P().mats[0].id);
+const win = (p, bid) => p.locator(`#w-mx-${bid}`);
+async function toFront(p, bid) {
+  const b = p.locator(`.tk[data-tk="mx-${bid}"]`);
+  if (await b.count() && !/\bfront\b/.test(await b.getAttribute("class") || "")) { await b.click(); await W(p, 350); }
+}
+// The last menu open, and an item of it by its label exactly.
+const lastMenu = p => p.locator(".menu:visible").last();
+const itemOf = (p, label) => lastMenu(p).locator("[role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: ex(label) }) }).first();
+// The window's menu k opened, and the submenus of path (all but the last) hovered.
+async function openPath(p, bid, k, path) {
+  await win(p, bid).locator(`[data-mxm="${k}"]`).click(); await W(p, 220);
+  for (const l of path) { await itemOf(p, l).hover(); await W(p, 330); }
+}
+const labelsNow = p => lastMenu(p).locator("[role^=menuitem]").evaluateAll(bs => bs.map(b => ({ l: (b.querySelector(".mlab") || b).textContent.trim(), sub: b.getAttribute("aria-haspopup") === "menu", dis: b.disabled })));
+async function shut(p) {
+  for (let i = 0; i < 3; i++) {
+    const open = await read(p, () => !![...document.querySelectorAll(".modal")].find(m => !m.hidden) || !!document.querySelector(".menu") || !!document.querySelector(".fpick,.cpick"));
+    if (!open) return; await p.keyboard.press("Escape"); await W(p, 250);
+  }
+}
+async function item(p, bid, k, ...path) { await toFront(p, bid); await openPath(p, bid, k, path.slice(0, -1)); await itemOf(p, path[path.length - 1]).click(); await W(p, 600); }
+const magTxt = (p, bid) => win(p, bid).locator(".mxmagt").textContent();
+const vis = (p, bid, sel) => read(p, ([bid, sel]) => { const e = document.querySelector(`#w-mx-${bid} ${sel}`); return !!e && !e.hidden && e.offsetParent !== null; }, [bid, sel]);
+const modalTitle = p => read(p, () => { const m = [...document.querySelectorAll(".modal")].find(m => !m.hidden); return m ? (m.querySelector("h2,h3,[id$=Title]") || m).textContent.trim().slice(0, 80) : null; });
+// The bar's rows: how many distinct lines its items sit on.
+const barRows = (p, bid) => read(p, bid => { const bar = document.querySelector(`#w-mx-${bid} .mxbar`), tops = [];
+  [...bar.children].filter(e => e.offsetParent !== null && e.getBoundingClientRect().width > 0).forEach(e => { const r = e.getBoundingClientRect(), m = r.top + r.height / 2; if (!tops.some(t => Math.abs(t - m) < 10)) tops.push(m); });
+  return { rows: tops.length, over: bar.scrollWidth > bar.clientWidth + 1 }; }, bid);
+
+await page("Fiji's menus on a scan's window: where Fiji has each command, under its name, every item clicked", async p => {
+  await pickFiles(p, [NV]); await W(p, 1500);
+  const bid = await scanBid(p), w = win(p, bid);
+  const tops = await w.locator(".mxmenus [data-mxm]").evaluateAll(bs => bs.map(b => b.textContent.trim()));
+  check("the window's bar begins with Fiji's menus: File, Edit, Image, Process, Analyze", tops.join() === "File,Edit,Image,Process,Analyze", tops.join());
+  const tools = await w.locator("[data-mxt]").evaluateAll(bs => bs.map(b => b.dataset.mxt));
+  check("then the tools in Fiji's order: Rectangle, Oval, Polygon, Straight line, Point, Hand, then the Reader and the X–Y lines", tools.join() === "rect,oval,poly,line,point,hand,reader,cross", tools.join());
+  check("the old buttons are gone (Contrast, Threshold, Selections, the lookup table, the zoom, Axes, Channels, Matrix)", await w.locator("[data-mxbc],[data-mxth],[data-mxrm],[data-mxlut],[data-mxz],[data-mxax],[data-mxch],[data-mxmenu]").count() === 0);
+  let m0 = await magTxt(p, bid);
+  check("the magnification is in the window's title, as Fiji's", /^\(\d[\d.,]*\s?%\)$/.test(m0.trim()), m0);
+  const r = await barRows(p, bid);
+  check("the bar is one row at 1600 px", r.rows === 1 && !r.over, JSON.stringify(r));
+
+  // Each menu's own items, in Fiji's order
+  const want = {
+    file: ["New matrix…", "Open a picture…", "Save as", "Delete this matrix…"],
+    edit: ["Undo", "Copy", "Selection"],
+    image: ["Adjust", "Properties…", "Color", "Crop…", "Rename…", "Transform", "Zoom", "Lookup tables", "Axes, colour bar and grid", "Results on the image"],
+    process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"],
+    analyze: ["Measure", "Analyze particles…", "Set scale…", "Histogram", "Plot profile", "Surface plot", "Tools", "Measure a region…", "Profile across a width…", "Spots…", "Shift between scans…"] };
+  for (const k of Object.keys(want)) {
+    await openPath(p, bid, k, []); const got = (await labelsNow(p)).map(x => /^Undo\b/.test(x.l) ? "Undo" : x.l); await shut(p);   // Undo names the step, as the toolbar's
+    check(`${k[0].toUpperCase() + k.slice(1)}: ${want[k].join(", ")}`, got.join("|") === want[k].join("|"), got.join("|"));
+  }
+  await openPath(p, bid, "process", ["Filters"]); const flt = (await labelsNow(p)).map(x => x.l); await shut(p);
+  check("Process › Filters in Fiji's order: Gaussian blur, Median, Mean, Minimum, Maximum, Unsharp mask, Variance", flt.join("|") === "Gaussian blur…|Median…|Mean…|Minimum…|Maximum…|Unsharp mask…|Variance…", flt.join("|"));
+  await openPath(p, bid, "image", ["Adjust"]); const adj = (await labelsNow(p)).map(x => x.l); await shut(p);
+  check("Image › Adjust: Brightness/Contrast…, Threshold…, Size…", adj.join("|") === "Brightness/Contrast…|Threshold…|Size…", adj.join("|"));
+
+  // What a Fiji user does first, through the menus
+  await item(p, bid, "image", "Zoom", "In"); const m1 = await magTxt(p, bid);
+  check("Image › Zoom › In: the magnification in the title grows", parseFloat(m1.replace(/[^\d.]/g, "")) > parseFloat(m0.replace(/[^\d.]/g, "")), `${m0} → ${m1}`);
+  await item(p, bid, "image", "Zoom", "Set", "100 %"); check("Image › Zoom › Set › 100 %", (await magTxt(p, bid)).trim() === "(100 %)", await magTxt(p, bid));
+  await item(p, bid, "image", "Zoom", "To fit"); check("Image › Zoom › To fit gives the fit back", (await magTxt(p, bid)).trim() === m0.trim(), await magTxt(p, bid));
+  await item(p, bid, "image", "Adjust", "Brightness/Contrast…"); check("Image › Adjust › Brightness/Contrast… opens it beside the image", await vis(p, bid, ".mxbc"));
+  await item(p, bid, "image", "Adjust", "Threshold…"); check("Image › Adjust › Threshold… opens it beside the image, the cells in range in red", await vis(p, bid, ".mxth"));
+  await item(p, bid, "image", "Lookup tables", "Fire");
+  check("Image › Lookup tables › Fire", await read(p, () => P().mats[0].sheets[0].disp && P().mats[0].sheets[0].disp.lut) === "ij:fire");
+  await item(p, bid, "edit", "Selection", "Select all"); const all = await w.locator(".mxsel").textContent();
+  check("Edit › Selection › Select all: every cell selected", /^N 4096 /.test(all), all);
+  await item(p, bid, "edit", "Selection", "Select none"); check("Edit › Selection › Select none", (await w.locator(".mxsel").textContent()) === "");
+  await item(p, bid, "analyze", "Tools", "ROI Manager"); check("Analyze › Tools › ROI Manager opens it beside the image", await vis(p, bid, ".mxroi"));
+  await item(p, bid, "analyze", "Measure"); const mt = await modalTitle(p); await shut(p);
+  check("Analyze › Measure with nothing selected asks for the region (the whole matrix to begin with)", /Measure/i.test(mt || ""), mt);
+  const n0 = await read(p, () => anaList().length);
+  await item(p, bid, "process", "FFT", "FFT");
+  check("Process › FFT › FFT makes the power spectrum", await read(p, () => anaList().some(a => a.kind === "ijfft")), n0);
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }).catch(() => null), item(p, bid, "file", "Save as", "TIFF (.tif)")]);
+  check("File › Save as › TIFF (.tif) writes the TIFF ImageJ opens", dl && /\.tif$/.test(dl.suggestedFilename()), dl && dl.suggestedFilename());
+  await item(p, bid, "analyze", "Surface plot");
+  check("Analyze › Surface plot: a 3D surface on a graph of its own", await read(p, () => P().graphs.some(g => g.plot && g.plot.layout === "3d" && g.plot.mat)));
+
+  // Fiji's keys on the image (with Shift, as Fiji takes them)
+  await toFront(p, bid); await item(p, bid, "image", "Adjust", "Threshold…"); // open, then the key closes nothing: it opens it
+  const img = w.locator(".mximg"); const bb = await img.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await W(p, 200);
+  await p.keyboard.press("Control+a"); await W(p, 200); check("Ctrl+A selects every cell", /^N 4096 /.test(await w.locator(".mxsel").textContent()));
+  await p.keyboard.press("Shift+A"); await W(p, 200); check("Shift+A, Select none", (await w.locator(".mxsel").textContent()) === "");
+  await p.keyboard.press("Shift+X"); await W(p, 500); const cx = await modalTitle(p); await shut(p); check("Shift+X, Crop…", /Crop/i.test(cx || ""), cx);
+  await img.focus(); await p.keyboard.press("Shift+P"); await W(p, 500); const px = await modalTitle(p); await shut(p); check("Shift+P, Properties… (the names, units and positions)", !!px, px);
+  await item(p, bid, "image", "Adjust", "Threshold…");
+  await img.focus(); await p.keyboard.press("Shift+T"); await W(p, 300); check("Shift+T, Threshold", await vis(p, bid, ".mxth"));
+
+  // The old places' commands are found in Data › Matrix
+  await toFront(p, bid);
+  await p.click(`.titlebar .mb[data-menu="data"]`); await W(p, 250); await itemOf(p, "Matrix").hover(); await W(p, 400);
+  const dm = (await labelsNow(p)).map(x => x.l); await shut(p);
+  const old = ["Lookup table", "Brightness and contrast", "Threshold", "Scale bar…", "Channels", "Axes, colour bar and grid", "Save the image as PNG", "Process", "Analyze particles…", "Spots…", "ImageJ"];
+  check("Data › Matrix still has what the old buttons did (Kurve's order)", old.every(l => dm.includes(l)), old.filter(l => !dm.includes(l)).join(", "));
+
+  // Every item of the five menus, clicked once
+  const leaves = [];
+  async function walk(k, path) {
+    await toFront(p, bid); await openPath(p, bid, k, path); const its = await labelsNow(p); await shut(p);
+    for (const it of its) { if (it.dis) continue; if (it.sub) { if (path.length < 3) await walk(k, path.concat([it.l])); } else leaves.push([k, ...path, it.l]); }
+  }
+  for (const k of ["file", "edit", "image", "process", "analyze"]) await walk(k, []);
+  const ran = [], failed = [];
+  for (const L of leaves) {
+    try { await item(p, bid, L[0], ...L.slice(1)); ran.push(L.join(" › ")); }
+    catch (e) { failed.push(L.join(" › ") + ": " + e.message.split("\n")[0]); }
+    await shut(p);
+  }
+  check(`every item of the window's menus runs (${ran.length} clicked)`, !failed.length && ran.length > 80, failed.slice(0, 4).join(" | "));
+  check("the document's rules hold after them all", await read(p, () => { const e = projCheck(P()); return !e || !e.length; }));
+}, { timeout: 900000 });
+
+for (const [w, h] of [[1440, 900], [1024, 768]]) {
+  await page(`The bar is one row at ${w} px`, async p => {
+    await pickFiles(p, [NV]); await W(p, 1500);
+    const bid = await scanBid(p); const r = await barRows(p, bid);
+    check(`one row at ${w} px, nothing past its edge`, r.rows === 1 && !r.over, JSON.stringify(r));
+  }, { vw: { width: w, height: h } });
+}
+await page("At 390 px the bar wraps and nothing goes past the screen", async p => {
+  await pickFiles(p, [NV]); await W(p, 1500);
+  const bid = await scanBid(p); const r = await barRows(p, bid);
+  check("nothing past the bar's edge", !r.over, JSON.stringify(r));
+  await win(p, bid).locator('[data-mxm="process"]').click(); await W(p, 300);
+  const box = await lastMenu(p).boundingBox(); await shut(p);
+  check("its Process menu fits the screen", box && box.x >= 0 && box.x + box.width <= 391, JSON.stringify(box));
+}, { vw: { width: 390, height: 800 } });
+
+await done();

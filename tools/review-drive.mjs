@@ -699,15 +699,16 @@ await page(async p => {
   await put(["20261118-0930-46_confocal_xy_image_Dev1Ctr1.dat", "20261118-0930-46_confocal_xy_image_Dev1Ctr2.dat"]);
   id = await front();
   const book = await p.evaluate(id => matBookOf(mxSt(mxBid(id)).sid).sheets.map(s => s.name), id);
-  await p.locator(`#w-${id} [data-mxch]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Composite/ }).last().click(); await W(500);
+  await p.locator(`#w-${id} [data-mxm="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Color/ }).last().hover(); await W(400);   // Image › Color, as Fiji's (FIJI_SPEC F.1)
+  await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Composite/ }).last().click(); await W(500);
   await p.locator(`#w-${id} [data-mxt="reader"]`).click(); await W(300);
   const bb = await p.locator(`#w-${id} .mximg`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await W(400);
   const two = await p.evaluate(id => { const el = document.querySelector(`#w-${id} .mxrd`), st = mxSt(mxBid(id)), b = matBookOf(st.sid), r = st.rd;
     return { rows: [...el.querySelectorAll(".srr .srl")].map(q => q.textContent), vals: [0, 1].map(k => (el.querySelector(`[data-srv="z${k}"]`) || {}).textContent), want: b.sheets.map(s => s.z[r.r * s.nx + r.c]) }; }, id);
   check(`a composite of ${book.join(" and ")}: the Reader gives each channel's value at the cell`, two.vals.length === 2 && two.want.every((w, k) => two.vals[k] && Math.abs(parseFloat(two.vals[k].replace(/−/g, "-")) - w) <= Math.abs(w) * 1e-5), JSON.stringify(two));
-  await p.locator(`#w-${id} [data-mxax]`).click(); await W(250);
+  await p.locator(`#w-${id} [data-mxm="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Axes, colour bar and grid" }).last().hover(); await W(400);
   const barOff = await p.locator(".menu:visible [role^=menuitem]", { hasText: "Colour bar" }).last().isDisabled();
-  await p.keyboard.press("Escape"); await W(200);
+  await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(200);
   check("…and the colour bar is not offered while they are a composite (each channel has its own range)", barOff === true, barOff);
   // the X–Y lines dragged by the vertical line: it follows, each place a cell's centre
   await p.locator(`#w-${id} [data-mxt="cross"]`).click(); await W(300);

@@ -139,26 +139,19 @@ Data
     Enhance contrast…  ## ↓; new (IMAGE_SPEC I.3): ImageJ's Process › Enhance Contrast, a share of the values saturated
     Scale bar…  ## ↓; new (IMAGE_SPEC I.7): ImageJ's Scale Bar on the image and its picture
     Remove the scale bar  ## ↓; new (IMAGE_SPEC I.7): while the matrix has one
-    Channels  ## ↓; new (IMAGE_SPEC I.7): the book's matrices of one size as ImageJ's composite (also the window's Channels button)
+    Channels  ## ↓; new (IMAGE_SPEC I.7): the book's matrices of one size as ImageJ's composite (also the window's Image › Color: FIJI_SPEC F.1)
       (Composite; Added, The brightest of them, The darkest of them; each channel; Colours: red, green, blue…)
-    Axes, colour bar and grid  ## ↓; new (IMAGE_SPEC I.8): shown with the image, titled from the file (also the window's Axes button and the image's right-click)
+    Axes, colour bar and grid  ## ↓; new (IMAGE_SPEC I.8): shown with the image, titled from the file (also the window's Image menu and the image's right-click)
       (Axes, Colour bar, Grid lines)
     Save the image as PNG  ## ↓; new (IMAGE_SPEC I.3): the image as shown, each cell a block of pixels, with its scale bar and calibration bar
-    Process  ## ↓; new (IMAGE_SPEC I.5): ImageJ's Process menu, each a new matrix that follows this one (also the window's Process button)
+    Process  ## ↓; new (IMAGE_SPEC I.5): ImageJ's Process menu, each a new matrix that follows this one (also the window's Process menu, in Fiji's order: FIJI_SPEC F.1)
       Smooth  ## ImageJ's Process › Smooth, at once
       Sharpen  ## at once
       Find edges  ## at once, Sobel's gradient
-      Gaussian blur…  ## sigma in cells or (Scaled units) in X and Y's unit
-      Unsharp mask…
+      Find maxima…  ## new route (FIJI_SPEC F.1): where Fiji has it; ImageJ's Process › Find Maxima, a row a maximum
+      Enhance contrast…  ## new route (FIJI_SPEC F.1): ImageJ's Process › Enhance Contrast, a share of the values saturated
       Binary  ## ImageJ's Process › Binary
         Convert to mask…  ## 255 in a threshold's range, 0 elsewhere
-      Subtract background…  ## the rolling ball or the sliding paraboloid
-      Filters  ## ImageJ's rank filters over a circle
-        Mean…
-        Median…
-        Minimum…
-        Maximum…
-        Variance…
       Math  ## ImageJ's Process › Math
         Add…
         Subtract…
@@ -174,6 +167,8 @@ Data
         Abs
         Reciprocal
         NaN background…  ## the values kept, the rest empty
+        Macro…  ## new route (FIJI_SPEC F.1): Kurve's Set values, a formula of each cell
+        Keep the values only  ## new route (FIJI_SPEC F.1); ↓ while the matrix is a formula's
       FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
         FFT  ## the power spectrum as ImageJ's FFT window, numbered in cycles per unit
         Inverse FFT  ## on a spectrum: the regions drawn on it kept or taken away
@@ -181,7 +176,17 @@ Data
         Bandpass filter…
         FD Math…  ## correlate, convolve, deconvolve two matrices
         Swap quadrants
-    Threshold  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Threshold panel beside the image (also the window's Threshold button)
+      Filters  ## ImageJ's Process › Filters, in Fiji's order (FIJI_SPEC F.1)
+        Gaussian blur…  ## ← Process (FIJI_SPEC F.1): sigma in cells or (Scaled units) in X and Y's unit
+        Median…
+        Mean…
+        Minimum…
+        Maximum…
+        Unsharp mask…  ## ← Process (FIJI_SPEC F.1)
+        Variance…
+      Image calculator…  ## new route (FIJI_SPEC F.1): Kurve's Arithmetic, two matrices or a number
+      Subtract background…  ## the rolling ball or the sliding paraboloid
+    Threshold  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Threshold panel beside the image (also the window's Image › Adjust › Threshold…)
     Analyze particles…  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Analyze Particles, a row a particle, outlines on the image
     Spots…  ## ↓; new (QUDI_SPEC Q.5): Kurve's own, each spot fitted with its errors
     Shift between scans…  ## ↓; new (QUDI_SPEC Q.8): two scans of one size registered to a hundredth of a cell, with an error
@@ -354,17 +359,10 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
       Smooth  ## ImageJ's Process › Smooth, at once
       Sharpen  ## at once
       Find edges  ## at once, Sobel's gradient
-      Gaussian blur…  ## sigma in cells or (Scaled units) in X and Y's unit
-      Unsharp mask…
+      Find maxima…  ## new route (FIJI_SPEC F.1): where Fiji has it; ImageJ's Process › Find Maxima, a row a maximum
+      Enhance contrast…  ## new route (FIJI_SPEC F.1): ImageJ's Process › Enhance Contrast, a share of the values saturated
       Binary  ## ImageJ's Process › Binary
         Convert to mask…  ## 255 in a threshold's range, 0 elsewhere
-      Subtract background…  ## the rolling ball or the sliding paraboloid
-      Filters  ## ImageJ's rank filters over a circle
-        Mean…
-        Median…
-        Minimum…
-        Maximum…
-        Variance…
       Math  ## ImageJ's Process › Math
         Add…
         Subtract…
@@ -380,6 +378,8 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
         Abs
         Reciprocal
         NaN background…  ## the values kept, the rest empty
+        Macro…  ## new route (FIJI_SPEC F.1): Kurve's Set values, a formula of each cell
+        Keep the values only  ## new route (FIJI_SPEC F.1); ↓ while the matrix is a formula's
       FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
         FFT  ## the power spectrum as ImageJ's FFT window, numbered in cycles per unit
         Inverse FFT  ## on a spectrum: the regions drawn on it kept or taken away
@@ -387,6 +387,16 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
         Bandpass filter…
         FD Math…  ## correlate, convolve, deconvolve two matrices
         Swap quadrants
+      Filters  ## ImageJ's Process › Filters, in Fiji's order (FIJI_SPEC F.1)
+        Gaussian blur…  ## ← Process (FIJI_SPEC F.1): sigma in cells or (Scaled units) in X and Y's unit
+        Median…
+        Mean…
+        Minimum…
+        Maximum…
+        Unsharp mask…  ## ← Process (FIJI_SPEC F.1)
+        Variance…
+      Image calculator…  ## new route (FIJI_SPEC F.1): Kurve's Arithmetic, two matrices or a number
+      Subtract background…  ## the rolling ball or the sliding paraboloid
     FFT  ## new (FIJI_SPEC F.2): the matrix in front's Process › FFT
       FFT
       Inverse FFT

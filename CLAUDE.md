@@ -1228,7 +1228,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   down from the largest Y, a missing cell NaN; the ImageDescription `ImageJ=1.54f`, `unit`, `yunit`, `vunit`, `min`, `max`,
   `xorigin` = 0.5 − lo/pw, `yorigin` = hi/ph + 0.5 (the least double where it would be 0, which ImageJ reads as none),
   `inverty=true`, `name`; `{bytes, desc, w, h, pw, ph, xo, yo, rx, ry, flipX, flipY, dev, lost}`). The page: `exportMatTiff(sid)`
-  (the matrix window's Matrix › ImageJ › Save as a TIFF (.tif), Publish › Matrix for ImageJ (.tif); the toast the pixels, their size,
+  (the matrix window's File › Save as › TIFF (.tif), Publish › Matrix for ImageJ (.tif); the toast the pixels, their size,
   single precision, values lost, a listed axis's spacing, an inexact pixel size). `tools/ref/ij_fixtures.mjs` writes TIFFs of 15
   matrices with matTiff and reads them with `tools/ref/ij_read.py` (Pillow, and ImageJ 1.54f's reading written out from its
   source: the rational, the description as java.util.Properties, `getX(x + 0.5)`, `getY(y + 0.5, h)` with inverty) into
@@ -1252,7 +1252,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   in ImageJ). The page: `ANA_FORMS.ijmeasure` (`#aQm`, `#aQr`, `#aQx0`/`#aQx1`, `#aQy0`/`#aQy1` in `.anarows`, `#aQp`, `#aQs`,
   `#aQmsg` the cells and the macro, or the refusal), `ijParsePts`, `ijmStart(sid)` (the matrix in front, its window's selection as
   a rectangle), the report's `ijmShow(id)` (the region drawn on the matrix's map, made if there is none) and `ijmHist(id)`;
-  Analyze › Image › Measure…, the matrix window's Matrix › ImageJ › Measure…. A matrix's map draws annotations now (`annoCtx`'s
+  Analyze › Image › Measure…, the matrix window's Analyze › Measure and Measure a region…. A matrix's map draws annotations now (`annoCtx`'s
   `heat` false for it; `addAnno` takes the matrix's units there). `tools/ref/ij_read.py` ports ImageJ's Measure (FloatStatistics'
   raw sums, OvalRoi, PolygonFiller with its float corners and bounds) and works the same definitions out in exact rationals;
   `fixtures/imagej.json`'s `meas` (9 images, 27 regions) and `measFail`; ref-test's `ijMeasure.cells`, `.order` (exact), `.geo`,
@@ -1275,7 +1275,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   samples and the makeLine); `ijxStart(sid)` (a tenth of the range, two digits), `ijpStart(sid)` (the window's selection corner to
   corner, else the middle row), `ijMapOf(sid)` (the matrix's map brought forward or made), the report's `ijxShow(id)` (an ellipse
   0.7 of a pixel across round each of the first 400, marked `ijx` with the analysis's id, replaced when asked again; one undo step),
-  `ijpPlot(id)`, `ijpShow(id)` (an arrow along the line). The matrix window's Matrix › ImageJ (Measure…, Find maxima…, Profile…,
+  `ijpPlot(id)`, `ijpShow(id)` (an arrow along the line). Data › Matrix › ImageJ (Measure…, Find maxima…, Profile…,
   Save as a TIFF (.tif)); Analyze › Image (Measure…, Find maxima…, Profile…). `tools/ref/ij_read.py` ports MaximumFinder and
   ProfilePlot (float arithmetic where ImageJ's is float); `fixtures/imagej.json`'s `peaks` (6 images: spots with a flat top and an
   edge maximum, whole-number ties, empty cells, a range under the prominence, one value, pixels not square on descending axes, each
@@ -1309,7 +1309,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   *Clock frequency of scanner (Hz)* or *pixel frequency*), `SPOT_RATE`, `SPOT_COUNTS` (Z's units), `spxStart(sid)` (the prominence five
   times 1.4826 × the median distance from the median, the noise by Z's unit and the header), the report's `spxShow(id)` (a ring at
   each spot's FWHM, an ellipse, or a 36-corner polygon turned; marked `spt`, replaced when asked again; one undo step) and
-  `spxPlot(id)` (Y against X with both errors). Analyze › Image › Spots…; the matrix window's Matrix › Spots…. References:
+  `spxPlot(id)` (Y against X with both errors). Analyze › Image › Spots…; the matrix window's Analyze › Spots…. References:
   `tools/ref/spot_fixtures.py` writes the NV scan (`tools/ref/qudi/nv/`, qudi's classic format: 64 × 64 over 8 µm, a 100 Hz clock, 13
   emitters, a pair 0.30 µm apart) and `fixtures/spots.json` (six cases worked out again with SciPy's least_squares from the same
   definitions); ref-test's `spotFit.count` (exact), `.values` (against their errors, 1e-6), `.errors` (1e-6) and `.truth` (a
@@ -1338,7 +1338,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `anaClean` know; each axis even and the cells the same size, else refused; the section *Shift*: `dx`, `sdx`, `dy`, `sdy` in the units
   (the grids' offset counted), `sx`, `ssx`, `sy`, `ssy` in cells, `r`, `up`; `p.out` "moved" or "diff" a matrix). The page: `ANA_FORMS.shift`
   (`#aSHa`, `#aSHb`, `#aSHm`, `#aSHu`, `#aSHn`, `#aSHt`, `#aSHo`, `#aSHmsg`), `shStart(sid)` (the second another of its size, its book's
-  first), the report's *Draw the map*; Analyze › Image › Shift between scans…, the matrix window's Matrix › Shift between scans….
+  first), the report's *Draw the map*; Analyze › Image › Shift between scans…, the matrix window's Analyze › Shift between scans….
   `tools/ref/shift_fixtures.py` (the registration in NumPy from the paper, a back scan of the NV scan) → `fixtures/shift.json`; ref-test's
   `regShift.shift` (the same grid point) and `regShift.r` (1e-12).
   **Intensities with their noise** (QUDI_SPEC Q.7): in MAT `kMeasure(M, reg, {noise, t, ring})` (over `ijRegion`'s cells: the sum and
@@ -1924,10 +1924,23 @@ graph first, with the taskbar kept at the bottom of the screen.
   `mxEdBegin`/`mxEdPlace`/`mxEdEnd` (a box over the cell; what is not a number stays marked), `mxWrite` (cells into a
   sheet of original data, one undo step, one record entry), `mxPaste`, `mxSelText`, `wireMx` (the keys of a sheet,
   Shift and Ctrl with them, Delete, Ctrl+A/C/V, a drag, headers selecting rows and columns, tabs with a double click to
-  rename and a right-click menu), `matMenuItems(sid)` (the window's Matrix button, the cells' and tabs' right-click),
+  rename and a right-click menu), `matMenuItems(sid)` (Data › Matrix for the matrix in front, the cells' and tabs' right-click),
+  **Fiji's menus on the window** (FIJI_SPEC F.1): the bar `.mxbar` is `.mxmenus` (`role=menubar`; `MX_MENUS` `[key, label, tooltip]`: file, edit,
+  image, process, analyze; a button `.mxmb[data-mxm]`, the Process one also `data-mxproc`; ← and → between them), the tools, the cell's
+  address and value (the Cells view), Plot, then Image and Cells; `mxMenuItems(id, k)` each menu in Fiji's order and names (File: New
+  matrix…, Open a picture…, Save as › TIFF and PNG, Delete; Edit: Undo, Copy, Selection › Select all, Select none, Add to manager; Image:
+  Adjust › Brightness/Contrast… (`mxBcOpen`), Threshold… (`mxThOpen`), Size… (Resample), Properties… (`matDimsDlg`), Color
+  (`mxChanItems`), Crop…, Rename…, Transform › Flip horizontally and vertically, Rotate 90 degrees right and left, Image to results,
+  then *Kurve* (half a turn, flips with the X or Y values, Transpose), Zoom › In, Out, View 100 %, To fit, Set (`mxMagItems`' levels),
+  Lookup tables (`mxLutItems`), then *Kurve*: Axes, colour bar and grid (`mxAxItems`), Results on the image; Process: `ijProcItems`;
+  Analyze: Measure (`mxMeasure` of a selection, else the ijmeasure dialog), Analyze particles…, Set scale…, Histogram, Plot profile
+  (`mxProfile` of a line, else the ijprofile dialog), Surface plot (`plotMatrix(sid, "3d")`), Tools › ROI Manager, Scale bar…, then
+  *Kurve*: Measure a region…, Profile across a width…, Spots…, Shift between scans…), `mxSelectAll`, `mxSelectNone` (`mxSelDrawn`); the
+  magnification in the title (`.mxmagt`, the fit's while fitted, written by `mxImgBar`); Fiji's keys with Shift on the image (`Shift+A`
+  Select none, `Shift+T` Threshold, `Shift+X` Crop, `Shift+P` Properties; C, M, K, T, H kept; the Reader's keep is t alone),
   **the image view** (IMAGE_SPEC I.2; `mxSt`'s `view` "img"|"cells", decided at the first drawing: an image unless the sheet
   holds nothing; `mag` (CSS px a cell along X), `cx`, `cy` (the image's point at the box's middle, in cells, row 0 the top),
-  `imk`, `isel` (a cell selected on the image); `.mxview-sw` `[data-mxv]`, `.mxzoom` `[data-mxz]`, `.mxinfo` with `.mxdim` and
+  `imk`, `isel` (a cell selected on the image); `.mxview-sw` `[data-mxv]`, Image › Zoom, `.mxinfo` with `.mxdim` and
   `.mxread`, `.mximg` with its canvas; `.mxwin.mximgv` hides the cell's address and value): in MAT `IJ_ZOOM`, `ijZoomUp`,
   `ijZoomDown` (ImageCanvas's levels) and `ij8(v, min, max)` (create8BitImage's index); `mxAspect(s)` (a cell's height to its
   width: the steps when X and Y share a unit, else 1), `mxDisp(s)` (grays over the range as floats), `mxLut`, `mxImage(s, d)` (a
@@ -1944,8 +1957,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `ijBCSet(k, v, dmin, dmax, min, max, sr)`; the tables as colour maps `ij:<table>` in `CMAPS` and `CMAP_LIST`, a name led by `~` the
   map reversed (`cmapStops`, `cmapOk`, `cmapCss` a strip; menus' items take `grad`); a sheet's `disp` {lut, inv, lo, hi} (`dispClean`, in
   `matClean`; `ijHistOf` per values; `matDispOf(s)` with `S.dispPv` a slider's preview; `matDispSet(sid, d, {burst, log})`; `dispText`,
-  `lutName`, `mxDispRedraw`, `mxLut(k, inv)` 256 entries; `mxDispLine` the info line's `.mxdsp`); the bar's `[data-mxlut]` (`.lsw`,
-  `.lnm`, `mxLutItems`) and `[data-mxbc]`; `.mxiw` holding `.mximg` and the panel `.mxbc` (`st.bc`; `mxBcDraw`, `mxBcWire`,
+  `lutName`, `mxDispRedraw`, `mxLut(k, inv)` 256 entries; `mxDispLine` the info line's `.mxdsp`); Image › Lookup tables (`mxLutItems`)
+  and Image › Adjust › Brightness/Contrast…; `.mxiw` holding `.mximg` and the panel `.mxbc` (`st.bc`; `mxBcDraw`, `mxBcWire`,
   `mxBcToggle`, `mxBcOpen`, `mxBcAct(id, "auto"|"reset"|"set"|"enh", sid)` with `S.ijAuto` per sheet and `S.ijSat`; `#bsLo`, `#bsHi`,
   `#bsAll`, `#beSat`); `mxSavePng`; `plotCfg` gives a matrix's graph its display (`cmap`, `matRng`) when the graph sets no `cmap`;
   `matTiff`'s `min`/`max`); **selections** (I.4: `MX_TOOLS` and `st.tool` (`.mxtools` `[data-mxt]`, the box's `data-tool`), `st.roi`
@@ -1981,7 +1994,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   the matrix an analysis reads carries `disp`. The page: `ANA_FORMS.ijproc` (`#aIPm` (never a matrix made from the analysis edited:
   `matFromAna(sid, aid)`, `S.anaEdit` set by `anaDlg`), `#aIPo`, `#aIPs` with `#aIPu` (ticking it turns the σ typed into the other unit),
   `#aIPw`, `#aIPr`, `#aIPb` with `#aIPlt`, `#aIPpb`, `#aIPsm`, `#aIPcr` (Subtract background's), `#aIPk`, `#aIPq`, `#aIPv`, `#aIPl`/`#aIPh`, rows shown by `data-ipr`, `#aIPmsg` the cells σ comes to or the
-  circle's), `ijProcItems(sid)` (the window's Process button `[data-mxproc]`, Matrix › Process, Analyze › Image › Process),
+  circle's), `ijProcItems(sid)` (in Fiji's order: Smooth, Sharpen, Find edges, Find maxima…, Enhance contrast…, Binary, Math (with Macro…, Set values, and Keep the values only), FFT, Filters (Gaussian blur first, Unsharp mask among them), Image calculator… (`matArithDlg`), Subtract background…; the window's Process menu `[data-mxproc]`, Data › Matrix › Process, Analyze › Image › Process),
   `ijProcRun(sid, kp)` (what needs no setting, through `anaMakeTyped`), `ijProcDlg(sid, op, mop)`, `ijProcOpen(aid, say)` (its window
   brought forward; a kind with `opensMat` opens its matrix after `anaDlg`, and `anaDone` after the worker when `S.anaOpen` names it);
   `mxFoot` says *Results of …* for an analysis's matrix); **Threshold** (I.6: in MAT `IJ_TH_METHODS` (Default, Huang, Intermodes, IsoData,
@@ -1992,7 +2005,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   in bin 0 unless `skip`, scaleAndSetThreshold's ±1e30 ends; `{t, lower, upper, min, max, hist, empty, n, inside}`); the sheet's
   `thr` {method or "manual", dark, skip, lo, hi} (`thrClean` in `matClean`, `matThrOf`, `matThrBy(s, method, dark, skip)`,
   `matThrSet(sid, t, {burst, log})` one undo step, `thrText`, `ijOfSheet(s)`), drawn in red over the image (`mxThrImage`, `MXTHR`,
-  `st.thShow`); the panel `.mxth` in `.mxside` (`[data-mxth]` on the bar, `st.th`, `mxThToggle` (opening it thresholds by Default, as
+  `st.thShow`); the panel `.mxth` in `.mxside` (Image › Adjust › Threshold…, Shift+T, `st.th`, `mxThToggle` (opening it thresholds by Default, as
   ImageJ's window), `mxThOpen(sid)`, `mxThDraw`, `mxThWire`: `[data-thm]` the method or By hand, `[data-thd]` dark, `[data-thk]` the
   empty cells left out, `[data-thl]`/`[data-thh]` a range typed, `.thn` the count and level, `[data-ths]` Show in red, `[data-tha]` auto,
   reset, mask, nan); Process's `mask` op (Convert to mask: 255 in the range, 0 elsewhere; `#aIPtm`, `#aIPdk`, `#aIPsk`, a range by
@@ -2029,9 +2042,9 @@ graph first, with the taskbar kept at the bottom of the screen.
   the width ImageJ's default at the window's magnification, its digits as typed); a book's `comp` (`compClean`: `{on, mode
   "sum"|"max"|"min", off}`), `mxChans(b, s)` (the book's sheets of s's size), `mxCompOn`, `mxCompImage(b, s)` (`MXCOMP`; a cell empty in
   every channel on clear), `matCompSet`, `matCompColours` (`IJ_CHAN`: red, green, blue, grays, cyan, magenta, yellow; one undo step),
-  `mxChanItems(sid)` (`[data-mxch]` on the bar while the book has two of one size, Matrix › Channels), `mxDispLine` and `mxRead` (each
-  channel's value) in a composite, the PNG the composite alone; `ijHistDlg(sid)` (H on the image, its right-click, Matrix › ImageJ ›
-  Histogram…, Analyze › Image › Histogram…: `ijMeasure` over `ijmStart`'s region in single precision, `.ijhistd` with `#ijhLog`,
+  `mxChanItems(sid)` (Image › Color, Data › Matrix › Channels), `mxDispLine` and `mxRead` (each
+  channel's value) in a composite, the PNG the composite alone; `ijHistDlg(sid)` (H on the image, its right-click, the window's Analyze ›
+  Histogram, Data › Matrix › ImageJ › Histogram…, Analyze › Image › Histogram…: `ijMeasure` over `ijmStart`'s region in single precision, `.ijhistd` with `#ijhLog`,
   `[data-ijh]` list, copy, plot (an `ijmeasure` analysis and `ijmHist`)); Analyze › Image › Scale bar…. `tools/ref/ij_scalebar.py` →
   `fixtures/ij-scalebar.json` (1620 numbers, 92 of the histogram's, 89 roundings, 680 bars, 12 composites; ref-test's
   `ijScaleBar.numbers`, `.bars`, `ijComposite.colours`, exact);
@@ -2042,7 +2055,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   port, dpr, im)`; `mxImgDraw` measures the margins from the numbers in view, `mxMargins`, up to three times, refits only a view that
   was at its fit, `st.fitM`, clips the image to the port; `mxImgAt` is null outside it, a press there pans; `mxZoomTo`, `mxZoomFit`
   (`st.mag=null`, the drawing fits), `mxImgReveal` through it). `mxAxPref`/`mxAxSet(k, on)` (`kurve.mxaxes` `{ax, bar, grid}`, per
-  browser; the axes and the colour bar on unless switched off, the grid when asked: the user's report of 17.12), `mxAxItems(id)` (the window's `[data-mxax]` button, the image's right-click and the Matrix menu's *Axes, colour bar and
+  browser; the axes and the colour bar on unless switched off, the grid when asked: the user's report of 17.12), `mxAxItems(id)` (the window's Image menu, the image's right-click and Data › Matrix's *Axes, colour bar and
   grid*), `mxAxCtx(box, ctx, s, comp)` (the box's font and tokens; `halo` the accent's opposite), `mxLabT`/`mxLabW`/`mxLabDraw`
   (tickLabel's numbers on the canvas, m×10ⁿ raised), `mxTk`, `mxAxTicks(g)`, `mxAxTitle(s, "x"|"y"|"z")` (the matrix's names and
   units, a qudi scan's *x position*, *y position* or *z position*), `mxAxesDraw` (a frame round `g.f`, ticks out, numbers, titles; the
@@ -4458,7 +4471,11 @@ and the preview at once, one unticked, a row dragged by its grip and moved by Al
 range in its own row, What it plots… showing the same rows). `fft.mjs` Process › FFT's (FIJI_SPEC F.2: the NV scan's power spectrum
 from the window's Process menu, numbered in cycles per µm, a period read off it, inverted back to the scan, an oval round its
 middle kept (a low pass), the Bandpass filter through its dialog, the scan correlated with itself at no offset, Swap quadrants
-undone, a cell typed over followed, a reload; Analyze › Image › FFT's options, a matrix not a power of two padded; 390 px). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+undone, a cell typed over followed, a reload; Analyze › Image › FFT's options, a matrix not a power of two padded; 390 px). `fijimenus.mjs`
+Fiji's menus on the matrix window (FIJI_SPEC F.1: the NV scan's window, its five menus and their items in Fiji's order, the tools in
+Fiji's order, the magnification in the title, Zoom, Brightness/Contrast, Threshold, a lookup table, Select all and none, the ROI
+Manager, Measure, FFT, Save as TIFF and Surface plot through the menus, the Shift keys, the old buttons' commands in Data › Matrix, every
+item of the five menus clicked once; the bar one row at 1600, 1440 and 1024 px, nothing past the screen at 390). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6721,6 +6738,10 @@ and testing a confocal objective `ux/spec/OBJECTIVE_SPEC.md` (its questions answ
 F.2 done 17.12: Process › FFT on a matrix (FFT, Inverse FFT with regions drawn on the spectrum kept or taken away, FFT options,
 the Bandpass filter, FD Math, Swap quadrants), each a new matrix that follows its input, every cell ImageJ 1.54f's in float
 arithmetic, a spectrum numbered in cycles per µm with the readout's period; Custom filter not yet. `tools/flows/fft.mjs` the story.
+Slice F.1 done 19.12: the matrix window's bar is Fiji's menus (File, Edit, Image, Process, Analyze, each in Fiji's order and under
+Fiji's names, Kurve's own under a heading *Kurve*), the tools in Fiji's order, the magnification in the window's title, Fiji's keys
+with Shift; one row at 1440 and 1024 px; Data › Matrix and the image's right-click keep Kurve's list. `tools/flows/fijimenus.mjs` the
+story (every item of the five menus clicked).
 
 ## Known gaps
 
@@ -7224,6 +7245,10 @@ arithmetic, a spectrum numbered in cycles per µm with the readout's period; Cus
   (not kept in colour); a formula reads x, y, i, j, constants and other matrices of the same size, cell by cell (no
   neighbours, no sums over a row); a matrix's graph draws it alone (no curves beside it, no readers, no cuts of it as a
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
+- Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
+  Image no Type, Canvas Size, Duplicate, Show Info, Stacks or Overlay; Analyze no Summarize, Set Measurements or Calibrate (F.3 to F.7);
+  Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's six and Kurve's two
+  (no Freehand, Angle, Wand, Text or Magnifying glass: F.6)
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes

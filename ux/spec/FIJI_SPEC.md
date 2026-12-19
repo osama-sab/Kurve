@@ -91,7 +91,7 @@ the shift between scans, Find maxima's numbers, every result following its matri
 
 ## 4. Slices <a id="4-slices"></a>
 
-**F.1 Fiji's menus and tools on the image window.** <a id="f1"></a> Decisions 1 and 2 for what Kurve has: every command it has
+**F.1 Fiji's menus and tools on the image window** (done 19.12: [Done](#f1-done)). <a id="f1"></a> Decisions 1 and 2 for what Kurve has: every command it has
 moved to Fiji's place and name, one row, the magnification in the title, Fiji's keys. **Checks**: every item of the window's
 menus runs (a flow clicks each), the bar is one row at 1440 and 1024 px, the old places' commands are all reachable, the drives
 and flows find each command where Fiji has it.
@@ -132,6 +132,25 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.1, 19.12** <a id="f1-done"></a>: the matrix window's bar is Fiji's menus, **File, Edit, Image, Process, Analyze**, then the
+tools, the cell's address and value (in the Cells view), Plot, and Image and Cells. Each menu in Fiji's order and under Fiji's names:
+File (New matrix…, Open a picture…, Save as › TIFF and PNG, Delete this matrix…); Edit (Undo, Copy, Selection › Select all, Select
+none, Add to manager); Image (Adjust › Brightness/Contrast…, Threshold…, Size…; Properties…; Color; Crop…; Rename…; Transform ›
+Flip horizontally and vertically, Rotate 90 degrees right and left, Image to results; Zoom › In, Out, View 100 %, To fit, Set;
+Lookup tables); Process (Smooth, Sharpen, Find edges, Find maxima…, Enhance contrast…, Binary, Math with Macro…, FFT, Filters with
+Gaussian blur and Unsharp mask among the rank filters, Image calculator…, Subtract background…); Analyze (Measure, Analyze
+particles…, Set scale…, Histogram, Plot profile, Surface plot, Tools › ROI Manager and Scale bar…). What Kurve adds is under a
+heading *Kurve* in the same menus (Transpose, a half turn and flips that keep the positions; Axes, colour bar and grid, Results on
+the image; Measure a region…, Profile across a width…, Spots…, Shift between scans…). Decision 1's Edit menu came with File, which
+Fiji's image window also reaches. The tools in Fiji's order (Rectangle, Oval, Polygon, Straight line, Point, Hand), then Kurve's
+Reader and X–Y lines; the magnification in the title, *(400 %)*, as Fiji's. Fiji's keys with Shift, as Fiji takes them when its
+control key is not required (the browser keeps Ctrl+Shift+T and Ctrl+Shift+C for itself): Shift+C Brightness/Contrast (C too),
+Shift+T Threshold, Shift+X Crop, Shift+P Properties, Shift+A Select none (Escape too); M, K, T, H kept, Ctrl+A Select all. Measure
+with nothing selected opens the region's dialog on the whole matrix; Plot profile without a line, the profile's dialog. One row at
+1440 and 1024 px (it was two and three). Data › Matrix and the image's right-click keep Kurve's own list, so the old buttons'
+commands are found there too. The flow is `tools/flows/fijimenus.mjs`: every item of the five menus clicked once (121), each
+menu's order, the keys, the bar's rows at four widths.
 
 **F.2, 17.12** <a id="f2-done"></a>: Process › FFT on a matrix, from the window's Process button, its Matrix menu and Analyze ›
 Image › FFT: **FFT** (the power spectrum as ImageJ's FFT window shows it), **Inverse FFT** (from a spectrum, the regions drawn

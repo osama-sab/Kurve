@@ -2954,3 +2954,23 @@ a class, and what is still a guess is said.
   whether they are kept or taken away, where ImageJ asks the person to know that white keeps and black removes.
 - **A correlation says its answer.** FD Math's correlation is usually wanted for one number, how far one image is moved from
   the other; its report says where the highest cell is, as the move that brings the second onto the first.
+
+### 2026-12-19: the image window's bar is Fiji's menus (FIJI_SPEC F.1)
+
+- **A Fiji user looks in Fiji's menus, so they are there.** The matrix window's bar had a dozen buttons (the zoom, Axes, the
+  lookup table, Contrast, Threshold, Channels, Selections, Process, Matrix) in two or three rows, and ImageJ's commands in four
+  places. It is now File, Edit, Image, Process and Analyze, each in Fiji's order and under Fiji's names (Image › Adjust ›
+  Brightness/Contrast…, Analyze › Tools › ROI Manager), then the tools, then Plot and Image | Cells: one row at 1440 and 1024 px.
+  The words are Fiji's even where Kurve's own were plainer (Plot profile, Set scale…), because a name a person already knows is
+  found without reading.
+- **What Kurve adds is labelled as Kurve's.** Kurve's commands that Fiji lacks (Spots, the shift between scans, flips that keep
+  the positions, the axes and colour bar) go in the menu where they belong, under a heading *Kurve*, so the Fiji part of each menu
+  reads exactly as Fiji's and the rest is plainly extra.
+- **The magnification is a fact of the window, as in Fiji.** It left the bar for the window's title, *(400 %)*; the zoom's
+  commands are Image › Zoom's and the keys (+, −, 0), as Fiji's.
+- **Fiji's keys where the browser lets them through.** Fiji's Ctrl+Shift shortcuts (Brightness/Contrast, Threshold, Crop) are
+  the browser's own (Chrome keeps Ctrl+Shift+T and Ctrl+Shift+C), so Kurve takes them with Shift alone, as Fiji does when its
+  control key is not required. The single letters Kurve had (C, M, K, T, H) stay.
+- **Nothing is lost in the move.** Data › Matrix and the image's right-click keep Kurve's own list, so a person used to the
+  old buttons finds each command there; Measure with nothing selected, and Plot profile without a line, open their dialogs
+  rather than saying no, as Fiji measures the whole image.
