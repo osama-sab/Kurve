@@ -98,8 +98,10 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 1. **The side view is the counts against the line**: a line drawn through the shape (or across the scan), its profile, counts
    against the distance along it, drawn beside the image as the line is moved.
 2. **A shape is placed where it is clicked**, not snapped (snapping can be asked for later).
-3. **Which profiles first**: explained to the user (lines through the shape, projections, the radial profile and encircled
-   energy); the line comes first, from answer 1; the others wait for the user's word.
+3. **Which profiles first: lines through the shape** (19.12, after the four kinds were explained: lines through the shape,
+   projections, the radial profile and encircled energy). A line through the shape's centre, horizontal, vertical, along its
+   long or short axis or at any angle, a band of a width averaged across, its samples' errors from shot noise, fitted. The
+   projections, the radial profile and encircled energy wait for the user's word.
 4. **An extracted plot is a fixed copy**: it does not change when the scan does (a snapshot, said in its comment).
 5. **One emitter at a time**, for now.
 6. **The objective's numbers cannot be given**: a basic setup for the theory, every number of it changeable (λ of excitation
@@ -108,10 +110,12 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 ## 6. Slices proposed, once answered <a id="6-slices"></a>
 
-- **O.1 A region by its size**: shapes typed in µm, centred by a click, typed, or snapped to the emitter; turned; kept in the
-  ROI Manager with their size. (FIJI_SPEC F.6's Specify, built first.)
-- **O.2 Inside the region**: line profiles through the centre with a width, projections, radial profile, encircled energy,
-  shown beside the image, each fitted (Gaussian, Lorentzian, Airy, edge) with its errors.
+- **O.1 A region by its size**: shapes typed in µm, centred where clicked or at a centre typed (snapping to the emitter
+  later, answer 2); turned; kept in the ROI Manager with their size. (FIJI_SPEC F.6's Specify, built first.)
+- **O.2 Lines through the region** (answer 3, first): a line through the shape's centre (horizontal, vertical, along its long
+  or short axis, at any angle), a band of a width averaged across, its counts against the distance along it beside the image
+  as the shape or the line moves, fitted (Gaussian, Lorentzian, Airy, edge) with its errors.
+- **O.2b Inside the region, the rest**, when asked: projections, the radial profile, encircled energy.
 - **O.3 Taken further**: each profile into a result sheet that follows the scan, plotted in one click.
 - **O.4 Lateral resolution of a scan**: every isolated emitter, the table, the averages, the histogram, theory beside, the
   averaged PSF.

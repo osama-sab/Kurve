@@ -44,7 +44,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 19.12
 
-- **F.1 done: Fiji's menus on the image window.** The matrix window's bar is File, Edit, Image, Process and Analyze, each in Fiji's order and under Fiji's names (Image › Adjust › Brightness/Contrast…, Process › FFT, Analyze › Measure), what Kurve adds under a heading *Kurve*; the tools in Fiji's order; the magnification in the title; Fiji's keys with Shift (Shift+C, T, X, P, A); one row at 1440 and 1024 px. The old buttons' commands are in Data › Matrix too. [Read](ux/spec/FIJI_SPEC.md#f1-done)
+- **Decided: lines through the shape come first** in the objective test: a line through the shape's centre (horizontal, vertical, along its axes or at any angle), a band of a width, its counts against the distance beside the image, fitted. Projections, the radial profile and encircled energy wait. Still built after FIJI_SPEC. [Read](ux/spec/OBJECTIVE_SPEC.md#5-answers)
+- **F.1 done: Fiji's menus on the image window.** The matrix window's bar is File, Edit, Image, Process and Analyze, each in Fiji's order and under Fiji's names (Image › Adjust › Brightness/Contrast…, Process › FFT, Analyze › Measure), what Kurve adds under a heading *Kurve*; the tools in Fiji's order; the magnification in the title; Fiji's keys with Shift (Shift+C, T, X, P, A); one row at 1440 and 1024 px. The old buttons' commands are in Data › Matrix too. [Read](ux/spec/FIJI_SPEC.md#f1-done) · [Diff](https://github.com/osama-sab/Kurve/commit/3157198cd1c9957430e102da42c220e43b553c26#diff-416b659f1e4a93ecc3c841cdcaa3ca01090479fad884083a23d69ff6a0984ac4)
 
 ### 17.12
 
