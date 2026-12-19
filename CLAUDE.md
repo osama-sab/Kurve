@@ -2099,6 +2099,33 @@ graph first, with the taskbar kept at the bottom of the screen.
   `#ifW`, kept or taken away, `#ifP`), `ijFftRead(s, c, r)` (the readout's period in the source's unit and θ over a spectrum);
   `ijProcRun(sid, kp, kind)`. `tools/ref/ij_fft.py` (ImageJ's FFT classes again in NumPy's float32, NumPy's |FFT|² and `fftfreq`) →
   `fixtures/ij-fft.json`; ref-test's `ijFFT.<op>` and `ijFdMath.<op>` (exact), `ijFFT.numpy`, `ijFFT.axes`, `ijFFT.roundtrip`.
+  **Process › Binary** (FIJI_SPEC F.3): in MAT ImageJ 1.54f's binary commands on a mask (a Uint8Array of 0 and 255, top row first; `fg`
+  the objects' value, 255 with Black background, Fiji's and Kurve's): `ijBin3(px, W, H, dil, count, fg, pad)` (ByteProcessor.filter's
+  ERODE and DILATE, a cell turned when `count` or more of its eight neighbours are of the other kind, the cells past the edge background,
+  or objects when eroding with Pad edges), `ijBinOutline` (an object cell with no background neighbour made background, the edge cells kept),
+  `IJ_SKEL1`, `IJ_SKEL2`, `ijBinSkel` (BinaryProcessor.skeletonize: the image padded with background, thinned by the two tables, even passes
+  codes 1 and 3, odd 2 and 3), `ijBinFill` (Landini's fill: the background reached from the edge through four neighbours kept, the rest
+  objects), `ijEdm(px, W, H, bgv)` (EDM.makeFloatEDM: the 8SSEDT in ints, (float), sqrt; Float32Array), `ijFindMax(F, W, H, tol, seg,
+  isEDM)` (MaximumFinder.findMaxima, not strict, no threshold, the edges' maxima kept: getSortedMaxPoints and analyzeAndMarkMaxima with
+  `trueEdmHeight` for an EDM; `seg` false its single points, else make8bit, cleanupMaxima, watershedSegment with the fate table and
+  processLevel in the directions 7 3 1 5 0 4 2 6, cleanupExtraLines when not an EDM, every level below 255 made 0), `IJ_BIN_OPS`,
+  `IJ_BIN_EDM`, `IJ_EDM_OUTS`, `ijBinary(M, {op, iter, count, black, pad, radius, out})` (an empty cell read as background, said, and left
+  empty; a cell of another value refused in words; Median ijRank's mean rounded at 128; Ultimate Points the EDM where its single points
+  are; Watershed the segmentation as objects; Voronoi the EDM of the background, turned over, segmented, its lines' distances; the EDM
+  outputs Overwrite (float + 0.5 clamped), 8-bit, 16-bit, 32-bit as ImageJ converts; `{z, notes, before, after, npts, maxd}`). In ANA
+  `IJ_BIN`, `IJ_BIN_CMD` (ImageJ's names: Close-, Fill Holes, Distance Map…), `IJ_BIN_SN` (the new sheet's suffix), `IJ_EDM_OUT`,
+  `IJ_BIN_IT`, `ijBinLabel`, `ANA_KINDS.ijbinary` (`typed`, `mat`, `opensMat`; `p.mat`, `op`, `iter`, `count`, `black`, `pad`, `radius`,
+  `out`; the sheet the settings and the object cells before and after, the points, the largest distance; the method ImageJ's Binary
+  Options and command after `run("8-bit")`; an EDM's Z named Distance in cells). The page: `ANA_FORMS.ijbinary` (`#aBNm`, `#aBNo`,
+  `#aBNi`, `#aBNc`, `#aBNr`, `#aBNe`, `#aBNb`, `#aBNp`, rows by `data-bnr`, `#aBNmsg` the objects' cells), `binOpts()`/`binOptsSet`
+  (`kurve.binopt`: iterations, count, black, pad, EDM output, as ImageJ's Binary Options in its preferences), `MASKC`, `matMaskCount(s)`,
+  `matIsMask(s)`, `ijBinRun(sid, op)` (at once with the options; not a mask: a toast with Convert to mask…), `ijBinDlg` (Median's),
+  `ijMakeBinary(sid)` (the threshold set on the matrix made a mask at once, else Convert to mask's dialog), `ijBinOptsDlg(sid)` (`#boI`,
+  `#boC`, `#boB`, `#boP`, `#boE`, `#boD` Do), `ijBinItems(sid)` (Process › Binary in Fiji's order: Make binary, Convert to mask…, Erode,
+  Dilate, Open, Close, Median…, Outline, Fill holes, Skeletonize, Distance map, Ultimate points, Watershed, Voronoi, Options…; a mask's
+  commands disabled with the reason on another matrix). `tools/ref/ij_binary.py` (the same classes again in Python from the source) →
+  `fixtures/ij-binary.json`; ref-test's `ijBinary.<op>` (every cell, exact), and outside ImageJ `ijBinary.scipy` (SciPy's binary erosion,
+  dilation, fill holes and the outline) and `ijBinary.edt` (distance_transform_edt below 13 cells).
   `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
   `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
@@ -4475,7 +4502,12 @@ undone, a cell typed over followed, a reload; Analyze › Image › FFT's option
 Fiji's menus on the matrix window (FIJI_SPEC F.1: the NV scan's window, its five menus and their items in Fiji's order, the tools in
 Fiji's order, the magnification in the title, Zoom, Brightness/Contrast, Threshold, a lookup table, Select all and none, the ROI
 Manager, Measure, FFT, Save as TIFF and Surface plot through the menus, the Shift keys, the old buttons' commands in Data › Matrix, every
-item of the five menus clicked once; the bar one row at 1600, 1440 and 1024 px, nothing past the screen at 390). `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
+item of the five menus clicked once; the bar one row at 1600, 1440 and 1024 px, nothing past the screen at 390). `binary.mjs` Process ›
+Binary's (FIJI_SPEC F.3: the NV scan's Binary commands waiting for a mask, a threshold set by Image › Adjust, Make binary from it,
+Watershed, Fill holes, Outline, Skeletonize, Erode, Open, Close, the distance map, ultimate points and Voronoi each the cells ijBinary
+gives, Binary Options with Do and a 32-bit output kept in the browser, Median… with its radius, undo, a cell of the scan typed over
+followed through the mask to the watershed, a reload; Convert to mask… from Analyze › Image with Black background off; 1024 and 390 px).
+`ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
 error column's owner, every derived column's source, the active column a Y there, graphs' curves and panels there, annotations'
@@ -6742,6 +6774,10 @@ Slice F.1 done 19.12: the matrix window's bar is Fiji's menus (File, Edit, Image
 Fiji's names, Kurve's own under a heading *Kurve*), the tools in Fiji's order, the magnification in the window's title, Fiji's keys
 with Shift; one row at 1440 and 1024 px; Data › Matrix and the image's right-click keep Kurve's list. `tools/flows/fijimenus.mjs` the
 story (every item of the five menus clicked).
+Slice F.3 done 19.12: Process › Binary on a mask (Make binary, Convert to mask, Erode, Dilate, Open, Close, Median, Outline, Fill holes,
+Skeletonize, Distance map, Ultimate points, Watershed, Voronoi, Options with Do), each a new matrix that follows its mask, every cell
+ImageJ 1.54f's (a second port in Python, and SciPy's erosion, dilation, hole filling and exact distance transform beside).
+`tools/flows/binary.mjs` the story.
 
 ## Known gaps
 
@@ -7249,6 +7285,10 @@ story (every item of the five menus clicked).
   Image no Type, Canvas Size, Duplicate, Show Info, Stacks or Overlay; Analyze no Summarize, Set Measurements or Calibrate (F.3 to F.7);
   Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's six and Kurve's two
   (no Freehand, Angle, Wand, Text or Magnifying glass: F.6)
+- Process › Binary (F.3): on a mask, a matrix of 0 and 255 only (ImageJ's 8-bit binary image; Make binary or Convert to mask makes
+  one); Outline draws its line inside the objects, as ImageJ's documentation says (ImageJ's source read as written, with Black
+  background, would draw it outside: not checked by running ImageJ); Make binary needs a threshold set on the matrix, else it opens
+  Convert to mask's dialog (ImageJ's own picks one); the options are this browser's, as ImageJ's preferences are its computer's
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes

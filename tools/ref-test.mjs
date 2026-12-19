@@ -648,6 +648,23 @@ if (fixtures["ij-fft"]) {
   { const c = FX.cases[0], r = FF(mat(c.z, c.nx, c.ny), { op: "ifft" }); let mx = 0, e = 0; for (const q of c.z) mx = Math.max(mx, Math.abs(q)); c.z.forEach((q, i) => { e = Math.max(e, Math.abs(r.z[i] - q) / mx); });
     note("ijFFT.roundtrip", e, c.name); }
 }
+/* ---- ImageJ's Process › Binary (FIJI_SPEC F.3): every cell of each operation against tools/ref/ij_binary.py's port of ImageJ 1.54f
+   (the count of cells that differ, so 0 is every one equal, empty alike); outside ImageJ, Erode, Dilate, Fill holes and Outline against
+   SciPy's binary_erosion, binary_dilation and binary_fill_holes, and the distance map against distance_transform_edt below 13 cells,
+   where ImageJ's 8SSEDT is exact (the count of cells that differ) ---- */
+if (fixtures["ij-binary"]) {
+  const B = get("ijBinary"), FX = fixtures["ij-binary"], mat = (z, nx, ny) => ({ nx, ny, xs: [...Array(nx).keys()], ys: [...Array(ny).keys()], z });
+  for (const c of FX.cases) c.ops.forEach((p, k) => { const r = B(mat(c.z, c.nx, c.ny), p), w = c.want[k]; let bad = 0, at = "";
+    if (r.fail) { bad = w.length; at = r.fail; } else for (let i = 0; i < w.length; i++) { const a = r.z[i], b = w[i]; if (!(a === b || a == null && b == null)) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } }
+    note("ijBinary." + p.op, bad, `${c.name}, ${JSON.stringify(p)}${at ? ", " + at : ""}`); });
+  const SP = { erode: { op: "erode" }, erodePad: { op: "erode", pad: true }, dilate: { op: "dilate" }, fill: { op: "fill" }, outline: { op: "outline" } };
+  for (const c of FX.scipy) { for (const [k, p] of Object.entries(SP)) { const r = B(mat(c.z, c.nx, c.ny), p); let bad = 0, at = "";
+      for (let i = 0; i < c[k].length; i++) if (r.z[i] !== c[k][i]) { bad++; if (!at) at = `cell ${i}: ${r.z[i]} against ${c[k][i]}`; }
+      note("ijBinary.scipy", bad, `${c.name}, ${k}${at ? ", " + at : ""}`); }
+    if (c.edt) { const r = B(mat(c.z, c.nx, c.ny), { op: "edm", out: "32" }); let bad = 0, at = "";
+      c.edt.forEach((e, i) => { if (e < 13 && r.z[i] !== Math.fround(e)) { bad++; if (!at) at = `cell ${i}: ${r.z[i]} against ${e}`; } });
+      note("ijBinary.edt", bad, `${c.name}${at ? ", " + at : ""}`); } }
+}
 /* ---- ImageJ's AutoThresholder and setAutoThreshold of a 32-bit image (IMAGE_SPEC I.6): each method's level on 32 histograms,
    each image's level, range and count against tools/ref/ij_threshold.py's port of ImageJ 1.54f (the count that differ) ---- */
 if (fixtures["ij-threshold"]) {

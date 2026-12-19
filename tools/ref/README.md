@@ -113,6 +113,20 @@ ImageProcessor.updateComposite with Java's int arithmetic, the tables from `fixt
 `fixtures/ij-scalebar.json`; ref-test's `ijScaleBar.numbers`, `ijScaleBar.bars` and `ijComposite.colours` (exact).
 Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_scalebar.py`.
 
+`tools/ref/ij_fft.py` (FIJI_SPEC F.2) is ImageJ 1.54f's Process › FFT written again from its source in NumPy's float32: FHT (its tables,
+dfht3, the 2D transform by rows and columns with Bracewell's step, the power spectrum scaled 1–254), FFT's padding with the mean, its
+masks drawn on the spectrum and smoothed, the inverse; FFTFilter's bandpass with stripes; FFTMath's correlate, convolve and deconvolve.
+`fixtures/ij-fft.json`; ref-test's `ijFFT.<output>` and `ijFdMath.<operation>` (every cell, exact), and outside ImageJ `ijFFT.numpy` (the
+raw power spectrum against NumPy's fft2) and `ijFFT.axes` (against fftfreq).
+`tools/ref/ij_binary.py` (FIJI_SPEC F.3) is ImageJ 1.54f's Process › Binary written again from its source: ByteProcessor's ERODE and
+DILATE with their edges, BinaryProcessor's outline and skeletonize (its two tables), Binary's fill and median, EDM's makeFloatEDM, and
+MaximumFinder on the distance map (trueEdmHeight, the analysis of the maxima, make8bit, cleanupMaxima, the watershed with its fate
+table, cleanupExtraLines) for Ultimate Points, Watershed and Voronoi, on thirteen masks (discs touching and apart, a ring, a line,
+smoothed random fields, points, a chain, empty cells, a row, a column, 2 × 2, full and empty) and 24 settings. `fixtures/ij-binary.json`;
+ref-test's `ijBinary.<operation>` (every cell, exact), and outside ImageJ `ijBinary.scipy` (Erode, Dilate, Fill holes and Outline against
+SciPy's binary morphology) and `ijBinary.edt` (the distance map against distance_transform_edt below 13 cells, where ImageJ's is exact).
+Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_binary.py`.
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,

@@ -2974,3 +2974,24 @@ a class, and what is still a guess is said.
 - **Nothing is lost in the move.** Data › Matrix and the image's right-click keep Kurve's own list, so a person used to the
   old buttons finds each command there; Measure with nothing selected, and Plot profile without a line, open their dialogs
   rather than saying no, as Fiji measures the whole image.
+
+### 2026-12-19: Process › Binary as Fiji's (FIJI_SPEC F.3)
+
+- **A mask is a matrix of 0 and 255, and the commands say when there is none.** ImageJ's binary commands refuse anything but an
+  8-bit image of 0 and 255; Kurve's matrices are numbers of any size, so Process › Binary lists every command in Fiji's order and
+  keeps those that need a mask disabled on a scan of counts, the tooltip saying *A mask is needed* and how to make one. Make binary
+  and Convert to mask… are always there, first, as Fiji's.
+- **Make binary uses the threshold already set.** In Fiji, Make Binary takes the threshold shown in red; Kurve does the same with the
+  threshold set on the matrix (Image › Adjust › Threshold), and with none opens Convert to mask's dialog rather than guessing a
+  method and a background for the person.
+- **The objects are white, as Fiji's.** Kurve's masks hold 255 in the objects, which is Fiji's Black background; Binary Options can
+  turn it off (the objects the cells of 0), and says so in each result's report.
+- **Binary Options are a preference, as in ImageJ.** Iterations, count, pad edges and the distance map's output are ImageJ's
+  preferences, used by every Erode and Distance map until changed; Kurve keeps them in this browser, and each result stores the
+  values it used, so changing the options never changes a result already made. Options… keeps ImageJ's *Do* list, which runs an
+  operation with the options just set.
+- **Every result is a new matrix that follows its mask** (IMAGE_SPEC decision 9, unchanged): Erode does not change the mask, it makes
+  *…_erode*, worked out again when the mask changes, and so on through a chain (a scan, its mask, the mask dilated, its watershed).
+- **Outline as ImageJ says it is.** ImageJ's documentation puts the outline inside the objects; its source, read as written, would
+  put it outside with Black background (it reads the image from before its inversion). Kurve draws it inside and says so in the
+  reference; the difference could not be settled by running ImageJ here.

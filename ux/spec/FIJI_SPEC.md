@@ -106,7 +106,7 @@ matrices, inverse or not), Custom Filter (another matrix as the filter). **Check
 with empty cells, stripes, masks of each shape; the frequency axes against NumPy's `fftfreq`; a flow that finds Process ›
 FFT, makes the spectrum of the NV scan, draws a circle on it, takes the inverse, and filters it.
 
-**F.3 Process › Binary.** <a id="f3"></a> Make Binary, Erode, Dilate, Open, Close, Median, Outline, Fill Holes, Skeletonize,
+**F.3 Process › Binary** (done 19.12: [Done](#f3-done)). <a id="f3"></a> Make Binary, Erode, Dilate, Open, Close, Median, Outline, Fill Holes, Skeletonize,
 Distance Map, Ultimate Points, Watershed, Voronoi, and Options (iterations, count, black background), from `BinaryProcessor`,
 `Binary` and `EDM`, exact.
 
@@ -132,6 +132,27 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.3, 19.12** <a id="f3-done"></a>: Process › Binary on a mask (a matrix of 0 and 255), in the window's Process menu, Data ›
+Matrix › Process and Analyze › Image › Process, in Fiji's order: **Make binary** (the threshold set on the matrix made a mask; with
+none, Convert to mask's dialog), **Convert to mask…**, **Erode**, **Dilate**, **Open**, **Close** (ImageJ's Close-), **Median…** (its
+radius asked, 3 to begin with), **Outline**, **Fill holes**, **Skeletonize**, **Distance map**, **Ultimate points**, **Watershed**,
+**Voronoi** and **Options…** (iterations, count, black background, pad edges, the distance map's output, kept in this browser as
+ImageJ's preferences, with its *Do* list). A mask's commands are disabled on another matrix, the tooltip saying why. Each result is a
+new matrix that follows its mask, named as ImageJ names its windows' results (*…_erode*, *…_watershed*, *…_EDM*); an empty cell is
+read as background and left empty. ImageJ 1.54f's `ByteProcessor` (ERODE, DILATE and their edges), `BinaryProcessor` (outline,
+skeletonize with its two tables), `Binary` (fill, median), `EDM` and `MaximumFinder` (the distance map's maxima with the height
+corrected for the ridge, the watershed with its fate table, Voronoi on the map turned over) written out in the MAT block (`ijBinary`)
+and again in Python from the same source (`tools/ref/ij_binary.py`): the two agree on every cell of 242 results (thirteen masks:
+discs touching and apart with a ring, a line and specks, the same with Black background off, two smoothed random fields, points,
+a chain, empty cells, a row, a column, 2 × 2, full and empty). Outside ImageJ: Erode, Dilate (count 1, with and without pad edges),
+Fill holes and Outline equal SciPy's binary morphology on every cell, and the distance map equals SciPy's exact distance transform
+below 13 cells, as ImageJ's documentation claims. Outline is drawn inside the objects, as ImageJ's documentation says; its source,
+read as written, would put it outside with Black background (Binary.outline inverts the image and BinaryProcessor then reads the undo
+copy from before the inversion), which could not be checked by running ImageJ here. The flow is `tools/flows/binary.mjs`: the NV
+scan thresholded and made binary, dilated three times so neighbouring emitters touch (12 objects become 8) and cut apart again by
+Watershed (10), filled, outlined, thinned, its distance map, ultimate points and Voronoi, the options with Do, Median…, undo, a cell of
+the scan typed over followed through the mask, a reload, and Black background off.
 
 **F.1, 19.12** <a id="f1-done"></a>: the matrix window's bar is Fiji's menus, **File, Edit, Image, Process, Analyze**, then the
 tools, the cell's address and value (in the Cells view), Plot, and Image and Cells. Each menu in Fiji's order and under Fiji's names:

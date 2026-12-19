@@ -11093,6 +11093,51 @@ ANA_KINDS.ijproc={label:"Process (ImageJ)", base:"Processed", baseOf:ijProcLabel
     const method=`ImageJ 1.54f's ${op==="math"?"Process › Math › ":IJ_RANK.includes(op)?"Process › Filters › ":op==="gauss"||op==="unsharp"?"Process › Filters › ":"Process › "}${cmd.replace(/\.\.\.$/,"")} of ${mq.name} (${M.ny} × ${M.nx}): ${how}, in Java's single-precision arithmetic step by step on ImageJ's image of the matrix, its values rounded to single precision as ImageJ's 32-bit image holds them${["smooth","sharpen","edges","gauss","unsharp"].includes(op)||IJ_RANK.includes(op)?", the cells past the edge the edge's own, as ImageJ takes them":""}. ${skip?` Beyond ImageJ, the empty cells left out: ${op==="gauss"||op==="unsharp"?"the Gaussian of the values (an empty cell 0) over the Gaussian of where there are values, both ImageJ's":"each circle's cells with a value alone"}, a cell empty before left empty; ImageJ itself lets an empty cell spread.`:""} In ImageJ, on the TIFF Kurve writes for this matrix: ${macro}`;
     return {tables:[{cols}],report:{sections:[{title:lab,tables:[{head:["","Value"],rows}]}],method},notes:r.notes,
       mat:{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z:r.z,xname:M.xname||"X",xunit:xu,yname:M.yname||"Y",yunit:yu,zname,zunit,sname:`${mq.name}_${IJ_PROC_SN[mop||op]}`,disp:op==="mask"?{lut:"ij:grays"}:M.disp||null}}; }};
+/* ImageJ's Process › Binary (FIJI_SPEC F.3): a mask eroded, dilated, opened, closed, smoothed by its median, outlined, filled,
+   thinned, or turned into its distance map, ultimate points, watershed or Voronoi lines, worked out as ImageJ works them on its 8-bit
+   binary image (ijBinary), into a matrix of the analysis's own that follows its input; its sheet the settings and counts, its method
+   the commands that do the same in ImageJ (Binary's Options, then the command). */
+const IJ_BIN=[["erode","Erode"],["dilate","Dilate"],["open","Open"],["close","Close"],["median","Median"],["outline","Outline"],["fill","Fill holes"],["skel","Skeletonize"],["edm","Distance map"],["uep","Ultimate points"],["watershed","Watershed"],["voronoi","Voronoi"]];
+const IJ_BIN_CMD={erode:"Erode",dilate:"Dilate",open:"Open",close:"Close-",median:"Median",outline:"Outline",fill:"Fill Holes",skel:"Skeletonize",edm:"Distance Map",uep:"Ultimate Points",watershed:"Watershed",voronoi:"Voronoi"};
+const IJ_BIN_SN={erode:"erode",dilate:"dilate",open:"open",close:"close",median:"median",outline:"outline",fill:"filled",skel:"skeleton",edm:"EDM",uep:"UEP",watershed:"watershed",voronoi:"Voronoi"};
+const IJ_EDM_OUT=[["overwrite","Overwrite"],["8","8-bit"],["16","16-bit"],["32","32-bit"]], IJ_BIN_IT=["erode","dilate","open","close"];
+function ijBinLabel(p){ const e=IJ_BIN.find(e=>e[0]===(p&&p.op)); return e?e[1]:"Binary"; }
+ANA_KINDS.ijbinary={label:"Binary (ImageJ)", base:"Binary", baseOf:ijBinLabel, titleOf:p=>`${ijBinLabel(p)} (ImageJ)`, typed:true, typedWhat:"a matrix", mat:true, opensMat:true,
+  help:"ImageJ's Process › Binary on a mask (cells of 0 and 255): Erode, Dilate, Open, Close, Median, Outline, Fill holes, Skeletonize, Distance map, Ultimate points, Watershed and Voronoi, worked out as ImageJ works them, into a new matrix that follows its input",
+  heavy(p,ins){ const q=ins.find(q=>q.mat); if(!q) return false; const n=q.mat.z.length, r=+p.radius||3;
+    return p.op==="median"?n*(Math.PI*r*r+1)>4e7:["uep","watershed","voronoi","skel"].includes(p.op)?n>1e6:n*(IJ_BIN_IT.includes(p.op)?(+p.iter||1):1)>4e6; },
+  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."};
+    const M=mq.mat, op=IJ_BIN.some(e=>e[0]===p.op)?p.op:null; if(!op) return {fail:"Choose an operation."};
+    const G=ijGeom({v:M.xs},{v:M.ys},M.nx,M.ny); if(G.fail) return {fail:G.fail};
+    const black=p.black!==false, it=+(p.iter==null?1:p.iter), cn=+(p.count==null?1:p.count), out=IJ_EDM_OUT.some(e=>e[0]===p.out)?p.out:"overwrite", edm=IJ_BIN_EDM.includes(op), itOp=IJ_BIN_IT.includes(op);
+    const r=ijBinary({nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z},{op,iter:it,count:cn,black,pad:!!p.pad,radius:p.radius,out}); if(r.fail) return {fail:r.fail+"."};
+    const lab=ijBinLabel(p), outN=IJ_EDM_OUT.find(e=>e[0]===out)[1], rows=[["Operation",lab],["Of",mq.name],["Cells",`${M.ny} × ${M.nx}`],["Objects",black?"the cells of 255 (Black background)":"the cells of 0 (Black background off)"]];
+    if(itOp) rows.push(["Iterations",it],["Count",cn]); if(op==="erode"||op==="open"||op==="close") rows.push(["Pad edges when eroding",p.pad?"yes":"no"]);
+    if(op==="median") rows.push(["Radius",`${fmt(+p.radius,6)} cells`]);
+    if(edm) rows.push(["Output",`${outN}${out==="32"?"":", each rounded"}${out==="overwrite"||out==="8"?", 255 at most":out==="16"?", 65535 at most":""}`]);
+    rows.push(["Object cells before",r.before]); if(r.after!=null) rows.push(["Object cells after",r.after]);
+    if(op==="uep") rows.push(["Points",r.npts]); if(r.maxd!=null) rows.push([op==="voronoi"?"Largest distance on a line":"Largest distance",`${fmt(r.maxd,6)} cells`]);
+    let nv=0; for(const q of r.z) if(q!=null) nv++; rows.push(["Cells with a value",nv]);
+    const cols=[{k:"what",name:lab,unit:"",role:"ignore",vals:rows.map(e=>e[0])},{k:"val",name:"Value",unit:"",role:"ignore",vals:rows.map(e=>typeof e[1]==="number"?e[1]:String(e[1]))}];
+    const past=p.pad?"the cells past the edge counted as objects":"the cells past the edge counted as background", times=it===1?"once":`${it} times`;
+    const how={erode:`each object cell with ${cn} or more background cells among its eight neighbours made background, ${times}; ${past}`,
+      dilate:`each background cell with ${cn} or more object cells among its eight neighbours made an object, ${times}; the cells past the edge counted as background`,
+      open:`Erode (${cn} or more background neighbours) then Dilate, each ${times}; ${past} in Erode`,
+      close:`Dilate (${cn} or more object neighbours) then Erode, each ${times}; ${past} in Erode`,
+      median:`the mean over ImageJ's circular kernel of radius ${fmt(+p.radius,6)} cells, rounded, the cells at 128 or more made 255 and the rest 0: each cell the majority of its circle`,
+      outline:"each object cell with no background among its eight neighbours made background, leaving a line one cell wide inside each object; the cells on the image's edge kept as they were",
+      fill:"the background reached from the image's edge through four neighbours kept, every other cell made an object, so the holes are filled (Landini's fill)",
+      skel:"the objects thinned to lines one cell wide by ImageJ's two tables of the 256 neighbourhoods, from the right and bottom then the left and top, until nothing changes; the image padded with background where an object touches its edge",
+      edm:"each object cell given its distance in cells to the nearest background cell (ImageJ's 8SSEDT after Leymarie and Levine, exact below 13 cells), the cells past the edge not background",
+      uep:"the distance map's maxima found as ImageJ's Find Maxima finds them on it (prominence 0.5, each height corrected for where its ridge lies), each given its distance, the rest 0",
+      watershed:"the objects cut at their necks: the distance map's maxima (prominence 0.5) grown down level by level through ImageJ's fate table, so that two never join; the lines between made background",
+      voronoi:"the background divided among the objects by lines of equal distance to the two nearest, from the distance map of the background (its maxima found with prominence 0.5 on the map turned over); each line cell given its distance, the rest 0"}[op];
+    const opts=`iterations=${it} count=${cn}${black?" black":""}${p.pad?" pad":""} edm=${outN} do=Nothing`;
+    const method=`ImageJ 1.54f's Process › Binary › ${IJ_BIN_CMD[op]} of ${mq.name} (${M.ny} × ${M.nx}): ${how}, on ImageJ's 8-bit image of the mask, as ImageJ works it (its source written out step by step).`;
+    const macro=`run("Options...", "${opts}"); run("${IJ_BIN_CMD[op]}"${op==="median"?`, "radius=${+p.radius}"`:""});`;
+    const zu=M.zunit||"", zn=M.zname||"Z", zname=op==="edm"?"Distance":op==="uep"?"Ultimate points":op==="voronoi"?"Voronoi lines":zn, zunit=edm?"cells":zu;
+    return {tables:[{cols}],report:{sections:[{title:lab,tables:[{head:["","Value"],rows}]}],method:`${method} In ImageJ, on the TIFF Kurve writes for this matrix: run("8-bit"); ${macro}`},notes:r.notes,
+      mat:{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z:r.z,xname:M.xname||"X",xunit:M.xunit||"",yname:M.yname||"Y",yunit:M.yunit||"",zname,zunit,sname:`${mq.name}_${IJ_BIN_SN[op]}`,disp:{lut:"ij:grays"}}}; }};
 /* ImageJ's Process › FFT (FIJI_SPEC F.2): the power spectrum and FFT Options' outputs (a matrix of the transform's size numbered in
    cycles per unit, zero at its middle: Kurve's own), Inverse FFT of an FFT's source with regions of the spectrum kept or taken away,
    the Bandpass filter (or its filter), Swap quadrants; and FD Math of two matrices. Each a new matrix that follows its input. */
@@ -12614,6 +12659,192 @@ function ijFdMathM(MA,MB,p){ const op=["correlate","convolve","deconvolve"].incl
   const a=fill(A,"first"); if(!a) return {fail:"The first matrix has no values."}; const b=MB?fill(B,"second"):null; if(MB&&!b) return {fail:"The second matrix has no values."};
   const inv=p.inv!==false, r=ijFdMath(a,b,N,op,inv), z=new Array(N*N); for(let q=0;q<N;q++) for(let c=0;c<N;c++) z[(N-1-q)*N+c]=r[q*N+c];
   return {z,N,inv,notes,pw:A.G.pw,ph:A.G.ph,ax:inv?ijLagAxes(N,A.G.pw,A.G.ph):ijFftAxes(N,A.G.pw,A.G.ph)}; }
+/* ImageJ's Process › Binary (FIJI_SPEC F.3) on a mask as ImageJ's binary commands take it, an 8-bit image of 0 and 255: px a
+   Uint8Array, top row first, W by H; fg the objects' value (255 with Black background, Fiji's choice and Kurve's masks'; 0 without).
+   Written out from ImageJ 1.54f's source: ByteProcessor.filter and filterEdge (ERODE, DILATE: the cells past the edge background, or
+   objects with Pad edges when eroding), BinaryProcessor (outline; skeletonize by its two tables, the image padded with background when
+   an object touches its edge), Binary (fill: Landini's, the background reached from the edge through four neighbours; median: RankFilters'
+   mean rounded, then threshold(128, 255)), EDM (makeFloatEDM, the 8SSEDT after Leymarie and Levine, in ints and floats as written) and
+   MaximumFinder.findMaxima on the distance map with prominence 0.5 (getSortedMaxPoints and analyzeAndMarkMaxima with trueEdmHeight,
+   make8bit, cleanupMaxima, watershedSegment with its fate table and processLevel, cleanupExtraLines for Voronoi, Java's floats kept). */
+const IJ_SKEL1=[0,0,0,0,0,0,1,3,0,0,3,1,1,0,1,3,0,0,0,0,0,0,0,0,0,0,2,0,3,0,3,3,
+  0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,3,0,2,2,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+  2,0,0,0,0,0,0,0,2,0,0,0,2,0,0,0,3,0,0,0,0,0,0,0,3,0,0,0,3,0,2,0,
+  0,0,3,1,0,0,1,3,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+  2,3,1,3,0,0,1,3,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+  2,3,0,1,0,0,0,1,0,0,0,0,0,0,0,0,3,3,0,1,0,0,0,0,2,2,0,0,2,0,0,0];
+const IJ_SKEL2=[0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,2,2,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,2,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+  0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+// One pass of Erode (dil false) or Dilate: a cell turned when `count` or more of its eight neighbours are of the other kind.
+function ijBin3(px,W,H,dil,count,fg,pad){ const bg=255-fg, out=new Uint8Array(W*H), past=!dil&&pad?fg:bg, keep=dil?fg:bg, other=dil?bg:fg;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x; if(px[i]===keep){ out[i]=keep; continue; } let c=0;
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const a=x+dx, b=y+dy; if((a<0||a>=W||b<0||b>=H?past:px[b*W+a])===keep) c++; }
+    out[i]=c>=count?keep:other; }
+  return out; }
+// Outline: an object cell with no background among its eight neighbours made background; the cells on the image's edge as they were.
+function ijBinOutline(px,W,H,fg){ const bg=255-fg, out=px.slice();
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x; if(px[i]===bg) continue;
+    if(!(px[i-W-1]===bg||px[i-W]===bg||px[i-W+1]===bg||px[i-1]===bg||px[i+1]===bg||px[i+W-1]===bg||px[i+W]===bg||px[i+W+1]===bg)) out[i]=bg; }
+  return out; }
+function ijBinSkel(px,W,H,fg){ const bg=255-fg, W2=W+2, H2=H+2, p=new Uint8Array(W2*H2).fill(bg);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) p[(y+1)*W2+x+1]=px[y*W+x];
+  const thin=(pass,T)=>{ const c=p.slice(); let n=0;
+    for(let y=1;y<H2-1;y++) for(let x=1;x<W2-1;x++){ const i=y*W2+x; if(c[i]===bg) continue; let ix=0;
+      if(c[i-W2-1]!==bg) ix|=1; if(c[i-W2]!==bg) ix|=2; if(c[i-W2+1]!==bg) ix|=4; if(c[i+1]!==bg) ix|=8; if(c[i+W2+1]!==bg) ix|=16; if(c[i+W2]!==bg) ix|=32; if(c[i+W2-1]!==bg) ix|=64; if(c[i-1]!==bg) ix|=128;
+      const code=T[ix]; if((pass&1)===1?code===2||code===3:code===1||code===3){ p[i]=bg; n++; } }
+    return n; };
+  let pass=0, k; do { k=thin(pass++,IJ_SKEL1); k+=thin(pass++,IJ_SKEL1); } while(k>0);
+  do { k=thin(pass++,IJ_SKEL2); k+=thin(pass++,IJ_SKEL2); } while(k>0);
+  const out=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let x=0;x<W;x++) out[y*W+x]=p[(y+1)*W2+x+1]; return out; }
+function ijBinFill(px,W,H,fg){ const bg=255-fg, m=new Uint8Array(W*H), st=[], push=i=>{ if(!m[i]&&px[i]===bg){ m[i]=1; st.push(i); } };
+  for(let y=0;y<H;y++){ push(y*W); push(y*W+W-1); } for(let x=0;x<W;x++){ push(x); push((H-1)*W+x); }
+  while(st.length){ const i=st.pop(), x=i%W, y=(i-x)/W; if(x>0) push(i-1); if(x<W-1) push(i+1); if(y>0) push(i-W); if(y<H-1) push(i+W); }
+  const out=new Uint8Array(W*H); for(let i=0;i<W*H;i++) out[i]=m[i]?bg:fg; return out; }
+// The distance map: each cell not of value bgv its distance in cells to the nearest cell of that value, the cells past the edge not
+// counted (EDM.makeFloatEDM with edgesAreBackground false). Float32Array.
+function ijEdm(px,W,H,bgv){ const f=Math.fround, N=W*H, F=new Float32Array(N), NO=-1, MAXI=2147483647;
+  for(let i=0;i<N;i++) if(px[i]!==bgv) F[i]=3.4028234663852886e38;
+  const b0=new Int32Array(W), b1=new Int32Array(W);
+  const md=(pts,pPrev,pDiag,x,y)=>{ let dsq=MAXI; const p0=pts[x]; let near=p0;
+    if(p0!==NO){ const a=x-(p0&0xffff), b=y-((p0>>16)&0xffff), d=a*a+b*b; if(d<dsq) dsq=d; }
+    if(pDiag!==p0&&pDiag!==NO){ const a=x-(pDiag&0xffff), b=y-((pDiag>>16)&0xffff), d=a*a+b*b; if(d<dsq){ near=pDiag; dsq=d; } }
+    if(pPrev!==pDiag&&pPrev!==NO){ const a=x-(pPrev&0xffff), b=y-((pPrev>>16)&0xffff), d=a*a+b*b; if(d<dsq){ near=pPrev; dsq=d; } }
+    pts[x]=near; return f(dsq); };
+  const line=y=>{ let off=y*W, pts=b0, pPrev=NO, pDiag=NO;
+    for(let x=0;x<W;x++,off++){ const nd=pts[x]; if(px[off]===bgv) pts[x]=x|y<<16; else { const d2=md(pts,pPrev,pDiag,x,y); if(F[off]>d2) F[off]=d2; } pPrev=pts[x]; pDiag=nd; }
+    off--; pts=b1; pPrev=NO; pDiag=NO;
+    for(let x=W-1;x>=0;x--,off--){ const nd=pts[x]; if(px[off]===bgv) pts[x]=x|y<<16; else { const d2=md(pts,pPrev,pDiag,x,y); if(F[off]>d2) F[off]=d2; } pPrev=pts[x]; pDiag=nd; } };
+  b0.fill(NO); b1.fill(NO); for(let y=0;y<H;y++) line(y);
+  b0.fill(NO); b1.fill(NO); for(let y=H-1;y>=0;y--) line(y);
+  for(let i=0;i<N;i++){ const v=F[i]; F[i]=v<=0?0:f(Math.sqrt(v)); }
+  return F; }
+/* MaximumFinder.findMaxima of a float image F (W by H) with prominence tol, not strict, no threshold, the edges' maxima kept: seg false
+   its single points (MAX_POINT) 255, else the watershed segmentation (the particles 255, lines and background 0). isEDM as ImageJ's. */
+function ijFindMax(F,W,H,tol,seg,isEDM){ const f=Math.fround, SQ2=f(1.4142135624), N=W*H, DX=[0,1,1,1,0,-1,-1,-1], DY=[-1,-1,0,1,1,1,0,-1], dO=[-W,-W+1,1,W+1,W,W-1,-1,-W-1];
+  const within=(x,y,d)=>d===0?y>0:d===1?x<W-1&&y>0:d===2?x<W-1:d===3?x<W-1&&y<H-1:d===4?y<H-1:d===5?x>0&&y<H-1:d===6?x>0:x>0&&y>0;
+  const MAXIMUM=1, LISTED=2, PROCESSED=4, MAX_AREA=8, EQUAL=16, MAX_POINT=32, ELIMINATED=64, T=new Uint8Array(N);
+  const tH=(x,y)=>{ const o=x+y*W, v=F[o]; if(x===0||y===0||x===W-1||y===H-1||v===0) return v; let h0=f(v+f(0.5*SQ2)), ridge=false;
+    for(let d=0;d<4;d++){ const v1=F[o+dO[d]], v2=F[o+dO[(d+4)%8]]; let h; if(v>=v1&&v>=v2){ ridge=true; h=f(f(v1+v2)/2); } else h=Math.min(v1,v2); h=f(h+(d%2===0?1:SQ2)); if(h0>h) h0=h; }
+    return ridge?h0:v; };
+  let gmin=3.4028234663852886e38, gmax=-3.4028234663852886e38; for(let i=0;i<N;i++){ const v=F[i]; if(gmin>v) gmin=v; if(gmax<v) gmax=v; }
+  let mp=[];
+  if(gmax>gmin){ const cand=[];
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=x+y*W, v=F[i]; if(v===gmin) continue; const vT=isEDM?tH(x,y):v, inner=y!==0&&y!==H-1&&x!==0&&x!==W-1; let isMax=true;
+      for(let d=0;d<8;d++) if(inner||within(x,y,d)){ const vN=F[i+dO[d]], vNT=isEDM?tH(x+DX[d],y+DY[d]):vN; if(vN>v&&vNT>vT){ isMax=false; break; } }
+      if(isMax){ T[i]=MAXIMUM; cand.push(i); } }
+    const vF=f(2e9/f(gmax-gmin)), key=new Map(); for(const i of cand){ const x=i%W, fv=isEDM?tH(x,(i-x)/W):F[i]; key.set(i,ijJavaInt(f(f(fv-gmin)*vF))); }
+    mp=cand.sort((a,b)=>key.get(a)-key.get(b)||a-b); }
+  const mse=f(f(1.1)*(isEDM?f(SQ2/2):f(f(gmax-gmin)/2e9))), tl=f(tol), L=new Int32Array(N);
+  for(let k=mp.length-1;k>=0;k--){ let o0=mp[k]; if(T[o0]&PROCESSED) continue; let x0=o0%W, y0=(o0-x0)/W, v0=isEDM?tH(x0,y0):F[o0], sortErr;
+    do { L[0]=o0; T[o0]|=EQUAL|LISTED; let len=1, li=0, maxPossible=true, xE=x0, yE=y0, nE=1; sortErr=false;
+      do { const off=L[li], x=off%W, y=(off-x)/W, inner=y!==0&&y!==H-1&&x!==0&&x!==W-1;
+        for(let d=0;d<8;d++){ const o2=off+dO[d]; if(!(inner||within(x,y,d))||(T[o2]&LISTED)) continue; if(isEDM&&F[o2]<=0) continue;
+          if(T[o2]&PROCESSED){ maxPossible=false; break; }
+          const x2=x+DX[d], y2=y+DY[d], v2=isEDM?tH(x2,y2):F[o2];
+          if(v2>f(v0+mse)){ maxPossible=false; break; }
+          else if(v2>=f(v0-tl)){ if(v2>v0){ sortErr=true; o0=o2; v0=v2; x0=x2; y0=y2; } L[len++]=o2; T[o2]|=LISTED; if(v2===v0){ T[o2]|=EQUAL; xE+=x2; yE+=y2; nE++; } } }
+        li++; } while(li<len);
+      if(sortErr){ for(let j=0;j<len;j++) T[L[j]]=0; }
+      else { const reset=~(maxPossible?LISTED:(LISTED|EQUAL)); xE/=nE; yE/=nE; let best=1e20, ni=0;
+        for(let j=0;j<len;j++){ const off=L[j], x=off%W, y=(off-x)/W; T[off]&=reset; T[off]|=PROCESSED;
+          if(maxPossible){ T[off]|=MAX_AREA; if(T[off]&EQUAL){ const d2=(xE-x)*(xE-x)+(yE-y)*(yE-y); if(d2<best){ best=d2; ni=j; } } } }
+        if(maxPossible) T[L[ni]]|=MAX_POINT; }
+    } while(sortErr); }
+  if(!mp.length) T.fill(PROCESSED|MAX_AREA);
+  if(!seg){ const out=new Uint8Array(N); for(let i=0;i<N;i++) out[i]=T[i]&MAX_POINT?255:0; return out; }
+  // make8bit: the values 1–254, below the threshold 0, the maxima's areas 255
+  const thr=isEDM?0.5:null, minV=isEDM?1:gmin, offset=minV-(gmax-minV)*(1/253/2-1e-6); let factor=253/(gmax-minV); if(isEDM&&factor>1) factor=1;
+  const P=new Uint8Array(N), jr=x=>Number.isNaN(x)?0:Math.round(x);
+  for(let i=0;i<N;i++){ const raw=F[i]; if(thr!==null&&raw<thr) P[i]=0; else if(T[i]&MAX_AREA) P[i]=255; else { const v=1+jr((raw-offset)*factor); P[i]=v<1?1:v<=254?v:254; } }
+  // cleanupMaxima: each maximum not kept lowered to its saddle's level
+  for(let k=mp.length-1;k>=0;k--){ const o0=mp[k]; if(T[o0]&(MAX_AREA|ELIMINATED)) continue; let lo=P[o0]+1, len=1, last=1, saddle=false; L[0]=o0; T[o0]|=LISTED;
+    while(!saddle&&lo>0){ lo--; last=len; let li=0;
+      do { const off=L[li], x=off%W, y=(off-x)/W, inner=y!==0&&y!==H-1&&x!==0&&x!==W-1;
+        for(let d=0;d<8;d++){ const o2=off+dO[d]; if(!(inner||within(x,y,d))||(T[o2]&LISTED)) continue;
+          if((T[o2]&MAX_AREA)||((T[o2]&ELIMINATED)&&P[o2]>=lo)){ saddle=true; break; }
+          else if(P[o2]>=lo&&!(T[o2]&ELIMINATED)){ L[len++]=o2; T[o2]|=LISTED; } }
+        if(saddle) break; li++; } while(li<len); }
+    for(let j=0;j<len;j++) T[L[j]]&=~LISTED;
+    for(let j=0;j<last;j++){ P[L[j]]=lo; T[L[j]]|=ELIMINATED; } }
+  // watershedSegment: from the highest level down, each level's cells set to 255 in the eight directions as the fate table allows
+  const hist=new Int32Array(256); for(let i=0;i<N;i++) hist[P[i]]++;
+  const co=new Int32Array(Math.max(1,N-hist[0]-hist[255])), ls=new Int32Array(256); let hv=0, o=0;
+  for(let v=1;v<255;v++){ ls[v]=o; o+=hist[v]; if(hist[v]>0) hv=v; }
+  { const lo=new Int32Array(hv+1); for(let i=0;i<N;i++){ const v=P[i]; if(v>0&&v<255){ co[ls[v]+lo[v]]=i; lo[v]++; } } }
+  const fate=new Int32Array(256);
+  for(let item=0;item<256;item++){ const s=[]; for(let i=0;i<8;i++) s[i]=(item>>i&1)===1;
+    for(let i=0;i<8;i++) if(s[(i+4)%8]) fate[item]|=1<<i;
+    for(let i=0;i<8;i+=2) if(s[i]){ s[(i+1)%8]=true; s[(i+7)%8]=true; }
+    let tr=0; for(let i=0;i<8;i++) if(s[i]!==s[(i+1)%8]) tr++; if(tr>=4) fate[item]=0; }
+  const set=new Int32Array(N), seq=[7,3,1,5,0,4,2,6];
+  const level1=(pass,start,n)=>{ let nc=0, nu=0; const mask=1<<pass;
+    for(let i=0;i<n;i++){ const off=co[start+i], x=off%W, y=(off-x)/W; let ix=0;
+      if(y>0&&P[off-W]===255) ix^=1; if(x<W-1&&y>0&&P[off-W+1]===255) ix^=2; if(x<W-1&&P[off+1]===255) ix^=4; if(x<W-1&&y<H-1&&P[off+W+1]===255) ix^=8;
+      if(y<H-1&&P[off+W]===255) ix^=16; if(x>0&&y<H-1&&P[off+W-1]===255) ix^=32; if(x>0&&P[off-1]===255) ix^=64; if(x>0&&y>0&&P[off-W-1]===255) ix^=128;
+      if((fate[ix]&mask)===mask) set[nc++]=off; else co[start+(nu++)]=off; }
+    for(let i=0;i<nc;i++) P[set[i]]=255; return nc; };
+  for(let level=hv;level>=1;level--){ let rem=hist[level], idle=0;
+    while(rem>0&&idle<8){ let di=0; do { const n=level1(seq[di%8],ls[level],rem); rem-=n; if(n>0) idle=0; di++; } while(rem>0&&idle++<8); }
+    if(rem>0&&level>1){ let nx=level; do nx--; while(nx>1&&hist[nx]===0);
+      if(nx>0){ let ne=ls[nx]+hist[nx];
+        for(let i=0,p=ls[level];i<rem;i++,p++){ const off=co[p], x=off%W, y=(off-x)/W; let add=false;
+          if(x===0||y===0||x===W-1||y===H-1) add=true; else for(let d=0;d<8;d++) if(within(x,y,d)&&P[off+dO[d]]===0){ add=true; break; }
+          if(add) co[ne++]=off; }
+        hist[nx]=ne-ls[nx]; } } }
+  if(!isEDM){ // cleanupExtraLines: a lone point or patch, and a line ending inside a particle, taken away
+    const nR=(x,y)=>{ const off=x+y*W, inner=y!==0&&y!==H-1&&x!==0&&x!==W-1; let c=0, prev=true, first=true;
+      for(let d=0;d<8;d++){ let ps=prev; if(inner||within(x,y,d)){ const on=P[off+dO[d]]!==255; if((d&1)===0) ps=on; else if(!on) ps=false; } else ps=true;
+        if(ps&&!prev) c++; prev=ps; if(d===0) first=ps; }
+      if(first&&!prev) c++; return c; };
+    const rmLine=(x,y)=>{ P[x+W*y]=255; let cont;
+      do { cont=false; const inner=y!==0&&y!==H-1&&x!==0&&x!==W-1;
+        for(let d=0;d<8;d+=2) if(inner||within(x,y,d)){ const v=P[x+W*y+dO[d]]; if(v!==255&&v!==0){ const r=nR(x+DX[d],y+DY[d]); if(r<=1){ x+=DX[d]; y+=DY[d]; P[x+W*y]=255; cont=r===1; break; } } }
+      } while(cont); };
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const v=P[x+y*W]; if(v!==255&&v!==0){ const r=nR(x,y); if(r===0) P[x+y*W]=255; else if(r===1) rmLine(x,y); } } }
+  for(let i=0;i<N;i++) if(P[i]<255) P[i]=0;
+  return P; }
+const IJ_BIN_OPS=["erode","dilate","open","close","median","outline","fill","skel","edm","uep","watershed","voronoi"], IJ_BIN_EDM=["edm","uep","voronoi"], IJ_EDM_OUTS=["overwrite","8","16","32"];
+/* One of them on a matrix holding a mask: ImageJ's image of it (each value 0 or 255; an empty cell read as background, said, and left
+   empty), the operation, and the result in the matrix's own order. p: {op, iter (1–100), count (1–8), black (false: the objects 0),
+   pad, radius (Median's), out (the distance map's: "overwrite" or "8" (each rounded, 255 at most), "16", "32")}. {z, notes, before,
+   after, npts, maxd} or {fail}. */
+function ijBinary(M,p){ p=p||{}; const op=IJ_BIN_OPS.includes(p.op)?p.op:null; if(!op) return {fail:"Choose an operation."};
+  const I=ijImage(M,true); if(I.fail) return I; const {G,W,H,v}=I, N=W*H, f=Math.fround, fg=p.black===false?0:255, bg=255-fg, notes=[];
+  const px=new Uint8Array(N); let other=0, empty=0;
+  for(let i=0;i<N;i++){ const q=v[i]; if(!Number.isFinite(q)){ px[i]=bg; empty++; } else if(q===0||q===255) px[i]=q; else other++; }
+  if(other) return {fail:`Process › Binary works on a mask, cells of 0 and 255 only, as ImageJ's binary image (Process › Binary › Convert to mask… makes one); this matrix has ${other} cell${other===1?"":"s"} of other values`};
+  const iter=+(p.iter==null?1:p.iter), count=+(p.count==null?1:p.count);
+  if(["erode","dilate","open","close"].includes(op)){ if(!(Number.isInteger(iter)&&iter>=1&&iter<=100)) return {fail:"Iterations are a whole number from 1 to 100, as ImageJ's"};
+    if(!(Number.isInteger(count)&&count>=1&&count<=8)) return {fail:"Count is a whole number from 1 to 8, as ImageJ's"}; }
+  if(empty) notes.push(`${empty} empty cell${empty===1?" was":"s were"} read as background (ImageJ's 8-bit image has none) and ${empty===1?"is":"are"} left empty.`);
+  let r=null, E=null, npts=0; const rep=(a,dil)=>{ for(let k=0;k<iter;k++) a=ijBin3(a,W,H,dil,count,fg,!!p.pad); return a; };
+  if(op==="erode") r=rep(px,false); else if(op==="dilate") r=rep(px,true); else if(op==="open") r=rep(rep(px,false),true); else if(op==="close") r=rep(rep(px,true),false);
+  else if(op==="median"){ const rd=+p.radius; if(!(rd>=0.5&&rd<=100)) return {fail:"The radius is from 0.5 to 100 cells"};
+    const m=ijRank(Float32Array.from(px),W,H,rd,"mean"); r=new Uint8Array(N); for(let i=0;i<N;i++) r[i]=(Math.trunc(f(m[i]+0.5))&255)>=128?255:0; }
+  else if(op==="outline") r=ijBinOutline(px,W,H,fg); else if(op==="fill") r=ijBinFill(px,W,H,fg); else if(op==="skel") r=ijBinSkel(px,W,H,fg);
+  else if(op==="edm") E=ijEdm(px,W,H,bg);
+  else if(op==="uep"){ E=ijEdm(px,W,H,bg); const m=ijFindMax(E,W,H,0.5,false,true); for(let i=0;i<N;i++){ if(m[i]===0) E[i]=0; else npts++; } }
+  else if(op==="watershed"){ const m=ijFindMax(ijEdm(px,W,H,bg),W,H,0.5,true,true); r=new Uint8Array(N); for(let i=0;i<N;i++) r[i]=m[i]===255?fg:bg; }
+  else { E=ijEdm(px,W,H,fg); for(let i=0;i<N;i++) E[i]=-E[i]; const m=ijFindMax(E,W,H,0.5,true,false); for(let i=0;i<N;i++){ E[i]=-E[i]; if(m[i]===255) E[i]=0; } }
+  let out=r, maxd=null;
+  if(E){ maxd=0; for(let i=0;i<N;i++) if(E[i]>maxd) maxd=E[i]; const kind=IJ_EDM_OUTS.includes(p.out)?p.out:"overwrite"; out=new Float64Array(N);
+    for(let i=0;i<N;i++){ const e=E[i]; let q;
+      if(kind==="32") q=e; else if(kind==="16"){ let x=e<0?0:e>65535?65535:e; q=Math.trunc(x+0.5); }
+      else if(kind==="8"){ let iv=Math.trunc((e<0?0:e)+0.5); q=iv>255?255:iv; }
+      else { let x=f(e+0.5); if(x<0) x=0; if(x>255) x=255; q=Math.trunc(x); }
+      out[i]=q; } }
+  let before=0, after=0; for(let i=0;i<N;i++){ if(Number.isFinite(v[i])&&px[i]===fg) before++; if(r&&Number.isFinite(v[i])&&r[i]===fg) after++; }
+  const z=new Array(N).fill(null);
+  for(let py=0;py<H;py++){ const row=G.row(py); for(let x=0;x<W;x++){ const i=py*W+x; if(Number.isFinite(v[i])) z[row*W+G.col(x)]=out[i]; } }
+  return {z,notes,before,after:r?after:null,npts,maxd}; }
 /* ==MAT:END== */
 /* ==SIG:START== Signal processing and mathematics (ux/spec/SIGNAL_SPEC.md, wave 5), pure: the transform of any
    length, windows and spectra (5.1); the later slices' filters, correlation, envelopes, wavelets, interpolation and
@@ -26175,6 +26406,33 @@ const ANA_FORMS={
       return ""; },
     valid(r){ return !ANA_FORMS.ijproc.why(r); },
     inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+  ijbinary:{noGroup:true,
+    html(p){ const M=matAll().filter(q=>!matFromAna(q.s.id,S.anaEdit)), sid=p.mat&&M.some(q=>q.s.id===p.mat)?p.mat:(M.some(q=>q.s.id===matFront())?matFront():(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x)), op=IJ_BIN.some(e=>e[0]===p.op)?p.op:"erode", o=Object.assign(binOpts(),p);
+      return `<div class="grid2 bndlg"><label for="aBNm">Matrix</label><select id="aBNm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
+        <label for="aBNo">Operation</label><select id="aBNo">${IJ_BIN.map(([k,t])=>`<option value="${k}"${k===op?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aBNi" class="tipd" data-bnr="i" title="How many times Erode or Dilate is done, 1 to 100, as ImageJ's Binary Options">Iterations</label><span class="anarows" data-bnr="i"><input id="aBNi" type="text" class="num" value="${v(o.iter)}"></span>
+        <label for="aBNc" class="tipd" data-bnr="i" title="How many of a cell's eight neighbours must be of the other kind before it changes, 1 to 8 (1 is the usual erosion and dilation; more takes only corners and spurs away)">Count</label><span class="anarows" data-bnr="i"><input id="aBNc" type="text" class="num" value="${v(o.count)}"></span>
+        <label for="aBNr" class="tipd" data-bnr="r" title="The circle's radius in cells, as ImageJ's Binary › Median asks (3 to begin with)">Radius</label><span class="anarows" data-bnr="r"><input id="aBNr" type="text" class="num" value="${v(o.radius==null?3:o.radius)}"> cells</span>
+        <label for="aBNe" class="tipd" data-bnr="e" title="As ImageJ's EDM output: Overwrite and 8-bit each distance rounded and 255 at most, 16-bit rounded, 32-bit as worked out">Output</label><select id="aBNe" data-bnr="e">${IJ_EDM_OUT.map(([k,t])=>`<option value="${k}"${k===(o.out||"overwrite")?" selected":""}>${t}</option>`).join("")}</select>
+        <span></span><span class="anarows"><label class="chk tipd" title="The objects are the cells of 255 (white on black), as Kurve's masks and Fiji's; off, the cells of 0"><input type="checkbox" id="aBNb"${o.black===false?"":" checked"}> Black background</label><label class="chk tipd" data-bnr="p" title="Erode counts the cells past the image's edge as objects, so objects touching the edge are not eaten from it"><input type="checkbox" id="aBNp"${o.pad?" checked":""}> Pad edges when eroding</label></span></div>
+        <p class="note" id="aBNmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijbinary, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const msg=()=>{ const r=vals(), op=r.aBNo, on={i:IJ_BIN_IT.includes(op),p:op==="erode"||op==="open"||op==="close",e:IJ_BIN_EDM.includes(op),r:op==="median"};
+        box.querySelectorAll("[data-bnr]").forEach(el=>{ el.hidden=!on[el.dataset.bnr]; });
+        const w=F.why(r), el=box.querySelector("#aBNmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), s=matOf(o.mat); let t=`A new matrix of ${s.ny} × ${s.nx} that follows ${matName(o.mat)}`;
+        if(op==="median"){ const L=ijLineRadii(o.radius); t+=`: a circle of ${L[L.length-2]} cells, ${2*L[L.length-1]+1} wide`; }
+        const k=matMaskCount(s); el.textContent=`${t}. Objects: ${k.n[o.black?1:0]} cells${k.e?`; ${k.e} empty, read as background`:""}.`; };
+      box.addEventListener("input",msg); box.addEventListener("change",msg); msg(); },
+    read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, op=IJ_BIN.some(e=>e[0]===v.aBNo)?v.aBNo:"erode", o={mat:v.aBNm||null,op,black:!!v.aBNb};
+      if(IJ_BIN_IT.includes(op)){ o.iter=n(v.aBNi); o.count=n(v.aBNc); } if((op==="erode"||op==="open"||op==="close")&&v.aBNp) o.pad=true;
+      if(op==="median") o.radius=n(v.aBNr); if(IJ_BIN_EDM.includes(op)) o.out=IJ_EDM_OUTS.includes(v.aBNe)?v.aBNe:"overwrite"; return o; },
+    why(r){ const o=ANA_FORMS.ijbinary.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix."; const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G.fail;
+      if(!matIsMask(s)) return "This matrix is not a mask: Process › Binary works on cells of 0 and 255 only (Convert to mask… makes one).";
+      if(IJ_BIN_IT.includes(o.op)){ if(!(Number.isInteger(o.iter)&&o.iter>=1&&o.iter<=100)) return "Iterations are a whole number from 1 to 100."; if(!(Number.isInteger(o.count)&&o.count>=1&&o.count<=8)) return "Count is a whole number from 1 to 8."; }
+      if(o.op==="median"&&!(o.radius>=0.5&&o.radius<=100)) return "The radius is from 0.5 to 100 cells.";
+      return ""; },
+    valid(r){ return !ANA_FORMS.ijbinary.why(r); },
+    inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
   ijfft:{noGroup:true,
     html(p){ const M=matAll().filter(q=>!matFromAna(q.s.id,S.anaEdit)), sid=p.mat&&M.some(q=>q.s.id===p.mat)?p.mat:(M.some(q=>q.s.id===matFront())?matFront():(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x)), op=IJ_FFT_LAB[p.op]?p.op:"ps";
       const ops=IJ_FFT_FWD.concat(["bandpass","bpfilter","swap"],op==="ifft"?["ifft"]:[]);
@@ -29314,7 +29572,7 @@ function ijProcItems(sid){ const on=!S.readOnly&&!!matOf(sid), run=(op,mop)=>()=
     {label:"Find edges",enabled:on,title:"Sobel's gradient: where the values change fastest (Process › Find Edges)",run:run("edges")},
     {label:"Find maxima…",enabled:on,title:ANA_KINDS.ijmaxima.help,run:()=>anaDlg("ijmaxima",{p:ijxStart(sid)})},
     {label:"Enhance contrast…",enabled:on,title:"A share of the values saturated, the lookup table spanning the rest (Process › Enhance Contrast)",run:()=>mxBcAct(null,"enh",sid)},"-",
-    {label:"Binary",enabled:on,title:"ImageJ's Process › Binary",sub:()=>[{label:"Convert to mask…",title:"255 in a threshold's range and 0 elsewhere, the threshold by one of ImageJ's methods or typed",run:dlg("mask")}]},
+    {label:"Binary",enabled:on,title:"ImageJ's Process › Binary: masks eroded, dilated, opened, closed, outlined, filled, thinned, and their distance map, ultimate points, watershed and Voronoi",sub:()=>ijBinItems(sid)},
     {label:"Math",enabled:on,title:"Arithmetic on each value, as ImageJ's Process › Math",sub:()=>[
       {label:"Add…",run:dlg("math","add")},{label:"Subtract…",run:dlg("math","sub")},{label:"Multiply…",run:dlg("math","mul")},{label:"Divide…",run:dlg("math","div")},
       {label:"Min…",title:"Values below it raised to it",run:dlg("math","min")},{label:"Max…",title:"Values above it lowered to it",run:dlg("math","max")},{label:"Gamma…",run:dlg("math","gamma")},"-",
@@ -29330,6 +29588,49 @@ function ijProcItems(sid){ const on=!S.readOnly&&!!matOf(sid), run=(op,mop)=>()=
       {label:"Variance…",title:"How much the values vary about each cell",run:dlg("var")}]},"-",
     {label:"Image calculator…",enabled:on,title:"This matrix added to, taken from, multiplied or divided by another of its size or a number: a new sheet that follows them (Kurve's Arithmetic)",run:()=>matArithDlg(sid)},
     {label:"Subtract background…",enabled:on,title:"A smooth background under the image, by ImageJ's rolling ball or sliding paraboloid, taken away (Process › Subtract Background)",run:dlg("bg")}]; }
+/* ImageJ's Process › Binary on the page (FIJI_SPEC F.3): the submenu in Fiji's order, Binary Options kept in this browser as ImageJ
+   keeps them in its preferences (iterations, count, black background, pad edges, the distance map's output), and what is a mask. */
+function binOpts(){ let o=null; try{ o=JSON.parse(localStorage.getItem("kurve.binopt")||"null"); }catch(e){} o=o&&typeof o==="object"?o:{};
+  const it=+o.iter, cn=+o.count;
+  return {iter:Number.isInteger(it)&&it>=1&&it<=100?it:1,count:Number.isInteger(cn)&&cn>=1&&cn<=8?cn:1,black:o.black!==false,pad:o.pad===true,out:IJ_EDM_OUTS.includes(o.out)?o.out:"overwrite"}; }
+function binOptsSet(o){ try{ localStorage.setItem("kurve.binopt",JSON.stringify(o)); }catch(e){} }
+// A matrix's cells of 0 and 255 and its empty ones ({n: [zeros, 255s], e, other}), kept per array of values.
+const MASKC=new WeakMap();
+function matMaskCount(s){ const z=s&&s.z; if(!z) return {n:[0,0],e:0,other:0}; let k=MASKC.get(z); if(k) return k; k={n:[0,0],e:0,other:0};
+  for(const q of z){ if(q==null||!Number.isFinite(+q)) k.e++; else if(+q===0) k.n[0]++; else if(+q===255) k.n[1]++; else k.other++; }
+  MASKC.set(z,k); return k; }
+function matIsMask(s){ const k=matMaskCount(s); return !!s&&!k.other&&k.n[0]+k.n[1]>0; }
+function ijBinRun(sid,op){ sid=sid||matFront(); const s=matOf(sid); if(!s){ toast("No matrix is open."); return; }
+  if(!matIsMask(s)){ toast(`${matName(sid)} is not a mask: Process › Binary works on cells of 0 and 255 only.`,{action:"Convert to mask…",run:()=>ijProcDlg(sid,"mask")}); return; }
+  ijProcRun(sid,Object.assign({op},binOpts()),"ijbinary"); }
+function ijBinDlg(sid,op){ sid=sid||matFront(); if(!matOf(sid)){ toast("No matrix is open."); return; } anaDlg("ijbinary",{p:Object.assign({mat:sid,op,radius:3},binOpts())}); }
+// Make Binary: the threshold set on the matrix (Image › Adjust › Threshold) made a mask at once, else Convert to mask's dialog.
+function ijMakeBinary(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s){ toast("No matrix is open."); return; } const t=matThrOf(s);
+  if(!t){ ijProcDlg(sid,"mask"); return; }
+  ijProcRun(sid,t.method==="manual"?{op:"mask",method:"manual",lo:t.lo,hi:t.hi}:{op:"mask",method:t.method,dark:!!t.dark,skip:!!t.skip}); }
+async function ijBinOptsDlg(sid){ sid=sid||matFront(); const o=binOpts(), DO=[["","Nothing"]].concat(IJ_BIN.filter(e=>["erode","dilate","open","close","outline","fill","skel"].includes(e[0])));
+  const s=matOf(sid), mask=!!s&&matIsMask(s);
+  const v=await formDlg({title:"Binary options",ok:"OK",focus:"#boI",html:`<div class="grid2">
+    <label for="boI" class="tipd" title="How many times Erode, Dilate, Open and Close are done, 1 to 100">Iterations</label><input id="boI" type="text" class="num" value="${o.iter}">
+    <label for="boC" class="tipd" title="How many of a cell's eight neighbours must be of the other kind before it changes, 1 to 8">Count</label><input id="boC" type="text" class="num" value="${o.count}">
+    <span></span><label class="chk tipd" title="The objects are the cells of 255 (white on black), as Kurve's masks and Fiji's; off, the cells of 0"><input type="checkbox" id="boB"${o.black?" checked":""}> Black background</label>
+    <span></span><label class="chk tipd" title="Erode counts the cells past the image's edge as objects"><input type="checkbox" id="boP"${o.pad?" checked":""}> Pad edges when eroding</label>
+    <label for="boE" class="tipd" title="The distance map's, the ultimate points' and Voronoi's values: Overwrite and 8-bit rounded and 255 at most, 16-bit rounded, 32-bit as worked out">EDM output</label><select id="boE">${IJ_EDM_OUT.map(([k,t])=>`<option value="${k}"${k===o.out?" selected":""}>${t}</option>`).join("")}</select>
+    <label for="boD" class="tipd" title="${mask?"An operation done now on "+esc(matName(sid))+" with these options":"Open a mask first to do an operation from here"}">Do</label><select id="boD"${mask?"":" disabled"}>${DO.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></div>`,
+    valid:r=>{ const i=+r.boI, c=+r.boC; return Number.isInteger(i)&&i>=1&&i<=100&&Number.isInteger(c)&&c>=1&&c<=8; }});
+  if(!v) return; binOptsSet({iter:+v.boI,count:+v.boC,black:!!v.boB,pad:!!v.boP,out:IJ_EDM_OUTS.includes(v.boE)?v.boE:"overwrite"});
+  if(v.boD&&mask) ijBinRun(sid,v.boD); else toast("Binary options kept in this browser, for the next Erode, Dilate and the rest."); }
+function ijBinItems(sid){ const s=matOf(sid), on=!S.readOnly&&!!s, m=on&&matIsMask(s), why="A mask is needed: cells of 0 and 255 only (Convert to mask…)";
+  const it=(label,op,title)=>({label,enabled:m,title:m?title:why,run:()=>ijBinRun(sid,op)});
+  return [{label:"Make binary",enabled:on,title:"A mask from the threshold set on the matrix (Image › Adjust › Threshold), else Convert to mask's dialog",run:()=>ijMakeBinary(sid)},
+    {label:"Convert to mask…",enabled:on,title:"255 in a threshold's range and 0 elsewhere, the threshold by one of ImageJ's methods or typed",run:()=>ijProcDlg(sid,"mask")},"-",
+    it("Erode","erode","Objects lose a cell from their edge"),it("Dilate","dilate","Objects grow by a cell"),
+    it("Open","open","Erode then Dilate: small specks and thin spurs go"),it("Close","close","Dilate then Erode: small gaps and holes close (ImageJ's Close-)"),
+    {label:"Median…",enabled:m,title:m?"Each cell the majority of a circle about it: ragged edges smoothed":why,run:()=>ijBinDlg(sid,"median")},"-",
+    it("Outline","outline","A line one cell wide round the inside of each object"),it("Fill holes","fill","The holes inside objects filled"),it("Skeletonize","skel","Objects thinned to lines one cell wide"),"-",
+    it("Distance map","edm","Each object cell's distance to the background, in cells"),it("Ultimate points","uep","Each object's centres: the distance map's maxima, each with its distance"),
+    it("Watershed","watershed","Touching round objects cut apart along their necks"),it("Voronoi","voronoi","The background divided among the objects by lines of equal distance"),"-",
+    {label:"Options…",enabled:!S.readOnly,title:"Iterations, count, black background, pad edges and the distance map's output, kept in this browser as ImageJ's Binary Options",run:()=>ijBinOptsDlg(sid)}]; }
 /* ImageJ's Process › FFT on the page (FIJI_SPEC F.2): its menu (in the window's Process and Analyze › Image), Inverse FFT from a
    spectrum with the regions drawn on it, and the readout's period and direction over a spectrum (as ImageJ's FFT window says). */
 // The FFT a matrix is the spectrum of (one of Process › FFT's frequency outputs), or null.
@@ -38040,7 +38341,7 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
 <p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
-{id:"matrices", g:"Data", t:"Matrices", kw:"fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
+{id:"matrices", g:"Data", t:"Matrices", kw:"binary mask erode dilate open close morphology outline fill holes skeleton skeletonize thin distance map edm euclidean ultimate points uep ultimate eroded watershed separate touching particles voronoi make binary binary options fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
  lead:"A grid of values Z with its X along the top and its Y down the side, as Origin's matrix: kept in a book of its own, drawn by a graph as a map.",
  body:`<h2>Making one</h2>
 <p>${MP("Data › Matrix")} has three ways in. <em>New matrix…</em> asks for the rows and columns, X and Y from first to last (evenly spaced), and the values: empty, one number in every cell, or a formula. <em>From columns…</em> reads the block selected in the worksheet: its columns become the matrix's columns and its rows the rows; when its first row and first column are numbers running one way and the corner is empty, they are X and Y. <em>From a picture…</em> reads a PNG or JPEG: its grey values (0 to 255, weighted as ITU-R BT.601), or its red, green, blue or opacity; X counts the pixels from the left and Y from the bottom, so the picture is upright on a graph.</p>
@@ -38059,6 +38360,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <p id="histogram"><b>Histogram</b> (the window's Analyze › Histogram, ${K("H")} on the image, the image's right-click, or ${MP("Analyze › Image › Histogram…")}) is ImageJ's Analyze › Histogram of the selection, or of the whole matrix: 256 bins from the least value to the greatest, empty cells left out, with N, Min, Mean, Max, StdDev, Mode (and its count), Bins and Bin width as ImageJ's window writes them. <em>Log</em> draws the counts' logarithms behind, <em>Copy the list</em> gives each bin's start and count, and <em>Plot it</em> makes a Measure analysis of the same cells and its histogram on a graph.</p>
 <p><b>Process</b> (the window's Process menu, or ${MP("Analyze › Image › Process")}) is ImageJ's Process menu, in its order (<em>Find maxima…</em> and <em>Enhance contrast…</em> among the first, <em>Image calculator…</em> Kurve's arithmetic of two matrices, Math › <em>Macro…</em> a formula of each cell): <em>Smooth</em>, <em>Sharpen</em> and <em>Find edges</em> (its 3 × 3 filters), <em>Gaussian blur</em> (a sigma in cells or, with <em>Scaled units</em>, in X and Y's unit; ticking it turns the sigma typed into the other unit), <em>Unsharp mask</em>, <em>Subtract background</em> (ImageJ's rolling ball of a radius in cells, the image shrunk first for a large one as ImageJ does, or its <em>sliding paraboloid</em>; a light background, smoothing first, or the background itself, as ImageJ's own checkboxes; the paraboloid refuses a matrix with empty cells, on which ImageJ's never finishes), <em>Filters</em> (Mean, Median, Minimum, Maximum and Variance over ImageJ's circle of a radius in cells) and <em>Math</em> (add, subtract, multiply, divide, min, max, gamma, log, exp, square, square root, abs, reciprocal, and NaN background, every value outside a range made empty). Each makes a new matrix, worked out as ImageJ works its 32-bit image to the last bit (its values in single precision, the cells past the edge the edge's own), in a window of its own with the source's lookup table; it follows its source as any analysis does, so a value typed into the scan, or a change of the settings (its result sheet's <em>Change settings…</em>), works it out again, and one processed matrix can be processed again. ImageJ lets an empty cell spread through a blur or a mean (an unfinished scan's last rows empty half the image); <em>Leave the empty cells out</em> works each cell out from the cells with a value about it instead, and keeps the empty ones empty. The method gives the command that does the same in ImageJ.</p>
 <p><b>FFT</b> (Process › FFT, or ${MP("Analyze › Image › FFT")}) is ImageJ's Process › FFT, worked out with ImageJ's own Fast Hartley Transform in single precision to the last bit. <em>FFT</em> makes the power spectrum as ImageJ's FFT window shows it (its logarithm scaled 1 to 254, the zero frequency at the middle) as a new matrix of a power of two a side (a matrix of another size is put at its top left on its mean, as ImageJ does), numbered in cycles per unit of the scan (µm⁻¹ for a scan in µm), so the readout over it gives the frequency's period in the scan's unit and its direction. <em>Inverse FFT</em>, on a power spectrum, gives the scan back: draw on the power spectrum what to keep (a circle round the middle smooths, as ImageJ's white fill) or what to take away (the spots of a periodic noise, its black fill), with the selection tools or the ones kept in Selections; each region's mirror about the middle is taken with it. <em>FFT options…</em> gives the raw power spectrum, the Hartley transform and the transform's real and imaginary parts; <em>Bandpass filter…</em> takes away structures larger and smaller than sizes in cells, and stripes along rows or columns, as ImageJ's; <em>FD Math…</em> correlates, convolves or deconvolves two square matrices of a power of two (correlated, the result's highest cell is the move that brings the second onto the first, said in its report); <em>Swap quadrants</em> swaps them. Each is a new matrix that follows its input.</p>
+<p id="binary"><b>Binary</b> (Process › Binary, or ${MP("Analyze › Image › Process › Binary")}) is ImageJ's Process › Binary, on a mask: a matrix of 0 and 255 only, as <em>Convert to mask…</em> makes it (<em>Make binary</em> makes one from the threshold set on the matrix, Image › Adjust › Threshold). The objects are the cells of 255, as with ImageJ's Black background (Fiji's choice); <em>Options…</em> can make them the cells of 0. <em>Erode</em> takes a cell from the objects' edges and <em>Dilate</em> adds one; <em>Open</em> (Erode then Dilate) takes small specks and spurs away and <em>Close</em> (Dilate then Erode, ImageJ's Close-) fills small gaps; <em>Median…</em> smooths ragged edges, each cell the majority of a circle of a radius. <em>Outline</em> leaves a line a cell wide inside each object, <em>Fill holes</em> fills the holes inside objects, <em>Skeletonize</em> thins objects to lines a cell wide. <em>Distance map</em> gives each object cell its distance in cells to the background, <em>Ultimate points</em> each object's centres (the distance map's maxima, each with its distance), <em>Watershed</em> cuts touching round objects apart along their necks (so Analyze particles counts them one by one), and <em>Voronoi</em> divides the background among the objects by lines of equal distance to the two nearest. <em>Options…</em> sets, as ImageJ's Binary Options, how many times Erode and Dilate are done, how many of a cell's eight neighbours must be of the other kind before it changes (<em>Count</em>), whether Erode counts the cells past the edge as objects (<em>Pad edges</em>), and whether the distance map is 8-bit, 16-bit or 32-bit; they are kept in this browser, and its <em>Do</em> list runs one at once. Each result is a new matrix that follows the mask, worked out as ImageJ 1.54f's code works it, every cell the same; an empty cell is read as background and left empty.</p>
 <p>The Cells view is the grid with X along the top, Y down the side and row 1 at the top, a tab for each matrix of the book (+ adds one, a double click renames, a right-click has the rest), the cell and its value above, and below the size, whether its values are original data or computed, and the N, mean, minimum and maximum of the cells selected. It is used as the worksheet is: click, drag, Shift and the arrows select; typing, F2 or a double click edits; Delete clears; Ctrl+C and Ctrl+V copy and paste tab-separated blocks. Only what is in view is drawn, so a million cells scroll as easily as a hundred.</p>
 <h2>Original data or computed</h2>
 <p>Values typed, read from columns or a picture, or transformed in place are <strong>original data</strong>: each change is one step to undo and an entry in the matrix's own record with the check code of its values (the SHA-256 of its rows written as the worksheet's original data is). <em>Set values…</em> makes a matrix <strong>computed</strong>: a formula of <code>x</code> and <code>y</code> (each cell's X and Y), <code>i</code> and <code>j</code> (its row and column from 1), the project's ${DA("formulas#consts","constants")} and other matrices of the same size by name (<code>Base * 2 + i</code>). It is worked out again whenever what it reads changes, and says why when it cannot be (a matrix it reads gone or of another size). <em>Keep the values only</em> drops the formula and keeps the values as original data. A matrix's name is a formula's name: a letter, then letters, digits and _.</p>
