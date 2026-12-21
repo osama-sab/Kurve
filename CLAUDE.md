@@ -2126,6 +2126,37 @@ graph first, with the taskbar kept at the bottom of the screen.
   commands disabled with the reason on another matrix). `tools/ref/ij_binary.py` (the same classes again in Python from the source) →
   `fixtures/ij-binary.json`; ref-test's `ijBinary.<op>` (every cell, exact), and outside ImageJ `ijBinary.scipy` (SciPy's binary erosion,
   dilation, fill holes and the outline) and `ijBinary.edt` (distance_transform_edt below 13 cells).
+  **The rest of Process and the Image Calculator** (FIJI_SPEC F.4a): in MAT ImageJ 1.54f's code in Java's float arithmetic:
+  `ijJavaRandom(seed)` (java.util.Random in two 24-bit halves: `next`, `nextDouble`, `nextGaussian` by the polar method with `Math.log`,
+  which in V8 is fdlibm's as Java's StrictMath.log is, `nextInt(bound)`; seeded as FloatProcessor.noise takes a macro's `random("seed",
+  n)`), `ijNoise(v, sd, seed)` (each value plus (float)(nextGaussian()·sd), row by row from the top), `ijSalt` (SaltAndPepper.add: n =
+  (int)(0.05·W·H), n/2 times 255 then 0, x then y by nextInt; ImageJ's is not seeded, Kurve's is), `IJ_SHADOWS` and `ijConv3` (filter3x3's
+  CONVOLVE: North … Northwest), `ijKernel(text)` (a kernel typed: rows, an odd width and height, 101 a side at most; `{k, kw, kh}` or
+  `{fail}` in words), `ijConvolve` (Convolver.convolveFloat: products in float, summed in double, times 1/Σk when normalised; ImageJ's
+  convolution turns no kernel round), `ijTopHat` (two `ijRank` passes, less from the image unless only the opening or closing), `ijCircle`,
+  `ijMedGuess` (getMedian and getNaNAwareMedian from a guess), `ijOutliers` (OUTLIERS: the guess carried along a line), `ijRemoveNaN`,
+  `ijBitDepth`/`ijBitOp` (AND, OR, XOR as ByteProcessor's or ShortProcessor's, held to 0..255 or 0..65535: FloatProcessor's do nothing),
+  `ijFInt`, `ijCalcOp`, `ijCalc(A, WA, HA, B, WB, HB, op)` (FloatBlitter's thirteen modes, image 1 the destination, the top left min(W) ×
+  min(H)). `ijProcess` takes ops `noise` (`sd`, `seed`, `plain` for Add Noise), `salt` (`seed`; an 8-bit image only), `despeckle`,
+  `outliers` (`radius` ≤ 100, `thr`, `which` bright|dark), `nans` (`radius`), `shadow` (`dir`), `convolve` (`kernel`, `norm`), `tophat`
+  (`radius` ≤ 1000, `light`, `open`), and Math's `set` (`value`), `and`, `or`, `xor` (`bits`, a binary number); `IJ_PROCS` and `IJ_MATH` in
+  Fiji's order, `ijSeedOk`, `IJ_SEED_WHY`. In ANA `IJ_SHADOW_DIRS`, `IJ_CALC`, `IJ_CALC_LAB`, `ijProcLabel` (a shadow by its direction,
+  Add noise or Add specified noise), the method's macros (`random("seed", n); run("Add Specified Noise...", "standard=sd");`, `run("Remove
+  Outliers...", "radius=r threshold=t which=Bright");`, `run("Convolve...", "text1=[…\n…] normalize");`, `run("Top Hat...", "radius=r light
+  don't");`, `setOption("ScaleConversions", false); run("8-bit"); run("AND...", "value=bits");`), and `ANA_KINDS.ijcalc` (`typed`, `mat`,
+  `opensMat`, two matrices `a.in.mat` and `a.in.mat2`; `p.op` one of `IJ_CALC`; the sheet the operation, the two, the cells; a division by 0
+  left empty and said, two sizes said; the method `imageCalculator("<Op> create 32-bit", "A", "B")`; its matrix `<name>_<op>`, image 1's
+  axes over the top left). The page: `ijProcItems` (Process in Fiji's order: … Enhance contrast…, Noise › (Add noise at once from a new
+  seed, Add specified noise…, Salt and pepper (↓ but on an 8-bit image), Despeckle, Remove outliers…, Remove NaNs…), Shadows › (eight
+  directions at once), Binary ›, Math › (Fiji's order, AND, OR, XOR ↓ but on whole numbers 0 to 65535, Set…), FFT ›, Filters › (Convolve…
+  first, Top hat… last), Image calculator… (`anaDlg("ijcalc")`; Kurve's Arithmetic stays in Data › Matrix), Subtract background…),
+  `ijSeed()`, `MDEPTH`/`matDepth(s)` (`{depth: 8|16|0, empty}` per values), `IJ_KERNEL0` (ImageJ's 5 × 5), `ijProcDlg`'s defaults (25 and a
+  seed, radius 2 and threshold 50, ImageJ's kernel, 11110000); `ANA_FORMS.ijproc` grows `#aIPth`, `#aIPwh`, `#aIPtl`, `#aIPds`, `#aIPsd`,
+  `#aIPse` with `#aIPsn` (New), `#aIPdr`, `#aIPkt` (a textarea) with `#aIPnz`, `#aIPbv` (rows by `data-ipr` o, h, sd, se, d, c, bv);
+  `ANA_FORMS.ijcalc` (`#aICa`, `#aICo`, `#aICb`, `#aICmsg`). `tools/ref/ij_process2.py` (the same classes again in Python, java.util.Random
+  in Python's integers and fdlibm's log written out) → `fixtures/ij-process2.json`; ref-test's `ijProcess.<op>` and `ijCalc.<op>` (every
+  cell, exact), and outside ImageJ `ijProcess.scipyConv` (SciPy's correlate), `.scipyMorph` (grey opening and closing over ImageJ's
+  circle) and `.scipyMedian` (median_filter of 3).
   `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
   `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
@@ -4507,6 +4538,11 @@ Binary's (FIJI_SPEC F.3: the NV scan's Binary commands waiting for a mask, a thr
 Watershed, Fill holes, Outline, Skeletonize, Erode, Open, Close, the distance map, ultimate points and Voronoi each the cells ijBinary
 gives, Binary Options with Do and a 32-bit output kept in the browser, Median… with its radius, undo, a cell of the scan typed over
 followed through the mask to the watershed, a reload; Convert to mask… from Analyze › Image with Black background off; 1024 and 390 px).
+`process.mjs` the rest of Process's (FIJI_SPEC F.4a: the NV scan's Process, Noise, Shadows, Math and Filters in Fiji's order, Salt and
+pepper waiting on counts, AND… taking the scan as 16-bit and waiting on a noisy copy, Remove outliers… with a refusal, seeded noise the
+same twice and its macro, Add noise, Despeckle, NaN background… then Remove NaNs…, Shadows › North, Convolve… refusing an even kernel and
+a word, Top hat…, Set…, the Image Calculator's Subtract and Divide, Salt and pepper and AND… on a mask, undo, a cell typed over followed
+by the outliers, the noise and the subtraction, a reload; the dialogs at 1024 and 390 px).
 `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
@@ -6778,6 +6814,12 @@ Slice F.3 done 19.12: Process › Binary on a mask (Make binary, Convert to mask
 Skeletonize, Distance map, Ultimate points, Watershed, Voronoi, Options with Do), each a new matrix that follows its mask, every cell
 ImageJ 1.54f's (a second port in Python, and SciPy's erosion, dilation, hole filling and exact distance transform beside).
 `tools/flows/binary.mjs` the story.
+Slice F.4's first half done 21.12: the rest of Process (Noise: Add noise and Add specified noise from a seed, the same cells as ImageJ's
+after `random("seed", n)`, Salt and pepper, Despeckle, Remove outliers, Remove NaNs; Shadows; Math's Set, AND, OR, XOR; Filters' Convolve
+and Top hat) and ImageJ's Image Calculator (its thirteen operations on two matrices), each a new matrix that follows its input, every
+cell ImageJ 1.54f's (a second port in Python with Java's random number generator and fdlibm's logarithm, and SciPy's correlation,
+grey opening and closing and median beside). `tools/flows/process.mjs` the story. Image › Transform (Rotate, Translate, Bin), Canvas
+Size and Duplicate next.
 
 ## Known gaps
 
@@ -7289,6 +7331,10 @@ ImageJ 1.54f's (a second port in Python, and SciPy's erosion, dilation, hole fil
   one); Outline draws its line inside the objects, as ImageJ's documentation says (ImageJ's source read as written, with Black
   background, would draw it outside: not checked by running ImageJ); Make binary needs a threshold set on the matrix, else it opens
   Convert to mask's dialog (ImageJ's own picks one); the options are this browser's, as ImageJ's preferences are its computer's
+- The rest of Process (F.4a): Salt and pepper on an 8-bit image only, from Kurve's seed (ImageJ's is not seeded, so its cells differ);
+  AND, OR and XOR on whole numbers 0 to 65535 only (ImageJ changes nothing on a 32-bit image); no Shadows Demo, no 3D filters, no Show
+  Circular Masks; Convolve's kernel typed (not opened from a file or saved); the Image Calculator always makes a new 32-bit matrix
+  (ImageJ's in place and 8-bit results are not offered)
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes

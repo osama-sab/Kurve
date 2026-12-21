@@ -127,6 +127,18 @@ ref-test's `ijBinary.<operation>` (every cell, exact), and outside ImageJ `ijBin
 SciPy's binary morphology) and `ijBinary.edt` (the distance map against distance_transform_edt below 13 cells, where ImageJ's is exact).
 Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_binary.py`.
 
+`tools/ref/ij_process2.py` (FIJI_SPEC F.4) is the rest of ImageJ 1.54f's Process menu and its Image Calculator written again from its
+source: java.util.Random in Python's integers (setSeed, next, nextDouble, nextGaussian with fdlibm's `__ieee754_log`, which StrictMath.log
+is, written out; V8's Math.log gives the same on 202 000 values, glibc's differs on 7 % of them), FloatProcessor.noise, SaltAndPepper,
+filter3x3's CONVOLVE with Shadows' eight kernels, Convolver.convolveFloat, RankFilters' TOP_HAT, OUTLIERS (getMedian's guess carried along
+the line), REMOVE_NAN and DESPECKLE, FloatProcessor's SET, ByteProcessor's and ShortProcessor's AND, OR, XOR, and FloatBlitter's thirteen
+modes over the top left min(W) × min(H); on eight images (a field with gaps, its axes falling, photon counts with hot and dead pixels, an
+8-bit picture, a 16-bit image, a row, a column, an image almost empty) and 28 pairs of matrices. `fixtures/ij-process2.json`; ref-test's
+`ijProcess.<operation>` and `ijCalc.<operation>` (every cell, exact), and outside ImageJ `ijProcess.scipyConv` (Convolve against SciPy's
+correlate in double, ImageJ's convolution turning no kernel round), `ijProcess.scipyMorph` (Top Hat against grey_opening and grey_closing
+over ImageJ's circle) and `ijProcess.scipyMedian` (Despeckle against the 3 × 3 median_filter).
+Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_process2.py`.
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,

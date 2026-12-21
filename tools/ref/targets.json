@@ -213,6 +213,84 @@
  "ijProcess.bg": {
   "tol": 0
  },
+ "ijProcess.noise": {
+  "tol": 0
+ },
+ "ijProcess.salt": {
+  "tol": 0
+ },
+ "ijProcess.despeckle": {
+  "tol": 0
+ },
+ "ijProcess.outliers": {
+  "tol": 0
+ },
+ "ijProcess.nans": {
+  "tol": 0
+ },
+ "ijProcess.shadow": {
+  "tol": 0
+ },
+ "ijProcess.convolve": {
+  "tol": 0
+ },
+ "ijProcess.tophat": {
+  "tol": 0
+ },
+ "ijProcess.set": {
+  "tol": 0
+ },
+ "ijProcess.bits": {
+  "tol": 0
+ },
+ "ijCalc.add": {
+  "tol": 0
+ },
+ "ijCalc.sub": {
+  "tol": 0
+ },
+ "ijCalc.mul": {
+  "tol": 0
+ },
+ "ijCalc.div": {
+  "tol": 0
+ },
+ "ijCalc.and": {
+  "tol": 0
+ },
+ "ijCalc.or": {
+  "tol": 0
+ },
+ "ijCalc.xor": {
+  "tol": 0
+ },
+ "ijCalc.min": {
+  "tol": 0
+ },
+ "ijCalc.max": {
+  "tol": 0
+ },
+ "ijCalc.ave": {
+  "tol": 0
+ },
+ "ijCalc.diff": {
+  "tol": 0
+ },
+ "ijCalc.copy": {
+  "tol": 0
+ },
+ "ijCalc.zero": {
+  "tol": 0
+ },
+ "ijProcess.scipyConv": {
+  "tol": 1e-06
+ },
+ "ijProcess.scipyMorph": {
+  "tol": 0
+ },
+ "ijProcess.scipyMedian": {
+  "tol": 0
+ },
  "ijThreshold.methods": {
   "tol": 0
  },

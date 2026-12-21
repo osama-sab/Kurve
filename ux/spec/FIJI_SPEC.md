@@ -110,10 +110,11 @@ FFT, makes the spectrum of the NV scan, draws a circle on it, takes the inverse,
 Distance Map, Ultimate Points, Watershed, Voronoi, and Options (iterations, count, black background), from `BinaryProcessor`,
 `Binary` and `EDM`, exact.
 
-**F.4 Image › Transform and the rest of Process.** <a id="f4"></a> Rotate (bilinear and bicubic, the canvas enlarged or not),
+**F.4 Image › Transform and the rest of Process** (the rest of Process done 21.12: [Done](#f4a-done)). <a id="f4"></a> Rotate (bilinear and bicubic, the canvas enlarged or not),
 Translate, Bin (average, median, max, min, sum), Canvas Size, Duplicate, Image Calculator's every operation, Noise (with a seed
 so it is the same each time: Kurve's own, said), Shadows, Convolve (a kernel typed, normalised), Top Hat, Remove Outliers,
-Remove NaNs, Despeckle, Math's Set.
+Remove NaNs, Despeckle, Math's Set. Noise's seed turned out to be ImageJ's own (FloatProcessor.noise takes a macro's `random("seed", n)`), so
+Kurve's noise is Java's random numbers from that seed, the same cells as ImageJ's; Salt and Pepper's generator is not seeded in ImageJ.
 
 **F.5 Stacks.** <a id="f5"></a> Decision 5: the slider, Z Project (average, max, min, sum, SD, median), Plot Z-axis Profile,
 Make Montage, Reslice, Images to Stack.
@@ -132,6 +133,21 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.4, its first half, 21.12** <a id="f4a-done"></a>: the rest of ImageJ's Process menu, in the window's Process menu, Data › Matrix ›
+Process and Analyze › Image › Process, in Fiji's order: **Noise** (*Add noise* at once, standard deviation 25; *Add specified noise…*; each
+from a seed kept with the result, Java's random number generator as FloatProcessor.noise uses it, so the cells are ImageJ's after
+`random("seed", n)`, its logarithm fdlibm's as StrictMath's, which V8's Math.log is; *Salt and pepper* on an 8-bit image, its seed Kurve's;
+*Despeckle*; *Remove outliers…*, bright or dark, with getMedian's guess carried along each line as Java's; *Remove NaNs…*), **Shadows** (the
+eight directions), **Math**'s *Set…*, *AND…*, *OR…*, *XOR…* (on whole numbers 0 to 65535, as ImageJ's 8- and 16-bit images; refused on a
+32-bit image, where ImageJ does nothing), **Filters**' *Convolve…* (a kernel typed, normalised or not; refused in words when even, ragged
+or not numbers) and *Top hat…* (light background, Don't subtract), and ImageJ's **Image calculator…** (Add, Subtract, Multiply, Divide, AND,
+OR, XOR, Min, Max, Average, Difference, Copy, Transparent-zero, as FloatBlitter on two 32-bit images; two sizes the top left of each; a
+division by 0 left empty and said). Each a new matrix that follows its input, its report the ImageJ macro that does the same.
+Checked: `tools/ref/ij_process2.py` writes the same classes again in Python (java.util.Random in Python's integers, fdlibm's log written
+out), and every cell of 78 operations on 8 images and 28 calculations agrees exactly (`ijProcess.<op>`, `ijCalc.<op>`); outside ImageJ,
+Convolve within 3.9e-8 of SciPy's correlate in double, Top hat and Despeckle cell for cell with SciPy's grey opening, closing and median.
+`tools/flows/process.mjs` the story (61 checks). Image › Transform (Rotate, Translate, Bin), Canvas Size and Duplicate are its second half.
 
 **F.3, 19.12** <a id="f3-done"></a>: Process › Binary on a mask (a matrix of 0 and 255), in the window's Process menu, Data ›
 Matrix › Process and Analyze › Image › Process, in Fiji's order: **Make binary** (the threshold set on the matrix made a mask; with

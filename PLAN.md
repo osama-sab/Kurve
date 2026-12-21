@@ -12,7 +12,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 - **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
-  and F.3, Process › Binary, done 19.12; next F.4, Image › Transform and the rest of Process. A scan's axes and colour bar shown at once (fixed 17.12). Then testing a confocal objective ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)).
+  and F.3, Process › Binary, done 19.12; F.4's first half, the rest of Process and the Image Calculator, done 21.12; next its second half, Image › Transform, Canvas Size and Duplicate. A scan's axes and colour bar shown at once (fixed 17.12). Then testing a confocal objective ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)).
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
@@ -42,10 +42,14 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Changes, newest first
 
+### 21.12
+
+- **F.4, its first half, done: the rest of Process and ImageJ's Image Calculator.** Noise (Add noise and Add specified noise from a seed kept with the result, the same cells as ImageJ's after `random("seed", n)`; Salt and pepper; Despeckle; Remove outliers; Remove NaNs), Shadows' eight directions, Math's Set, AND, OR and XOR, Filters' Convolve (a kernel typed) and Top hat, and the Image Calculator's thirteen operations on two matrices; each a new matrix that follows its input, every cell ImageJ 1.54f's, checked against a second port in Python and SciPy. Next: Image › Transform (Rotate, Translate, Bin), Canvas Size and Duplicate. [Read](ux/spec/FIJI_SPEC.md#f4a-done)
+
 ### 19.12
 
-- **F.3 done: Process › Binary.** Make binary, Convert to mask, Erode, Dilate, Open, Close, Median, Outline, Fill holes, Skeletonize, Distance map, Ultimate points, Watershed, Voronoi and Options (with Do), on a mask, each a new matrix that follows it; every cell ImageJ 1.54f's, checked against a second port in Python and SciPy's own morphology and distance transform. Outline is drawn inside the objects as ImageJ's documentation says (its source, read as written, may draw it outside with a black background: not checked by running ImageJ). [Read](ux/spec/FIJI_SPEC.md#f3-done)
-- **Decided: lines through the shape come first** in the objective test: a line through the shape's centre (horizontal, vertical, along its axes or at any angle), a band of a width, its counts against the distance beside the image, fitted. Projections, the radial profile and encircled energy wait. Still built after FIJI_SPEC. [Read](ux/spec/OBJECTIVE_SPEC.md#5-answers)
+- **F.3 done: Process › Binary.** Make binary, Convert to mask, Erode, Dilate, Open, Close, Median, Outline, Fill holes, Skeletonize, Distance map, Ultimate points, Watershed, Voronoi and Options (with Do), on a mask, each a new matrix that follows it; every cell ImageJ 1.54f's, checked against a second port in Python and SciPy's own morphology and distance transform. Outline is drawn inside the objects as ImageJ's documentation says (its source, read as written, may draw it outside with a black background: not checked by running ImageJ). [Read](ux/spec/FIJI_SPEC.md#f3-done) · [Diff](https://github.com/osama-sab/Kurve/commit/417a88826cfdfc095aef67727bcf89f1fc17e4f4#diff-416b659f1e4a93ecc3c841cdcaa3ca01090479fad884083a23d69ff6a0984ac4)
+- **Decided: lines through the shape come first** in the objective test: a line through the shape's centre (horizontal, vertical, along its axes or at any angle), a band of a width, its counts against the distance beside the image, fitted. Projections, the radial profile and encircled energy wait. Still built after FIJI_SPEC. [Read](ux/spec/OBJECTIVE_SPEC.md#5-answers) · [Diff](https://github.com/osama-sab/Kurve/commit/74165fa4f6626290052f72cd01e179569c265fdf#diff-2b6ee171f6655f6ed6917ead181a8347f75cc6345839fcd05619179c5ae29a2d)
 - **F.1 done: Fiji's menus on the image window.** The matrix window's bar is File, Edit, Image, Process and Analyze, each in Fiji's order and under Fiji's names (Image › Adjust › Brightness/Contrast…, Process › FFT, Analyze › Measure), what Kurve adds under a heading *Kurve*; the tools in Fiji's order; the magnification in the title; Fiji's keys with Shift (Shift+C, T, X, P, A); one row at 1440 and 1024 px. The old buttons' commands are in Data › Matrix too. [Read](ux/spec/FIJI_SPEC.md#f1-done) · [Diff](https://github.com/osama-sab/Kurve/commit/3157198cd1c9957430e102da42c220e43b553c26#diff-416b659f1e4a93ecc3c841cdcaa3ca01090479fad884083a23d69ff6a0984ac4)
 
 ### 17.12

@@ -624,6 +624,37 @@ if (fixtures["ij-process"]) {
     note("ijProcess." + grp(p), bad, `${c.name}, ${JSON.stringify(p)}${at ? ", " + at : ""}`); });
 }
 
+/* ---- The rest of ImageJ's Process menu and its Image Calculator (FIJI_SPEC F.4): every cell of each operation against
+   tools/ref/ij_process2.py's port of ImageJ 1.54f (Noise from Java's Random with fdlibm's logarithm, Salt and Pepper, Shadows, Convolve,
+   Top Hat, Remove Outliers, Remove NaNs, Despeckle, Math's Set, AND, OR, XOR; FloatBlitter's thirteen modes, the result's size and
+   axes too); the count of cells that differ, so 0 is every one equal ---- */
+if (fixtures["ij-process2"]) {
+  const PR = get("ijProcess"), K = get("ANA_KINDS"), MA = get("matAxis"), X2 = fixtures["ij-process2"];
+  const grp = (p) => p.op === "math" ? (p.mop === "set" ? "set" : "bits") : p.op;
+  for (const c of X2.cases) c.ops.forEach((p, k) => { const r = PR({ nx: c.nx, ny: c.ny, xs: c.xs, ys: c.ys, z: c.z }, p), w = c.want[k];
+    let bad = 0, at = ""; if (r.fail) { bad = w.length; at = r.fail; }
+    else for (let i = 0; i < w.length; i++) { const a = r.z[i], b = w[i]; if (!(a === b || a == null && b == null)) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } }
+    note("ijProcess." + grp(p), bad, `${c.name}, ${JSON.stringify(p)}${at ? ", " + at : ""}`); });
+  for (const c of X2.calc) { const m = (q) => Object.assign({}, q, { zname: "Z", zunit: "" }), w = c.want;
+    const r = K.ijcalc.run([{ mat: m(c.A), name: "A", which: 1 }, { mat: m(c.B), name: "B", which: 2 }], { op: c.op });
+    let bad = 0, at = "";
+    if (r.fail) { bad = w.z.length; at = r.fail; }
+    else { const M = r.mat; if (M.nx !== w.nx || M.ny !== w.ny) { bad = w.z.length; at = `size ${M.ny} × ${M.nx} against ${w.ny} × ${w.nx}`; }
+      else { const xs = MA(M.x, M.nx), ys = MA(M.y, M.ny); for (let i = 0; i < w.nx; i++) if (xs[i] !== w.xs[i]) { bad++; at = at || `X ${i}: ${xs[i]} against ${w.xs[i]}`; }
+        for (let i = 0; i < w.ny; i++) if (ys[i] !== w.ys[i]) { bad++; at = at || `Y ${i}: ${ys[i]} against ${w.ys[i]}`; }
+        for (let i = 0; i < w.z.length; i++) { const a = M.z[i], b = w.z[i]; if (!(a === b || a == null && b == null)) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } } } }
+    note("ijCalc." + c.op, bad, `${c.name}${at ? ", " + at : ""}`); }
+  // outside ImageJ: Convolve against SciPy's correlate in double (the largest difference over Σ|k|·max|v|, Kurve's products being
+  // ImageJ's floats), Top Hat against its grey opening and closing and Despeckle against its 3 × 3 median, cell for cell
+  const wc = { conv: [0, ""], morph: [0, ""], median: [0, ""] };
+  for (const c of X2.scipy || []) { const r = PR(c.case, c.p), w = c.want, q = wc[c.kind];
+    if (r.fail) { q[0] = Infinity; q[1] = `${c.name}: ${r.fail}`; continue; }
+    for (let i = 0; i < w.length; i++) { const a = r.z[i], b = w[i];
+      if (c.kind === "conv") { const e = Math.abs(a - b) / c.scale; if (!(e <= q[0])) { q[0] = e; q[1] = `${c.name}, ${JSON.stringify(c.p)}, cell ${i}: ${a} against ${b}`; } }
+      else if (a !== b) { q[0]++; if (!q[1]) q[1] = `${c.name}, ${JSON.stringify(c.p)}, cell ${i}: ${a} against ${b}`; } } }
+  note("ijProcess.scipyConv", wc.conv[0], wc.conv[1]); note("ijProcess.scipyMorph", wc.morph[0], wc.morph[1]); note("ijProcess.scipyMedian", wc.median[0], wc.median[1]);
+}
+
 /* ---- ImageJ's Process › FFT (FIJI_SPEC F.2): every cell of each operation against tools/ref/ij_fft.py's port of ImageJ 1.54f (the count
    of cells that differ, so 0 is every one equal, NaN and empty alike); outside ImageJ, the raw power spectrum against NumPy's fft2 of
    the same padded image and the frequency axes against fftfreq ---- */

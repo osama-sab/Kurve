@@ -150,6 +150,15 @@ Data
       Find edges  ## at once, Sobel's gradient
       Find maxima…  ## new route (FIJI_SPEC F.1): where Fiji has it; ImageJ's Process › Find Maxima, a row a maximum
       Enhance contrast…  ## new route (FIJI_SPEC F.1): ImageJ's Process › Enhance Contrast, a share of the values saturated
+      Noise  ## new (FIJI_SPEC F.4): ImageJ's Process › Noise, in Fiji's order
+        Add noise  ## at once: standard deviation 25 from a new seed, Java's generator, so ImageJ gives the same cells after random("seed", n)
+        Add specified noise…  ## the standard deviation and the seed asked
+        Salt and pepper  ## at once, from a new seed; ↓ until the matrix is an 8-bit image (whole numbers 0 to 255, no empty cell)
+        Despeckle  ## at once: a median of radius 1
+        Remove outliers…  ## radius, threshold, bright or dark
+        Remove NaNs…  ## each empty cell the median of its circle
+      Shadows  ## new (FIJI_SPEC F.4): ImageJ's Process › Shadows, each at once
+        (North, Northeast, East, Southeast, South, Southwest, West, Northwest)
       Binary  ## ImageJ's Process › Binary, in Fiji's order (FIJI_SPEC F.3); a mask's commands ↓ until the matrix holds 0 and 255 only
         Make binary  ## new (FIJI_SPEC F.3): the threshold set on the matrix made a mask, else Convert to mask's dialog
         Convert to mask…  ## 255 in a threshold's range, 0 elsewhere
@@ -166,21 +175,25 @@ Data
         Watershed  ## new (FIJI_SPEC F.3)
         Voronoi  ## new (FIJI_SPEC F.3)
         Options…  ## new (FIJI_SPEC F.3): iterations, count, black background, pad edges, EDM output, kept in this browser; Do runs one
-      Math  ## ImageJ's Process › Math
+      Math  ## ImageJ's Process › Math, in Fiji's order (FIJI_SPEC F.4)
         Add…
         Subtract…
         Multiply…
         Divide…
+        AND…  ## new (FIJI_SPEC F.4): a binary number; ↓ until the values are whole numbers 0 to 65535 (an 8- or 16-bit image)
+        OR…  ## new (FIJI_SPEC F.4)
+        XOR…  ## new (FIJI_SPEC F.4)
         Min…
         Max…
         Gamma…
+        Set…  ## new (FIJI_SPEC F.4): every cell one value, the empty ones too
         Log  ## at once
         Exp
         Square
         Square root
-        Abs
         Reciprocal
         NaN background…  ## the values kept, the rest empty
+        Abs
         Macro…  ## new route (FIJI_SPEC F.1): Kurve's Set values, a formula of each cell
         Keep the values only  ## new route (FIJI_SPEC F.1); ↓ while the matrix is a formula's
       FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
@@ -191,6 +204,7 @@ Data
         FD Math…  ## correlate, convolve, deconvolve two matrices
         Swap quadrants
       Filters  ## ImageJ's Process › Filters, in Fiji's order (FIJI_SPEC F.1)
+        Convolve…  ## new (FIJI_SPEC F.4): a kernel typed, normalised or not
         Gaussian blur…  ## ← Process (FIJI_SPEC F.1): sigma in cells or (Scaled units) in X and Y's unit
         Median…
         Mean…
@@ -198,7 +212,8 @@ Data
         Maximum…
         Unsharp mask…  ## ← Process (FIJI_SPEC F.1)
         Variance…
-      Image calculator…  ## new route (FIJI_SPEC F.1): Kurve's Arithmetic, two matrices or a number
+        Top hat…  ## new (FIJI_SPEC F.4): the image less its opening (or its closing, a light background)
+      Image calculator…  ## (FIJI_SPEC F.4) ImageJ's own, thirteen operations on two matrices (Kurve's formulas: Data › Matrix › Arithmetic…)
       Subtract background…  ## the rolling ball or the sliding paraboloid
     Threshold  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Threshold panel beside the image (also the window's Image › Adjust › Threshold…)
     Analyze particles…  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Analyze Particles, a row a particle, outlines on the image
@@ -375,6 +390,15 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
       Find edges  ## at once, Sobel's gradient
       Find maxima…  ## new route (FIJI_SPEC F.1): where Fiji has it; ImageJ's Process › Find Maxima, a row a maximum
       Enhance contrast…  ## new route (FIJI_SPEC F.1): ImageJ's Process › Enhance Contrast, a share of the values saturated
+      Noise  ## new (FIJI_SPEC F.4): ImageJ's Process › Noise, in Fiji's order
+        Add noise  ## at once: standard deviation 25 from a new seed, Java's generator, so ImageJ gives the same cells after random("seed", n)
+        Add specified noise…  ## the standard deviation and the seed asked
+        Salt and pepper  ## at once, from a new seed; ↓ until the matrix is an 8-bit image (whole numbers 0 to 255, no empty cell)
+        Despeckle  ## at once: a median of radius 1
+        Remove outliers…  ## radius, threshold, bright or dark
+        Remove NaNs…  ## each empty cell the median of its circle
+      Shadows  ## new (FIJI_SPEC F.4): ImageJ's Process › Shadows, each at once
+        (North, Northeast, East, Southeast, South, Southwest, West, Northwest)
       Binary  ## ImageJ's Process › Binary, in Fiji's order (FIJI_SPEC F.3); a mask's commands ↓ until the matrix holds 0 and 255 only
         Make binary  ## new (FIJI_SPEC F.3): the threshold set on the matrix made a mask, else Convert to mask's dialog
         Convert to mask…  ## 255 in a threshold's range, 0 elsewhere
@@ -391,21 +415,25 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
         Watershed  ## new (FIJI_SPEC F.3)
         Voronoi  ## new (FIJI_SPEC F.3)
         Options…  ## new (FIJI_SPEC F.3): iterations, count, black background, pad edges, EDM output, kept in this browser; Do runs one
-      Math  ## ImageJ's Process › Math
+      Math  ## ImageJ's Process › Math, in Fiji's order (FIJI_SPEC F.4)
         Add…
         Subtract…
         Multiply…
         Divide…
+        AND…  ## new (FIJI_SPEC F.4): a binary number; ↓ until the values are whole numbers 0 to 65535 (an 8- or 16-bit image)
+        OR…  ## new (FIJI_SPEC F.4)
+        XOR…  ## new (FIJI_SPEC F.4)
         Min…
         Max…
         Gamma…
+        Set…  ## new (FIJI_SPEC F.4): every cell one value, the empty ones too
         Log  ## at once
         Exp
         Square
         Square root
-        Abs
         Reciprocal
         NaN background…  ## the values kept, the rest empty
+        Abs
         Macro…  ## new route (FIJI_SPEC F.1): Kurve's Set values, a formula of each cell
         Keep the values only  ## new route (FIJI_SPEC F.1); ↓ while the matrix is a formula's
       FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
@@ -416,6 +444,7 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
         FD Math…  ## correlate, convolve, deconvolve two matrices
         Swap quadrants
       Filters  ## ImageJ's Process › Filters, in Fiji's order (FIJI_SPEC F.1)
+        Convolve…  ## new (FIJI_SPEC F.4): a kernel typed, normalised or not
         Gaussian blur…  ## ← Process (FIJI_SPEC F.1): sigma in cells or (Scaled units) in X and Y's unit
         Median…
         Mean…
@@ -423,7 +452,8 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
         Maximum…
         Unsharp mask…  ## ← Process (FIJI_SPEC F.1)
         Variance…
-      Image calculator…  ## new route (FIJI_SPEC F.1): Kurve's Arithmetic, two matrices or a number
+        Top hat…  ## new (FIJI_SPEC F.4): the image less its opening (or its closing, a light background)
+      Image calculator…  ## (FIJI_SPEC F.4) ImageJ's own, thirteen operations on two matrices (Kurve's formulas: Data › Matrix › Arithmetic…)
       Subtract background…  ## the rolling ball or the sliding paraboloid
     FFT  ## new (FIJI_SPEC F.2): the matrix in front's Process › FFT
       FFT

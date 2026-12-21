@@ -2995,3 +2995,19 @@ a class, and what is still a guess is said.
 - **Outline as ImageJ says it is.** ImageJ's documentation puts the outline inside the objects; its source, read as written, would
   put it outside with Black background (it reads the image from before its inversion). Kurve draws it inside and says so in the
   reference; the difference could not be settled by running ImageJ here.
+
+### 2026-12-21: The rest of Process and ImageJ's Image Calculator (FIJI_SPEC F.4, first half)
+
+- **Noise is the same noise, and ImageJ's.** Fiji's Add Noise is new random numbers every time, so a result that follows its input
+  would change at every recalculation and could never be checked. Kurve keeps a seed with each noise result and uses Java's own random
+  number generator with it, so a result worked out again is the same, and ImageJ gives the same cells after `random("seed", n)`, which
+  the report's macro says. Add noise runs at once with a new seed; Add specified noise… shows the seed, with New beside it.
+- **A command that does nothing in ImageJ waits, saying why.** On a 32-bit image ImageJ's Math › AND, OR and XOR change nothing, and Salt
+  and Pepper refuses anything but an 8-bit image. Kurve keeps them in Fiji's places, enabled when the matrix's values are what ImageJ
+  would take as an 8- or 16-bit image (whole numbers from 0 to 255, or to 65535) and disabled otherwise, the tooltip giving the reason;
+  a scan of counts in whole numbers is a 16-bit image to ImageJ, and AND works on it.
+- **Fiji's order, Fiji's names.** Process gains Noise and Shadows after Enhance contrast, Math is reordered as Fiji's (AND, OR, XOR after
+  Divide; Set after Gamma; Abs last), Filters starts with Convolve… and ends with Top hat…. The Image calculator… is ImageJ's own now;
+  Kurve's formula of matrices stays in Data › Matrix as Arithmetic…, and the item's tooltip says where.
+- **A kernel is typed as text, refused in words.** Convolve's kernel is rows of numbers in a box, as ImageJ's dialog; an even width, a
+  row of another length or a word is refused there and then, naming the row, and OK waits.
