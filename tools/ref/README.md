@@ -159,6 +159,13 @@ slices with a value. Seven stacks (a field with empty cells, falling axes, photo
 and 5e5 whose SD's sums cancel, a column), 61 projections and 17 profiles, into `fixtures/ij-stacks.json`; ref-test compares every cell
 and mean exactly. Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_stacks.py` (needs NumPy and Pillow, for ij_read).
 
+`tools/ref/ij_montage.py` (FIJI_SPEC F.5) is ImageJ 1.54f's FloatProcessor.resize (nearest, bilinear, bicubic, resizeLinearly), resize with
+averaging (downsize, downsize1D, DownsizeTable), MontageMaker.makeMontage2 and Slicer's resliceRectOrLine with getSlice, written again from
+its source in Python (NumPy's float32 where Java's is float; the bilinear and bicubic interpolation `ij_transform.py`'s, checked in F.4).
+Six images (a field with empty cells, spots, 3 × 5, a column, a row, 2 × 2): 252 resizes, 20 montages and 66 reslices, a reslice of no slice
+kept as one Kurve must refuse, into `fixtures/ij-montage.json`; ref-test compares every cell exactly. Usage: `PYREF=$SC/pyref python3.13 -I
+tools/ref/ij_montage.py` (needs NumPy and mpmath, for ij_transform).
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,

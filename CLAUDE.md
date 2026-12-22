@@ -2186,6 +2186,38 @@ graph first, with the taskbar kept at the bottom of the screen.
   `fixtures/ij-transform.json`; ref-test's `ijTrans.rotate`, `.translate`, `.bin`, `.binMedian`, `.binMedian2`, `.canvas` (every cell, size
   and position, exact) and `ijTrans.scipy` (SciPy's ndimage.rotate and shift, order 1, and NumPy's block means, a cell inside the edges).
   **Image › Stacks** (FIJI_SPEC F.5, its first half): a stack is a book's matrices of one size, its slices in the book's order (`mxChans`; channels instead while the composite is on). In MAT `IJ_ZP` (`[key, ImageJ's name, prefix]`: avg, max, min, sum, sd, median), `ijFCmp` (Java's Float.compare: −0 before 0, NaN last), `ijZMedian`, `ijZProject(Zs, n, {method, start, stop, skip})` (ImageJ 1.54f's ZProjector on 32-bit slices: Average the double sum of the values with one over their count made float (doAverageFloatProjection); Max and Min from ∓Float.MAX_VALUE; Sum the float running sum; SD (n·Σv² − (Σv)²)/n from double sums, its root over n − 1 made float, 0 where not above 0; Median Arrays.sort's order, the two middle ones' float sum halved; where a slice is empty Sum, SD and Median leave the cell empty (ImageJ's NaN, 0, biased median), `skip` works them out over the slices with a value; `{z, empty, none, lost (cells whose SD sums cancel past nine digits), a, b, k, method}` or `{fail}`; the cells in any one order) and `ijZProfile(Ms, reg, {at})` (ZAxisProfiler: each slice's mean over `ijRegion`'s cells on slice `at`'s positions, FloatStatistics' double sum over the count made float; a straight line's (`kind` line) mean of `ijProfile`'s samples made float; `{mean, n, cells, region, geom}`). In ANA `IJ_ZP_CMD`, `IJ_ZP_SN`, `IJ_ZP_LAB`, `IJ_ZP_HOW`, `stackIns(ins)` (the slices, `which` "s", by `k`), `IJ_ZREGIONS` (`IJ_REGIONS` and line), `ijZRegOf`, `ijZRegText`, `ANA_KINDS.ijzproject` (`typed`, `typedWhat` "a stack", `mat`, `opensMat`, `baseOf` (*Max projection*); `p.mat` a slice, `method`, `start`, `stop`, `skip`; rows of what was done; its matrix `<PREFIX>_<book>`, the first slice's axes and lookup table; the method `run("Z Project...", …)`; notes for the empty cells and the cancelling sums) and `ANA_KINDS.ijzprofile` (`p.mat`, `region` and its edges, `pts` or a line's ends, `noise`, `t`; columns `sl`, `nm` (text), `z` (an X: the slices' positions, else `sl` is), `mean` (a Y), `sm` (its error, kMeasure's shot noise, not for a line), `n`; `report.ijz {mat, region}`). An analysis reads a stack by `a.in.stack` `{b (a book), nx, ny}` (`anaStackOf(a, p)`: the book's sheets of that size as they are now, so a slice added is read; `runAna` pushes each as `{which: "s", k, zv, zn, zu, book, mat}`, the worker job carries them; `anaSig`, `anaStale`, `anaClean`, `matFromAna` know it). The page (after `mxCompOn`): a book's `zpos` (`ZPOS_BY`: n, step with `z0` and `d` (ImageJ's voxel depth), key a header field; `name`, `unit`; `zposClean` in `matClean`), `zposKeyVal`, `zposKeyUnit`, `zposKeyName`, `zposKeys(ch)` (the fields every slice has as a differing number), `stackOf(b, s)` (`{ch, k, n, z, name, unit, by, key, auto, even, lost}`: with no `zpos` a field naming a z position taken by itself, metres in µm when X is; else the numbers), `stackLabel`, `mxStackOn(b, s)`; the strip `.mxstk` under the image (`mxStkDraw(id)` from `renderMatWin`: `[data-mxz]` prev, the slider `sl` (`.mxzsl`), next, play, `.mxzlab`), `mxStkGo(id, k)`, `mxStkStep(id, d)`, `MX_ANIM` (fps 7, bounce), `mxPlay(id, on)` (`st.play`), `mxAnimDlg` (`#anF`, `#anB`), `mxSetSliceDlg` (`#ssN`), `matAddSlice(bid)` (an empty matrix after the one shown), `ITS_METHODS`, `matOnto(s, W, H, how, empty)` (a matrix copied onto a larger size as ImageJ's Copy (center) or (top-left) places it, X and Y carried on), `matImagesToStackDlg(sid)` (`#itsN`, `#itsF` Title contains, `#itsM`, `#itsE`, `#itsK` Keep source images, ticks `[data-its]` (`itsS_<i>`), `#itsMsg`), `matImagesToStack(ids, {name, how, empty, keep})` (of one size moved into a new book, or copied with Keep or when an analysis made it; of different sizes copied; one undo step), `matStackToImages(bid)`, `matDispAll(sid)` (B&C's `[data-bca="all"]`, *All slices*), `mxStackItems(id)` (Image › Stacks in ImageJ's order, also Data › Matrix › Stacks), `ZP_KEY` (`kurve.zproj`, the last method), `stackChoices`, `stackOptsHtml`, `stackInp`, `ijzStart`, `ijzpStart` (the window's selection), `mxZProfile(id)` (Plot Z-axis profile at once), `ijzPlot`, `ijzShow`; `ANA_FORMS.ijzproject` (`#aZPm`, `#aZPa`, `#aZPb`, `#aZPo`, `#aZPk`, `#aZPmsg`) and `ANA_FORMS.ijzprofile` (`#aZFm`, `#aZFr`, `#aZFx0`…, `#aZFp`, `#aZFa`/`#aZFa2`, `#aZFb`/`#aZFb2` a line's ends, `#aZFn`, `#aZFt`, `#aZFmsg`); `matDimsDlg`'s *Slices at* (`.mdstk`: `#mdKb`, `#mdK0`, `#mdKd`, `#mdKk`, `#mdKn`, `#mdKu`, the book's `zpos` set in the same undo step); `mxDimText` begins *3/5;*; keys > or . and < or , (Alt ten) and \\ in `wireMxImg`. `tools/ref/ij_stacks.py` → `fixtures/ij-stacks.json`; ref-test's `ijZProject.<method>`, `.<method>Skip`, `ijZProfile.<region>` (exact).
+  **Make Montage, Reslice and Images to Stack's scaling** (FIJI_SPEC F.5, its second half): in MAT ImageJ 1.54f's resize on 32-bit images
+  (v top row first) in Java's float arithmetic: `ijResize(v, W, H, W2, H2, interp)` (FloatProcessor.resize of a whole image: the
+  destination's centre shifted xScale/4 when interpolating, bilinear held within 0 and W − 1.001 by `ijBilin`, bicubic `ijBicubic`, nearest
+  by (int); one pixel wide or high `ijResizeLin`, resizeLinearly), `ijDownTable` (DownsizeTable: a kernel 1, 2 or 4 wide, its float weights
+  normalised to 1), `ijDown1` (downsize1D), `ijResizeAvg` (ImageProcessor.resize(w, h, true): smaller along an axis by the table, larger by
+  `ijResize`); `ijMontage(Zs, W, H, {columns, rows, scale, first, last, inc, border, bg, fg})` (MontageMaker.makeMontage2: tiles of
+  (int)(W·scale) × (int)(H·scale), averaged when narrower than 200, row by row, the grid filled with bg first and the border with fg;
+  `{z, W, H, w, h, tiles [{k, x, y}]}`) and `ijReslice(Zs, W, H, {rect [x, y, w, h] | line [x1, y1, x2, y2], start, outSp, inSp, count, flip,
+  rotate})` (Slicer's resliceRectOrLine and getSlice: Line's ends as (int), whether a cut runs along whole pixels decided for each slice with
+  Java's precedence, `(int)x1==x1&&(int)y1==y1&&x1==x2||y1==y2`, getOrthoLine with its bounds test, getLine by `ijAtFn`, a row a slice (the
+  last first with flip), turned with rotate, then resized bilinear to (int)(N·inSp) rows; `{slices, W, H, n, ortho}` or `{fail}`). In ANA
+  `IJ_RS_START`, `IJ_RS_SEL`, `ijMontGrid(n, W)` (ImageJ's default columns, rows and scale), `ANA_KINDS.ijmontage` (`typed`, `typedWhat` "a
+  stack", `mat`, `opensMat`; `p.mat`, `columns`, `rows`, `scale`, `first`, `last`, `inc`, `border`, `font`, `labels`, `fill` "ij"|"empty", `bg`,
+  `fg`; its matrix `Montage_<book>`, X and Y from the first slice's first cell at its spacing over the scale; `report.mtg {labels, font, tiles
+  [{k, label, c0, c1, r0, r1}]}` in Kurve's cells; the method `run("Make Montage...", …)`) and `ANA_KINDS.ijreslice` (`p.mat`, `sel` all |
+  rect | line, `x0`…`y1`, `start`, `out` (the output spacing in X's unit, else the slices' own), `count`, `flip`, `rotate`, `avoid`; the slices'
+  spacing ImageJ's voxel depth when their positions are evenly spaced in X's unit and the cells square, else a cell a slice, said; a line whose
+  slices would leave the matrix refused; `mats` a matrix a new slice, X along the cut (the source's X or Y, or a line's distance at a cell's
+  width), Y the slices' positions (each its own with a row a slice, else stretched evenly), `sbase` `Reslice_<book>`; `zpos` the new
+  stack's places; the method `run("Reslice [/]...", …)`). A kind may return `mats` (several matrices) and `zpos`: `anaApply` →
+  `anaWriteMats(a, p, ms, zpos)` (a book of their sheets kept by place across recalculations, a stem free for all of them, *Reslice2_Stack_1*
+  after *Reslice_Stack_1*; the book's `zpos`). The page (after `ijzShow`): `ijBestIndex(L, r, g, b)` (ImageJ's getBestIndex), `ijMontFill(s)`
+  (black then white through FloatProcessor.setColor over the slice's display range made float, in its table), `ijmontStart(sid)`,
+  `ijrsStart(sid)` (the window's straight line or rectangle, else the whole matrix from the top), `mxMontLabels(ctx, g, s)` (a montage's
+  labels drawn over its image, white with a dark edge at each tile's foot, the font in cells, from `mxOverlay` whether or not the results are
+  shown); `ANA_FORMS.ijmontage` (`#aMOm`, `#aMOc`, `#aMOr`, `#aMOs`, `#aMOa`, `#aMOb`, `#aMOi`, `#aMOw`, `#aMOf`, `#aMOl`, `#aMOe`, `#aMOmsg`)
+  and `ANA_FORMS.ijreslice` (`#aRSm`, `#aRSs`, `#aRSx0`…`#aRSy1`, `#aRSa`/`#aRSa2`, `#aRSb`/`#aRSb2`, `#aRSo`, `#aRSst`, `#aRSn`, `#aRSf`, `#aRSr`,
+  `#aRSv`, `#aRSmsg`); Image › Stacks' *Make montage…* and *Reslice…* after Stack to images, also Analyze › Image › Stacks. Images to Stack's
+  `ITS_METHODS` grow `small` and `large` (Scale (smallest), Scale (largest); `itsSize(ss, how)`, `#itsB` Bicubic interpolation shown for them),
+  `matScaled(s, W, H, interp)` (ImageJ's resize over the matrix's own X and Y). `tools/ref/ij_montage.py` → `fixtures/ij-montage.json` (252
+  resizes, 20 montages, 66 reslices on 6 images); ref-test's `ijResize.<interp>`, `ijResizeAvg.<interp>`, `ijMontage.cells`, `.tiles`,
+  `ijReslice.<start|line>`, `ijReslice.refused` (exact).
   `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
   `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
@@ -4581,7 +4613,9 @@ imported and gathered by Images to stack… into one book, moved; Image › Stac
 Alt, ◀, the animation; Z project…'s Max, Average and the SD of slices 2 to 4 each the kind's, an SD of one slice refused; a cell cleared leaving
 the sum's cell empty and said, Leave empty cells out; Plot Z-axis profile of a rectangle plotted against z in µm from the headers, the means
 the kind's, the emitter brightest in focus; Properties' slices evenly spaced and the profile following; Add and Delete slice; B&C's All
-slices; Stack to images and Undo; a reload; the dialogs at 1024 and 390 px).
+slices; Stack to images and Undo; a reload; the dialogs at 1024 and 390 px; F.5b: Make montage… from ImageJ's defaults with a border and
+labels, every cell the kind's and the border the display's highest, Reslice… along a line drawn and of the whole matrix from the top,
+named and placed, a cleared cell followed by both, Images to stack… of a scan and a smaller duplicate scaled to the largest, Undo, a reload).
 `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
@@ -6868,7 +6902,10 @@ an animation, their positions their numbers, evenly spaced or a header field eac
 Add, Delete, Next, Previous and Set slice, Images to stack (moved as they are, or copied), Stack to images, Z project (ImageJ's six methods)
 and Plot Z-axis profile (plotted at once), each a result that follows the stack; B&C's All slices; every cell and mean ImageJ 1.54f's (a
 second port in Python), a cell where a slice is empty left empty where ImageJ's sum, SD or median would read it. `tools/flows/stacks.mjs`
-the story. Next F.5's second half: Make Montage, Reslice, Images to Stack's scaling, with ImageJ's resize.
+the story. F.5's second half done 22.12: ImageJ's resize (nearest, bilinear, bicubic, and with averaging when smaller), Make Montage (tiles,
+scale, border, ImageJ's fill from the display or empty, the labels drawn over the image), Reslice (from an edge of a rectangle or the
+whole matrix, or along a line, flipped, turned, stretched by the slices' spacing; a stack of its own) and Images to Stack's Scale
+(smallest) and Scale (largest); every cell ImageJ 1.54f's (a second port in Python). F.5 is done. Next F.6, the tools and selections.
 
 ## Known gaps
 
@@ -7387,7 +7424,9 @@ the story. Next F.5's second half: Make Montage, Reslice, Images to Stack's scal
 - Stacks (F.5a): one dimension of slices (no hyperstacks of channels, slices and frames together; a book's composite is its
   channels, its slices otherwise); a stack's slices keep each its own display unless All slices gives them one; no Orthogonal Views, 3D
   Project, Label, Statistics, Measure Stack or the Tools submenu (Combine, Concatenate, Reduce, Reverse, Insert, Make Substack, Grouped Z
-  Project); Images to stack's Scale methods, Make Montage and Reslice are F.5's second half; Plot Z-axis profile's error from shot noise
+  Project); Reslice not of a polyline or freehand line, nor of a hyperstack, its line ends whole pixels as ImageJ's (Line.x1…), its lines
+  refused when they would leave the matrix (ImageJ reads 0 there, or stops at its edge), shown with its positions up (ImageJ puts the
+  first slice at the top); Make Montage's labels drawn over the image, not into its values; Plot Z-axis profile's error from shot noise
   is not worked out for a line (its samples share cells); the slider steps whole slices (no wheel through them: the wheel zooms)
 - Image › Transform (F.4b): Rotate turns about the middle only (no grid lines, no rotation of a selection alone); ImageJ's Bin median
   is ImageJ's (the value just below the middle one), Kurve's middle value beside it; positions after Bin are each block's middle, not

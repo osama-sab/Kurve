@@ -6,7 +6,11 @@
    cleared leaves the sum's cell empty and says so, and Leave empty cells out works it out. Plot Z-axis profile of a rectangle round an
    emitter plots its mean against z in µm, the means the kind's; Image › Properties spaces the slices evenly and the profile follows; a
    slice added follows into the projections; Brightness/Contrast's All slices shows every slice in one range; Stack to images takes it
-   apart and Undo puts it back; a reload. Then the dialogs at 1024 and 390 px.
+   apart and Undo puts it back; a reload. Then (F.5's second half) Make montage… from ImageJ's defaults with a border and labels, every
+   cell the kind's and the border ImageJ's white (the display's highest); Reslice… along a line drawn, two slices stretched by the slices'
+   0.5 µm spacing, and of the whole matrix from the top without interpolation, 64 slices named and placed; a cell cleared followed by both;
+   Images to stack… of the scan and a smaller duplicate, scaled to the largest, the duplicate's cells ImageJ's resize; Undo, a reload.
+   Then the dialogs at 1024 and 390 px.
    Usage: node tools/flows/stacks.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -58,8 +62,8 @@ await page("A z series of confocal scans made a stack, stepped through, projecte
   check("five scans come in, a book each", B.length === 5 && B.every(b => b.sheets.length === 1 && b.sheets[0].nx === 64), B.map(b => b.sheets.length).join(","));
   const b0 = B[0].id;
   const st = await labels(p, b0, "image", "Stacks");
-  check("Image › Stacks in ImageJ's order: Add slice, Delete slice, Next, Previous, Set slice…, Images to stack…, Stack to images, Z project…, Plot Z-axis profile, Animation",
-    st.slice(0, 10).join("|") === "Add slice|Delete slice…|Next slice|Previous slice|Set slice…|Images to stack…|Stack to images|Z project…|Plot Z-axis profile|Animation", st.join("|"));
+  check("Image › Stacks in ImageJ's order: Add slice, Delete slice, Next, Previous, Set slice…, Images to stack…, Stack to images, Make montage…, Reslice…, Z project…, Plot Z-axis profile, Animation",
+    st.slice(0, 12).join("|") === "Add slice|Delete slice…|Next slice|Previous slice|Set slice…|Images to stack…|Stack to images|Make montage…|Reslice…|Z project…|Plot Z-axis profile|Animation", st.join("|"));
   await esc3(p);
   const img = await labels(p, b0, "image");
   check("Stacks comes after Color, as Fiji's Image menu has it", img.indexOf("Stacks") === img.indexOf("Color") + 1, img.join("|"));
@@ -182,6 +186,102 @@ await page("A z series of confocal scans made a stack, stepped through, projecte
   check("the project's rules hold", (await read(p, () => projCheck(P()))).length === 0);
 });
 
+// What the stacks' analyses made: each analysis's settings, report, notes and its book's every matrix
+const anaBooks = (p, kind) => read(p, kind => (P().ana || []).filter(a => a.kind === kind).map(a => {
+  const b = (P().mats || []).find(b => b.id === (a.out && a.out.mat));
+  return { id: a.id, p: a.p, err: a.res && a.res.err, notes: a.res && a.res.notes || [], report: a.res && a.res.report, bid: b && b.id, zpos: b && b.zpos || null,
+    sheets: b ? b.sheets.map(s => ({ id: s.id, name: s.name, nx: s.nx, ny: s.ny, xs: s.x, ys: s.y, z: s.z, xname: s.xname, yname: s.yname })) : [] };
+}), kind);
+// The kinds' inputs with the slices' units, as the page gives them
+const insU = (sheets, zn, zu, zv) => insOf(sheets, zn, zu, zv).map(q => Object.assign(q, { mat: Object.assign(q.mat, { xunit: "µm", yunit: "µm", xname: "x position", yname: "y position" }) }));
+const scaled = (s, Wd, Hd, interp) => { const I = K("ijImage")({ nx: s.nx, ny: s.ny, xs: MA(s.xs, s.nx), ys: MA(s.ys, s.ny), z: s.z }, true), r = K("ijResize")(I.v, s.nx, s.ny, Wd, Hd, interp);
+  const xI = px => I.xs[I.G.col(px)], yI = py => I.ys[I.G.row(py)], sp = (a, b, k, n) => n > 1 ? a + (b - a) * k / (n - 1) : a;
+  return K("ijOut")(I.G, r, Wd, Hd, px => sp(xI(0), xI(s.nx - 1), px, Wd), py => sp(yI(0), yI(s.ny - 1), py, Hd)).z; };
+const drag = async (p, bid, tool, a, b) => { await toFront(p, bid); await win(p, bid).locator(`[data-mxt="${tool}"]`).click(); await W(p, 200);
+  const box = await win(p, bid).locator(".mximg canvas").boundingBox();
+  await p.mouse.move(box.x + box.width * a[0], box.y + box.height * a[1]); await p.mouse.down(); await p.mouse.move(box.x + box.width * b[0], box.y + box.height * b[1], { steps: 8 }); await p.mouse.up(); await W(p, 400); };
+
+await page("A stack made a montage and resliced, and scans of two sizes stacked by scaling, each as ImageJ gives it", async p => {
+  await pickFiles(p, FILES); await W(p, 2000);
+  let B = await books(p); await mx(p, B[0].id, "image", "Stacks", "Images to stack…"); await ok(p);
+  B = await books(p); const SB = B.find(b => b.name === "Stack"), bid = SB.id, sheets = SB.sheets;
+
+  // Make Montage: ImageJ's defaults for five slices 64 wide (3 × 2 at a scale of 1), a border of 2, labelled
+  await mx(p, bid, "image", "Stacks", "Make montage…");
+  const v = async id => p.inputValue(id);
+  check("Make montage… starts from ImageJ's defaults: 3 columns, 2 rows, scale 1, slices 1 to 5, every one, no border",
+    [await v("#aMOc"), await v("#aMOr"), await v("#aMOs"), await v("#aMOa"), await v("#aMOb"), await v("#aMOi"), await v("#aMOw")].join(",") === "3,2,1,1,5,1,0",
+    [await v("#aMOc"), await v("#aMOr"), await v("#aMOs"), await v("#aMOa"), await v("#aMOb")].join(","));
+  await p.fill("#aMOw", "2"); await p.check("#aMOl"); await W(p, 250);
+  check("its note gives the montage's size with the border", /a montage of 130 × 196/.test(await p.locator("#aMOmsg").innerText()), await p.locator("#aMOmsg").innerText());
+  await ok(p);
+  let MO = await anaBooks(p, "ijmontage"); const m = MO[0];
+  check("a montage of 130 × 196 in a book of its own, its window open", m && m.sheets.length === 1 && m.sheets[0].nx === 196 && m.sheets[0].ny === 130 && await read(p, id => winOpen("mx-" + id), m.bid), m && m.err);
+  const mw = KINDS.ijmontage.run(insU(sheets, "z", "µm", ZS), m.p).mat.z;
+  check("every cell the kind's: each slice in its tile, the spare tile 0, the border the display's highest", same(m.sheets[0].z, mw));
+  const hi = Math.fround(Math.max(...sheets[0].z.filter(x => x != null)));
+  check("the border holds ImageJ's white on a 32-bit stack, the display's highest value", m.p.fg === hi && m.p.bg === 0 && m.sheets[0].z.filter(x => x === hi).length >= 2 * 130 + 2 * 196 - 8, `${m.p.fg} against ${hi}`);
+  check("the labels are kept for the image, a tile each, named after the scans", m.report.mtg.labels && m.report.mtg.tiles.length === 5 && m.report.mtg.tiles[0].label === sheets[0].name);
+  check("its report gives ImageJ's command", /run\("Make Montage\.\.\.", "columns=3 rows=2 scale=1 increment=1 border=2 font=12 label"\);/.test(m.report.method), m.report.method.slice(-140));
+
+  // Reslice along a line drawn across an emitter, two slices; then the whole matrix from the top without interpolation
+  await drag(p, bid, "line", [0.32, 0.42], [0.68, 0.52]);
+  await mx(p, bid, "image", "Stacks", "Reslice…");
+  check("Reslice… takes the line drawn, and the slices' own spacing for the output", (await v("#aRSs")) === "line" && (await v("#aRSo")) === "" && /2? ?new slice/.test(await p.locator("#aRSmsg").innerText()), await p.locator("#aRSmsg").innerText());
+  await p.fill("#aRSn", "2"); await W(p, 250); await ok(p);
+  let RS = await anaBooks(p, "ijreslice"); const r1 = RS[0];
+  const k1 = KINDS.ijreslice.run(insU(sheets, "z", "µm", ZS), r1.p);
+  const X0 = MA(sheets[0].xs, 64), pw = (X0[63] - X0[0]) / 63, rows = Math.trunc(5 * 0.5 / pw);   // the scan's cells 8/63 µm apart
+  check(`two new slices in a book of their own, each ${rows} rows: five slices 0.5 µm apart stretched to the cells' ${pw.toFixed(4)} µm`, r1.sheets.length === 2 && r1.sheets.every(s => s.ny === rows && s.nx === k1.mats[0].nx), r1.sheets.map(s => s.ny + "×" + s.nx).join(", "));
+  check("every cell the kind's", r1.sheets.every((s, i) => same(s.z, k1.mats[i].z)));
+  const ya = r1.sheets[0].ys;
+  check("its Y is z, from 1.5 µm, the first slice's, a cell's width a row, named after the slices' positions", r1.sheets[0].yname === "z" && Math.abs(Math.min(ya.a, ya.b) - 1.5) < 1e-9 && Math.abs(Math.abs(ya.b - ya.a) - (rows - 1) * pw) < 1e-9 && r1.sheets[0].xname === "Distance", JSON.stringify(ya));
+  check("the two slices are a stack of their own, 0.5 µm apart across the line", r1.zpos && r1.zpos.by === "step" && Math.abs(r1.zpos.d - 0.5) < 1e-12, JSON.stringify(r1.zpos));
+  await mx(p, bid, "image", "Stacks", "Reslice…"); await p.selectOption("#aRSs", "all"); await p.check("#aRSv"); await W(p, 300);
+  check("from the top of the whole matrix without interpolation: 64 slices of 5 × 64", /64 new slices of 5 × 64/.test(await p.locator("#aRSmsg").innerText()), await p.locator("#aRSmsg").innerText());
+  await ok(p); RS = await anaBooks(p, "ijreslice"); const r2 = RS[1], k2 = KINDS.ijreslice.run(insU(sheets, "z", "µm", ZS), r2.p);
+  check("every cell of the 64 slices the kind's, a row a slice", r2.sheets.length === 64 && r2.sheets.every((s, i) => same(s.z, k2.mats[i].z)), r2.sheets.length);
+  check("their sheets are named Reslice2_Stack_1 to _64, and placed down the scan's y", r2.sheets[0].name === "Reslice2_Stack_1" && r2.sheets[63].name === "Reslice2_Stack_64" && r2.zpos && r2.zpos.name === "y position" && r2.zpos.d < 0, r2.sheets[0].name + " " + JSON.stringify(r2.zpos));
+  check("its report gives ImageJ's command", /run\("Reslice \[\/\]\.\.\.", "output=0\.5 start=Top avoid"\);/.test(r2.report.method), r2.report.method.slice(-90));
+
+  // A cell of the first slice cleared: the montage and the cuts follow
+  await toFront(p, bid); await mx(p, bid, "image", "Stacks", "Set slice…"); await p.fill("#ssN", "1"); await ok(p);
+  await win(p, bid).locator('[data-mxv="cells"]').click(); await W(p, 300);
+  await win(p, bid).locator(".mxgrid").focus(); await p.keyboard.press("Delete"); await W(p, 1500);
+  await win(p, bid).locator('[data-mxv="img"]').click(); await W(p, 300);
+  const sh2 = (await books(p)).find(b => b.id === bid).sheets;
+  MO = await anaBooks(p, "ijmontage"); RS = await anaBooks(p, "ijreslice");
+  check("the montage followed the cleared cell", sh2[0].z[0] == null && same(MO[0].sheets[0].z, KINDS.ijmontage.run(insU(sh2, "z", "µm", ZS), MO[0].p).mat.z));
+  check("the cut from the top followed it too", same(RS[1].sheets[0].z, KINDS.ijreslice.run(insU(sh2, "z", "µm", ZS), RS[1].p).mats[0].z));
+
+  // Images to stack of two sizes, scaled to the largest: a duplicate of a rectangle beside the first slice
+  await drag(p, bid, "rect", [0.3, 0.3], [0.6, 0.55]);
+  await mx(p, bid, "image", "Duplicate…"); await ok(p);
+  B = await books(p); const dup = [B[B.length - 1].sheets[0]].find(s => !s.ana && s.nx < 64 && s.ny < 64);   // the newest book, the duplicate
+  check("a duplicate of the rectangle, smaller than the scan", !!dup, B.slice(-1).map(b => b.name + ":" + b.sheets.map(s => s.name + " " + s.ny + "×" + s.nx + " " + s.ana).join("/")).join(","));
+  await mx(p, bid, "image", "Stacks", "Images to stack…");
+  await p.locator("#formBody [data-its]").evaluateAll(els => els.forEach(e => { if (e.checked) e.click(); }));
+  for (const s of [sh2[1], dup]) await p.locator(`#formBody [data-its="${s.id}"]`).check();
+  await p.fill("#itsN", "Scaled"); await p.selectOption("#itsM", "large"); await W(p, 250);
+  check("Images to stack… offers Scale (smallest) and Scale (largest), with Bicubic interpolation for them",
+    (await p.locator("#itsM option").allInnerTexts()).join("|") === "Copy (center)|Copy (top-left)|Scale (smallest)|Scale (largest)" && await p.locator("#itsB").isVisible() && !await p.locator("#itsE").isVisible(), (await p.locator("#itsM option").allInnerTexts()).join("|"));
+  check("its note says the duplicate is scaled to 64 × 64", /scaled to 64 × 64, bilinear/.test(await p.locator("#itsMsg").innerText()), await p.locator("#itsMsg").innerText());
+  await ok(p);
+  const SC = (await books(p)).find(b => b.name === "Scaled");
+  check("a stack of two slices of 64 × 64, copies, the scan kept where it was", SC && SC.sheets.length === 2 && SC.sheets.every(s => s.nx === 64 && s.ny === 64) && (await books(p)).find(b => b.id === bid).sheets.length === 5, SC && SC.sheets.map(s => s.ny + "×" + s.nx).join(","));
+  check("the scan's copy is the scan, and the duplicate's every cell ImageJ's resize to 64 × 64, bilinear", same(SC.sheets[0].z, sh2[1].z) && same(SC.sheets[1].z, scaled(dup, 64, 64, "bilinear")));
+  const ex1 = SC.sheets[1], dx = MA(dup.xs, dup.nx), sx = MA(ex1.xs, 64);
+  check("over the duplicate's own X and Y", Math.abs(sx[0] - dx[0]) < 1e-9 && Math.abs(sx[63] - dx[dup.nx - 1]) < 1e-9, `${sx[0]}…${sx[63]} against ${dx[0]}…${dx[dup.nx - 1]}`);
+
+  // Undo, and a reload
+  await p.keyboard.press("Control+z"); await W(p, 900);
+  check("Undo: the scaled stack gone", !(await books(p)).some(b => b.name === "Scaled"));
+  await p.reload(); await ready(p); await W(p, 800);
+  MO = await anaBooks(p, "ijmontage"); RS = await anaBooks(p, "ijreslice");
+  check("after a reload the montage and both cuts are there, their matrices too", MO.length === 1 && MO[0].sheets.length === 1 && RS.length === 2 && RS[0].sheets.length === 2 && RS[1].sheets.length === 64);
+  check("the project's rules hold", (await read(p, () => projCheck(P()))).length === 0);
+});
+
 for (const [w, h] of [[1024, 768], [390, 844]]) await page(`The stack's dialogs at ${w} px`, async p => {
   await pickFiles(p, FILES.slice(0, 3)); await W(p, 1500);
   const b0 = await read(p, () => P().mats[0].id);
@@ -190,7 +290,7 @@ for (const [w, h] of [[1024, 768], [390, 844]]) await page(`The stack's dialogs 
   await ok(p);
   const bid = await read(p, () => P().mats[0].id);
   check("the slider fits the window", await read(p, bid => { const e = document.querySelector(`#w-mx-${bid} .mxstk`), r = e.getBoundingClientRect(), wr = document.querySelector(`#w-mx-${bid}`).getBoundingClientRect(); return !e.hidden && r.right <= wr.right + 1 && r.left >= wr.left - 1; }, bid));
-  for (const path of [["Stacks", "Z project…"], ["Properties…"]]) {
+  for (const path of [["Stacks", "Z project…"], ["Stacks", "Make montage…"], ["Stacks", "Reslice…"], ["Properties…"]]) {
     await mx(p, bid, "image", ...path);
     check(`${path[path.length - 1]} fits the screen`, await read(p, () => { const r = document.querySelector("#formModal .sheet").getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; }));
     await p.click("#formCancel"); await W(p, 250);

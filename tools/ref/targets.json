@@ -363,6 +363,48 @@
  "ijZProfile.line": {
   "tol": 0
  },
+ "ijResize.none": {
+  "tol": 0
+ },
+ "ijResize.bilinear": {
+  "tol": 0
+ },
+ "ijResize.bicubic": {
+  "tol": 0
+ },
+ "ijResizeAvg.none": {
+  "tol": 0
+ },
+ "ijResizeAvg.bilinear": {
+  "tol": 0
+ },
+ "ijResizeAvg.bicubic": {
+  "tol": 0
+ },
+ "ijMontage.cells": {
+  "tol": 0
+ },
+ "ijMontage.tiles": {
+  "tol": 0
+ },
+ "ijReslice.top": {
+  "tol": 0
+ },
+ "ijReslice.left": {
+  "tol": 0
+ },
+ "ijReslice.bottom": {
+  "tol": 0
+ },
+ "ijReslice.right": {
+  "tol": 0
+ },
+ "ijReslice.line": {
+  "tol": 0
+ },
+ "ijReslice.refused": {
+  "tol": 0
+ },
  "ijThreshold.methods": {
   "tol": 0
  },

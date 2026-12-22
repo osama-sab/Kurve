@@ -3054,3 +3054,21 @@ a class, and what is still a guess is said.
   › Image › Stacks) is for typing the selection or adding the shot-noise error.
 - **A toast that reads.** Reports passed a name where the plot's toast expected a sentence (*Plotted Mean in Graph 1. the Z-axis profile
   of …*). The toast now names what was plotted when given a name: *Plotted the Z-axis profile of Z-axis profile 1 in Graph 1.*
+
+### 2026-12-22: Make Montage and Reslice (FIJI_SPEC F.5, its second half)
+
+- **ImageJ's resize, not a better one.** A montage's tiles, Images to Stack's scaling and Reslice's stretching are ImageJ's FloatProcessor
+  resize, its quarter-pixel shift included, so a montage or a cut made in Kurve is the one a Fiji user gets. Kurve has its own resampling
+  (Image › Adjust › Size…) for when the extent should be kept exactly.
+- **The border is ImageJ's white, or empty.** ImageJ fills a 32-bit montage black, then draws its border white, through the display: 0 and
+  the display's highest value with Grays. Those are numbers in the matrix that are not data, so *Empty (Kurve)* is offered beside them; the
+  default is ImageJ's, as for Canvas Size's new cells.
+- **Labels over the image, not in it.** ImageJ draws a montage's labels into the pixels at the border's value. Kurve draws them over the
+  image, at ImageJ's size in cells, so the values stay the slices' and a label can be switched off by working the montage out again.
+- **A cut shows its positions up.** Every image in Kurve puts the largest Y at the top; a reslice's Y is the slices' positions, so the first
+  slice is at the bottom where ImageJ shows it at the top. The values sit at the same positions either way; turning the picture would make
+  the cut the one image that reads upside down against its own axis.
+- **Lines that leave the matrix are refused.** ImageJ reads 0 where a stack of reslice lines runs off the image, and stops with an error
+  at its exact edge. Kurve says which and asks for fewer slices or a smaller spacing rather than make cells of nothing.
+- **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
+  the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).

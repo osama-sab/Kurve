@@ -11413,6 +11413,95 @@ ANA_KINDS.ijzprofile={label:"Z-axis profile (ImageJ)", base:"Z-axis profile", ty
     const book=A.book||"the stack", macro=reg.kind==="all"?"":(r.region&&r.region.macro?r.region.macro+" ":"");
     const method=`ImageJ 1.54f's Image › Stacks › Plot Z-axis Profile of ${book}, ${S.length} slices of ${M0.ny} × ${M0.nx}, over ${ijZRegText(reg)} (${reg.kind==="line"?`${r.cells} samples along it`:`${r.cells} cell${r.cells===1?"":"s"}`}, on ${A.name}'s positions, the same cells in every slice): each slice's mean ${reg.kind==="line"?"of Plot Profile's samples made float (getLineStatistics)":"of the values with one, their double sum over their count (FloatStatistics)"}, made float, as ZAxisProfiler keeps it; against ${byN?"the slice numbers":`the slices' positions, ${zn}${zU?" in "+zU:""}`}.${kmeth} In ImageJ, on the stack: ${macro}run("Plot Z-axis Profile");`;
     return {tables:[{cols}],report:{sections:secs,method,ijz:{mat:p.mat||null,region:reg}},notes}; }};
+/* Make Montage and Reslice (FIJI_SPEC F.5, its second half) on a stack, as ImageJ 1.54f's MontageMaker and Slicer work a 32-bit
+   stack (ijMontage, ijReslice in the MAT block). */
+const IJ_RS_START=[["top","Top"],["left","Left"],["bottom","Bottom"],["right","Right"]], IJ_RS_SEL=[["all","The whole matrix"],["rect","A rectangle"],["line","A straight line"]];
+// ImageJ's default columns and rows for n slices, and its default scale for slices W pixels wide (MontageMaker.makeMontage).
+function ijMontGrid(n,W){ let c=Math.trunc(Math.sqrt(n)); const r=c, m=n-c*r; if(m>0) c+=Math.trunc(Math.ceil(m/r)); let s=1.0; if(W*c>800) s=0.5; if(W*c>1600) s=0.25; return {columns:c,rows:r,scale:s}; }
+ANA_KINDS.ijmontage={label:"Make Montage (ImageJ)", base:"Montage", titleOf:()=>"Make Montage", typed:true, typedWhat:"a stack", mat:true, opensMat:true,
+  help:"ImageJ's Image › Stacks › Make Montage: the slices of a stack side by side in rows and columns, each scaled, a border between, as ImageJ 1.54f makes it of a 32-bit stack: a new matrix that follows the stack",
+  heavy(p,ins){ return stackIns(ins).reduce((t,q)=>t+q.mat.z.length,0)>4e6; },
+  run(ins,p){ p=p||{}; const S=stackIns(ins); if(S.length<2) return {fail:"Make Montage needs a stack: two matrices of one size or more in a book."};
+    const M0=S[0].mat; if(S.some(q=>q.mat.nx!==M0.nx||q.mat.ny!==M0.ny)) return {fail:"The slices are not all of one size."};
+    const Is=S.map(q=>ijImage(q.mat,true)); if(Is[0].fail) return {fail:Is[0].fail}; const {G,W,H}=Is[0], n=S.length, d=ijMontGrid(n,W), num=(v,def)=>v==null||v===""?def:+v;
+    const o={columns:num(p.columns,d.columns),rows:num(p.rows,d.rows),scale:num(p.scale,d.scale),first:num(p.first,1),last:num(p.last,n),inc:num(p.inc,1),border:num(p.border,0)};
+    for(const k of ["columns","rows","first","last","inc","border"]) if(!Number.isInteger(o[k])) return {fail:`The ${k==="inc"?"increment":k==="border"?"border width":k} is a whole number.`};
+    if(o.border<0) return {fail:"The border width is 0 or more."};
+    const empty=p.fill==="empty", bg=empty?NaN:num(p.bg,0), fg=empty?NaN:num(p.fg,0);
+    const r=ijMontage(Is.map(I=>I.v),W,H,Object.assign({},o,{bg,fg})); if(r.fail) return {fail:r.fail};
+    const xI=px=>Is[0].xs[G.col(px)], yI=py=>Is[0].ys[G.row(py)], dX=W>1?(xI(W-1)-xI(0))/(W-1):(G.AX.rev?-G.pw:G.pw), dY=H>1?(yI(H-1)-yI(0))/(H-1):(G.AY.rev?G.ph:-G.ph);
+    const O=ijOut(G,r.z,r.W,r.H,px=>xI(0)+px*dX/o.scale,py=>yI(0)+py*dY/o.scale);
+    const col=px=>G.AX.rev?r.W-1-px:px, row=py=>G.AY.rev?py:r.H-1-py, book=S[0].book||"the stack";
+    const tiles=r.tiles.map(t=>{ const a=col(t.x), b=col(Math.min(r.W-1,t.x+r.w-1)), c=row(t.y), e=row(Math.min(r.H-1,t.y+r.h-1)); return {k:t.k,label:S[t.k-1].name||String(t.k),c0:Math.min(a,b),c1:Math.max(a,b),r0:Math.min(c,e),r1:Math.max(c,e)}; });
+    const placed=r.tiles.length, wanted=Math.floor((o.last-o.first)/o.inc)+1, notes=[];
+    if(placed<wanted) notes.push(`${o.columns} × ${o.rows} tiles hold ${placed} of the ${wanted} slices asked for: the others are left out, as ImageJ's.`);
+    if(o.scale!==1&&r.w<200) notes.push(`Each slice is ${o.scale<1?"made smaller with averaging":"made larger"}, bilinear, as ImageJ scales a montage's tiles narrower than 200 pixels.`);
+    if(p.labels) notes.push("The labels are drawn over the image, not into its values (ImageJ draws them into the pixels at the border's value).");
+    const spare=o.columns*o.rows-placed, f6=x=>fmt(x,6);
+    const rows=[["Of",book],["Slices",`${o.first} to ${o.last}${o.inc>1?`, every ${o.inc}`:""} of ${n}`],["Tiles",`${o.columns} × ${o.rows}`],["Scale factor",f6(o.scale)],["A tile",`${r.h} × ${r.w}`],["Border width",o.border],["Cells",`${r.H} × ${r.W}`]];
+    if(spare>0||o.border>0) rows.push(["Spare tiles and border",empty?"empty (Kurve)":`${f6(bg)}${o.border>0?` and ${f6(fg)}`:""}, as ImageJ fills them from the display`]);
+    const cols=[{k:"what",name:"Montage",unit:"",role:"ignore",vals:rows.map(e=>e[0])},{k:"val",name:"Value",unit:"",role:"ignore",vals:rows.map(e=>typeof e[1]==="number"?e[1]:String(e[1]))}];
+    const macro=`run("Make Montage...", "columns=${o.columns} rows=${o.rows} scale=${o.scale}${o.first!==1||o.last!==n?` first=${o.first} last=${o.last}`:""} increment=${o.inc} border=${o.border} font=${num(p.font,12)}${p.labels?" label":""}");`;
+    const method=`ImageJ 1.54f's Image › Stacks › Make Montage of ${book} (${n} slices of ${H} × ${W}): the slices ${o.first} to ${o.last}${o.inc>1?` every ${o.inc}`:""} in rows of ${o.columns}, each ${o.scale===1?"as it is":`scaled to ${r.h} × ${r.w} by bilinear interpolation${r.w<200&&o.scale<1?", averaged over the cells it covers (ImageJ's resize with averaging)":""}`}${o.border?`, a border ${o.border} cells wide between them`:""}, in Java's arithmetic on the values rounded to single precision; ${empty?"beyond ImageJ, the spare tiles and the border left empty":`the spare tiles ${f6(bg)} and the border ${f6(fg)}, as ImageJ fills a montage from the display (black and white)`}. Its X and Y run from the first slice's first cell at its spacing over the scale. In ImageJ, on the TIFF of the stack: ${macro}`;
+    return {tables:[{cols}],report:{sections:[{title:"Make Montage",tables:[{head:["","Value"],rows}]}],method,mtg:{labels:!!p.labels,font:num(p.font,12),tiles}},notes,
+      mat:{nx:r.W,ny:r.H,x:matAxisOf(O.xs),y:matAxisOf(O.ys),z:O.z,xname:M0.xname||"X",xunit:M0.xunit||"",yname:M0.yname||"Y",yunit:M0.yunit||"",zname:M0.zname||"Z",zunit:M0.zunit||"",sname:`Montage_${book}`,disp:M0.disp||null}}; }};
+ANA_KINDS.ijreslice={label:"Reslice (ImageJ)", base:"Reslice", titleOf:()=>"Reslice", typed:true, typedWhat:"a stack", mat:true, opensMat:true,
+  help:"ImageJ's Image › Stacks › Reslice: a stack cut across its slices, from the top, left, bottom or right of a rectangle or the whole matrix, or along a straight line, as ImageJ 1.54f's Slicer works a 32-bit stack: new matrices that follow the stack",
+  heavy(p,ins){ return stackIns(ins).reduce((t,q)=>t+q.mat.z.length,0)>2e6; },
+  run(ins,p){ p=p||{}; const S=stackIns(ins); if(S.length<2) return {fail:"Reslice needs a stack: two matrices of one size or more in a book."};
+    const M0=S[0].mat; if(S.some(q=>q.mat.nx!==M0.nx||q.mat.ny!==M0.ny)) return {fail:"The slices are not all of one size."};
+    const Is=S.map(q=>ijImage(q.mat,true)); if(Is[0].fail) return {fail:Is[0].fail}; const {G,W,H}=Is[0], n=S.length, xs=Is[0].xs, ys=Is[0].ys, notes=[], f6=x=>fmt(x,6);
+    const xI=px=>xs[G.col(px)], yI=py=>ys[G.row(py)], book=S[0].book||"the stack", xu=M0.xunit||"", yu=M0.yunit||"";
+    // The slices' spacing in X's unit (ImageJ's voxel depth), when they are evenly spaced in it; else a cell a slice.
+    const zv=S.map(q=>q.zv), zu=S[0].zu||"", zn=S[0].zn||"Slice", step=n>1?(zv[n-1]-zv[0])/(n-1):1;
+    const even=zv.every((v,i)=>Number.isFinite(v)&&Math.abs(v-(zv[0]+i*step))<=1e-6*Math.abs(step)*Math.max(1,n));
+    const known=even&&step!==0&&zu===xu&&!!xu&&G.pw===G.ph;
+    const avoid=!!p.avoid, depth=known?Math.abs(step):G.pw;
+    if(!known&&!avoid) notes.push(zu!==xu||!xu?`The slices' positions are not in X's unit${xu?` (${xu})`:""}: each slice is taken as a cell deep (Image › Properties gives their spacing).`:G.pw!==G.ph?"X and Y have different spacings: each slice is taken as a cell deep.":"The slices are not evenly spaced: each slice is taken as a cell deep.");
+    const sel=p.sel==="rect"||p.sel==="line"?p.sel:"all", start=IJ_RS_START.some(e=>e[0]===p.start)?p.start:"top";
+    const outU=p.out==null||p.out===""?depth:+p.out; if(!(outU>0)) return {fail:"The output spacing is a number above 0."};
+    let inSp=avoid?1:depth/G.pw, outSp=outU/G.pw, o, lineL=null, rect=null;
+    if(sel==="line"){ const P=[+p.x0,+p.y0,+p.x1,+p.y1]; if(!P.every(Number.isFinite)) return {fail:"Give the line's two ends in X and Y."};
+      const snap=v=>{ const r=Math.round(v); return Math.abs(v-r)<=1e-9?r:v; };
+      lineL=[snap(P[0]/G.pw+G.xo-0.5),snap(G.yo-P[1]/G.ph-0.5),snap(P[2]/G.pw+G.xo-0.5),snap(G.yo-P[3]/G.ph-0.5)];
+      if(lineL.some((v,i)=>v<0||v>(i%2?H-1:W-1))) return {fail:"The line runs past the matrix: give ends within it."};
+      const cnt=p.count==null||p.count===""?1:+p.count; if(!(Number.isInteger(cnt)&&cnt>=1)) return {fail:"The slice count is a whole number, 1 or more."};
+      { const [a1,b1,a2,b2]=lineL.map(Math.trunc), nrm=Math.hypot(a2-a1,b2-b1)/outSp, xi=nrm>0?-(b2-b1)/nrm:0, yi=nrm>0?(a2-a1)/nrm:0, k=cnt-1;   // the last line's ends, as ImageJ moves them
+        if([[a1+k*xi,b1+k*yi],[a2+k*xi,b2+k*yi]].some(([x,y])=>x<0||x>W-1||y<0||y>H-1)) return {fail:`The ${cnt} lines would run past the matrix (ImageJ reads 0 there, or stops at its edge): fewer slices, or a smaller output spacing.`}; }
+      o={line:lineL,count:cnt,outSp,inSp,flip:!!p.flip,rotate:!!p.rotate}; }
+    else { if(avoid) outSp=1;
+      if(sel==="rect"){ const R=ijRegion(G,xs,ys,{kind:"rect",x0:p.x0,x1:p.x1,y0:p.y0,y1:p.y1}); if(R.fail) return {fail:R.fail}; rect=[R.x0,R.y0,R.w,R.h]; } else rect=[0,0,W,H];
+      o={rect,start,outSp,inSp,flip:!!p.flip,rotate:!!p.rotate}; }
+    const r=ijReslice(Is.map(I=>I.v),W,H,o); if(r.fail) return {fail:r.fail};
+    if(r.n*r.W*r.H>MAT_MAX) return {fail:`The slices would have ${r.n*r.W*r.H} cells in all; Kurve takes ${MAT_MAX} at most.`};
+    // Positions: along the cut (X), the source's X or Y, or the distance along a line; down (Y), the slices' positions at ImageJ's spacing over zSpacing.
+    const horiz=sel!=="line"?(start==="top"||start==="bottom"):lineL[1]===lineL[3]&&Math.trunc(lineL[1])===Math.trunc(lineL[3]);
+    const vert=sel!=="line"?!horiz:Math.trunc(lineL[0])===Math.trunc(lineL[2]);
+    const L=o.rotate?r.H:r.W, D=o.rotate?r.W:r.H, z0=o.flip?zv[n-1]:zv[0];
+    let along, alName, alUnit;
+    if(sel!=="line"&&horiz){ const c0=rect[0]; along=i=>xI(c0+i); alName=M0.xname||"X"; alUnit=xu; }
+    else if(sel!=="line"){ const r0=rect[1]; along=i=>yI(r0+i); alName=M0.yname||"Y"; alUnit=yu; }
+    else if(horiz){ const c0=Math.trunc(lineL[0]), sg=lineL[2]>=lineL[0]?1:-1; along=i=>xI(c0+sg*i); alName=M0.xname||"X"; alUnit=xu; }
+    else if(vert){ const r0=Math.trunc(lineL[1]), sg=lineL[3]>=lineL[1]?1:-1; along=i=>yI(r0+sg*i); alName=M0.yname||"Y"; alUnit=yu; }
+    else { const stp=G.pw===G.ph?G.pw:1; along=i=>i*stp; alName="Distance"; alUnit=G.pw===G.ph?xu:"pixels"; }   // ImageJ's calibration: a pixel's width a sample
+    // a row a slice: its own position; stretched (inSp rows a slice), evenly from the first towards the last
+    const down=j=>inSp===1&&j<n?zv[o.flip?n-1-j:j]:z0+j*(o.flip?-step:step)/inSp, dnName=zn, dnUnit=zu;
+    const mats=r.slices.map((v,s)=>{ const Xf=o.rotate?(px=>down(px)):(px=>along(px)), Yf=o.rotate?(py=>along(py)):(py=>down(py));
+      const z=new Array(r.W*r.H).fill(null); for(let py=0;py<r.H;py++) for(let px=0;px<r.W;px++){ const q=v[py*r.W+px]; if(Number.isFinite(q)) z[(r.H-1-py)*r.W+px]=q; }
+      const X=Array.from({length:r.W},(_,i)=>Xf(i)), Y=Array.from({length:r.H},(_,i)=>Yf(r.H-1-i));
+      return {nx:r.W,ny:r.H,x:matAxisOf(X),y:matAxisOf(Y),z,xname:o.rotate?dnName:alName,xunit:o.rotate?dnUnit:alUnit,yname:o.rotate?alName:dnName,yunit:o.rotate?alUnit:dnUnit,zname:M0.zname||"Z",zunit:M0.zunit||"",sbase:`Reslice_${book}`,disp:M0.disp||null}; });
+    // The new stack's slices: a line's (or a rectangle's edge's) place, outSp cells on each.
+    const pos=sel==="line"?{name:"Offset",unit:G.pw===G.ph?xu:"",z0:0,d:outSp*G.pw}:horiz?{name:M0.yname||"Y",unit:yu,z0:yI(start==="top"?rect[1]:rect[1]+rect[3]-1),d:(start==="top"?1:-1)*outSp*(yI(Math.min(H-1,1))-yI(0)||-G.ph)}
+      :{name:M0.xname||"X",unit:xu,z0:xI(start==="left"?rect[0]:rect[0]+rect[2]-1),d:(start==="left"?1:-1)*outSp*(xI(Math.min(W-1,1))-xI(0)||G.pw)};
+    const lab=sel==="line"?"along a straight line":`from the ${start} of ${sel==="rect"?"a rectangle":"the whole matrix"}`;
+    const rows=[["Of",book],["Slices",n],["Resliced",lab],["Output spacing",`${f6(outU)}${xu?" "+xu:""} (${f6(outSp)} cells)`],["Slices' spacing",known&&!avoid?`${f6(depth)} ${xu} (${f6(inSp)} cells)`:"a cell a slice"],["Made",`${r.n} slice${r.n===1?"":"s"} of ${r.H} × ${r.W}`]];
+    if(o.flip) rows.push(["Flipped","the last slice first"]); if(o.rotate) rows.push(["Rotated","90°"]); if(avoid) rows.push(["Interpolation","avoided"]);
+    if(!r.ortho) notes.push("The cut does not run along whole cells: its values are bilinear between them, as ImageJ's getInterpolatedValue.");
+    const cols=[{k:"what",name:"Reslice",unit:"",role:"ignore",vals:rows.map(e=>e[0])},{k:"val",name:"Value",unit:"",role:"ignore",vals:rows.map(e=>typeof e[1]==="number"?e[1]:String(e[1]))}];
+    const sela=sel==="line"?`makeLine(${lineL.join(", ")}); `:sel==="rect"?`makeRectangle(${rect.join(", ")}); `:"";
+    const macro=`${sela}run("Reslice [/]...", "output=${outU}${sel==="line"?` slice_count=${o.count}`:` start=${IJ_RS_START.find(e=>e[0]===start)[1]}`}${o.flip?" flip":""}${o.rotate?" rotate":""}${avoid?" avoid":""}");`;
+    const method=`ImageJ 1.54f's Image › Stacks › Reslice of ${book} (${n} slices of ${H} × ${W}), ${lab}: each new slice a row per slice of the stack${o.flip?", the last first":""}, the values along the cut${r.ortho?" (whole cells)":" (bilinear between cells)"}${o.rotate?", turned 90°":""}${inSp!==1?`, then stretched bilinear to ${f6(inSp)} rows a slice (the slices' spacing over a cell's width)`:""}, a new slice every ${f6(outSp)} cells, in Java's arithmetic on the values rounded to single precision. In ImageJ, on the TIFF of the stack with its voxel depth: ${macro}`;
+    return {tables:[{cols}],report:{sections:[{title:"Reslice",tables:[{head:["","Value"],rows}]}],method},notes,mats,zpos:r.n>1?{by:"step",z0:pos.z0,d:pos.d,name:pos.name,unit:pos.unit}:null}; }};
 /* ==ANA:END== */
 /* ==MAT:START== Matrices (ux/spec/SHEET_SPEC.md, slice 3.6), pure: a grid of Z with its X and Y.
    A matrix is {nx, ny, x, y, z}: `z` row major (z[r*nx + c], a row a Y, a column an X), null for a
@@ -13270,6 +13359,110 @@ function ijZProfile(Ms,reg,o){ o=o||{}; const f=Math.fround, k=Ms.length, M0=Ms[
   const idx=[]; for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ if(R.mask&&!R.mask[y*R.w+x]) continue; idx.push(G.row(R.y0+y)*nx+G.col(R.x0+x)); }
   for(let j=0;j<k;j++){ const z=Ms[j].z; let s=0, c=0; for(const i of idx){ const q=z[i]; if(q==null) continue; const v=f(q); if(v===v){ s+=v; c++; } } mean[j]=c?f(s/c):NaN; cnt[j]=c; }
   return {mean,n:cnt,cells:idx.length,region:R,geom:G}; }
+/* ImageJ's resize, Make Montage and Reslice (FIJI_SPEC F.5, its second half), on 32-bit images (v top row first, W by H), in Java's
+   float arithmetic. ijResize is FloatProcessor.resize(w, h) of a whole image: the destination's centre shifted a quarter of a pixel when
+   interpolating, bilinear held within 0 and W − 1.001, bicubic Catmull–Rom (ijBicubic), nearest by (int); an image one pixel wide or high
+   resized linearly (resizeLinearly). ijResizeAvg is ImageProcessor.resize(w, h, true): smaller along an axis, a sum over DownsizeTable's
+   kernel (1, 2 or 4 pixels wide for none, bilinear, bicubic), larger, ijResize. */
+function ijResizeLin(px,W,H,W2,H2){ const f=Math.fround, rot=W===1, w1=rot?H:W, w2=rot?H2:W2, h2=rot?W2:H2, d1=rot?Array.from({length:H},(_,i)=>px[i*W]):Array.from(px.subarray(0,W));
+  const sc=(w1-1)/(w2-1), d2=new Float32Array(w2);
+  for(let x=0;x<w2;x++){ const x1=ijJint(x*sc); let x2=x1+1; if(x2===w1) x2=w1-1; const fr=x*sc-x1; d2[x]=f((1.0-fr)*d1[x1]+fr*d1[x2]); }
+  const out=new Float32Array(W2*H2);
+  if(rot){ for(let y=0;y<H2;y++) out.fill(d2[y],y*W2,(y+1)*W2); } else for(let y=0;y<H2;y++) out.set(d2,y*W2);
+  return out; }
+function ijResize(v,W,H,W2,H2,interp){ const f=Math.fround, px=v instanceof Float32Array?v:Float32Array.from(v);
+  if(W===W2&&H===H2) return Float32Array.from(px);
+  if((W===1||H===1)&&interp!=="none") return ijResizeLin(px,W,H,W2,H2);
+  const sX=W/2.0, sY=H/2.0, xS=W2/W, yS=H2/H; let dX=W2/2.0, dY=H2/2.0;
+  if(interp!=="none"){ if(W2!==W) dX+=xS/4.0; if(H2!==H) dY+=yS/4.0; }
+  const out=new Float32Array(W2*H2);
+  if(interp==="bicubic"){ for(let y=0;y<H2;y++){ const ys=(y-dY)/yS+sY; for(let x=0;x<W2;x++) out[y*W2+x]=f(ijBicubic(px,W,H,(x-dX)/xS+sX,ys,0)); } return out; }
+  const xl=W-1.0, xl2=W-1.001, yl=H-1.0, yl2=H-1.001, bl=interp==="bilinear";
+  for(let y=0;y<H2;y++){ let ys=(y-dY)/yS+sY; if(bl){ if(ys<0.0) ys=0.0; if(ys>=yl) ys=yl2; } const i1=W*Math.trunc(ys);
+    for(let x=0;x<W2;x++){ let xs=(x-dX)/xS+sX;
+      if(bl){ if(xs<0.0) xs=0.0; if(xs>=xl) xs=xl2; out[y*W2+x]=f(ijBilin(px,W,xs,ys)); } else out[y*W2+x]=px[i1+Math.trunc(xs)]; } }
+  return out; }
+// DownsizeTable: for each source point between srcStart and srcEnd, the destination points it adds to and its weights (floats).
+function ijDownTable(srcSize,srcOrigin,srcLength,dstSize,interp){ const f=Math.fround, k=interp==="bicubic"?4:interp==="bilinear"?2:1, scale=srcLength/dstSize;
+  const sI=d=>srcOrigin-0.5+(d+0.5)*scale, dI=s=>(s-srcOrigin+0.5)/scale-0.5;
+  const ker=x=>interp==="bicubic"?f(ijCubic(x)):interp==="bilinear"?f(1-f(Math.abs(x))):1;
+  const s0u=Math.trunc(Math.ceil(1e-8+sI(-0.5*k))), s0=s0u<0?0:s0u, s1u=Math.trunc(Math.floor(1e-8+sI(dstSize-1+0.5*k))), s1=s1u>=srcSize?srcSize-1:s1u;
+  const n=(s1-s0+1)*k, idx=new Int32Array(n).fill(-1), w=new Float32Array(n);
+  for(let d=0;d<dstSize;d++){ let sum=0; const lo=Math.trunc(Math.ceil(1e-8+sI(d-0.5*k))), hi=Math.trunc(Math.floor(-1e-8+sI(d+0.5*k)));
+    for(let src=lo;src<=hi;src++){ const s=src<0?0:src>=srcSize?srcSize-1:src; let p=(s-s0)*k; while(idx[p]!==-1&&idx[p]!==d) p++;
+      idx[p]=d; const wt=ker(d-dI(src)); sum+=wt; w[p]=f(w[p]+wt); }
+    let a=(lo-s0)*k; if(a<0) a=0; let b=(hi-s0)*k+(k-1); if(b>=n) b=n-1;
+    for(let i=a;i<=b;i++) if(idx[i]===d) w[i]=f(w[i]/sum); }
+  for(let i=0;i<n;i++) if(idx[i]===-1) idx[i]=0;
+  return {k,s0,s1,idx,w}; }
+function ijDown1(px,W,H,W2,H2,xDir,interp){ const f=Math.fround, sP=xDir?1:W, sL=xDir?W:1, dP=xDir?1:W2, dL=xDir?W2:1, lines=xDir?H2:W2;
+  const T=xDir?ijDownTable(W,0,W,W2,interp):ijDownTable(H,0,H,H2,interp), out=new Float32Array(W2*H2);
+  for(let sl=0,dl=0;dl<lines;sl++,dl++){ const off=dl*dL; let tp=0;
+    for(let sp=T.s0,p=sp*sP+sl*sL;sp<=T.s1;sp++,p+=sP){ const v=px[p]; for(let i=0;i<T.k;i++,tp++){ const q=off+T.idx[tp]*dP; out[q]=f(out[q]+f(v*T.w[tp])); } } }
+  return out; }
+function ijResizeAvg(v,W,H,W2,H2,interp){ const px=v instanceof Float32Array?v:Float32Array.from(v);
+  if(W2>=W&&H2>=H) return ijResize(px,W,H,W2,H2,interp);
+  let q=px, w=W, h=H;
+  if(W2<w){ q=ijDown1(q,w,h,W2,h,true,interp); w=W2; }
+  if(H2<h){ q=ijDown1(q,w,h,w,H2,false,interp); h=H2; }
+  if(w!==W2||h!==H2) q=ijResize(q,w,h,W2,H2,interp);
+  return q; }
+/* MontageMaker.makeMontage2 on a stack of 32-bit slices (each v top row first, W by H): the slices first to last by inc, each scaled
+   by (int)(W·scale) × (int)(H·scale) bilinear (averaged when smaller and narrower than 200), set in rows of columns with a border
+   between; the montage filled first with bg and the border with fg (ImageJ's: the display's colours, the caller's to give). Labels
+   are the caller's to draw. → {z (top row first), W, H, w, h, tiles [{k, x, y}]} */
+function ijMontage(Zs,W,H,o){ const f=Math.fround, cols=o.columns|0, rows=o.rows|0, sc=+o.scale, first=o.first|0, last=o.last|0, inc=o.inc|0, bw=o.border|0;
+  const w=ijJint(W*sc), h=ijJint(H*sc), MW=w*cols+bw*(cols-1), MH=h*rows+bw*(rows-1);
+  if(!(cols>=1&&rows>=1)) return {fail:"Give at least one column and one row."};
+  if(!(sc>0)||!Number.isFinite(sc)) return {fail:"The scale factor must be above 0."};
+  if(!(w>=1&&h>=1)) return {fail:`At a scale of ${sc} a slice is less than a pixel.`};
+  if(MW*MH>4e6) return {fail:"The montage would be larger than four million cells."};
+  if(!(first>=1&&last<=Zs.length&&first<=last&&inc>=1)) return {fail:"Give the slices from a first to a last, and an increment of 1 or more."};
+  const out=new Float32Array(MW*MH).fill(f(o.bg||0)), tiles=[];
+  let x=0, y=0, k=first;
+  while(k<=last){ let t=Zs[k-1] instanceof Float32Array?Zs[k-1]:Float32Array.from(Zs[k-1]);
+    if(sc!==1.0) t=w<200?ijResizeAvg(t,W,H,w,h,"bilinear"):ijResize(t,W,H,w,h,"bilinear");
+    for(let r=0;r<h;r++){ const Y=y+r; if(Y>=MH) break; for(let c=0;c<w;c++){ const X=x+c; if(X<MW) out[Y*MW+X]=t[r*w+c]; } }
+    tiles.push({k,x,y}); x+=w+bw;
+    if(x>=MW){ x=0; y+=h+bw; if(y>=MH) break; }
+    k+=inc; }
+  if(bw>0){ const fg=f(o.fg||0);
+    for(let X=w;X<MW;X+=w+bw) for(let yy=0;yy<MH;yy++) for(let c=X;c<Math.min(MW,X+bw);c++) out[yy*MW+c]=fg;
+    for(let Y=h;Y<MH;Y+=h+bw) for(let r=Y;r<Math.min(MH,Y+bw);r++) out.fill(fg,r*MW,(r+1)*MW); }
+  return {z:out,W:MW,H:MH,w,h,tiles}; }
+/* Slicer (Image › Stacks › Reslice) of a stack of 32-bit slices: from a rectangle (x, y, w, h in ImageJ's pixels; the whole image
+   when none) starting at the top, left, bottom or right, a slice every outSp pixels; or along a straight line's integer ends (Line.x1…,
+   the line coordinates truncated), count slices outSp apart across it. Each output slice: a row per input slice (the last first with
+   flip), the line's values along it (getOrthoLine on whole pixels when (int)x1 = x1, (int)y1 = y1 and x1 = x2, or y1 = y2: Java's
+   precedence; else getLine, n = round(length), getInterpolatedValue), turned 90° with rotate, then resized bilinear to stack·inSp rows
+   (columns turned) when inSp ≠ 1 (inSp: the input z spacing over the pixel width). → {slices [Float32Array], W, H, n, notes} */
+function ijReslice(Zs,W,H,o){ const f=Math.fround, N=Zs.length, flip=!!o.flip, rot=!!o.rotate, inSp=+o.inSp||1, out=+o.outSp;
+  if(!(out>0)) return {fail:"The output spacing must be above 0."};
+  const px=Zs.map(z=>z instanceof Float32Array?z:Float32Array.from(z)), at=px.map(v=>ijAtFn(v,W,H));
+  let x1, y1, x2, y2, xI=0, yI=0, nOut;
+  if(o.line){ [x1,y1,x2,y2]=o.line.map(v=>ijJint(v)); const dx=x2-x1, dy=y2-y1, nrm=Math.sqrt(dx*dx+dy*dy)/out;
+    if(!(nrm>0)) return {fail:"The line has no length."}; xI=-(dy/nrm); yI=dx/nrm; nOut=Math.max(1,o.count|0); }
+  else { const r=o.rect||[0,0,W,H], st=o.start||"top";
+    if(st==="top"){ x1=r[0]; y1=r[1]; x2=r[0]+r[2]; y2=r[1]; yI=out; nOut=ijJint(r[3]/out); }
+    else if(st==="left"){ x1=r[0]; y1=r[1]; x2=r[0]; y2=r[1]+r[3]; xI=out; nOut=ijJint(r[2]/out); }
+    else if(st==="bottom"){ x1=r[0]; y1=r[1]+r[3]-1; x2=r[0]+r[2]; y2=r[1]+r[3]-1; yI=-out; nOut=ijJint(r[3]/out); }
+    else { x1=r[0]+r[2]-1; y1=r[1]; x2=r[0]+r[2]-1; y2=r[1]+r[3]; xI=-out; nOut=ijJint(r[2]/out); } }
+  if(nOut<1) return {fail:`The output spacing (${out} pixels) is larger than the selection.`};
+  if(nOut>2000) return {fail:"That would make more than 2000 slices."};
+  const orthoLine=(v,a,b,c,d)=>{ const ck=a<0||a>W||b<0||b>H||c<0||c>W||d<0||d>H, dx=c-a, dy=d-b, n=Math.max(Math.abs(dx),Math.abs(dy)), L=new Float32Array(n), xi=Math.trunc(dx/n), yi=Math.trunc(dy/n);
+    for(let i=0;i<n;i++){ L[i]=ck?(a>0&&a<W&&b>0&&b<H?v[b*W+a]:0):v[b*W+a]; a+=xi; b+=yi; } return L; };
+  const getLine=(A,a,b,c,d)=>{ const dx=c-a, dy=d-b, n=Math.round(Math.sqrt(dx*dx+dy*dy)), L=new Float32Array(n), xi=dx/n, yi=dy/n; let rx=a, ry=b;
+    for(let i=0;i<n;i++){ L[i]=f(A(rx,ry)); rx+=xi; ry+=yi; } return L; };
+  const slices=[]; let SW=0, SH=0;
+  let anyI=false;
+  for(let s=0;s<nOut;s++){ let ip=null, iw=0, ih=0, len=0; const ortho=Math.trunc(x1)===x1&&Math.trunc(y1)===y1&&x1===x2||y1===y2;   // each slice's own, as getSlice decides it
+    if(!ortho) anyI=true;
+    for(let i=0;i<N;i++){ const k=flip?N-1-i:i, L=ortho?orthoLine(px[k],Math.trunc(x1),Math.trunc(y1),Math.trunc(x2),Math.trunc(y2)):getLine(at[k],x1,y1,x2,y2);
+      if(i===0){ len=L.length; if(!(len>=1)) return {fail:"The line is shorter than a pixel."}; iw=rot?N:len; ih=rot?len:N; ip=new Float32Array(iw*ih); }
+      if(rot) for(let j=0;j<len;j++) ip[j*iw+i]=L[j]; else ip.set(L,i*iw); }
+    if(inSp!==1.0){ const w2=rot?ijJint(N*inSp):len, h2=rot?len:ijJint(N*inSp); if(!(w2>=1&&h2>=1)) return {fail:"The slices' spacing makes the slice less than a pixel."}; ip=ijResize(ip,iw,ih,w2,h2,"bilinear"); iw=w2; ih=h2; }
+    slices.push(ip); SW=iw; SH=ih; x1+=xI; x2+=xI; y1+=yI; y2+=yI; }
+  return {slices,W:SW,H:SH,n:nOut,ortho:!anyI}; }
 /* ==MAT:END== */
 /* ==SIG:START== Signal processing and mathematics (ux/spec/SIGNAL_SPEC.md, wave 5), pure: the transform of any
    length, windows and spectra (5.1); the later slices' filters, correlation, envelopes, wavelets, interpolation and
@@ -18075,7 +18268,8 @@ function fontInstalled(name){
   if(!name||GENERIC_FAM.test(name)) return true; if(FONT_SEEN.has(name)) return FONT_SEEN.get(name);
   let yes=false;
   try{ const c=fontInstalled.cx||(fontInstalled.cx=document.createElement("canvas").getContext("2d")), t="mmmmmmmmmmlli1WQ@#%&";
-    yes=["monospace","serif"].some(b=>{ c.font=`72px ${b}`; const w0=c.measureText(t).width; c.font=`72px "${name.replace(/"/g,"")}", ${b}`; return Math.abs(c.measureText(t).width-w0)>0.5; }); }
+    const nq=name.replace(/"/g,"");   // out of the template: a quote in a regex inside ${…} throws tools/ux/terms.py off
+    yes=["monospace","serif"].some(b=>{ c.font=`72px ${b}`; const w0=c.measureText(t).width; c.font=`72px "${nq}", ${b}`; return Math.abs(c.measureText(t).width-w0)>0.5; }); }
   catch(e){ yes=true; }
   FONT_SEEN.set(name,yes); return yes;
 }
@@ -26283,7 +26477,7 @@ function anaMatPlot(id){ const a=anaOf(id), s=anaMatSheet(a); if(!s){ toast("The
 function anaApply(a,p,out,notes,sig){
   if(!out||out.fail||out.error){ a.res=Object.assign({},a.res||{},{err:(out&&(out.fail||out.error))||"It could not be worked out"}); a.sig=sig; return false; }
   out.report.notes=notes.concat(out.notes||[]);
-  anaWrite(a,p,out.tables[0]); if(out.mat) anaWriteMat(a,p,out.mat); a.res={report:out.report,notes:out.report.notes,err:null}; a.sig=sig; a.at=Date.now(); return true; }
+  anaWrite(a,p,out.tables[0]); if(out.mats) anaWriteMats(a,p,out.mats,out.zpos); else if(out.mat) anaWriteMat(a,p,out.mat); a.res={report:out.report,notes:out.report.notes,err:null}; a.sig=sig; a.at=Date.now(); return true; }
 // Analyses being worked out by the worker: id → {sig, pid, stop}. Not stored: a reload starts again.
 const ANA_BIG=200000, ANA_JOBS=new Map();
 function anaJob(a,ins,notes,sig){ const prev=ANA_JOBS.get(a.id); if(prev) prev.stop=true;
@@ -26748,6 +26942,71 @@ const ANA_FORMS={
       if(o.noise==="rate"&&!(o.t>0)) return "The shot noise of a count rate needs its pixel time, above 0 s.";
       const R=ijZProfile([{nx:s.nx,ny:s.ny,x:s.x,y:s.y,xs:matAxis(s.x,s.nx),ys:matAxis(s.y,s.ny),z:s.z}],ijZRegOf(o)); return R.fail||""; },
     valid(r){ return !ANA_FORMS.ijzprofile.why(r); },
+    inp(p,inp){ stackInp(p,inp); }},
+  ijmontage:{noGroup:true,
+    html(p){ const v=x=>x==null?"":esc(String(x));
+      return `<div class="grid2 ijmodlg"><label for="aMOm">Stack</label><select id="aMOm">${stackOptsHtml(p.mat)}</select>
+        <label for="aMOc">Columns</label><input id="aMOc" type="text" class="num" inputmode="numeric" value="${v(p.columns)}">
+        <label for="aMOr">Rows</label><input id="aMOr" type="text" class="num" inputmode="numeric" value="${v(p.rows)}">
+        <label for="aMOs" class="tipd" title="Each slice made this many times its size (bilinear; averaged when smaller and narrower than 200 cells, as ImageJ)">Scale factor</label><input id="aMOs" type="text" class="num" value="${v(p.scale)}">
+        <label for="aMOa">First slice</label><input id="aMOa" type="text" class="num" inputmode="numeric" value="${v(p.first)}">
+        <label for="aMOb">Last slice</label><input id="aMOb" type="text" class="num" inputmode="numeric" value="${v(p.last)}">
+        <label for="aMOi">Increment</label><input id="aMOi" type="text" class="num" inputmode="numeric" value="${v(p.inc)}">
+        <label for="aMOw" class="tipd" title="Cells between the tiles">Border width</label><input id="aMOw" type="text" class="num" inputmode="numeric" value="${v(p.border)}">
+        <label for="aMOf" class="tipd" title="The labels' size, in cells, as ImageJ's font size in pixels">Font size</label><input id="aMOf" type="text" class="num" inputmode="numeric" value="${v(p.font)}">
+        <span></span><label class="chk tipd" title="Each tile's matrix named at its foot, drawn over the image (ImageJ draws the names into the pixels)"><input type="checkbox" id="aMOl"${p.labels?" checked":""}> Label slices</label>
+        <label for="aMOe" class="tipd" title="What the spare tiles and the border hold: as ImageJ fills a 32-bit montage, black and white through the display (0, or its lowest below 0, and its highest), or left empty">Spare tiles and border</label><select id="aMOe"><option value="ij"${p.fill!=="empty"?" selected":""}>As ImageJ fills them</option><option value="empty"${p.fill==="empty"?" selected":""}>Empty (Kurve)</option></select></div>
+        <p class="note" id="aMOmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijmontage, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aMOmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), s=matOf(o.mat), tw=Math.trunc(s.nx*o.scale), th=Math.trunc(s.ny*o.scale), W=tw*o.columns+o.border*(o.columns-1), H=th*o.rows+o.border*(o.rows-1);
+        const n=Math.floor((o.last-o.first)/o.inc)+1, put=Math.min(n,o.columns*o.rows);
+        el.textContent=`${put} slice${put===1?"":"s"} in tiles of ${th} × ${tw}: a montage of ${H} × ${W}${o.fill==="ij"&&(o.border||put<o.columns*o.rows)?`, its spare tiles ${fmt(o.bg,6)}${o.border?` and border ${fmt(o.fg,6)}`:""}`:""}.`; };
+      box.addEventListener("change",msg); box.addEventListener("input",msg); msg(); },
+    read(v){ const num=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, o={mat:v.aMOm||null,columns:num(v.aMOc),rows:num(v.aMOr),scale:num(v.aMOs),first:num(v.aMOa),last:num(v.aMOb),inc:num(v.aMOi),border:num(v.aMOw),font:num(v.aMOf),labels:!!v.aMOl,fill:v.aMOe==="empty"?"empty":"ij"};
+      const s=o.mat&&matOf(o.mat); if(o.fill==="ij"&&s){ const F=ijMontFill(s); o.bg=F.bg; o.fg=F.fg; } return o; },
+    why(r){ const o=ANA_FORMS.ijmontage.read(r), s=o.mat&&matOf(o.mat), SK0=s?stackOf(matBookOf(s.id),s):null; if(!SK0||SK0.n<2) return "Choose a stack: a book with two matrices of one size or more.";
+      const int=x=>x!=null&&Number.isInteger(x);
+      if(!int(o.columns)||!int(o.rows)||o.columns<1||o.rows<1) return "Give the columns and rows as whole numbers, 1 or more.";
+      if(!(o.scale>0)) return "The scale factor is a number above 0.";
+      if(Math.trunc(s.nx*o.scale)<1||Math.trunc(s.ny*o.scale)<1) return `At a scale of ${o.scale} a slice is less than a cell.`;
+      if(!int(o.first)||!int(o.last)||o.first<1||o.last>SK0.n||o.first>o.last) return `The slices run from 1 to ${SK0.n}, the first no later than the last.`;
+      if(!int(o.inc)||o.inc<1) return "The increment is a whole number, 1 or more."; if(!int(o.border)||o.border<0) return "The border width is a whole number, 0 or more.";
+      if(o.labels&&!(o.font>0)) return "The font size is a number above 0.";
+      const tw=Math.trunc(s.nx*o.scale), th=Math.trunc(s.ny*o.scale); if((tw*o.columns+o.border*(o.columns-1))*(th*o.rows+o.border*(o.rows-1))>4e6) return "The montage would be larger than four million cells: a smaller scale factor makes it smaller."; return ""; },
+    valid(r){ return !ANA_FORMS.ijmontage.why(r); },
+    inp(p,inp){ stackInp(p,inp); }},
+  ijreslice:{noGroup:true,
+    html(p){ const v=x=>x==null?"":esc(String(x)), k=IJ_RS_SEL.some(e=>e[0]===p.sel)?p.sel:"all", ln=k==="line", s=p.mat&&matOf(p.mat), xu=s&&s.xunit?` (${esc(s.xunit)})`:"";
+      return `<div class="grid2 ijrsdlg"><label for="aRSm">Stack</label><select id="aRSm">${stackOptsHtml(p.mat)}</select>
+        <label for="aRSs">Cut</label><select id="aRSs">${IJ_RS_SEL.map(([k2,t])=>`<option value="${k2}"${k2===k?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aRSx0" class="tipd" title="The cells whose X lies within these, the edges included">X from</label><span class="anarows"><input id="aRSx0" type="text" class="num" value="${ln?"":v(p.x0)}"> to <input id="aRSx1" type="text" class="num" aria-label="X to" value="${ln?"":v(p.x1)}"></span>
+        <label for="aRSy0" class="tipd" title="The cells whose Y lies within these, the edges included">Y from</label><span class="anarows"><input id="aRSy0" type="text" class="num" value="${ln?"":v(p.y0)}"> to <input id="aRSy1" type="text" class="num" aria-label="Y to" value="${ln?"":v(p.y1)}"></span>
+        <label for="aRSa" class="tipd" title="The line's first end, x and y">From</label><span class="anarows"><input id="aRSa" type="text" class="num" aria-label="From X" value="${ln?v(p.x0):""}"> <input id="aRSa2" type="text" class="num" aria-label="From Y" value="${ln?v(p.y0):""}"></span>
+        <label for="aRSb" class="tipd" title="The line's other end, x and y">To</label><span class="anarows"><input id="aRSb" type="text" class="num" aria-label="To X" value="${ln?v(p.x1):""}"> <input id="aRSb2" type="text" class="num" aria-label="To Y" value="${ln?v(p.y1):""}"></span>
+        <label for="aRSo" class="tipd" title="How far apart the new slices are, in X's unit; empty for the slices' own spacing, as ImageJ's">Output spacing${xu}</label><input id="aRSo" type="text" class="num" placeholder="The slices'" value="${v(p.out)}">
+        <label for="aRSst" class="tipd" title="The edge of the rectangle the cuts start from">Start at</label><select id="aRSst">${IJ_RS_START.map(([k2,t])=>`<option value="${k2}"${k2===p.start?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aRSn" class="tipd" title="Lines side by side across the first, the output spacing apart">Slice count</label><input id="aRSn" type="text" class="num" inputmode="numeric" value="${v(p.count==null?1:p.count)}">
+        <span></span><label class="chk tipd" title="The last slice first"><input type="checkbox" id="aRSf"${p.flip?" checked":""}> Flip vertically</label>
+        <span></span><label class="chk tipd" title="Each new slice turned 90°: the slices along X"><input type="checkbox" id="aRSr"${p.rotate?" checked":""}> Rotate 90 degrees</label>
+        <span></span><label class="chk tipd" title="A row a slice and a new slice every cell, whatever the spacings (ImageJ's 1 pixel spacing)"><input type="checkbox" id="aRSv"${p.avoid?" checked":""}> Avoid interpolation</label></div>
+        <p class="note" id="aRSmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijreslice, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const show=()=>{ const k=$("#aRSs").value, hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e){ (e.closest(".anarows")||e).hidden=h; } if(l) l.hidden=h; };
+        hide("aRSx0",k!=="rect"); hide("aRSy0",k!=="rect"); hide("aRSa",k!=="line"); hide("aRSb",k!=="line"); hide("aRSst",k==="line"); hide("aRSn",k!=="line"); };
+      const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aRSmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), s=matOf(o.mat), b=matBookOf(s.id), SK0=stackOf(b,s);
+        const ins=SK0.ch.map((q,k)=>{ const xy=matXY(q); return {which:"s",k,zv:SK0.z[k],zn:SK0.name,zu:SK0.unit,book:b.name,name:q.name,mat:{nx:q.nx,ny:q.ny,xs:Array.from(xy.X),ys:Array.from(xy.Y),z:q.z,xunit:q.xunit||"",yunit:q.yunit||""}}; });
+        if(ins.length*s.nx*s.ny>1e6){ el.textContent=`${ins.length} slices of ${s.ny} × ${s.nx} resliced: the new slices' size is worked out when made.`; return; }
+        const R=ANA_KINDS.ijreslice.run(ins,o); el.textContent=R.fail?R.fail:`${R.mats.length} new slice${R.mats.length===1?"":"s"} of ${R.mats[0].ny} × ${R.mats[0].nx}${R.notes.length?". "+R.notes[0]:"."}`; };
+      box.addEventListener("change",e=>{ if(e.target.id==="aRSs") show(); msg(); }); box.addEventListener("input",()=>msg()); show(); msg(); },
+    read(v){ const num=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, o={mat:v.aRSm||null,sel:IJ_RS_SEL.some(e=>e[0]===v.aRSs)?v.aRSs:"all",start:IJ_RS_START.some(e=>e[0]===v.aRSst)?v.aRSst:"top",out:num(v.aRSo),flip:!!v.aRSf,rotate:!!v.aRSr,avoid:!!v.aRSv};
+      if(o.sel==="rect"){ o.x0=num(v.aRSx0); o.x1=num(v.aRSx1); o.y0=num(v.aRSy0); o.y1=num(v.aRSy1); }
+      if(o.sel==="line"){ o.x0=num(v.aRSa); o.y0=num(v.aRSa2); o.x1=num(v.aRSb); o.y1=num(v.aRSb2); o.count=num(v.aRSn); } return o; },
+    why(r){ const o=ANA_FORMS.ijreslice.read(r), s=o.mat&&matOf(o.mat), SK0=s?stackOf(matBookOf(s.id),s):null; if(!SK0||SK0.n<2) return "Choose a stack: a book with two matrices of one size or more.";
+      if(o.sel==="rect"&&[o.x0,o.x1,o.y0,o.y1].some(v=>v==null)) return "Give the rectangle's edges in X and Y as numbers.";
+      if(o.sel==="line"&&[o.x0,o.y0,o.x1,o.y1].some(v=>v==null)) return "Give the line's two ends, X and Y, as numbers.";
+      if(o.sel==="line"&&!(o.count!=null&&Number.isInteger(o.count)&&o.count>=1)) return "The slice count is a whole number, 1 or more.";
+      if(String(r.aRSo==null?"":r.aRSo).trim()&&!(o.out>0)) return "The output spacing is a number above 0, or empty for the slices' own."; return ""; },
+    valid(r){ return !ANA_FORMS.ijreslice.why(r); },
     inp(p,inp){ stackInp(p,inp); }},
   ijmaxima:{noGroup:true,
     html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x));
@@ -29274,7 +29533,13 @@ function matAddSlice(bid){ const b=matBooks().find(q=>q.id===bid); if(!b||S.read
    them. Of one size they move into it as they are (their record, check codes and the graphs and analyses that read them kept), or with
    Keep source images are copied; of different sizes each is copied onto the largest, centred or at the top left as ImageJ's Copy
    methods place it, the new cells 0 as ImageJ fills them or empty. A matrix an analysis made is copied: it belongs to its analysis. */
-const ITS_METHODS=[["center","Copy (center)"],["tl","Copy (top-left)"]];
+const ITS_METHODS=[["center","Copy (center)"],["tl","Copy (top-left)"],["small","Scale (smallest)"],["large","Scale (largest)"]];
+// The size a stack of matrices of different sizes is made: the largest of each side, or with Scale (smallest) the smallest of each.
+const itsSize=(ss,how)=>how==="small"?[Math.min(...ss.map(s=>s.nx)),Math.min(...ss.map(s=>s.ny))]:[Math.max(...ss.map(s=>s.nx)),Math.max(...ss.map(s=>s.ny))];
+// A matrix scaled to W × H as ImageJ's Images to Stack scales it (FloatProcessor.resize, bilinear or bicubic), over the same X and Y.
+function matScaled(s,W,H,interp){ const I=ijImage({nx:s.nx,ny:s.ny,xs:matAxis(s.x,s.nx),ys:matAxis(s.y,s.ny),z:s.z},true); if(I.fail) return null;
+  const r=ijResize(I.v,s.nx,s.ny,W,H,interp), xI=px=>I.xs[I.G.col(px)], yI=py=>I.ys[I.G.row(py)], sp=(a,b,k,n)=>n>1?a+(b-a)*k/(n-1):a;
+  const O=ijOut(I.G,r,W,H,px=>sp(xI(0),xI(s.nx-1),px,W),py=>sp(yI(0),yI(s.ny-1),py,H)); return {nx:W,ny:H,x:matAxisOf(O.xs),y:matAxisOf(O.ys),z:O.z}; }
 function matOnto(s,W,H,how,empty){ const w=s.nx, h=s.ny; if(w===W&&h===H) return {nx:w,ny:h,x:s.x,y:s.y,z:s.z.slice()};
   const {X,Y}=matXY(s), xr=w>1&&X[0]>X[w-1], yr=h>1&&Y[0]>Y[h-1], xo=how==="center"?Math.trunc((W-w)/2):0, yo=how==="center"?Math.trunc((H-h)/2):0;   // in ImageJ's pixels: from the left and the top
   const dx=w>1?(X[w-1]-X[0])/(w-1):1, dy=h>1?(Y[h-1]-Y[0])/(h-1):1;
@@ -29291,26 +29556,27 @@ async function matImagesToStackDlg(sid){ const all=matAll(); if(all.length<2){ t
   const pr=formDlg({title:"Images to Stack",ok:"Make the stack",wide:true,html:`<div class="itsdlg"><div class="grid2"><label for="itsN">Name</label><input id="itsN" type="text" value="${esc(nm)}">
       <label for="itsF" class="tipd" title="Only the matrices whose names contain this, as ImageJ's Title contains">Title contains</label><input id="itsF" type="text" value="">
       <label for="itsM" data-itsd>Method</label><select id="itsM" data-itsd>${ITS_METHODS.map(([k2,l])=>`<option value="${k2}">${l}</option>`).join("")}</select>
-      <span data-itsd></span><label class="chk tipd" data-itsd title="Beyond ImageJ: the cells round a smaller matrix left empty, not 0"><input type="checkbox" id="itsE"> Leave the new cells empty</label>
+      <span data-itsd data-itsc></span><label class="chk tipd" data-itsd data-itsc title="Beyond ImageJ: the cells round a smaller matrix left empty, not 0"><input type="checkbox" id="itsE"> Leave the new cells empty</label>
+      <span data-itsd data-itss></span><label class="chk tipd" data-itsd data-itss title="Each matrix scaled by bicubic interpolation, not bilinear, as ImageJ's Bicubic interpolation"><input type="checkbox" id="itsB"> Bicubic interpolation</label>
       <span></span><label class="chk tipd" title="The matrices stay where they are and the stack holds copies of them; else they move into it as they are"><input type="checkbox" id="itsK"> Keep source images</label></div>
     <div class="itslist" role="group" aria-label="The matrices">${rows}</div></div><p class="note" id="itsMsg" aria-live="polite"></p>`,
     valid:v=>!itsWhy(v)});
   box=$("#formBody .itsdlg"); const ids=()=>[...box.querySelectorAll("[data-its]")].filter(e=>e.checked&&!e.closest(".itsrow").hidden).map(e=>e.dataset.its);
   function itsWhy(v){ if(!box) return ""; const I=ids(); if(I.length<2) return "Tick two matrices or more."; const name=String(v.itsN||"").trim(); if(!name) return "Give the stack a name.";
     if(matBooks().some(b=>b.name===name)) return `A book is called ${name} already.`; return ""; }
-  const msg=()=>{ const v={itsN:$("#itsN").value}, w=itsWhy(v), I=ids(), ss=I.map(id=>matOf(id)), W=Math.max(...ss.map(s=>s.nx)), H=Math.max(...ss.map(s=>s.ny)), differ=ss.some(s=>s.nx!==W||s.ny!==H);
-    box.querySelectorAll("[data-itsd]").forEach(e=>{ e.hidden=!differ; });
-    const mn=ss.reduce((a,s)=>s.nx*s.ny<a.nx*a.ny?s:a,ss[0]||{nx:0,ny:0});
-    $("#itsMsg").textContent=w||(differ?`They differ in size (the smallest ${mn.ny} × ${mn.nx}, the largest ${H} × ${W}): each is copied onto ${H} × ${W}, ${$("#itsM").value==="center"?"centred":"at the top left"}. `:"")+(w?"":`A stack of ${I.length} slices of ${H} × ${W}${differ||$("#itsK").checked?", copies":", the matrices moved into it"}.`); };
+  const msg=()=>{ const v={itsN:$("#itsN").value}, w=itsWhy(v), I=ids(), ss=I.map(id=>matOf(id)), how=$("#itsM").value, sc=how==="small"||how==="large", [W,H]=ss.length?itsSize(ss,how):[0,0], differ=ss.some(s=>s.nx!==ss[0].nx||s.ny!==ss[0].ny);
+    box.querySelectorAll("[data-itsd]").forEach(e=>{ e.hidden=!differ||(e.hasAttribute("data-itsc")&&sc)||(e.hasAttribute("data-itss")&&!sc); });
+    const mn=ss.reduce((a,s)=>s.nx*s.ny<a.nx*a.ny?s:a,ss[0]||{nx:0,ny:0}), mx=ss.reduce((a,s)=>s.nx*s.ny>a.nx*a.ny?s:a,ss[0]||{nx:0,ny:0});
+    $("#itsMsg").textContent=w||(differ?`They differ in size (the smallest ${mn.ny} × ${mn.nx}, the largest ${mx.ny} × ${mx.nx}): each is ${sc?`scaled to ${H} × ${W}, ${$("#itsB").checked?"bicubic":"bilinear"}`:`copied onto ${H} × ${W}, ${how==="center"?"centred":"at the top left"}`}. `:"")+(w?"":`A stack of ${I.length} slices of ${H} × ${W}${differ||$("#itsK").checked?", copies":", the matrices moved into it"}.`); };
   if(box){ box.addEventListener("input",e=>{ if(e.target.id==="itsF"){ const f=e.target.value; box.querySelectorAll(".itsrow").forEach(r=>{ r.hidden=!!f&&!r.dataset.itsn.includes(f); }); } msg(); }); box.addEventListener("change",msg); msg(); }
-  const r=await pr; if(!r) return; matImagesToStack(ids(),{name:String(r.itsN).trim(),how:r.itsM||"center",empty:!!r.itsE,keep:!!r.itsK}); }
+  const r=await pr; if(!r) return; matImagesToStack(ids(),{name:String(r.itsN).trim(),how:r.itsM||"center",empty:!!r.itsE,keep:!!r.itsK,bicubic:!!r.itsB}); }
 function matImagesToStack(ids,o){ if(S.readOnly) return; const ss=ids.map(id=>matOf(id)).filter(Boolean); if(ss.length<2){ toast("Images to Stack needs two matrices or more."); return; }
-  const W=Math.max(...ss.map(s=>s.nx)), H=Math.max(...ss.map(s=>s.ny)), differ=ss.some(s=>s.nx!==W||s.ny!==H), name=o.name||"Stack";
-  const moved=new Set(), sheets=ss.map(s=>{ if(!differ&&!o.keep&&!s.ana){ moved.add(s.id); return s; }
-    const m=matOnto(s,W,H,o.how,o.empty), extra={}; ["xname","xunit","yname","yunit","zname","zunit","disp","meta"].forEach(k=>{ if(s[k]!=null) extra[k]=JSON.parse(JSON.stringify(s[k])); });
-    const t=matSheetNew(m,matFreeName(s.name+"_"),extra); t.raw=matRecord(t,`copied from ${s.name} into the stack ${name}${s.nx!==W||s.ny!==H?`, onto ${H} × ${W} cells ${o.how==="center"?"centred":"at the top left"}, the new cells ${o.empty?"empty":"0"}`:""}`); return t; });
+  const [W,H]=itsSize(ss,o.how), differ=ss.some(s=>s.nx!==W||s.ny!==H), name=o.name||"Stack";
+  const moved=new Set(), scale=o.how==="small"||o.how==="large", interp=o.bicubic?"bicubic":"bilinear", sheets=ss.map(s=>{ if(!differ&&!o.keep&&!s.ana){ moved.add(s.id); return s; }
+    const m=scale?(s.nx===W&&s.ny===H?{nx:W,ny:H,x:s.x,y:s.y,z:s.z.slice()}:matScaled(s,W,H,interp)):matOnto(s,W,H,o.how,o.empty), extra={}; ["xname","xunit","yname","yunit","zname","zunit","disp","meta"].forEach(k=>{ if(s[k]!=null) extra[k]=JSON.parse(JSON.stringify(s[k])); });
+    const t=matSheetNew(m,matFreeName(s.name+"_"),extra); t.raw=matRecord(t,`copied from ${s.name} into the stack ${name}${s.nx!==W||s.ny!==H?(scale?`, scaled to ${H} × ${W} cells (${interp}, as ImageJ's Images to Stack)`:`, onto ${H} × ${W} cells ${o.how==="center"?"centred":"at the top left"}, the new cells ${o.empty?"empty":"0"}`):""}`); return t; });
   const books=matBooks().map(b=>moved.size?Object.assign({},b,{sheets:b.sheets.filter(s=>!moved.has(s.id))}):b).filter(b=>b.sheets.length), nb=Object.assign(matBookNew(sheets[0],name),{sheets});
-  pushUndo("making a stack"); save({mats:books.concat([nb])},`made the stack ${name} of ${ss.length} matrices (${andList(ss.map(s=>s.name))})${moved.size===ss.length?", moved into it":moved.size?`, ${moved.size} moved into it and the rest copied`:", copied"}${differ?` onto ${H} × ${W} cells`:""}`);
+  pushUndo("making a stack"); save({mats:books.concat([nb])},`made the stack ${name} of ${ss.length} matrices (${andList(ss.map(s=>s.name))})${moved.size===ss.length?", moved into it":moved.size?`, ${moved.size} moved into it and the rest copied`:", copied"}${differ?(scale?` scaled to ${H} × ${W} cells`:` onto ${H} × ${W} cells`):""}`);
   matOpen(nb.id,sheets[0].id); toast(`The stack ${name}: ${ss.length} slices of ${H} × ${W}.`,{action:"Undo",run:undo}); }
 // Stack to Images: each slice into a book of its own (named after it), moved as it is.
 function matStackToImages(bid){ const b=matBooks().find(q=>q.id===bid); if(!b||S.readOnly) return; if(b.sheets.length<2){ toast("The book holds one matrix only."); return; }
@@ -29333,6 +29599,8 @@ function mxStackItems(id){ const bid=mxBid(id), st=mxSt(bid), b=matBooks().find(
     {label:"Set slice…",enabled:stk,title:why||"Go to a slice by its number",run:()=>mxSetSliceDlg(id)},"-",
     {label:"Images to stack…",enabled:!ro&&matAll().length>1,title:matAll().length>1?"Matrices gathered into a new book as the slices of a stack, as ImageJ's Images to Stack":"Two matrices or more are needed",run:()=>matImagesToStackDlg(sid)},
     {label:"Stack to images",enabled:!ro&&!!b&&b.sheets.length>1,title:b&&b.sheets.length>1?"Each matrix of this book into a book of its own":"The book holds one matrix only",run:()=>matStackToImages(bid)},
+    {label:"Make montage…",enabled:!ro&&stk,title:why||ANA_KINDS.ijmontage.help,run:()=>anaDlg("ijmontage",{p:ijmontStart(sid)})},
+    {label:"Reslice…",enabled:!ro&&stk,title:why||ANA_KINDS.ijreslice.help,run:()=>anaDlg("ijreslice",{p:ijrsStart(sid)})},
     {label:"Z project…",enabled:!ro&&stk,title:why||ANA_KINDS.ijzproject.help,run:()=>anaDlg("ijzproject",{p:ijzStart(sid)})},
     {label:"Plot Z-axis profile",enabled:!ro&&stk,title:why||ANA_KINDS.ijzprofile.help,run:()=>mxZProfile(id)},"-",
     {label:"Animation",enabled:stk,title:why||"The slices one after another",sub:()=>[{label:st.play?"Stop animation":"Start animation",kbd:"\\",run:()=>mxPlay(id,!st.play)},{label:"Animation options…",run:()=>mxAnimDlg(id)}]},
@@ -29368,6 +29636,44 @@ function ijzShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; c
     const an=r.kind==="poly"?{t:"poly",pts:r.pts.map(c=>[+c[0],+c[1]]),lw:1.5}:{t:r.kind==="oval"?"ellipse":"rect",x:n7(R.bx),y:n7(R.by),x2:n7(R.bx+R.w),y2:n7(R.by-R.h),lw:1.5};
     addAnno(Object.assign(an,{text:a.name,lpos:"top"}),`drew the region of ${a.name} on the map of ${matName(q.mat)}`); }
   toast(`The ${r.kind==="line"?"line":"region"} of ${a.name} is drawn on the map of ${matName(q.mat)}.`,{action:"Undo",run:undo}); }
+/* ---- Make Montage and Reslice (FIJI_SPEC F.5, its second half): their starts, the montage's fill from the display, a stack written by
+   an analysis, the montage's labels over its image. ---- */
+// ImageJ's getBestIndex of a colour in a lookup table: the first entry nearest it.
+function ijBestIndex(L,r,g,b){ let md=Infinity, mi=0; for(let i=0;i<256;i++){ const d=(L[3*i]-r)**2+(L[3*i+1]-g)**2+(L[3*i+2]-b)**2; if(d<md){ md=d; mi=i; } if(md===0) break; } return mi; }
+// A montage's spare tiles and border as ImageJ fills a 32-bit montage: black, then white, through FloatProcessor.setColor over the
+// display's range (made float) in the slice's table.
+function ijMontFill(s){ const f=Math.fround, d=matDispOf(s), L=mxLut(d.lut,d.inv); let mn=f(d.lo), mx=f(d.hi);
+  const one=(r,g,b)=>{ const i=ijBestIndex(L,r,g,b); if(i>0&&mn===0&&mx===0){ mn=0; mx=255; return i; } if(i===0&&mn>0&&r+g+b===0) return 0; return f(mn+(mx-mn)*(i/255.0)); };
+  const bg=one(0,0,0), fg=one(255,255,255); return {bg,fg}; }
+function ijmontStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {}; const b=matBookOf(sid), SK=stackOf(b,s), n=SK?SK.n:1, d=ijMontGrid(n,s.nx), F=ijMontFill(s);
+  return {mat:sid,columns:d.columns,rows:d.rows,scale:d.scale,first:1,last:n,inc:1,border:0,font:12,labels:false,fill:"ij",bg:F.bg,fg:F.fg}; }
+// Reslice's start: the window's selection (a rectangle, a straight line), else the whole matrix from the top.
+function ijrsStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {}; const st=mxStFor(sid), n7=v=>+(+v).toPrecision(12), r=st&&st.roi?mxRoiNow(st,s):null, o={mat:sid,sel:"all",start:"top",out:null,flip:false,rotate:false,avoid:false,count:1};
+  if(r&&r.kind==="line") return Object.assign(o,{sel:"line",x0:n7(r.x0),y0:n7(r.y0),x1:n7(r.x1),y1:n7(r.y1)});
+  if(r&&(r.kind==="rect"||r.kind==="oval")) return Object.assign(o,{sel:"rect",x0:n7(r.x0),x1:n7(r.x1),y0:n7(r.y0),y1:n7(r.y1)});
+  if(st&&st.isel&&(st.r!==st.er||st.c!==st.ec)){ const X=matAxis(s.x,s.nx), Y=matAxis(s.y,s.ny); return Object.assign(o,{sel:"rect",x0:n7(X[st.c]),x1:n7(X[st.ec]),y0:n7(Y[st.r]),y1:n7(Y[st.er])}); }
+  return o; }
+// An analysis's stack (Reslice): its matrices as the sheets of one book, kept by their place across recalculations, the book's slices placed.
+function anaWriteMats(a,p,ms,zpos){ const books=matBooks(p).slice(), bi=books.findIndex(b=>b.id===(a.out&&a.out.mat)), old=bi>=0?books[bi].sheets:[], used=new Set(matAll(p).map(q=>q.s.name.toLowerCase())), sheets=[];
+  old.forEach(s=>used.delete(s.name.toLowerCase()));
+  // the new sheets' names: a stem (Reslice_Stack, else Reslice2_Stack…) free for every one of them, then _1, _2…
+  const clean=v=>String(v||a.name).replace(/[^A-Za-z0-9_]/g,"").replace(/_+/g,"_").replace(/^[^A-Za-z]+/,"")||"Result", b0=clean(ms[0]&&ms[0].sbase), many=ms.length>1;
+  let stem=b0; for(let k=2;k<1000;k++){ const nm=i=>many?`${stem}_${i+1}`:stem; if(ms.every((m,i)=>i<old.length||!used.has(nm(i).toLowerCase())&&!matNameWhy(nm(i),null,p))) break; stem=b0.replace(/^([A-Za-z]+)/,"$1"+k); }
+  ms.forEach((m,i)=>{ const names={}; ["xname","xunit","yname","yunit","zname","zunit"].forEach(k=>{ if(m[k]) names[k]=String(m[k]); }); const s0=old[i];
+    if(s0){ const s=Object.assign({id:s0.id,name:s0.name,ana:a.id},names,s0.disp?{disp:s0.disp}:m.disp?{disp:dispClean({lut:m.disp.lut,inv:m.disp.inv})}:{},{nx:m.nx,ny:m.ny,x:m.x,y:m.y,z:m.z}); MATZ_OK.add(s.z); used.add(s.name.toLowerCase()); sheets.push(s); return; }
+    let nm=many?`${stem}_${i+1}`:stem; if(used.has(nm.toLowerCase())||matNameWhy(nm,null,p)) nm=matFreeName(stem+"_",p);
+    used.add(nm.toLowerCase()); sheets.push(matSheetNew(m,nm,Object.assign({ana:a.id},names,m.disp?{disp:dispClean({lut:m.disp.lut,inv:m.disp.inv})}:{}))); });
+  const zp=zpos?zposClean(zpos):null;
+  if(bi<0){ const b=Object.assign(matBookNew(sheets[0],a.name),{sheets},zp?{zpos:zp}:{}); books.push(b); a.out=Object.assign({},a.out,{mat:b.id}); }
+  else { const b=Object.assign({},books[bi],{sheets}); if(zp) b.zpos=zp; else delete b.zpos; books[bi]=b; }
+  p.mats=books; }
+// The montage's labels: each tile's name, white at the middle of its foot, at the font's size in cells, as ImageJ draws them.
+function mxMontLabels(ctx,g,s){ const a=s.ana&&anaOf(s.ana), m=a&&a.kind==="ijmontage"&&a.res&&a.res.report&&a.res.report.mtg; if(!m||!m.labels) return;
+  const d=g.dpr, fs=Math.max(8,Math.min(48,(m.font||12)*g.my)); ctx.save(); ctx.setTransform(d,0,0,d,0,0); ctx.font=`${fs}px sans-serif`; ctx.textAlign="center"; ctx.textBaseline="bottom"; ctx.lineJoin="round";
+  m.tiles.forEach(t=>{ const A=mxCellRect(g,t.r0,t.c0), B=mxCellRect(g,t.r1,t.c1), x0=Math.min(A.x,B.x), x1=Math.max(A.x+A.w,B.x+B.w), y1=Math.max(A.y+A.h,B.y+B.h), w=x1-x0;
+    let lab=String(t.label); while(lab.length>1&&ctx.measureText(lab).width>=w) lab=lab.slice(0,-1);
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,0.75)"; ctx.strokeText(lab,x0+w/2,y1-1); ctx.fillStyle="#ffffff"; ctx.fillText(lab,x0+w/2,y1-1); });
+  ctx.restore(); }
 const COMP_MODES=[["sum","Added (ImageJ's composite)"],["max","The brightest of them"],["min","The darkest of them"]], IJ_CHAN=["ij:red","ij:green","ij:blue","ij:grays","ij:cyan","ij:magenta","ij:yellow"];
 const MXCOMP=new Map();
 function mxCompImage(b,s){ const ch=mxChans(b,s), c=compClean(b.comp), ds=ch.map(q=>matDispOf(q)), key=JSON.stringify([c,ch.map(q=>q.id),ds.map(d=>[d.lut,d.inv,d.lo,d.hi]),JSON.stringify([s.x,s.y])]);
@@ -29956,7 +30262,7 @@ function mxOnRoi(g,st,s,px,py){ const r=mxRoiNow(st,s); if(!r) return false; con
   return false; }
 // What analyses of this matrix found, drawn over its image in ImageJ's cyan: maxima as crosses, spots as their FWHM ellipses, a
 // profile's line, Measure's region, the ROI Manager's selections numbered (with Show all).
-function mxOverlay(ctx,g,s,st){ const b=matBookOf(s.id); if(st.rm&&st.roiAll&&b&&b.rois) b.rois.forEach((r,i)=>{ if(!(r.id===st.roiId&&st.roi)) mxShape(ctx,g,r,"#00ffff",false,String(i+1)); });
+function mxOverlay(ctx,g,s,st){ mxMontLabels(ctx,g,s); const b=matBookOf(s.id); if(st.rm&&st.roiAll&&b&&b.rois) b.rois.forEach((r,i)=>{ if(!(r.id===st.roiId&&st.roi)) mxShape(ctx,g,r,"#00ffff",false,String(i+1)); });
   if(!st.ov) return; const d=g.dpr; ctx.save(); ctx.setTransform(d,0,0,d,0,0); ctx.strokeStyle="#00ffff"; ctx.lineWidth=1;
   anaList().forEach(a=>{ const rep=a.res&&a.res.report; if(!rep||anaStale(a)) return;
     if(rep.ijx&&rep.ijx.mat===s.id){ ctx.beginPath(); rep.ijx.pts.forEach(q=>{ const t=mxD2S(g,q[0],q[1]), x=Math.round(t.x)+0.5, y=Math.round(t.y)+0.5; ctx.moveTo(x-4,y); ctx.lineTo(x+5,y); ctx.moveTo(x,y-4); ctx.lineTo(x,y+5); }); ctx.stroke(); }
@@ -36798,7 +37104,7 @@ function analyzeMenu(){
       return [{label:"Process", title:ok?ANA_KINDS.ijproc.help:need, sub:()=>ijProcItems(matFront()||(matAll()[0]&&matAll()[0].s.id)), enabled:ok},
         {label:"FFT", title:ok?ANA_KINDS.ijfft.help:need, sub:()=>ijFftItems(matFront()||(matAll()[0]&&matAll()[0].s.id)), enabled:ok},
         {label:"Threshold", title:ok?"ImageJ's Threshold on the matrix in front: the cells in a range shown in red, by one of its sixteen methods or by hand":need, run:()=>mxThOpen(matFront()||matAll()[0].s.id), enabled:ok},
-        {label:"Stacks", title:ok?"ImageJ's Image › Stacks on a book's matrices of one size":need, enabled:ok, sub:()=>{ const sk=stackChoices(matFront()).length>0, w=sk?"":"A stack is needed: a book with two matrices of one size or more"; return [{label:"Z project…", title:w||ANA_KINDS.ijzproject.help, run:()=>anaDlg("ijzproject",{p:ijzStart()}), enabled:sk},{label:"Plot Z-axis profile…", title:w||ANA_KINDS.ijzprofile.help, run:()=>anaDlg("ijzprofile",{p:ijzpStart()}), enabled:sk}]; }},"-",
+        {label:"Stacks", title:ok?"ImageJ's Image › Stacks on a book's matrices of one size":need, enabled:ok, sub:()=>{ const sk=stackChoices(matFront()).length>0, w=sk?"":"A stack is needed: a book with two matrices of one size or more"; return [{label:"Make montage…", title:w||ANA_KINDS.ijmontage.help, run:()=>anaDlg("ijmontage",{p:ijmontStart()}), enabled:sk},{label:"Reslice…", title:w||ANA_KINDS.ijreslice.help, run:()=>anaDlg("ijreslice",{p:ijrsStart()}), enabled:sk},{label:"Z project…", title:w||ANA_KINDS.ijzproject.help, run:()=>anaDlg("ijzproject",{p:ijzStart()}), enabled:sk},{label:"Plot Z-axis profile…", title:w||ANA_KINDS.ijzprofile.help, run:()=>anaDlg("ijzprofile",{p:ijzpStart()}), enabled:sk}]; }},"-",
         {label:"Measure…", title:ok?ANA_KINDS.ijmeasure.help:need, run:()=>anaDlg("ijmeasure",{p:ijmStart()}), enabled:ok},
         {label:"Find maxima…", title:ok?ANA_KINDS.ijmaxima.help:need, run:()=>anaDlg("ijmaxima",{p:ijxStart()}), enabled:ok},
         {label:"Profile…", title:ok?ANA_KINDS.ijprofile.help:need, run:()=>anaDlg("ijprofile",{p:ijpStart()}), enabled:ok},
@@ -39161,7 +39467,7 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
 <p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
-{id:"matrices", g:"Data", t:"Matrices", kw:"stack stacks slice slices z series z stack slider animation z project projection maximum intensity projection mip average intensity sum slices standard deviation median projection z-axis profile z profile images to stack stack to images voxel depth slice spacing rotate by an angle rotation turn translate move shift by cells bin binning shrink downsample block average block sum canvas size pad enlarge border duplicate copy image noise add noise specified noise gaussian noise seed random salt and pepper despeckle remove outliers hot pixels dead pixels spikes remove nans fill empty cells shadows north south east west emboss convolve convolution kernel custom kernel normalize normalise top hat tophat white top hat opening closing grayscale open set value and or xor bitwise image calculator add subtract multiply divide min max average difference copy transparent-zero binary mask erode dilate open close morphology outline fill holes skeleton skeletonize thin distance map edm euclidean ultimate points uep ultimate eroded watershed separate touching particles voronoi make binary binary options fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
+{id:"matrices", g:"Data", t:"Matrices", kw:"montage make montage contact sheet tiles reslice orthogonal cut side view xz yz section cross-section scale smallest largest resize stack stacks slice slices z series z stack slider animation z project projection maximum intensity projection mip average intensity sum slices standard deviation median projection z-axis profile z profile images to stack stack to images voxel depth slice spacing rotate by an angle rotation turn translate move shift by cells bin binning shrink downsample block average block sum canvas size pad enlarge border duplicate copy image noise add noise specified noise gaussian noise seed random salt and pepper despeckle remove outliers hot pixels dead pixels spikes remove nans fill empty cells shadows north south east west emboss convolve convolution kernel custom kernel normalize normalise top hat tophat white top hat opening closing grayscale open set value and or xor bitwise image calculator add subtract multiply divide min max average difference copy transparent-zero binary mask erode dilate open close morphology outline fill holes skeleton skeletonize thin distance map edm euclidean ultimate points uep ultimate eroded watershed separate touching particles voronoi make binary binary options fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
  lead:"A grid of values Z with its X along the top and its Y down the side, as Origin's matrix: kept in a book of its own, drawn by a graph as a map.",
  body:`<h2>Making one</h2>
 <p>${MP("Data › Matrix")} has three ways in. <em>New matrix…</em> asks for the rows and columns, X and Y from first to last (evenly spaced), and the values: empty, one number in every cell, or a formula. <em>From columns…</em> reads the block selected in the worksheet: its columns become the matrix's columns and its rows the rows; when its first row and first column are numbers running one way and the corner is empty, they are X and Y. <em>From a picture…</em> reads a PNG or JPEG: its grey values (0 to 255, weighted as ITU-R BT.601), or its red, green, blue or opacity; X counts the pixels from the left and Y from the bottom, so the picture is upright on a graph.</p>
@@ -39183,7 +39489,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <p id="binary"><b>Binary</b> (Process › Binary, or ${MP("Analyze › Image › Process › Binary")}) is ImageJ's Process › Binary, on a mask: a matrix of 0 and 255 only, as <em>Convert to mask…</em> makes it (<em>Make binary</em> makes one from the threshold set on the matrix, Image › Adjust › Threshold). The objects are the cells of 255, as with ImageJ's Black background (Fiji's choice); <em>Options…</em> can make them the cells of 0. <em>Erode</em> takes a cell from the objects' edges and <em>Dilate</em> adds one; <em>Open</em> (Erode then Dilate) takes small specks and spurs away and <em>Close</em> (Dilate then Erode, ImageJ's Close-) fills small gaps; <em>Median…</em> smooths ragged edges, each cell the majority of a circle of a radius. <em>Outline</em> leaves a line a cell wide inside each object, <em>Fill holes</em> fills the holes inside objects, <em>Skeletonize</em> thins objects to lines a cell wide. <em>Distance map</em> gives each object cell its distance in cells to the background, <em>Ultimate points</em> each object's centres (the distance map's maxima, each with its distance), <em>Watershed</em> cuts touching round objects apart along their necks (so Analyze particles counts them one by one), and <em>Voronoi</em> divides the background among the objects by lines of equal distance to the two nearest. <em>Options…</em> sets, as ImageJ's Binary Options, how many times Erode and Dilate are done, how many of a cell's eight neighbours must be of the other kind before it changes (<em>Count</em>), whether Erode counts the cells past the edge as objects (<em>Pad edges</em>), and whether the distance map is 8-bit, 16-bit or 32-bit; they are kept in this browser, and its <em>Do</em> list runs one at once. Each result is a new matrix that follows the mask, worked out as ImageJ 1.54f's code works it, every cell the same; an empty cell is read as background and left empty.</p>
 <p id="moreproc">The rest of ImageJ's Process menu is in the same places. <b>Noise</b>: <em>Add noise</em> adds normal noise of standard deviation 25 and <em>Add specified noise…</em> noise of the standard deviation you choose, each from a <em>seed</em> kept with the result, so the same noise comes back each time the result is worked out again, and ImageJ makes the same cells after <code>random("seed", n)</code> (its report gives the macro); <em>Salt and pepper</em> makes 5 % of an 8-bit image's cells 255 or 0; <em>Despeckle</em> takes each cell's median over the 3 × 3 square; <em>Remove outliers…</em> replaces a value further than a threshold above (Bright) or below (Dark) the median of its circle by that median, for hot or dead pixels; <em>Remove NaNs…</em> gives each empty cell the median of the values in its circle. <b>Shadows</b> lights the image from one of eight directions. <b>Math</b> has ImageJ's <em>Set…</em> (every cell one value) and <em>AND…</em>, <em>OR…</em> and <em>XOR…</em>, a binary number combined bit by bit with each value: on whole numbers 0 to 65535, as ImageJ's 8- and 16-bit images (on a 32-bit image ImageJ changes nothing). <b>Filters</b> has <em>Convolve…</em> (a kernel you type, rows of numbers of an odd width and height, each weight divided by their sum when normalised; as ImageJ's, the kernel is not turned round) and <em>Top hat…</em> (the image less its opening, a minimum then a maximum over a circle, which keeps small bright things and takes away a background larger than the circle; with a light background, its closing; or the opening itself). The <b>Image calculator…</b> combines two matrices cell by cell, as ImageJ's: add, subtract, multiply, divide, AND, OR, XOR, the smaller, the larger, the mean, the absolute difference, the second copied over the first, or the second's values where they are not 0 (Transparent-zero); two of different sizes give the top left of each, and a division by 0 is left empty. Kurve's own arithmetic, a formula of other matrices of the same size, is <em>Arithmetic…</em> in Data › Matrix.</p>
 <p id="transform"><b>Rotate, Translate, Bin, Canvas size and Duplicate</b> are where Fiji has them: the window's Image › Transform › <em>Rotate…</em>, <em>Translate…</em> and <em>Bin…</em>, Image › Adjust › <em>Canvas size…</em> and Image › <em>Duplicate…</em> (or ${MP("Data › Matrix › Rotate, translate, bin")}). Each but Duplicate is a new matrix that follows the one it was made from, worked out as ImageJ works its 32-bit image, its report giving ImageJ's command. <em>Rotate…</em> turns the image clockwise by any angle about its middle, each cell the nearest cell's value, bilinear between four or bicubic over sixteen; <em>Enlarge the matrix</em> puts it on a canvas large enough first, so its corners are not cut. <em>Translate…</em> moves it by cells right and down, a part of a cell interpolated unless Interpolation is None. <em>Bin…</em> makes each block of cells one: their mean, least, greatest or sum, ImageJ's median (which is not quite the middle value: the report says which it takes) or the middle value itself. <em>Canvas size…</em> puts it on a larger or smaller canvas at one of nine places. The cells with nothing to take a value from are 0, as ImageJ's, or left empty if you choose. X and Y go on at the matrix's own spacing past its ends; a bin's cell sits at the middle of the cells it holds (ImageJ keeps its origin in pixels after Bin, so its positions there differ). <em>Duplicate…</em> makes a copy, of the selection's rectangle if there is one: original data of its own, not following.</p>
-<p id="stacks"><b>Stacks</b>, as Fiji's Image › Stacks: a book's matrices of one size are the slices of a stack, in the book's order (with Image › Color's composite on they are its channels instead). Under the image a slider steps through them, with ◀ and ▶, the keys <kbd>&gt;</kbd> or <kbd>.</kbd> and <kbd>&lt;</kbd> or <kbd>,</kbd> (Alt: ten at a time), and <kbd>\\</kbd> to play them one after another (Animation options sets the speed and back and forth). <em>Images to stack…</em> gathers matrices into a new book: of one size they move into it as they are, keeping their record and whatever reads them (<em>Keep source images</em> copies them instead); of different sizes each is copied onto the largest, centred or at the top left, the new cells 0 or empty. <em>Stack to images</em> puts each slice into a book of its own. <em>Add slice</em> puts an empty matrix after the one shown, <em>Delete slice…</em> deletes it. The slices' positions are their numbers, or evenly spaced (ImageJ's voxel depth), or a header field each has, such as qudi's <em>XY Image at z position</em>, which is taken by itself when every slice has one: Image › Properties sets them. <em>Z project…</em> makes the slices one, cell by cell: their average, the greatest or the least value, their sum, standard deviation or median, from a first slice to a last, as ImageJ 1.54f works a 32-bit stack; a new matrix that follows the stack, a slice added or changed included. Where a slice is empty ImageJ's sum is NaN, its standard deviation 0 and its median takes the empty value as the largest; Kurve leaves those cells empty and says how many, and <em>Leave empty cells out</em> works them out over the slices that hold a value. <em>Plot Z-axis profile</em> plots the mean of the selection (a rectangle, an oval, a polygon, a straight line's samples, a point's cell, or the whole matrix) in each slice against the slice or its position, at once; Analyze › Image › Stacks has the same with its settings, and with the pixel time each mean's error from the counts' shot noise. Brightness/Contrast's <em>All slices</em> shows every slice in the table and range of the one shown, as ImageJ shows a stack in one range.</p>
+<p id="stacks"><b>Stacks</b>, as Fiji's Image › Stacks: a book's matrices of one size are the slices of a stack, in the book's order (with Image › Color's composite on they are its channels instead). Under the image a slider steps through them, with ◀ and ▶, the keys <kbd>&gt;</kbd> or <kbd>.</kbd> and <kbd>&lt;</kbd> or <kbd>,</kbd> (Alt: ten at a time), and <kbd>\\</kbd> to play them one after another (Animation options sets the speed and back and forth). <em>Images to stack…</em> gathers matrices into a new book: of one size they move into it as they are, keeping their record and whatever reads them (<em>Keep source images</em> copies them instead); of different sizes each is copied onto the largest, centred or at the top left, the new cells 0 or empty. <em>Stack to images</em> puts each slice into a book of its own. Of different sizes, <em>Scale (smallest)</em> and <em>Scale (largest)</em> scale each instead, bilinear or bicubic, as ImageJ's resize does, over its own X and Y. <em>Make montage…</em> puts the slices side by side in rows and columns, each scaled (averaged when made smaller, as ImageJ), a border between, its spare tiles and border filled as ImageJ fills a 32-bit montage (black and white through the display) or left empty, and the slices' names drawn over the image if asked (ImageJ draws them into the values). <em>Reslice…</em> cuts the stack across its slices: from the top, left, bottom or right of a rectangle or the whole matrix, a new slice every output spacing, or along a straight line drawn, with as many lines side by side as asked; each new slice has a row a slice, stretched to the slices' spacing over a cell's width when their positions are evenly spaced in X's unit (<em>Avoid interpolation</em> keeps a row a slice); the new slices are a stack of their own, placed where they were cut. Kurve shows a cut with its positions up, as every image, where ImageJ puts the first slice at the top. Both are new matrices that follow the stack, every cell ImageJ 1.54f's. <em>Add slice</em> puts an empty matrix after the one shown, <em>Delete slice…</em> deletes it. The slices' positions are their numbers, or evenly spaced (ImageJ's voxel depth), or a header field each has, such as qudi's <em>XY Image at z position</em>, which is taken by itself when every slice has one: Image › Properties sets them. <em>Z project…</em> makes the slices one, cell by cell: their average, the greatest or the least value, their sum, standard deviation or median, from a first slice to a last, as ImageJ 1.54f works a 32-bit stack; a new matrix that follows the stack, a slice added or changed included. Where a slice is empty ImageJ's sum is NaN, its standard deviation 0 and its median takes the empty value as the largest; Kurve leaves those cells empty and says how many, and <em>Leave empty cells out</em> works them out over the slices that hold a value. <em>Plot Z-axis profile</em> plots the mean of the selection (a rectangle, an oval, a polygon, a straight line's samples, a point's cell, or the whole matrix) in each slice against the slice or its position, at once; Analyze › Image › Stacks has the same with its settings, and with the pixel time each mean's error from the counts' shot noise. Brightness/Contrast's <em>All slices</em> shows every slice in the table and range of the one shown, as ImageJ shows a stack in one range.</p>
 <p>The Cells view is the grid with X along the top, Y down the side and row 1 at the top, a tab for each matrix of the book (+ adds one, a double click renames, a right-click has the rest), the cell and its value above, and below the size, whether its values are original data or computed, and the N, mean, minimum and maximum of the cells selected. It is used as the worksheet is: click, drag, Shift and the arrows select; typing, F2 or a double click edits; Delete clears; Ctrl+C and Ctrl+V copy and paste tab-separated blocks. Only what is in view is drawn, so a million cells scroll as easily as a hundred.</p>
 <h2>Original data or computed</h2>
 <p>Values typed, read from columns or a picture, or transformed in place are <strong>original data</strong>: each change is one step to undo and an entry in the matrix's own record with the check code of its values (the SHA-256 of its rows written as the worksheet's original data is). <em>Set values…</em> makes a matrix <strong>computed</strong>: a formula of <code>x</code> and <code>y</code> (each cell's X and Y), <code>i</code> and <code>j</code> (its row and column from 1), the project's ${DA("formulas#consts","constants")} and other matrices of the same size by name (<code>Base * 2 + i</code>). It is worked out again whenever what it reads changes, and says why when it cannot be (a matrix it reads gone or of another size). <em>Keep the values only</em> drops the formula and keeps the values as original data. A matrix's name is a formula's name: a letter, then letters, digits and _.</p>

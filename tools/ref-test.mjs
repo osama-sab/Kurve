@@ -679,6 +679,28 @@ if (fixtures["ij-transform"]) {
     note("ijTrans.scipy", e, at || "every cell"); }
 }
 
+/* ---- ImageJ's resize, Make Montage and Reslice (FIJI_SPEC F.5, its second half): every cell against tools/ref/ij_montage.py's port of
+   ImageJ 1.54f (FloatProcessor.resize nearest, bilinear and bicubic, resizeLinearly, resize with averaging by DownsizeTable;
+   MontageMaker's tiles, scale, border and fill; Slicer from each edge of a rectangle, along lines, flipped, turned, stretched by the
+   slices' spacing); the count of cells that differ, so 0 is every one equal; a reslice ImageJ refuses (no slice) refused ---- */
+if (fixtures["ij-montage"]) {
+  const MT = fixtures["ij-montage"], C = Object.fromEntries(MT.cases.map((c) => [c.name, c]));
+  const arr = (a) => Float32Array.from(a.map((v) => v == null ? NaN : v));
+  const cmp = (a, b) => { let n = 0, at = ""; if (!a || a.length !== b.length) return [b.length, `${a ? a.length : 0} cells against ${b.length}`];
+    for (let i = 0; i < b.length; i++) { const x = a[i], y = b[i] == null ? NaN : b[i]; if (!(x === y || x !== x && y !== y)) { n++; if (!at) at = `cell ${i}: ${x} against ${y}`; } } return [n, at]; };
+  for (const r of MT.resize) { const c = C[r.case], z = get(r.avg ? "ijResizeAvg" : "ijResize")(arr(c.slices[r.k]), c.W, c.H, r.W2, r.H2, r.interp), [n, at] = cmp(z, r.z);
+    note(`${r.avg ? "ijResizeAvg" : "ijResize"}.${r.interp}`, n, `${c.name} ${c.H} × ${c.W} to ${r.H2} × ${r.W2}${at ? ", " + at : ""}`); }
+  for (const r of MT.montage) { const c = C[r.case], m = get("ijMontage")(c.slices.map(arr), c.W, c.H, r);
+    let [n, at] = m.fail ? [r.z.length, m.fail] : cmp(m.z, r.z); if (!m.fail && (m.W !== r.W || m.H !== r.H)) { n = r.z.length; at = `${m.H} × ${m.W} against ${r.H} × ${r.W}`; }
+    note("ijMontage.cells", n, `${c.name}, ${r.columns} × ${r.rows} at ${r.scale}, border ${r.border}${at ? ", " + at : ""}`);
+    note("ijMontage.tiles", m.fail || JSON.stringify(m.tiles.map((q) => [q.k, q.x, q.y])) !== JSON.stringify(r.tiles) ? 1 : 0, `${c.name}, ${r.columns} × ${r.rows} at ${r.scale}`); }
+  for (const r of MT.reslice) { const c = C[r.case], m = get("ijReslice")(c.slices.map(arr), c.W, c.H, r), lab = "line" in r ? "line" : r.start, what = `${c.name}, ${JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => !["slices", "case", "W", "H", "n", "ortho"].includes(k))))}`;
+    if (r.n === 0) { note("ijReslice.refused", m.fail ? 0 : 1, `${what}: ImageJ makes no slice${m.fail ? "" : ", Kurve made " + m.n}`); continue; }
+    if (m.fail || m.n !== r.n || m.W !== r.W || m.H !== r.H) { note("ijReslice." + lab, r.slices.reduce((s, z) => s + z.length, 0), `${what}: ${m.fail || `${m.n} slices of ${m.H} × ${m.W} against ${r.n} of ${r.H} × ${r.W}`}`); continue; }
+    let n = 0, at = ""; r.slices.forEach((z, i) => { const [k, a] = cmp(m.slices[i], z); n += k; if (!at && a) at = `slice ${i + 1}, ${a}`; });
+    note("ijReslice." + lab, n, `${what}${at ? ", " + at : ""}`); }
+}
+
 /* ---- ImageJ's Image › Stacks › Z Project and Plot Z-axis Profile (FIJI_SPEC F.5): every cell of each projection and every slice's mean
    against tools/ref/ij_stacks.py's port of ImageJ 1.54f (ZProjector's six methods, start and stop, Kurve's empty cells and Leave empty
    cells out; ZAxisProfiler's FloatStatistics means and a line's samples); the count of cells and means that differ, so 0 is every one equal ---- */
