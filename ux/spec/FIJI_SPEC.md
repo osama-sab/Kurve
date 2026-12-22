@@ -110,7 +110,7 @@ FFT, makes the spectrum of the NV scan, draws a circle on it, takes the inverse,
 Distance Map, Ultimate Points, Watershed, Voronoi, and Options (iterations, count, black background), from `BinaryProcessor`,
 `Binary` and `EDM`, exact.
 
-**F.4 Image › Transform and the rest of Process** (the rest of Process done 21.12: [Done](#f4a-done)). <a id="f4"></a> Rotate (bilinear and bicubic, the canvas enlarged or not),
+**F.4 Image › Transform and the rest of Process** (done 22.12: the rest of Process [21.12](#f4a-done), Image › Transform, Canvas Size and Duplicate [22.12](#f4b-done)). <a id="f4"></a> Rotate (bilinear and bicubic, the canvas enlarged or not),
 Translate, Bin (average, median, max, min, sum), Canvas Size, Duplicate, Image Calculator's every operation, Noise (with a seed
 so it is the same each time: Kurve's own, said), Shadows, Convolve (a kernel typed, normalised), Top Hat, Remove Outliers,
 Remove NaNs, Despeckle, Math's Set. Noise's seed turned out to be ImageJ's own (FloatProcessor.noise takes a macro's `random("seed", n)`), so
@@ -133,6 +133,31 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.4, its second half, 22.12** <a id="f4b-done"></a>: Image › Transform's **Rotate…** (any angle clockwise about the middle; None, Bilinear
+or Bicubic; *Enlarge the matrix*: a canvas made first as ImageJ's Rotator does, the select-all rectangle turned as Edit › Selection ›
+Rotate turns it, its corners rounded to float and its bounds rounded, then Canvas Size, Center, zero), **Translate…** (cells right and down,
+whole or a part of one: ImageJ's getPixel with whole offsets or None, else getPixelInterpolated, whose bilinear gives 0 within a cell of
+the right and bottom edges) and **Bin…** (Average, ImageJ's Median, Min, Max, Sum in single precision; and beside them *Median (the middle
+value)*, Kurve's: ImageJ's Binner zeroes the largest half and one more and takes the largest left, which for an odd count is the value
+just below the median, for an even one the value just below the lower middle one, and never a value of 0 or less while a larger is
+left; the report says so); Image › Adjust › **Canvas size…** (the nine positions, Java's int division for the middle, larger or smaller);
+and Image › **Duplicate…** (a copy as original data of its own, or of the selection's rectangle, its names, units, lookup table and header
+kept). In the window's Image menu where Fiji has them and in Data › Matrix › Rotate, translate, bin, Duplicate… beside it. Each but
+Duplicate a new matrix that follows its input, its report ImageJ's command (`run("Rotate... ", "angle=30 grid=1 interpolation=Bicubic
+enlarge");` and the rest). Beyond ImageJ (decision 10): the new cells left empty if asked (ImageJ makes them 0); X and Y carried on at the
+matrix's spacing past its ends, and a bin's cell placed at the middle of the cells it holds (ImageJ's calibration after Bin keeps its
+origin in pixels, so its positions are not these). The sine and cosine are correctly rounded (double-double, against 40-digit mpmath on
+29 201 angles in tenths of a degree, where the browser's Math.cos and Math.sin differ on 4 %); on the 65 operations checked no cell would
+change with the browser's, since a position moved by 1e-15 of a cell seldom crosses a single-precision rounding. Checked:
+`tools/ref/ij_transform.py` writes Rotator, RoiRotator, FloatProcessor.rotate with its bicubic, ImageProcessor.translate, Binner and
+CanvasResizer again in Python (NumPy's float32 where Java's is float) and every cell, size and position of 65 operations on 6 images (a
+field with empty cells, falling axes, photon counts with ties, 2 × 2, 3 × 5, one column) agrees exactly (`ijTrans.rotate`, `.translate`,
+`.bin`, `.binMedian`, `.binMedian2`, `.canvas`); outside ImageJ, bilinear Rotate and Translate within 1.4e-7 (single precision) of SciPy's
+ndimage.rotate and shift, and Bin's average of NumPy's block means, where the point taken from lies a cell inside the edges
+(`ijTrans.scipy`). `tools/flows/transform.mjs` the story (55 checks). Found on the way: Duplicate's first name was Fiji's *name-1*, which a
+matrix's name may not be (a formula reads it), so OK began disabled; it is *name_1*, and a name refused says why. And the Help article had
+two paragraphs with one id (F.4a's and Q.7's), put right.
 
 **F.4, its first half, 21.12** <a id="f4a-done"></a>: the rest of ImageJ's Process menu, in the window's Process menu, Data › Matrix ›
 Process and Analyze › Image › Process, in Fiji's order: **Noise** (*Add noise* at once, standard deviation 25; *Add specified noise…*; each

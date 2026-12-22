@@ -139,6 +139,17 @@ correlate in double, ImageJ's convolution turning no kernel round), `ijProcess.s
 over ImageJ's circle) and `ijProcess.scipyMedian` (Despeckle against the 3 × 3 median_filter).
 Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_process2.py`.
 
+`tools/ref/ij_transform.py` (FIJI_SPEC F.4) is ImageJ 1.54f's Image › Transform › Rotate, Translate and Bin and Image › Adjust › Canvas
+Size written again from its source: FloatProcessor.rotate (NONE, BILINEAR with the private getInterpolatedPixel and its NaN rule, BICUBIC
+with FloatProcessor's own getBicubicInterpolatedPixel and the bilinear edge), cos and sin correctly rounded by mpmath at 40 digits, the
+enlarged canvas by Rotator.enlargeCanvas and RoiRotator (the rectangle's corners turned about its middle and rounded to float, the
+bounds rounded), CanvasResizer's nine positions in Java's int division, ImageProcessor.translate (whole offsets or NONE by getPixel, else
+getPixelInterpolated: BILINEAR 0 within a cell of the right and bottom edges, BICUBIC), Binner's AVERAGE, MEDIAN (its own), MIN, MAX and SUM
+in float, and Kurve's true median beside; every result with its X and Y as Kurve's kind places them. 6 images (a field with empty cells,
+falling axes, photon counts, 2 × 2, 3 × 5, one column), 65 operations, written to `fixtures/ij-transform.json`; outside ImageJ, a smooth
+field rotated and moved by SciPy's ndimage.rotate and shift (order 1) and binned by NumPy's block means, compared where the point taken
+from lies a cell inside the edges. Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_transform.py` (needs mpmath beside NumPy and SciPy).
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,

@@ -655,6 +655,30 @@ if (fixtures["ij-process2"]) {
   note("ijProcess.scipyConv", wc.conv[0], wc.conv[1]); note("ijProcess.scipyMorph", wc.morph[0], wc.morph[1]); note("ijProcess.scipyMedian", wc.median[0], wc.median[1]);
 }
 
+/* ---- ImageJ's Image › Transform › Rotate, Translate and Bin and Image › Adjust › Canvas Size (FIJI_SPEC F.4): every cell of each result,
+   its size and its X and Y against tools/ref/ij_transform.py's port of ImageJ 1.54f (the sine and cosine correctly rounded, the enlarged
+   canvas by RoiRotator's bounds, Binner's own median beside Kurve's); the count of cells and positions that differ, so 0 is every one equal ---- */
+if (fixtures["ij-transform"]) {
+  const K = get("ANA_KINDS"), MA = get("matAxis"), TX = fixtures["ij-transform"];
+  const grp = (p) => p.op === "bin" ? "bin" + (p.method === "median2" ? "Median2" : p.method === "median" ? "Median" : "") : p.op;
+  for (const c of TX.cases) c.ops.forEach((p, k) => { const w = c.want[k];
+    const r = K.ijtrans.run([{ mat: { nx: c.nx, ny: c.ny, xs: c.xs, ys: c.ys, z: c.z, zname: "Z", zunit: "" }, name: "A", which: 1 }], p);
+    let bad = 0, at = "";
+    if (r.fail) { bad = w.z.length; at = r.fail; }
+    else { const M = r.mat; if (M.nx !== w.nx || M.ny !== w.ny) { bad = w.z.length; at = `size ${M.ny} × ${M.nx} against ${w.ny} × ${w.nx}`; }
+      else { const xs = MA(M.x, M.nx), ys = MA(M.y, M.ny); for (let i = 0; i < w.nx; i++) if (xs[i] !== w.xs[i]) { bad++; at = at || `X ${i}: ${xs[i]} against ${w.xs[i]}`; }
+        for (let i = 0; i < w.ny; i++) if (ys[i] !== w.ys[i]) { bad++; at = at || `Y ${i}: ${ys[i]} against ${w.ys[i]}`; }
+        for (let i = 0; i < w.z.length; i++) { const a = M.z[i], b = w.z[i]; if (!(a === b || a == null && b == null)) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } } } }
+    note("ijTrans." + grp(p), bad, `${c.name}, ${JSON.stringify(p)}${at ? ", " + at : ""}`); });
+  // outside ImageJ: bilinear Rotate and Translate against SciPy's ndimage.rotate and shift, and Bin's average against NumPy's block
+  // means, where the point taken from lies a cell inside the edges: the largest difference over the field's largest value
+  if (TX.scipy) { const f = TX.scipy.case, mx = Math.max(...f.z.map(Math.abs)); let e = 0, at = "";
+    for (const o of TX.scipy.ops) { const r = K.ijtrans.run([{ mat: { nx: f.nx, ny: f.ny, xs: f.xs, ys: f.ys, z: f.z, zname: "Z", zunit: "" }, name: "A", which: 1 }], o.p);
+      if (r.fail) { e = Infinity; at = `${o.name}: ${r.fail}`; continue; }
+      for (const [i, w] of o.cells) { const d = Math.abs(r.mat.z[i] - w) / mx; if (!(d <= e)) { e = d; at = `${o.name}, cell ${i}: ${r.mat.z[i]} against ${w}`; } } }
+    note("ijTrans.scipy", e, at || "every cell"); }
+}
+
 /* ---- ImageJ's Process › FFT (FIJI_SPEC F.2): every cell of each operation against tools/ref/ij_fft.py's port of ImageJ 1.54f (the count
    of cells that differ, so 0 is every one equal, NaN and empty alike); outside ImageJ, the raw power spectrum against NumPy's fft2 of
    the same padded image and the frequency axes against fftfreq ---- */

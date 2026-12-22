@@ -3011,3 +3011,23 @@ a class, and what is still a guess is said.
   Kurve's formula of matrices stays in Data › Matrix as Arithmetic…, and the item's tooltip says where.
 - **A kernel is typed as text, refused in words.** Convolve's kernel is rows of numbers in a box, as ImageJ's dialog; an even width, a
   row of another length or a word is refused there and then, naming the row, and OK waits.
+
+### 2026-12-22: Image › Transform, Canvas Size and Duplicate (FIJI_SPEC F.4, second half)
+
+- **Where Fiji has them, under Fiji's names.** Rotate…, Translate… and Bin… are in the window's Image › Transform after the quarter
+  turns, Canvas size… in Image › Adjust after Size…, Duplicate… in Image after Crop…. Data › Matrix keeps them together under *Rotate,
+  translate, bin*, beside Duplicate…, for whoever looks there first.
+- **One dialog, the operation chosen in it.** The four transforms share a dialog whose rows change with the operation (an angle, offsets,
+  shrink factors, a size and a place), so changing one's mind does not mean closing it; the line under it says the size the new matrix
+  will have and the cells a bin leaves over, before OK.
+- **ImageJ's median beside the median.** ImageJ's Bin median is not the middle value (it takes the value just below it, and never a
+  value of 0 or less while a larger is left). A Fiji user who wants ImageJ's numbers gets them under its name; anyone who wants the median
+  gets *Median (the middle value)* beside it, and ImageJ's says in its report what it takes. Kurve does not silently correct ImageJ.
+- **Positions that mean something.** ImageJ's calibration after Bin keeps its origin in pixels, so a binned scan's positions drift by
+  half a block. Kurve places each binned cell at the middle of the cells it holds, and carries X and Y on at the matrix's spacing past its
+  ends after a rotation or a larger canvas, so a scan's emitters keep their positions in µm; the report says where this differs.
+- **The new cells 0, or empty if asked.** ImageJ fills what a rotation or a canvas uncovers with 0, which a mean over the result then
+  counts; *Leave the new cells empty* keeps them out of every later measure.
+- **Duplicate is a copy, not a result.** Every other command makes a matrix that follows its input; a duplicate is original data of
+  its own, as Fiji's is, so it can be typed into, and its record says where it came from. Fiji names it *name-1*; a matrix's name is
+  one a formula can read, so Kurve's is *name_1*, and a name refused says why under the field (OK alone being greyed said nothing).

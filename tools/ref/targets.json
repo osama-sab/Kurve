@@ -291,6 +291,27 @@
  "ijProcess.scipyMedian": {
   "tol": 0
  },
+ "ijTrans.rotate": {
+  "tol": 0
+ },
+ "ijTrans.translate": {
+  "tol": 0
+ },
+ "ijTrans.bin": {
+  "tol": 0
+ },
+ "ijTrans.binMedian": {
+  "tol": 0
+ },
+ "ijTrans.binMedian2": {
+  "tol": 0
+ },
+ "ijTrans.canvas": {
+  "tol": 0
+ },
+ "ijTrans.scipy": {
+  "tol": 1e-06
+ },
  "ijThreshold.methods": {
   "tol": 0
  },

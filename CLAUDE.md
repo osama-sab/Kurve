@@ -2157,6 +2157,34 @@ graph first, with the taskbar kept at the bottom of the screen.
   in Python's integers and fdlibm's log written out) → `fixtures/ij-process2.json`; ref-test's `ijProcess.<op>` and `ijCalc.<op>` (every
   cell, exact), and outside ImageJ `ijProcess.scipyConv` (SciPy's correlate), `.scipyMorph` (grey opening and closing over ImageJ's
   circle) and `.scipyMedian` (median_filter of 3).
+  **Image › Transform, Canvas Size and Duplicate** (FIJI_SPEC F.4b): in MAT `IJ_PIO2`, `ijDDdiv`, `ijTrig(r)` (`[cos, sin]` correctly rounded,
+  in double-double after reduction by π/2: 29 201 angles in tenths of a degree against 40-digit mpmath, where V8's differ on 4 %),
+  `ijBilin(px, W, x, y)` (FloatProcessor's private getInterpolatedPixel, its NaN rule), `ijCubic`, `ijBicubic(px, W, H, x0, y0, bg)`
+  (FloatProcessor's own, Catmull–Rom; near an edge the bilinear held within 0 and W − 1.001; past −1 or W the background), `IJ_INTERP`,
+  `ijRotate(v, W, H, angle, interp, bg)` (FloatProcessor.rotate about ((W − 1)/2, (H − 1)/2): None `(int)(xs + 0.5)` inside −0.01 ≤ xs < W),
+  `ijEnlargeSize(W, H, angle)` (Rotator.enlargeCanvas: the rectangle's corners turned by RoiRotator about (W/2, H/2), rounded to float, the
+  bounds rounded, no smaller than the image), `IJ_CANVAS_POS`, `ijCanvasOff(W, H, W2, H2, pos)` (CanvasResizer's nine places, Java's int
+  division), `ijCanvas`, `ijTranslate(v, W, H, dx, dy, interp, bg)` (ImageProcessor.translate: whole offsets or None by getPixel, 0 outside,
+  else getPixelInterpolated, bilinear 0 within a cell of the right and bottom edges), `IJ_BIN_M`, `ijBin(v, W, H, kx, ky, method)` (Binner:
+  float sums, its median: the largest half and one more zeroed, the largest left; Min's and Max's ±Float.MAX_VALUE for a block of empty
+  cells; `{z, w, h}`), `ijOut(G, r, w, h, Xf, Yf)` (ImageJ's result back to Kurve's rows and columns, a non-finite or ±MAXF cell empty). In ANA
+  `IJ_TRANS`, `IJ_TRANS_LAB`, `IJ_TRANS_SN` (rotated, translated, binned, canvas), `IJ_BIN_METHODS` (average, median "Median (ImageJ's)",
+  median2 "Median (the middle value)", min, max, sum), `IJ_POS_CMD`, `ijTransLabel`, `ijBinMedian` (Kurve's median, empty cells left out),
+  `ANA_KINDS.ijtrans` (`typed`, `mat`, `opensMat`, `baseOf`, `titleOf`; `p.mat`, `op` rotate|translate|bin|canvas, `angle`, `interp` (a
+  translation's None by default), `enlarge`, `dx`, `dy`, `kx`, `ky`, `method`, `w`, `h`, `pos`, `empty` (beyond ImageJ: the new cells empty);
+  X and Y carried on at the matrix's spacing past its ends (one cell: ImageJ's pixel of 1), a bin's cell at the middle of its block; the
+  sheet the settings, *New cells* and *Cells with a value*; a matrix one cell wide or high turned or moved by part of a cell only with None;
+  notes for the cells a bin leaves over and for ImageJ's median; the method ImageJ's `run("Rotate... ", …)`, `run("Translate...", …)`,
+  `run("Bin...", …)`, `run("Canvas Size...", …)`; its matrix `<name>_<op>`, the source's lookup table). The page: `ANA_FORMS.ijtrans`
+  (`#aTRm`, `#aTRo`, `#aTRa`, `#aTRx`/`#aTRy`, `#aTRi`, `#aTRe`, `#aTRkx`/`#aTRky`, `#aTRb`, `#aTRw`/`#aTRh`, `#aTRp`, `#aTRz`, rows by
+  `data-trr` a, x, i, e, k, b, w, p, z; `#aTRmsg` the new size and the cells left over, or the refusal), `ijTransDlg(sid, op)` (ImageJ's
+  defaults: 15° bilinear, 15 and 15 cells with None, 2 × 2 average, the matrix's own size centred), `matDuplicateDlg(sid)` (`#dpN`, a name
+  `<name>_1` (Fiji's `-1` is not a matrix's name), `#dpMsg` why one is refused, `#dpS` *Only the selection* when there is one: original data
+  of its own, names, units, lookup table and header kept, a record entry *duplicated from …*). The window's Image › Adjust › Canvas size…,
+  Image › Duplicate… after Crop…, Image › Transform's Rotate…, Translate…, Bin… after the quarter turns; Data › Matrix's Duplicate… and
+  *Rotate, translate, bin*. `tools/ref/ij_transform.py` (the same classes again in Python, cos and sin by mpmath) →
+  `fixtures/ij-transform.json`; ref-test's `ijTrans.rotate`, `.translate`, `.bin`, `.binMedian`, `.binMedian2`, `.canvas` (every cell, size
+  and position, exact) and `ijTrans.scipy` (SciPy's ndimage.rotate and shift, order 1, and NumPy's block means, a cell inside the edges).
   `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
   `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
@@ -4542,7 +4570,12 @@ followed through the mask to the watershed, a reload; Convert to mask… from An
 pepper waiting on counts, AND… taking the scan as 16-bit and waiting on a noisy copy, Remove outliers… with a refusal, seeded noise the
 same twice and its macro, Add noise, Despeckle, NaN background… then Remove NaNs…, Shadows › North, Convolve… refusing an even kernel and
 a word, Top hat…, Set…, the Image Calculator's Subtract and Divide, Salt and pepper and AND… on a mask, undo, a cell typed over followed
-by the outliers, the noise and the subtraction, a reload; the dialogs at 1024 and 390 px).
+by the outliers, the noise and the subtraction, a reload; the dialogs at 1024 and 390 px). `transform.mjs` Image › Transform's, Canvas
+Size's and Duplicate's (FIJI_SPEC F.4b: the NV scan's Image › Transform, Adjust and Duplicate where Fiji has them, Rotate… 30° bicubic
+enlarged to 87 × 87 with an angle refused, Translate… by 2.5 and −1 bilinear, Bin… 4 × 3 by ImageJ's median and the middle value with the
+row left over said and a factor refused, Canvas size… larger at the top left with the new cells empty and smaller in the middle, Duplicate…
+of a rectangle drawn on the image with a name taken and one a formula cannot read refused, and of the whole scan, Data › Matrix's Bin…,
+undo, a cell typed over followed by every result but the duplicates, a reload; the dialogs at 1024 and 390 px).
 `ONLY="words"` runs the pages of a flow so named. A read may call `RegExp`, `tplOfGraph`, `projTemplates` and `tplLib` too, and the
 helpers click a menu's radio and tick items (`[role^=menuitem]`).
 **The document's rules** (`projCheck(p)`: ids unique, sheet names unique, every
@@ -6818,8 +6851,12 @@ Slice F.4's first half done 21.12: the rest of Process (Noise: Add noise and Add
 after `random("seed", n)`, Salt and pepper, Despeckle, Remove outliers, Remove NaNs; Shadows; Math's Set, AND, OR, XOR; Filters' Convolve
 and Top hat) and ImageJ's Image Calculator (its thirteen operations on two matrices), each a new matrix that follows its input, every
 cell ImageJ 1.54f's (a second port in Python with Java's random number generator and fdlibm's logarithm, and SciPy's correlation,
-grey opening and closing and median beside). `tools/flows/process.mjs` the story. Image › Transform (Rotate, Translate, Bin), Canvas
-Size and Duplicate next.
+grey opening and closing and median beside). `tools/flows/process.mjs` the story.
+F.4's second half done 22.12: Image › Transform's Rotate (any angle, nearest, bilinear or bicubic, the canvas enlarged first or not),
+Translate (by cells or parts of one) and Bin (ImageJ's average, median, min, max and sum, and the true median beside), Image › Adjust ›
+Canvas Size (nine places) and Image › Duplicate (a copy, of the selection if there is one), each but Duplicate a new matrix that follows
+its input, every cell, size and position ImageJ 1.54f's (a second port in Python, and SciPy's rotate, shift and block means beside).
+`tools/flows/transform.mjs` the story. F.4 is done; F.5, stacks, next.
 
 ## Known gaps
 
@@ -7335,6 +7372,10 @@ Size and Duplicate next.
   AND, OR and XOR on whole numbers 0 to 65535 only (ImageJ changes nothing on a 32-bit image); no Shadows Demo, no 3D filters, no Show
   Circular Masks; Convolve's kernel typed (not opened from a file or saved); the Image Calculator always makes a new 32-bit matrix
   (ImageJ's in place and 8-bit results are not offered)
+- Image › Transform (F.4b): Rotate turns about the middle only (no grid lines, no rotation of a selection alone); ImageJ's Bin median
+  is ImageJ's (the value just below the middle one), Kurve's middle value beside it; positions after Bin are each block's middle, not
+  ImageJ's calibration (which keeps its origin in pixels); no Scale (Kurve's Resample is Image › Adjust › Size…), no Flip Z, no Results to
+  Image; Duplicate copies one matrix (no stack's range of slices), as original data that does not follow
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
