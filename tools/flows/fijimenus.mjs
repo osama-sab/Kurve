@@ -59,7 +59,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   const want = {
     file: ["New matrix…", "Open a picture…", "Save as", "Delete this matrix…"],
     edit: ["Undo", "Copy", "Selection"],
-    image: ["Adjust", "Properties…", "Color", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Lookup tables", "Axes, colour bar and grid", "Results on the image"],
+    image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Lookup tables", "Axes, colour bar and grid", "Results on the image"],
     process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"],
     analyze: ["Measure", "Analyze particles…", "Set scale…", "Histogram", "Plot profile", "Surface plot", "Tools", "Measure a region…", "Profile across a width…", "Spots…", "Shift between scans…"] };
   for (const k of Object.keys(want)) {
@@ -120,6 +120,8 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
     for (const it of its) { if (it.dis) continue; if (it.sub) { if (path.length < 3) await walk(k, path.concat([it.l])); } else leaves.push([k, ...path, it.l]); }
   }
   for (const k of ["file", "edit", "image", "process", "analyze"]) await walk(k, []);
+  // Add slice shows the new, empty slice (as ImageJ does), where the commands on whole numbers are disabled: click it last
+  leaves.sort((a, b) => (a.at(-1) === "Add slice") - (b.at(-1) === "Add slice"));
   const ran = [], failed = [];
   for (const L of leaves) {
     try { await item(p, bid, L[0], ...L.slice(1)); ran.push(L.join(" › ")); }

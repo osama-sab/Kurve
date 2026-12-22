@@ -147,6 +147,8 @@ Data
     Remove the scale bar  ## ↓; new (IMAGE_SPEC I.7): while the matrix has one
     Channels  ## ↓; new (IMAGE_SPEC I.7): the book's matrices of one size as ImageJ's composite (also the window's Image › Color: FIJI_SPEC F.1)
       (Composite; Added, The brightest of them, The darkest of them; each channel; Colours: red, green, blue…)
+    Stacks  ## ↓; new (FIJI_SPEC F.5): the book's matrices of one size as the slices of a stack (also the window's Image › Stacks)
+      (Add slice, Delete slice…, Next slice, Previous slice, Set slice…, Images to stack…, Stack to images, Z project…, Plot Z-axis profile, Animation, Slice positions…)
     Axes, colour bar and grid  ## ↓; new (IMAGE_SPEC I.8): shown with the image, titled from the file (also the window's Image menu and the image's right-click)
       (Axes, Colour bar, Grid lines)
     Save the image as PNG  ## ↓; new (IMAGE_SPEC I.3): the image as shown, each cell a block of pixels, with its scale bar and calibration bar
@@ -469,6 +471,9 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
       FD Math…
       Swap quadrants
     Threshold  ## new (IMAGE_SPEC I.6): the matrix in front's Threshold panel
+    Stacks  ## new (FIJI_SPEC F.5): ImageJ's Image › Stacks on a book's matrices of one size
+      Z project…  ## a new matrix that follows the stack
+      Plot Z-axis profile…  ## the selection's mean in each slice, against the slice or its position
     Measure…  ## ImageJ's Analyze › Measure over the matrix, a rectangle, an oval or a polygon, into a result sheet
     Find maxima…  ## ImageJ's Process › Find Maxima, a row a maximum
     Profile…  ## ImageJ's Analyze › Plot Profile of a straight line

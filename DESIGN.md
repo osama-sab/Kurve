@@ -3031,3 +3031,26 @@ a class, and what is still a guess is said.
 - **Duplicate is a copy, not a result.** Every other command makes a matrix that follows its input; a duplicate is original data of
   its own, as Fiji's is, so it can be typed into, and its record says where it came from. Fiji names it *name-1*; a matrix's name is
   one a formula can read, so Kurve's is *name_1*, and a name refused says why under the field (OK alone being greyed said nothing).
+
+### 2026-12-22: Stacks (FIJI_SPEC F.5, its first half)
+
+- **A stack is the book, and the slider is under the image.** A book's matrices of one size are already a stack's slices; Kurve does
+  not add a second kind of thing. Fiji puts a slider under a stack's image, so Kurve does too, with ◀, ▶, a play button and the slice's
+  name and position beside it, and Fiji's keys (> and <, Alt for ten). The tabs still list the slices, and the size line begins *3/5;*
+  as ImageJ's subtitle does. The wheel keeps zooming, as everywhere else in the image view.
+- **Positions from where the scans were taken.** ImageJ knows a slice's depth only from a voxel depth typed in Properties. A qudi scan
+  says where it was taken in its header, so a stack of them is placed by that field without being asked, and Properties can number the
+  slices, space them evenly (ImageJ's voxel depth) or pick another field. A Z-axis profile is plotted against those positions.
+- **Gathering moves, it does not copy.** Images to Stack in ImageJ closes the images it stacks. Kurve moves matrices of one size into the
+  new book as they are, so their record, check codes and whatever reads them come with them; Keep source images copies them instead, and
+  matrices of different sizes, which must be padded, are always copied. Undo takes the stack apart again.
+- **Each slice keeps its own display until asked.** ImageJ shows a stack in one range. A book of two channels that are not composited
+  would then change together, which a qudi user would not expect, so each slice keeps its own table and range, and Brightness/Contrast's
+  *All slices* gives every slice the one shown.
+- **An empty slice is not a number.** ImageJ's Sum is NaN where a slice is empty, its standard deviation 0 and its median takes the empty
+  value as the largest. A 0 or a shifted median would read as data, so Kurve leaves those cells empty, says how many, and offers *Leave
+  empty cells out*. ImageJ's Average, Max and Min already skip them, and say so.
+- **Plot Z-axis Profile acts at once.** As ImageJ's, it plots the selection's mean against the slices straight away; the dialog (Analyze
+  › Image › Stacks) is for typing the selection or adding the shot-noise error.
+- **A toast that reads.** Reports passed a name where the plot's toast expected a sentence (*Plotted Mean in Graph 1. the Z-axis profile
+  of …*). The toast now names what was plotted when given a name: *Plotted the Z-axis profile of Z-axis profile 1 in Graph 1.*

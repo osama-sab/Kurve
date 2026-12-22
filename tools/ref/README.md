@@ -150,6 +150,15 @@ falling axes, photon counts, 2 × 2, 3 × 5, one column), 65 operations, written
 field rotated and moved by SciPy's ndimage.rotate and shift (order 1) and binned by NumPy's block means, compared where the point taken
 from lies a cell inside the edges. Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_transform.py` (needs mpmath beside NumPy and SciPy).
 
+`tools/ref/ij_stacks.py` (FIJI_SPEC F.5) is ImageJ 1.54f's Image › Stacks › Z Project (ZProjector's six methods on 32-bit slices, from a
+first slice to a last) and Plot Z-axis Profile (ZAxisProfiler: FloatStatistics' mean over the selection, or a straight line's samples'
+mean), written again from its source in Python, NumPy's float32 where Java's is float, the selections by `ij_read.py`'s OvalRoi and
+PolygonFiller on a calibration made from the case's axes (steps that are powers of two, so the TIFF's rational is exact). Kurve's rule
+is applied as Kurve applies it: where a slice is empty, Sum, SD and Median leave the cell empty, and with skip are worked out over the
+slices with a value. Seven stacks (a field with empty cells, falling axes, photon counts in z, two slices near a million, values near 3e7
+and 5e5 whose SD's sums cancel, a column), 61 projections and 17 profiles, into `fixtures/ij-stacks.json`; ref-test compares every cell
+and mean exactly. Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_stacks.py` (needs NumPy and Pillow, for ij_read).
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,

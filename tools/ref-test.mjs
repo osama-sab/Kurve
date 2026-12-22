@@ -679,6 +679,25 @@ if (fixtures["ij-transform"]) {
     note("ijTrans.scipy", e, at || "every cell"); }
 }
 
+/* ---- ImageJ's Image › Stacks › Z Project and Plot Z-axis Profile (FIJI_SPEC F.5): every cell of each projection and every slice's mean
+   against tools/ref/ij_stacks.py's port of ImageJ 1.54f (ZProjector's six methods, start and stop, Kurve's empty cells and Leave empty
+   cells out; ZAxisProfiler's FloatStatistics means and a line's samples); the count of cells and means that differ, so 0 is every one equal ---- */
+if (fixtures["ij-stacks"]) {
+  const K = get("ANA_KINDS"), ST = fixtures["ij-stacks"];
+  for (const c of ST.cases) {
+    const ins = c.zs.map((z, k) => ({ id: "mat:s" + k, name: "S" + k, which: "s", k, zv: k + 1, zn: "Slice", zu: "", book: "B", mat: { nx: c.nx, ny: c.ny, xs: c.xs, ys: c.ys, z, zname: "Z", zunit: "" } }));
+    c.proj.forEach((p, j) => { const w = c.wantProj[j], r = K.ijzproject.run(ins, p); let bad = 0, at = "";
+      if (r.fail) { bad = w.length; at = r.fail; }
+      else for (let i = 0; i < w.length; i++) { const a = r.mat.z[i], b = w[i]; if (!(a === b || a == null && b == null)) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } }
+      note("ijZProject." + (p.method || "avg") + (p.skip ? "Skip" : ""), bad, `${c.name}, ${JSON.stringify(p)}${at ? ", " + at : ""}`); });
+    c.prof.forEach((reg, j) => { const w = c.wantProf[j], r = K.ijzprofile.run(ins, Object.assign({ region: reg.kind }, reg)); let bad = 0, at = "";
+      if (r.fail) { bad = w.length; at = r.fail; }
+      else { const col = (k) => r.tables[0].cols.find((q) => q.k === k).vals, m = col("mean"), n = col("n");
+        w.forEach((q, i) => { if (!(m[i] === q.mean || m[i] == null && q.mean == null) || n[i] !== q.n) { bad++; if (!at) at = `slice ${i + 1}: ${m[i]} (${n[i]}) against ${q.mean} (${q.n})`; } }); }
+      note("ijZProfile." + reg.kind, bad, `${c.name}, ${JSON.stringify(reg)}${at ? ", " + at : ""}`); });
+  }
+}
+
 /* ---- ImageJ's Process › FFT (FIJI_SPEC F.2): every cell of each operation against tools/ref/ij_fft.py's port of ImageJ 1.54f (the count
    of cells that differ, so 0 is every one equal, NaN and empty alike); outside ImageJ, the raw power spectrum against NumPy's fft2 of
    the same padded image and the frequency axes against fftfreq ---- */
