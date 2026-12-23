@@ -42,7 +42,7 @@ const barRows = (p, bid) => read(p, bid => { const bar = document.querySelector(
   [...bar.children].filter(e => e.offsetParent !== null && e.getBoundingClientRect().width > 0).forEach(e => { const r = e.getBoundingClientRect(), m = r.top + r.height / 2; if (!tops.some(t => Math.abs(t - m) < 10)) tops.push(m); });
   return { rows: tops.length, over: bar.scrollWidth > bar.clientWidth + 1 }; }, bid);
 
-await page("Fiji's menus on a scan's window: where Fiji has each command, under its name, every item clicked", async p => {
+await page("Fiji's menus on a scan's window: where Fiji has each command, under its name", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const bid = await scanBid(p), w = win(p, bid);
   const tops = await w.locator(".mxmenus [data-mxm]").evaluateAll(bs => bs.map(b => b.textContent.trim()));
@@ -112,25 +112,36 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   const dm = (await labelsNow(p)).map(x => x.l); await shut(p);
   const old = ["Lookup table", "Brightness and contrast", "Threshold", "Scale bar…", "Channels", "Axes, colour bar and grid", "Save the image as PNG", "Process", "Analyze particles…", "Spots…", "ImageJ"];
   check("Data › Matrix still has what the old buttons did (Kurve's order)", old.every(l => dm.includes(l)), old.filter(l => !dm.includes(l)).join(", "));
+}, { timeout: 300000 });
 
-  // Every item of the five menus, clicked once
+// Every item of the five menus, clicked once: dealt out over four pages side by side, each on a scan of its own
+const PARTS = 4, clicked = [];
+await Promise.all(Array.from({ length: PARTS }, (_, part) => page(`Every item of the window's menus, part ${part + 1} of ${PARTS}`, async p => {
+  await pickFiles(p, [NV]); await W(p, 1500);
+  const bid = await scanBid(p);
+  await item(p, bid, "image", "Adjust", "Threshold…");   // with a threshold on, as Make binary takes it
   const leaves = [];
   async function walk(k, path) {
     await toFront(p, bid); await openPath(p, bid, k, path); const its = await labelsNow(p); await shut(p);
     for (const it of its) { if (it.dis) continue; if (it.sub) { if (path.length < 3) await walk(k, path.concat([it.l])); } else leaves.push([k, ...path, it.l]); }
   }
   for (const k of ["file", "edit", "image", "process", "analyze"]) await walk(k, []);
-  // Add slice shows the new, empty slice (as ImageJ does), where the commands on whole numbers are disabled: click it last
-  leaves.sort((a, b) => (a.at(-1) === "Add slice") - (b.at(-1) === "Add slice"));
-  const ran = [], failed = [];
-  for (const L of leaves) {
-    try { await item(p, bid, L[0], ...L.slice(1)); ran.push(L.join(" › ")); }
-    catch (e) { failed.push(L.join(" › ") + ": " + e.message.split("\n")[0]); }
+  // Clicked last: Undo, which takes the threshold away, and Add slice, which shows the new, empty slice (as ImageJ does), where the commands on whole numbers are disabled
+  const late = L => L.at(-1) === "Add slice" ? 2 : /^Undo\b/.test(L.at(-1)) ? 1 : 0;
+  const mine = leaves.filter((L, i) => i % PARTS === part).sort((a, b) => late(a) - late(b)), ran = [], failed = [];
+  for (const L of mine) {
+    try {
+      if (late(L) === 1) { await toFront(p, bid); await openPath(p, bid, L[0], L.slice(1, -1)); await lastMenu(p).locator("[role^=menuitem]", { hasText: /^Undo\b/ }).first().click(); await W(p, 600); }   // its label names the last step
+      else await item(p, bid, L[0], ...L.slice(1));
+      ran.push(L.join(" › "));
+    } catch (e) { failed.push(L.join(" › ") + ": " + e.message.split("\n")[0]); }
     await shut(p);
   }
-  check(`every item of the window's menus runs (${ran.length} clicked)`, !failed.length && ran.length > 80, failed.slice(0, 4).join(" | "));
-  check("the document's rules hold after them all", await read(p, () => { const e = projCheck(P()); return !e || !e.length; }));
-}, { timeout: 900000 });
+  clicked.push(...ran);
+  check(`part ${part + 1}: its items run (${ran.length} of ${leaves.length} clicked)`, !failed.length && ran.length === mine.length, failed.slice(0, 4).join(" | "));
+  check(`part ${part + 1}: the document's rules hold after them`, await read(p, () => { const e = projCheck(P()); return !e || !e.length; }));
+}, { timeout: 600000 })));
+if (!process.env.ONLY) check(`every item of the menus clicked once (${clicked.length})`, clicked.length > 80 && new Set(clicked).size === clicked.length, clicked.length);
 
 for (const [w, h] of [[1440, 900], [1024, 768]]) {
   await page(`The bar is one row at ${w} px`, async p => {

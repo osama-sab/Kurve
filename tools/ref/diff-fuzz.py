@@ -738,7 +738,8 @@ def _():
     R[~np.isfinite(R)] = np.nan
     return [m_obj(A, {"a": 1, "b": nx}, {"a": 1, "b": ny}), B if isinstance(B, float) else m_obj(B, {"a": 1, "b": nx}, {"a": 1, "b": ny}), op], {"nx": nx, "ny": ny, "z": [None if v != v else float(v) for v in R.ravel()]}
 POST["matArith"] = m_post
-@gen("matResample", 4e-16, 0.5)
+# Against exact fractions Kurve is within 3.3e-16 of the largest value and SciPy within 2.4e-16, so the two may differ by their sum.
+@gen("matResample", 6e-16, 0.5)
 def _():
     ny, nx = int(rng.integers(1, 10)), int(rng.integers(1, 10)); Z = m_grid(ny, nx, 0.15 if rng.random() < 0.3 else 0)
     x, y = m_axis(nx), m_axis(ny); X, Y = m_vals(x, nx), m_vals(y, ny)
