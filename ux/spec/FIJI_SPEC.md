@@ -119,12 +119,12 @@ Kurve's noise is Java's random numbers from that seed, the same cells as ImageJ'
 **F.5 Stacks** (done 22.12: the slider, the slices' positions, Images to Stack, Z Project and Plot Z-axis Profile [first half](#f5a-done); ImageJ's resize, Make Montage, Reslice and Images to Stack's scaling [second half](#f5b-done)). <a id="f5"></a> Decision 5: the slider, Z Project (average, max, min, sum, SD, median), Plot Z-axis Profile,
 Make Montage, Reslice, Images to Stack.
 
-**F.6 Tools and selections** (the tools done 23.12: [first half](#f6a-done); Edit › Selection's commands and Text to come). <a id="f6"></a> Freehand, Angle, Wand (legacy and 8-connected, a tolerance), Text, Magnifying
+**F.6 Tools and selections** (done 23.12: the tools, [first half](#f6a-done); Edit › Selection's commands, [second half](#f6b-done); the Text tool goes with F.7's labels). <a id="f6"></a> Freehand, Angle, Wand (legacy and 8-connected, a tolerance), Text, Magnifying
 glass, segmented line; Edit › Selection's Fit Circle, Fit Ellipse, Fit Spline, Convex Hull, Make Inverse, Enlarge, Specify,
 Rotate, Scale, To Bounding Box, Create Mask, Line to Area.
 
 **F.7 Analyze's rest.** <a id="f7"></a> Set Measurements (the columns chosen), Summarize, Distribution, Set Scale, Calibrate,
-Label, Save XY Coordinates.
+Label, Save XY Coordinates. The Text tool with it (F.6 left it: words on the image are a label, not a selection), and Straighten….
 
 **F.8 Fiji's plugins**, as decision 6 says.
 
@@ -133,6 +133,28 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.6, its second half, 23.12** <a id="f6b-done"></a>: Fiji's **Edit › Selection**, in Fiji's order (also the image's right-click): Fit
+spline, Fit circle, Fit ellipse, Fit rectangle, Interpolate…, Convex hull, Make inverse, Create selection, Create mask, Properties… (Y),
+Scale…, Rotate…, Translate…, Enlarge…, Make band…, Specify…, To bounding box, Line to area…, Area to line, and **Shift and Alt** with the
+area tools and the Wand to add to the selection or cut from it. A selection may now have several outlines (*Composite*: a ring, separate
+parts), kept, measured, moved, reloaded and used by the FFT's and the masks' commands like any other. `ijSelect` in the MAT block works
+each command out on ImageJ's image of the matrix; the dialogs open beside the selection and show the result on the image as they are typed
+(Cancel puts it back). Create mask is an analysis (`ijselmask`), so its matrix follows; it takes a threshold when nothing is selected, as
+ImageJ's. Checked: `tools/ref/ij_select.py` writes ImageJ 1.54f's commands again in Python (its floats NumPy's float32) and takes the
+ovals' outlines and the turned composites from the JDK's own java.awt.geom (`tools/ref/ij/AwtRef.java`): 503 commands on 25 selections
+agree, every corner of a hull, a spline and a fitted rectangle or ellipse exactly, a turned one within 2·10⁻⁶ of a pixel, every boundary
+found from cells edge by edge; 48 random masks' outlines hold exactly the mask's cells and are as many as SciPy counts. 680 000 random commands in random chains
+(`tools/img-test.mjs` keeps 24 000 of them) found two mistakes, both put right: ImageJ's walk round a hull goes for ever where a corner is a
+rounding off a line (Kurve then sorts instead), and an outline far past the image read as holding no cell. A picture found a third: a form's
+count took a ring's two outlines for one polygon; a selection is now text with an empty line between its outlines, and reads back whole.
+**Otherwise than ImageJ** (decision 10): a hull, a circle and a rectangle fitted to points or to a line, and a straight line's area, go
+through the points themselves (ImageJ takes a line's whole number, a pixel's centre, for an area's, its corner, and is half a pixel off up
+and left); a band is every cell within its width of every part (ImageJ's follows the first part alone and fills a pocket the band closes
+off: 4 of the 36 bands compared); scaling about the centre keeps the parts of a pixel (ImageJ rounds every corner to a whole one), and
+is on to begin with; cells that touch by a corner are always one outline (ImageJ joins them in some places); shrinking to nothing is refused (ImageJ
+gives the selection back unchanged). Not done: Straighten…, Image to selection…, the selection brush, the elliptical and rotated
+rectangle tools, a stroke width or colour of a selection's own. The flow is `tools/flows/selection.mjs`.
 
 **F.6, its first half, 23.12** <a id="f6a-done"></a>: Fiji's **tools** on the image, in Fiji's order: Freehand after Polygon, one
 button for the straight, segmented and freehand lines (as ImageJ's: a second press or a right-click lists them), Angle, Point, the
@@ -147,7 +169,7 @@ ImageJ: a bent profile's distance along the line and its samples' shot-noise err
 against a second port in Python (`tools/ref/ij_tools.py`): 804 outlines' corners, 45 lines' samples and lengths exactly, 48 angles to
 8e-17 of 180°; outside ImageJ, the cells inside every 4- and 8-connected outline are SciPy's labelled area with its holes filled, and the
 samples `map_coordinates`' to 1.2e-16. Not done: the elliptical and rotated rectangle selections, the selection brush, arrows, wide
-bent lines (Straighten), Shift and Alt to add to or cut from a selection (with F.6's second half). The flow is
+bent lines (Straighten). The flow is
 `tools/flows/seltools.mjs`.
 
 **F.5, its second half, 22.12** <a id="f5b-done"></a>: ImageJ's **resize** in Java's float arithmetic (FloatProcessor.resize of a

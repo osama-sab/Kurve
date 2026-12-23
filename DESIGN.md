@@ -3099,6 +3099,23 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Held by a test.** `tools/mem-test.mjs` measures what each of these holds after a garbage collection, so a change that brings it back
   is seen the day it is made.
 
+### 2026-12-23: Edit › Selection (FIJI_SPEC F.6, its second half)
+
+- **A dialog about something on the image is a view of it.** Enlarge, Make band, Rotate, Specify and the rest draw their result on the
+  image at every key, open beside the selection with nothing dimmed, and say in one line what it comes to (*8 × 8 cells, 1.016 × 1.016 µm*).
+  Cancel puts the selection back. Fiji shows the result only after OK, or in Specify alone as it is typed.
+- **Selections have no Undo of their own.** They are not part of the project until they are kept; Shift+E, Fiji's Restore selection, goes
+  back to the one before and forth again, and every command keeps the one it replaced.
+- **What a command waits for is in its tooltip.** All of Fiji's commands are listed in Fiji's order; one that cannot work on what is selected is
+  greyed and says for what it is (*For an area, points or a bent line*).
+- **Shift and Alt are said where the tools are.** Nothing on the screen shows that a held key adds or cuts, so each area tool's tooltip says it.
+- **A selection of several outlines is text one can type.** Its corners are listed one a line with an empty line before the next outline, in
+  Properties, Measure, Create mask and the Z-axis profile alike; what is typed reads back as it was written, so a form's count is the result's.
+- **Many corners are not handles.** A region on a map with more than 24 corners (traced, drawn by hand) shows a dashed outline when selected and
+  moves whole; dots on every corner hid what it was drawn round.
+- **A half pixel is put right, and said.** Where ImageJ mixes its two ways of counting (a pixel's centre, a pixel's corner) Kurve goes through
+  the points clicked; everything else is ImageJ's to the digit (FIJI_SPEC lists what is not).
+
 ### 2026-12-23: Fiji's tools on the image (FIJI_SPEC F.6, its first half)
 
 - **One button for three lines, as ImageJ has it.** Fiji users know the small corner on the line tool; a right-click opens it there. A

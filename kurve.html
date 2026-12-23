@@ -10887,14 +10887,14 @@ ANA_KINDS.between={label:"Area between two curves", base:"Between", pts:true,
    and the region's histogram in ImageJ's 256 bins beside. */
 const IJ_REGIONS=[["all","The whole matrix"],["rect","A rectangle"],["oval","An oval"],["poly","A polygon"]];
 function ijRegOf(p){ p=p||{}; const k=IJ_REGIONS.some(e=>e[0]===p.region)?p.region:"all";
-  return k==="poly"?Object.assign({kind:k,pts:Array.isArray(p.pts)?p.pts:[]},p.sub==="free"||p.sub==="traced"?{sub:p.sub}:{}):k==="all"?{kind:k}:{kind:k,x0:p.x0,x1:p.x1,y0:p.y0,y1:p.y1}; }
+  return k==="poly"?Object.assign({kind:k,pts:Array.isArray(p.pts)?p.pts:[]},ijSubs({kind:k,sub:p.sub,br:p.br})):k==="all"?{kind:k}:{kind:k,x0:p.x0,x1:p.x1,y0:p.y0,y1:p.y1}; }
 // Many points in a few words: how many, and the box round them.
 function ijPtsText(pts,word){ const f=v=>fmt(+v,6), n=(pts||[]).length; let a=Infinity, b=-Infinity, c=Infinity, d=-Infinity; for(const q of pts||[]){ if(q[0]<a) a=q[0]; if(q[0]>b) b=q[0]; if(q[1]<c) c=q[1]; if(q[1]>d) d=q[1]; }
   return `of ${n} ${word} inside X = ${f(a)} to ${f(b)}, Y = ${f(c)} to ${f(d)}`; }
 function ijRegText(r){ const f=v=>fmt(+v,6);
   if(r.kind==="rect") return `the rectangle from X = ${f(Math.min(r.x0,r.x1))} to ${f(Math.max(r.x0,r.x1))}, Y = ${f(Math.min(r.y0,r.y1))} to ${f(Math.max(r.y0,r.y1))}`;
   if(r.kind==="oval") return `the oval inside X = ${f(Math.min(r.x0,r.x1))} to ${f(Math.max(r.x0,r.x1))}, Y = ${f(Math.min(r.y0,r.y1))} to ${f(Math.max(r.y0,r.y1))}`;
-  if(r.kind==="poly"&&(r.sub||(r.pts||[]).length>12)) return `the ${r.sub==="free"?"freehand selection":r.sub==="traced"?"traced selection":"polygon"} ${ijPtsText(r.pts,"corners")}`;
+  if(r.kind==="poly"&&(r.sub||(r.pts||[]).length>12)) return `the ${r.sub==="free"?"freehand selection":r.sub==="traced"?"traced selection":r.sub==="ellipse"?"ellipse":r.sub==="spline"?"spline":r.sub==="comp"?`selection of ${ijRings(r.pts||[],r.br).length} outlines`:"polygon"} ${ijPtsText(r.pts,"corners")}`;
   if(r.kind==="poly") return `the polygon ${(r.pts||[]).map(q=>`(${f(q[0])}, ${f(q[1])})`).join(", ")}`;
   return "the whole matrix"; }
 ANA_KINDS.ijmeasure={label:"Measure (ImageJ)", base:"Measure", typed:true, typedWhat:"a matrix",
@@ -10927,9 +10927,10 @@ ANA_KINDS.ijmeasure={label:"Measure (ImageJ)", base:"Measure", typed:true, typed
    angle (ijBentProfile), an angle its degrees (ijAngleAt); each point of a set of points its cell's value. A selection is {name, kind, x0, x1, y0, y1, pts}
    in X and Y. */
 const IJ_ROI_KINDS=[["rect","Rectangle"],["oval","Oval"],["poly","Polygon"],["line","Straight line"],["pline","Segmented line"],["angle","Angle"],["point","Points"]];
-// A selection's name: its kind, or how a polygon or a bent line was drawn (sub "free", by hand; "traced", by the wand), as ImageJ names them.
-const ijRoiName=r=>!r?"":r.kind==="poly"&&r.sub==="free"?"Freehand":r.kind==="poly"&&r.sub==="traced"?"Traced":r.kind==="pline"&&r.sub==="free"?"Freehand line":(IJ_ROI_KINDS.find(e=>e[0]===r.kind)||[r.kind,String(r.kind)])[1];
-function ijRoiReg(r){ if(!r) return null; if(r.kind==="rect"||r.kind==="oval") return {kind:r.kind,x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1}; if(r.kind==="poly") return Object.assign({kind:"poly",pts:r.pts||[]},r.sub?{sub:r.sub}:{}); return null; }
+// A selection's name: its kind, or how a polygon or a bent line was made (sub: by hand, by the wand, fitted, of several outlines).
+const IJ_SUB_NAMES={free:"Freehand",traced:"Traced",ellipse:"Ellipse",spline:"Spline",comp:"Composite"};
+const ijRoiName=r=>!r?"":r.kind==="poly"&&IJ_SUB_NAMES[r.sub]?IJ_SUB_NAMES[r.sub]:r.kind==="pline"&&r.sub==="free"?"Freehand line":r.kind==="pline"&&r.sub==="spline"?"Spline line":(IJ_ROI_KINDS.find(e=>e[0]===r.kind)||[r.kind,String(r.kind)])[1];
+function ijRoiReg(r){ if(!r) return null; if(r.kind==="rect"||r.kind==="oval") return {kind:r.kind,x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1}; if(r.kind==="poly") return Object.assign({kind:"poly",pts:r.pts||[]},ijSubs(r)); return null; }
 ANA_KINDS.ijrois={label:"Measure the selections (ImageJ)", base:"Results", typed:true, typedWhat:"a matrix's selections",
   help:"ImageJ's ROI Manager › Measure on a matrix: a row a selection kept with its book (rectangles, ovals, polygons, freehand and traced areas, lines, angles and points), ImageJ's columns over its cells",
   run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; const M=mq.mat, rois=Array.isArray(p.rois)?p.rois:[];
@@ -11159,6 +11160,14 @@ ANA_KINDS.ijproc={label:"Process (ImageJ)", base:"Processed", baseOf:ijProcLabel
     const method=`ImageJ 1.54f's ${op==="math"?"Process › Math › ":IJ_RANK.includes(op)||["gauss","unsharp","convolve","tophat"].includes(op)?"Process › Filters › ":["noise","salt","despeckle","outliers","nans"].includes(op)?"Process › Noise › ":op==="shadow"?"Process › Shadows › ":"Process › "}${cmd.replace(/\.\.\.$/,"")} of ${mq.name} (${M.ny} × ${M.nx}): ${how}, in Java's single-precision arithmetic step by step on ImageJ's image of the matrix, its values rounded to single precision as ImageJ's 32-bit image holds them${["smooth","sharpen","edges","gauss","unsharp","shadow","convolve","tophat","despeckle","outliers","nans"].includes(op)||IJ_RANK.includes(op)?", the cells past the edge the edge's own, as ImageJ takes them":""}. ${skip?` Beyond ImageJ, the empty cells left out: ${op==="gauss"||op==="unsharp"?"the Gaussian of the values (an empty cell 0) over the Gaussian of where there are values, both ImageJ's":"each circle's cells with a value alone"}, a cell empty before left empty; ImageJ itself lets an empty cell spread.`:""} In ImageJ, on the TIFF Kurve writes for this matrix: ${macro}`;
     return {tables:[{cols}],report:{sections:[{title:lab,tables:[{head:["","Value"],rows}]}],method},notes:r.notes,
       mat:{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z:r.z,xname:M.xname||"X",xunit:xu,yname:M.yname||"Y",yunit:yu,zname,zunit,sname:`${mq.name}_${op==="shadow"?p.dir:IJ_PROC_SN[mop||op]}`,disp:op==="mask"?{lut:"ij:grays"}:M.disp||null}}; }};
+/* ImageJ's Edit › Selection › Create Mask (FIJI_SPEC F.6): 255 in a selection's cells and 0 elsewhere, as a new matrix. */
+ANA_KINDS.ijselmask={label:"Create mask (ImageJ)", base:"Mask", typed:true, typedWhat:"a matrix's selection", mat:true, opensMat:true,
+  help:"ImageJ's Edit › Selection › Create Mask on a matrix: a new matrix of the same size, 255 in the cells of a rectangle, an oval or a polygon and 0 elsewhere",
+  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; const M=mq.mat, reg=ijRegOf(p), G=ijGeom({v:M.xs},{v:M.ys},M.nx,M.ny); if(G.fail) return {fail:G.fail};
+    const R=ijRegion(G,M.xs,M.ys,reg); if(R.fail) return {fail:R.fail}; const z=new Array(M.nx*M.ny).fill(0); let n=0; for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++) if(!R.mask||R.mask[y*R.w+x]){ z[G.row(R.y0+y)*M.nx+G.col(R.x0+x)]=255; n++; }
+    const zn=M.zname||mq.name, rows=[["Selection",ijRegText(reg).replace(/^the /,"")],["Of",mq.name],["Cells at 255",n],["Cells at 0",M.nx*M.ny-n]], cols=[{k:"what",name:"Mask",unit:"",role:"ignore",vals:rows.map(e=>e[0])},{k:"val",name:"Value",unit:"",role:"ignore",vals:rows.map(e=>typeof e[1]==="number"?e[1]:String(e[1]))}];
+    return {tables:[{cols}],report:{sections:[{title:"Mask",tables:[{head:["","Value"],rows}]}],method:`ImageJ 1.54f's Edit › Selection › Create Mask of ${ijRegText(reg)} on ${mq.name} (${M.ny} × ${M.nx}): 255 in each cell whose centre the selection holds, 0 elsewhere (a black background, as Fiji's). In ImageJ, on the TIFF Kurve writes for this matrix: ${R.macro} run("Create Mask");`},notes:[],
+      mat:{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z,xname:M.xname||"X",xunit:M.xunit||"",yname:M.yname||"Y",yunit:M.yunit||"",zname:`Mask of ${zn}`,zunit:"",sname:`${mq.name}_mask`,disp:{lut:"ij:grays"}}}; }};
 /* ImageJ's Process › Binary (FIJI_SPEC F.3): a mask eroded, dilated, opened, closed, smoothed by its median, outlined, filled,
    thinned, or turned into its distance map, ultimate points, watershed or Voronoi lines, worked out as ImageJ works them on its 8-bit
    binary image (ijBinary), into a matrix of the analysis's own that follows its input; its sheet the settings and counts, its method
@@ -11750,6 +11759,9 @@ function matTiff(m,o){ o=o||{}; const nx=m.nx, ny=m.ny;
    ImageJ's ellipse inscribed in their rectangle: a pixel whose centre is inside it); a polygon's corners are taken to ImageJ's
    pixels by its calibration, a pixel inside when its centre is, by ImageJ's scan-line rule (a centre exactly on a left or a
    lower-Y edge outside, on a right or upper one inside). */
+const ijMacroKind=r=>r.sub==="traced"?"traced":r.sub&&r.sub!=="comp"?"freehand":"polygon";
+// A corner's X or Y on ImageJ's image, as the float its selection keeps; one a rounding off a pixel's edge is on it (1e-13 for 0 is not a corner of its own).
+const ijPx1=(v,o)=>{ const w=Math.round(v); return Math.fround(Math.abs(v-w)<=1e-9+4e-12*Math.abs(o)?w+0:v); }, ijPxX=(G,x)=>ijPx1(+x/G.pw+G.xo,G.xo), ijPxY=(G,y)=>ijPx1(G.yo-(+y)/G.ph,G.yo);
 function ijRegion(G,xs,ys,reg){ const W=G.W, H=G.H, kind=reg&&reg.kind||"all";
   if(kind==="all") return {kind,x0:0,y0:0,w:W,h:H,mask:null,bx0:0,by0:0,bw:W,bh:H,macro:"run(\"Select None\");"};
   if(kind==="mask") return {kind,x0:reg.x0,y0:reg.y0,w:reg.w,h:reg.h,mask:reg.mask||null,bx0:reg.x0,by0:reg.y0,bw:reg.w,bh:reg.h,macro:""};   // a particle's own cells (I.6)
@@ -11761,24 +11773,19 @@ function ijRegion(G,xs,ys,reg){ const W=G.W, H=G.H, kind=reg&&reg.kind||"all";
     for(let py=0;py<H;py++){ const v=ys[G.row(py)]; if(v>=yl-ty&&v<=yh+ty){ if(r0<0) r0=py; r1=py; } }
     if(c0<0||r0<0) return {fail:`The ${kind==="oval"?"oval":"rectangle"} holds no cell: no ${c0<0?"column's X":"row's Y"} lies within its edges.`};
     const w=c1-c0+1, h=r1-r0+1; let mask=null;
-    if(kind==="oval"){ mask=new Uint8Array(w*h); let a2=w/2, b2=h/2; const A2=a2*a2, B2=b2*b2; a2-=0.5; b2-=0.5;
-      for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const xx=x-a2, yy=y-b2; if(xx*xx/A2+yy*yy/B2<=1) mask[y*w+x]=1; } }
+    if(kind==="oval") mask=ijOvalMask(w,h);
     return {kind,x0:c0,y0:r0,w,h,mask,bx0:c0,by0:r0,bw:w,bh:h,macro:`make${kind==="oval"?"Oval":"Rectangle"}(${c0}, ${r0}, ${w}, ${h});`}; }
   if(kind==="poly"){ const P=(reg.pts||[]).filter(q=>Array.isArray(q)&&q.length>=2);
     if(P.length<3) return {fail:"A polygon needs three corners at least."};
     if(!P.every(q=>Number.isFinite(+q[0])&&Number.isFinite(+q[1]))) return {fail:"A corner of the polygon is not a number."};
     // ImageJ's pixel coordinates of the corners (getRawX, getRawY with inverty), as the floats its selection keeps
-    const rx=P.map(q=>Math.fround(+q[0]/G.pw+G.xo)), ry=P.map(q=>Math.fround(G.yo-(+q[1])/G.ph));
-    let bx0=Math.floor(Math.min(...rx)), by0=Math.floor(Math.min(...ry)), bx1=Math.ceil(Math.max(...rx)), by1=Math.ceil(Math.max(...ry));
+    const rx=P.map(q=>ijPxX(G,q[0])), ry=P.map(q=>ijPxY(G,q[1])), X=ijRings(rx,reg.br), YR=ijRings(ry,reg.br), R=X.map((a,i)=>({xs:a,ys:YR[i]}));
+    const bx0=Math.floor(ijLo(rx)), by0=Math.floor(ijLo(ry)), bx1=Math.ceil(ijHi(rx)), by1=Math.ceil(ijHi(ry));
     const x0=Math.max(0,bx0), y0=Math.max(0,by0), x1=Math.min(W,bx1), y1=Math.min(H,by1);
     if(x1<=x0||y1<=y0) return {fail:"The polygon lies outside the matrix."};
-    const w=x1-x0, h=y1-y0, mask=new Uint8Array(w*h), n=P.length, rows=Array.from({length:h},()=>[]);
-    for(let k=0;k<n;k++){ let ax=rx[k], ay=ry[k], bx=rx[(k+1)%n], by=ry[(k+1)%n]; if(ay===by) continue;
-      if(ay>by){ [ax,bx]=[bx,ax]; [ay,by]=[by,ay]; }
-      for(let y=Math.max(0,Math.floor(ay-0.5-y0)), e=Math.min(h-1,Math.ceil(by-0.5-y0));y<=e;y++){ const cy=y0+y+0.5; if(cy>ay&&cy<=by) rows[y].push(ax+(cy-ay)*(bx-ax)/(by-ay)+1e-8); } }
-    for(let y=0;y<h;y++){ const e=rows[y].sort((a,b)=>a-b); for(let x=0,c=0;x<w;x++){ const cx=x0+x+0.5; while(c<e.length&&e[c]<cx) c++; if(c&1) mask[y*w+x]=1; } }
+    const w=x1-x0, h=y1-y0, n=P.length, mask=ijFillRings(R,x0,y0,w,h);
     if(!mask.some(Boolean)) return {fail:"The polygon holds no cell's centre."};
-    return {kind,x0,y0,w,h,mask,bx0:x0,by0:y0,bw:w,bh:h,macro:n>400?`makeSelection("${reg.sub==="free"?"freehand":reg.sub==="traced"?"traced":"polygon"}", xpoints, ypoints); with its ${n} corners`:`makeSelection("${reg.sub==="free"?"freehand":reg.sub==="traced"?"traced":"polygon"}", newArray(${rx.join(", ")}), newArray(${ry.join(", ")}));`}; }
+    return {kind,x0,y0,w,h,mask,bx0:x0,by0:y0,bw:w,bh:h,macro:R.length>1?`Create Selection of a mask of its cells (${R.length} outlines)`:n>400?`makeSelection("${ijMacroKind(reg)}", xpoints, ypoints); with its ${n} corners`:`makeSelection("${ijMacroKind(reg)}", newArray(${rx.join(", ")}), newArray(${ry.join(", ")}));`}; }
   return {fail:"That is not a kind of region."}; }
 // Neumaier's sum of what f gives for i < n.
 function ijSum(n,f){ let s=0, c=0; for(let i=0;i<n;i++){ const v=f(i), t=s+v; c+=Math.abs(s)>=Math.abs(v)?(s-t)+v:(v-t)+s; s=t; } return s+c; }
@@ -11963,6 +11970,200 @@ function kBentProfile(M,o){ const r=ijBentProfile(M,o); if(r.fail) return r; con
   for(let i=0;i<n;i++){ kv[i]=ksv[i]=NaN; const q=r.v[i]; if(q!==q){ gap++; continue; } const wt=ijAtW(W,H,r.rx[i],r.ry[i]); if(!wt){ out++; continue; } kv[i]=q; if(noise!=="scatter"){ let s2=0; for(const [c,a] of wt) s2+=a*a*var1(v[c]); ksv[i]=Math.sqrt(s2); } }
   if(out) notes.push(`${out} sample${out===1?"":"s"} past the matrix, empty.`); if(gap) notes.push(`${gap} sample${gap===1?"":"s"} next to an empty cell, empty.`);
   return Object.assign(r,{kv,ksv,m:1,wPix:1,w:r.geom.pw,noise,t:noise==="rate"?t:null,kfit:null,kres:null,fit:null,notes}); }
+/* ---- ImageJ's Edit › Selection on a matrix (FIJI_SPEC F.6b; ij/plugin/Selection.java, RoiEnlarger.java, RoiScaler.java, RoiRotator.java,
+   SpecifyROI.java, ij/plugin/filter/ThresholdToSelection.java, ij/measure/SplineFitter.java, ij/gui/Roi.java, PolygonRoi.java,
+   EllipseRoi.java and RotatedRectRoi.java of 1.54f), worked out on ImageJ's image of the matrix.
+   A selection there (q): {k: "rect"|"oval", x, y, w, h} in whole pixels; {k: "poly", sub, xs, ys} its corners on the pixels' edges, single
+   precision; {k: "comp", rings: [{xs, ys}…]} several outlines, a cell in when an odd number of them hold it (holes, separate parts);
+   {k: "line", xs, ys}, {k: "pline"|"angle"|"point", sub, xs, ys} with a whole number a pixel's centre. Outside, a composite is a polygon
+   (sub "comp") whose pts hold every outline, br where each after the first begins.
+   What Kurve does otherwise, and says: a hull, a circle or a rectangle fitted to points or to a line goes through the cells' centres
+   (ImageJ takes the pixels' upper left corners there, half a pixel off), as does the area of a straight line; a band is every cell within
+   its width (ImageJ's fills a far pocket the band closes off); scaling about the centre keeps the parts of a pixel ImageJ rounds away;
+   a part past the matrix's edge has no cells. ---- */
+const IJ_SEL_MAX=20000;   // the most corners a selection keeps
+// How a polygon or a bent line was made (sub), with a composite's outlines (br): copied with a selection's points wherever they go.
+const IJ_SUBS={poly:["free","traced","ellipse","spline","comp"],pline:["free","spline"]};
+const ijSubs=r=>{ const o={}, L=r&&IJ_SUBS[r.kind||r.region]; if(!L||!L.includes(r.sub)) return o; if(r.sub!=="comp") return {sub:r.sub}; const br=(Array.isArray(r.br)?r.br:[]).filter(k=>Number.isInteger(k)&&k>0); return br.length?{sub:"comp",br}:{sub:"traced"}; };
+// A polygon's outlines: its points cut where br says each one after the first begins (three points an outline at least).
+const ijRings=(pts,br)=>{ const a=[0]; for(const k of Array.isArray(br)?br:[]) if(Number.isInteger(k)&&k>=a[a.length-1]+3&&k<=pts.length-3) a.push(k); a.push(pts.length); const out=[]; for(let i=0;i+1<a.length;i++) out.push(pts.slice(a[i],a[i+1])); return out; };
+// ImageJ's PolygonFiller on outlines in pixels: 1 where a pixel's centre is inside (on a left or an upper edge outside, on a right or a lower one inside).
+function ijFillRings(R,x0,y0,w,h){ const mask=new Uint8Array(w*h), rows=Array.from({length:h},()=>[]);
+  for(const {xs,ys} of R) for(let k=0,n=xs.length;k<n;k++){ let ax=xs[k], ay=ys[k], bx=xs[(k+1)%n], by=ys[(k+1)%n]; if(ay===by) continue;
+    if(ay>by){ [ax,bx]=[bx,ax]; [ay,by]=[by,ay]; }
+    for(let y=Math.max(0,Math.floor(ay-0.5-y0)), e=Math.min(h-1,Math.ceil(by-0.5-y0));y<=e;y++){ const cy=y0+y+0.5; if(cy>ay&&cy<=by) rows[y].push(ax+(cy-ay)*(bx-ax)/(by-ay)+1e-8); } }
+  for(let y=0;y<h;y++){ const e=rows[y].sort((a,b)=>a-b); for(let x=0,c=0;x<w;x++){ const cx=x0+x+0.5; while(c<e.length&&e[c]<cx) c++; if(c&1) mask[y*w+x]=1; } }
+  return mask; }
+const ijOvalMask=(w,h)=>{ const mask=new Uint8Array(w*h); let a2=w/2, b2=h/2; const A2=a2*a2, B2=b2*b2; a2-=0.5; b2-=0.5;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const xx=x-a2, yy=y-b2; if(xx*xx/A2+yy*yy/B2<=1) mask[y*w+x]=1; } return mask; };
+const ijLo=a=>{ let m=Infinity; for(const v of a) if(v<m) m=v; return m; }, ijHi=a=>{ let m=-Infinity; for(const v of a) if(v>m) m=v; return m; };
+const ijIsLineQ=q=>q.k==="line"||q.k==="pline", ijIsAreaQ=q=>q.k==="rect"||q.k==="oval"||q.k==="poly"||q.k==="comp";
+// A selection of a matrix (in X and Y) on ImageJ's image, and back ({kind, x0, x1, y0, y1 | pts, sub, br} or {fail}).
+function ijSelQ(G,X,Y,r){ const k=r&&r.kind;
+  if(k==="all"||k==="rect"||k==="oval"){ const R=ijRegion(G,X,Y,r); return R.fail?R:{k:k==="oval"?"oval":"rect",x:R.x0,y:R.y0,w:R.w,h:R.h}; }
+  if(k==="poly"){ if(ijPtsBad(r.pts,3)) return {fail:"A polygon has three corners at least."}; const R=ijRings(r.pts,r.br).map(P=>({xs:P.map(q=>ijPxX(G,q[0])),ys:P.map(q=>ijPxY(G,q[1]))}));
+    return R.length>1?{k:"comp",rings:R}:{k:"poly",sub:r.sub==="comp"?"traced":r.sub,xs:R[0].xs,ys:R[0].ys}; }
+  if(k==="line"){ const n=[r.x0,r.x1,r.y0,r.y1].map(Number); if(!n.every(Number.isFinite)) return {fail:"Give the line's ends in X and Y."}; return {k,xs:[n[0]/G.pw+G.xo-0.5,n[1]/G.pw+G.xo-0.5],ys:[G.yo-n[2]/G.ph-0.5,G.yo-n[3]/G.ph-0.5]}; }
+  if(k==="pline"||k==="angle"||k==="point"){ if(ijPtsBad(r.pts,k==="pline"?2:k==="angle"?3:1)) return {fail:"The selection has too few points."}; const L=ijLinePts(G,r.pts); return {k,sub:r.sub,xs:L.X,ys:L.Y}; }
+  return {fail:"There is no selection."}; }
+function ijSelXY(G,X,Y,q){ const n12=v=>+v.toPrecision(12), P=(R,s)=>R.xs.map((a,i)=>[n12((a+s-G.xo)*G.pw),n12((G.yo-R.ys[i]-s)*G.ph)]);
+  if(q.k==="rect"||q.k==="oval"){ const x0=Math.max(0,q.x), y0=Math.max(0,q.y), x1=Math.min(G.W,q.x+q.w), y1=Math.min(G.H,q.y+q.h); if(x1<=x0||y1<=y0) return {fail:"The selection would lie outside the matrix."};
+    if(q.k==="rect"||x0===q.x&&y0===q.y&&x1===q.x+q.w&&y1===q.y+q.h) return {kind:q.k,x0:X[G.col(x0)],x1:X[G.col(x1-1)],y0:Y[G.row(y0)],y1:Y[G.row(y1-1)]};
+    return ijSelXY(G,X,Y,Object.assign({k:"poly",sub:"ellipse"},ijOvalPoly(q.x,q.y,q.w,q.h))); }   // an oval past the edge keeps its shape as an outline
+  const rings=q.k==="comp"?q.rings:[q], N=rings.reduce((s,R)=>s+R.xs.length,0); if(N>IJ_SEL_MAX) return {fail:`That selection has ${N} corners, more than one keeps (${IJ_SEL_MAX}): smooth the image, or take a smaller part of it, first.`};
+  if(!rings.every(R=>R.xs.every(Number.isFinite)&&R.ys.every(Number.isFinite))) return {fail:"The selection's points cannot be worked out."};
+  if(q.k==="line"){ const L=P(q,0.5); return {kind:"line",x0:L[0][0],y0:L[0][1],x1:L[1][0],y1:L[1][1]}; }
+  if(q.k==="comp"){ const pts=[], br=[]; q.rings.forEach((R,i)=>{ if(i) br.push(pts.length); for(const c of P(R,0)) pts.push(c); }); return {kind:"poly",sub:"comp",pts,br}; }
+  if(q.k==="poly"&&!(ijHi(q.xs)>0&&ijHi(q.ys)>0&&ijLo(q.xs)<G.W&&ijLo(q.ys)<G.H)) return {fail:"The selection would lie outside the matrix."};
+  return Object.assign({kind:q.k,pts:P(q,q.k==="poly"?0:0.5)},q.sub?{sub:q.sub}:{}); }
+// The cells of an area on ImageJ's image: {x0, y0, w, h, m}, past the image's edges too; in: cut to the image, a byte a pixel of it.
+function ijQMask(q){ if(q.k==="rect") return {x0:q.x,y0:q.y,w:q.w,h:q.h,m:new Uint8Array(q.w*q.h).fill(1)}; if(q.k==="oval") return {x0:q.x,y0:q.y,w:q.w,h:q.h,m:ijOvalMask(q.w,q.h)};
+  const R=q.k==="comp"?q.rings:[q]; let a=Infinity, b=Infinity, c=-Infinity, d=-Infinity; for(const r of R){ a=Math.min(a,ijLo(r.xs)); b=Math.min(b,ijLo(r.ys)); c=Math.max(c,ijHi(r.xs)); d=Math.max(d,ijHi(r.ys)); }
+  const x0=Math.floor(a), y0=Math.floor(b), w=Math.max(1,Math.ceil(c)-x0), h=Math.max(1,Math.ceil(d)-y0); if(!(w*h<=4*MAT_MAX)) return null; return {x0,y0,w,h,m:ijFillRings(R,x0,y0,w,h)}; }
+function ijMaskIn(q,W,H){ if(q.k==="poly"||q.k==="comp") return ijFillRings(q.k==="comp"?q.rings:[q],0,0,W,H);   // however far past the image it goes
+  const M=ijQMask(q), out=new Uint8Array(W*H); if(!M) return out; for(let y=Math.max(0,M.y0);y<Math.min(H,M.y0+M.h);y++) for(let x=Math.max(0,M.x0);x<Math.min(W,M.x0+M.w);x++) out[y*W+x]=M.m[(y-M.y0)*M.w+x-M.x0]; return out; }
+/* The outlines of the cells marked in m (w by h, its first cell at x0, y0), as ThresholdToSelection finds them: cells that touch by a
+   corner one area, each outline with its area on the left as one goes along it, only its corners kept. → [{xs, ys}…]. */
+function ijTraceMask(m,w,h,x0,y0){ x0=x0||0; y0=y0||0; const on=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&!!m[y*w+x], VW=w+1, seen=new Uint8Array(VW*(h+1)), out=[];
+  // an edge of the outline leaving the corner (x, y): 0 to the left, 1 down, 2 to the right, 3 up
+  const edge=(x,y,d)=>d===0?on(x-1,y)&&!on(x-1,y-1):d===1?on(x,y)&&!on(x-1,y):d===2?on(x,y-1)&&!on(x,y):on(x-1,y-1)&&!on(x,y-1);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!m[y*w+x]||on(x,y-1)||seen[y*VW+x+1]&1) continue; const xs=[], ys=[]; let a=x+1, b=y, d=0;
+    do{ seen[b*VW+a]|=1<<d; if(d===0) a--; else if(d===1) b++; else if(d===2) a++; else b--;
+      const t=(d+3)&3, nd=edge(a,b,t)?t:edge(a,b,d)?d:(d+1)&3; if(nd!==d){ xs.push(a+x0); ys.push(b+y0); } d=nd; } while(!(a===x+1&&b===y&&d===0));
+    out.push({xs,ys}); }
+  return out; }
+// The outlines as a selection: four corners a rectangle, one outline traced, more a composite; null with none.
+function ijRingsQ(R){ if(!R.length) return null; if(R.length>1) return {k:"comp",rings:R}; const {xs,ys}=R[0]; if(xs.length===4){ const x=ijLo(xs), y=ijLo(ys); return {k:"rect",x,y,w:ijHi(xs)-x,h:ijHi(ys)-y}; } return {k:"poly",sub:"traced",xs,ys}; }
+/* An oval's outline as straight lines (OvalRoi.getFloatPolygon): java.awt's Ellipse2D, four Bézier curves in single precision, each halved
+   until it lies within a tenth of a pixel of its chord (FlatteningPathIterator, ten halvings at most). */
+function ijOvalPoly(x,y,w,h){ const f=Math.fround, C=0.5522847498307933, p=0.5+C*0.5, n=0.5-C*0.5, ex=x-0.0004, ey=y-0.0004, ew=w+0.0008, eh=h+0.0008, bx=Math.floor(ex), by=Math.floor(ey), P=(a,b)=>[f(ex+a*ew-bx),f(ey+b*eh-by)], xs=[], ys=[];
+  const add=q=>{ xs.push(f(f(q[0])+f(bx))); ys.push(f(f(q[1])+f(by))); }, mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const far=(a,b,c)=>{ const X=b[0]-a[0], Y=b[1]-a[1]; let px=c[0]-a[0], py=c[1]-a[1], dot=px*X+py*Y, pr; if(dot<=0) pr=0; else { px=X-px; py=Y-py; dot=px*X+py*Y; pr=dot<=0?0:dot*dot/(X*X+Y*Y); } const l=px*px+py*py-pr; return l<0?0:l; };
+  const go=(a,c1,c2,b,lv)=>{ if(lv<10&&!(Math.max(far(a,b,c1),far(a,b,c2))<0.1*0.1)){ const q=mid(c1,c2), l1=mid(a,c1), r2=mid(b,c2), l2=mid(l1,q), r1=mid(r2,q), m=mid(l2,r1); go(a,l1,l2,m,lv+1); go(m,r1,r2,b,lv+1); } else add(b); };
+  let a=P(1,0.5); add(a); for(const [u1,v1,u2,v2,u,v] of [[1,p,p,1,0.5,1],[n,1,0,p,0,0.5],[0,n,n,0,0.5,0],[p,0,1,n,1,0.5]]){ const b=P(u,v); go(a,P(u1,v1),P(u2,v2),b,0); a=b; }
+  if(xs[xs.length-1]===xs[0]&&ys[ys.length-1]===ys[0]){ xs.pop(); ys.pop(); } return {xs,ys}; }
+// A selection's corners or points in single precision (getFloatPolygon); a composite's outlines one after another.
+function ijFloatPoly(q){ if(q.k==="rect") return {xs:[q.x,q.x+q.w,q.x+q.w,q.x],ys:[q.y,q.y,q.y+q.h,q.y+q.h]}; if(q.k==="oval") return ijOvalPoly(q.x,q.y,q.w,q.h);
+  if(q.k==="comp") return {xs:[].concat(...q.rings.map(r=>r.xs)),ys:[].concat(...q.rings.map(r=>r.ys))}; return {xs:q.xs.map(Math.fround),ys:q.ys.map(Math.fround)}; }
+// The middle of a selection's bounding box, which it turns about (getRotationCenter).
+function ijSelMid(q){ if(q.k==="rect"||q.k==="oval") return [q.x+q.w/2,q.y+q.h/2]; if(q.k==="line") return [q.xs[0]+(q.xs[1]-q.xs[0])/2,q.ys[0]+(q.ys[1]-q.ys[0])/2];
+  if(q.k==="comp"){ const P=ijFloatPoly(q), x=Math.floor(ijLo(P.xs)), y=Math.floor(ijLo(P.ys)); return [x+(Math.ceil(ijHi(P.xs))-x)/2,y+(Math.ceil(ijHi(P.ys))-y)/2]; }
+  const f=Math.fround, x=ijLo(q.xs), y=ijLo(q.ys); return [x+f(ijHi(q.xs)-x)/2,y+f(ijHi(q.ys)-y)/2]; }
+/* Fit Circle to points (Pratt's fit by Newton's method, Chernov's program as Selection.fitCircle has it) → {x, y, r} or null (in a line). */
+function ijPratt(x,y){ const n=x.length; let mx=0, my=0; for(let i=0;i<n;i++){ mx+=x[i]; my+=y[i]; } mx/=n; my/=n; let Mxx=0, Myy=0, Mxy=0, Mxz=0, Myz=0, Mzz=0;
+  for(let i=0;i<n;i++){ const X=x[i]-mx, Y=y[i]-my, Z=X*X+Y*Y; Mxy+=X*Y; Mxx+=X*X; Myy+=Y*Y; Mxz+=X*Z; Myz+=Y*Z; Mzz+=Z*Z; } Mxx/=n; Myy/=n; Mxy/=n; Mxz/=n; Myz/=n; Mzz/=n;
+  const Mz=Mxx+Myy, Cov=Mxx*Myy-Mxy*Mxy, Mxz2=Mxz*Mxz, Myz2=Myz*Myz, A2=4*Cov-3*Mz*Mz-Mzz, A1=Mzz*Mz+4*Cov*Mz-Mxz2-Myz2-Mz*Mz*Mz, A0=Mxz2*Myy+Myz2*Mxx-Mzz*Cov-2*Mxz*Myz*Mxy+Mz*Mz*Cov, A22=A2+A2; let yn=1e20, xn=0;
+  for(let it=1;it<=20;it++){ const yo=yn; yn=A0+xn*(A1+xn*(A2+4*xn*xn)); if(Math.abs(yn)>Math.abs(yo)){ xn=0; break; } const Dy=A1+xn*(A22+16*xn*xn), xo=xn; xn=xo-yn/Dy; if(Math.abs((xn-xo)/xn)<1e-12) break; if(it>=20) xn=0; if(xn<0) xn=0; }
+  const D=xn*xn-xn*Mz+Cov, cx=(Mxz*(Myy-xn)-Myz*Mxy)/(2*D), cy=(Myz*(Mxx-xn)-Mxz*Mxy)/(2*D), r=Math.sqrt(cx*cx+cy*cy+Mz+2*xn); return Number.isFinite(r)&&r<1e6?{x:cx+mx,y:cy+my,r}:null; }
+// EllipseRoi.makeEllipse: 72 corners of the ellipse whose long axis runs from (x1, y1) to (x2, y2), its other axis asp of it.
+function ijEllipsePoly(x1,y1,x2,y2,asp){ const f=Math.fround, cx=(x1+x2)/2, cy=(y1+y2)/2, major=Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1)), minor=major*asp, alpha=Math.atan2(y2-y1,x2-x1)*180/Math.PI, xs=[], ys=[];
+  for(let i=0;i<72;i++){ const b1=i*360/72/180*Math.PI, dx=Math.cos(b1)*major/2, dy=Math.sin(b1)*minor/2, b3=Math.atan2(dy,dx)+alpha/180*Math.PI, rad=Math.sqrt(dx*dx+dy*dy); xs.push(f(cx+Math.cos(b3)*rad)); ys.push(f(cy+Math.sin(b3)*rad)); } return {xs,ys}; }
+// RotatedRectRoi.makeRectangle: the rectangle of width w about the line from (x1, y1) to (x2, y2).
+function ijTurnedRect(x1,y1,x2,y2,w){ const f=Math.fround, an=Math.atan((x2-x1)/(y2-y1)), a=w/2*Math.sin(Math.PI/2+an), b=w/2*Math.cos(Math.PI/2+an); return {xs:[f(x1+a),f(x2+a),f(x2-a),f(x1-a)],ys:[f(y1+b),f(y2+b),f(y2-b),f(y1-b)]}; }
+// Fit Rectangle: of the rectangles with a side along a side of the convex hull, the smallest (Selection.fitRectangle).
+function ijRectFit(xs,ys,bw,bh){ const H=ijHull(xs,ys), x=H.xs, y=H.ys, n=x.length; let best=2*bw*bh, fd=0, hm0=0, hm1=0, I=-1, I2=-1, J=-1;
+  for(let i=0;i<n;i++){ const i2=i===n-1?0:i+1, f=Math.fround, ux=f(x[i2]-x[i]), uy=f(y[i2]-y[i]), L=Math.sqrt(ux*ux+uy*uy); let far=0, jm=-1; for(let j=0;j<n;j++){ const d=Math.abs(f(f(ux*f(y[j]-y[i]))-f(f(x[j]-x[i])*uy))/L); if(far<d){ far=d; jm=j; } } if(jm<0) continue;
+    let a=0, b=0; for(let k=0;k<n;k++){ const hd=f(f(ux*f(x[k]-x[i]))+f(f(y[k]-y[i])*uy))/L; a=Math.min(a,hd); b=Math.max(b,hd); } const area=far*(b-a); if(best>area){ best=area; fd=far; hm0=a; hm1=b; I=i; I2=i2; J=jm; } }
+  if(I<0) return null; const f=Math.fround, ux=f(x[I2]-x[I]), uy=f(y[I2]-y[I]), pd=f(f(ux*f(y[J]-y[I]))-f(f(x[J]-x[I])*uy))/Math.sqrt(ux*ux+uy*uy); let pa=Math.atan2(uy,ux); const ma=pa+Math.PI/2, xm=x[I]+Math.cos(pa)*(hm1+hm0)/2+Math.cos(ma)*pd/2, ym=y[I]+Math.sin(pa)*(hm1+hm0)/2+Math.sin(ma)*pd/2; let hm=hm1-hm0;
+  if(fd>Math.abs(hm)){ pa-=Math.PI/2; fd=Math.abs(hm); hm=pd; } if(pa*hm>0) hm=-hm; const c=Math.cos(pa)*hm/2, s=Math.sin(pa)*hm/2; return ijTurnedRect(xm+c,ym+s,xm-c,ym-s,fd); }
+/* Fit Spline (Selection.fitSpline, PolygonRoi.getSpline, SplineFitter): the points of a freehand or traced selection first thinned where
+   it runs straight (trimPolygon, trimFloatPolygon), then natural cubic splines of x and of y against the root of the distance along
+   them, a closed one carried on seven points past its ends; as many points as half its length, a hundred at least. */
+const ijRodbard=x=>(3.9-44)/(1+(x===0?5:Math.exp(Math.log(x/700)*0.88)))+44;
+function ijMean5(a){ const n=a.length, out=new Array(n), s=1/5; for(let i=0;i<n;i++){ let t=0; for(let u=-2;u<=2;u++) t+=a[Math.max(0,Math.min(n-1,i+u))]; out[i]=Math.fround(t*s); } return out; }
+function ijPolyLen(x,y,closed){ const f=Math.fround, n=x.length; let s=0; for(let i=0;i<n-1;i++){ const a=f(x[i+1]-x[i]), b=f(y[i+1]-y[i]); s+=Math.sqrt(a*a+b*b); } if(closed){ const a=f(x[0]-x[n-1]), b=f(y[0]-y[n-1]); s+=Math.sqrt(a*a+b*b); } return s; }
+function ijSmoothLen(x,y,closed){ const f=Math.fround, n=x.length, m3=(a,b,c)=>f(f(a+b)+c)/3, h=(a,b)=>Math.sqrt(a*a+b*b); let s=h(m3(x[0],x[1],x[2])-x[0],m3(y[0],y[1],y[2])-y[0]); for(let i=1;i<n-2;i++) s+=h(f(x[i+2]-x[i-1])/3,f(y[i+2]-y[i-1])/3);
+  s+=h(x[n-1]-m3(x[n-3],x[n-2],x[n-1]),y[n-1]-m3(y[n-3],y[n-2],y[n-1])); if(closed) s+=h(f(x[n-1]-x[0]),f(y[n-1]-y[0])); return s; }
+function ijTrimPoly(X,Y,length,line,whole){ const f=Math.fround, n=X.length, sm=a=>{ const o=a.slice(); for(let i=1;i<n-1;i++){ const v=f(f(f(a[i-1]+a[i])+a[i+1])/3); o[i]=whole?Math.round(v):v; } return o; };
+  let x=sm(X), y=sm(Y); const cx=ijMean5(x), cy=ijMean5(y), c=x.map((v,i)=>{ const a=f(cx[i]-v), b=f(cy[i]-y[i]); return f(Math.sqrt(f(f(a*a)+f(b*b)))); }); if(!whole){ x=cx; y=cy; }   // ImageJ's float road goes on with the averaged points
+  const lim=ijRodbard(length), a0=f(x[1]-x[0]), b0=f(y[1]-y[0]), xs=[x[0]], ys=[y[0]]; let d=Math.sqrt(whole?a0*a0+b0*b0:f(f(a0*a0)+f(b0*b0))), x2=0, y2=0;
+  for(let i=1;i<n-1;i++){ const x1=x[i], y1=y[i]; x2=x[i+1]; y2=y[i+1]; d+=Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1))+1; d+=f(c[i]*2); if(d>=lim){ xs.push(x2); ys.push(y2); d=0; } }
+  if(line&&d>0){ xs.push(x2); ys.push(y2); } return {xs,ys}; }
+function ijSplineEval(x,y,n,closed){ const f=Math.fround; if(closed){ const e=Math.min(7,n-1), xx=[], yy=[]; for(let i=0;i<e;i++){ xx.push(f(x[n-(e-i+1)]-x[n-1])); yy.push(y[n-(e-i+1)]); } for(let i=0;i<n;i++){ xx.push(x[i]); yy.push(y[i]); } for(let i=0;i<e;i++){ xx.push(f(f(x[i+1]-x[0])+x[n-1])); yy.push(y[i+1]); } x=xx; y=yy; n=xx.length; }
+  const y2=new Float64Array(n), c=new Float64Array(n); let nx=x[1], ny=y[1], cj=f(x[1]-x[0]), dj=f(y[1]-y[0])/cj, j=1;
+  while(j<n-1){ const ox=nx, oy=ny, aj=cj, od=dj; nx=x[j+1]; ny=y[j+1]; cj=nx-ox; dj=(ny-oy)/cj; const inv=1/(2*(cj+aj)-aj*c[j-1]); y2[j]=(6*(dj-od)-aj*y2[j-1])*inv; c[j]=cj*inv; j++; }
+  while(j>0){ j--; y2[j]=y2[j]-c[j]*y2[j+1]; }
+  return t=>{ let l=0, r=n-1; while(r>1+l){ const m=Math.floor(0.5*(l+r)); if(x[m]<t) l=m; else r=m; } const ba=f(x[r]-x[l]), xa=t-x[l], bx=x[r]-t, b2=ba*ba, lower=xa*y[r]+bx*y[l], C=(xa*xa-b2)*xa*y2[r], D=(bx*bx-b2)*bx*y2[l]; return (lower+(C+D)/6)/ba; }; }
+function ijSplineQ(q){ const f=Math.fround, line=q.k==="pline", bx=ijLo(q.xs), by=ijLo(q.ys); let x=q.xs.map(v=>f(v-bx)), y=q.ys.map(v=>f(v-by)), ox=bx, oy=by;
+  if((q.sub==="free"||q.sub==="traced")&&x.length>3){ const whole=q.sub==="traced"&&q.xs.concat(q.ys).every(Number.isInteger), flat=line&&(!(ijHi(x)>0)||!(ijHi(y)>0));
+    const len=whole?ijTracedPerim(x,y,1,1):flat?ijPolyLen(x,y,false):ijSmoothLen(x,y,!line), T=whole?ijTrimPoly(x,y,len,line,true):ijTrimPoly(x.map(v=>f(v+bx)),y.map(v=>f(v+by)),len,line,false);
+    if(whole) T.xs=T.xs.map(v=>v+bx), T.ys=T.ys.map(v=>v+by); ox=ijLo(T.xs); oy=ijLo(T.ys); x=T.xs.map(v=>f(v-ox)); y=T.ys.map(v=>f(v-oy)); }
+  const n0=x.length; if(n0<(line?2:3)) return {fail:"The selection is too small for a spline."};
+  const step=(a,b)=>{ const d=f(Math.sqrt(Math.sqrt(f(f(a*a)+f(b*b))))); return d<f(0.001)?f(0.001):d; }, t=[0]; let last=0; for(let i=1;i<n0;i++){ last=f(last+step(f(x[i]-x[i-1]),f(y[i]-y[i-1]))); t.push(last); }
+  const N=Math.max(100,Math.trunc(ijPolyLen(x,y,!line)/2)); if(N>IJ_SEL_MAX) return {fail:`Its spline would have ${N} points, more than a selection keeps (${IJ_SEL_MAX}).`};
+  if(!line){ last=f(last+step(f(x[n0-1]-x[0]),f(y[n0-1]-y[0]))); t.push(last); x=x.concat(x[0]); y=y.concat(y[0]); }
+  const X=ijSplineEval(t,x,t.length,!line), Y=ijSplineEval(t,y,t.length,!line), sc=last/(N-1), xs=[], ys=[]; for(let i=0;i<N;i++){ const v=i*sc; xs.push(f(f(X(v))+f(ox))); ys.push(f(f(Y(v))+f(oy))); }
+  return {k:q.k,sub:"spline",xs,ys}; }
+/* Interpolate (Roi.getInterpolatedPolygon): points a given distance apart along the outline or the line, each found where a circle of that
+   radius about the last meets it; adjust: the distance made a little smaller, over fifty tries at most, so that the last step is whole;
+   smooth: a freehand or traced selection's points averaged by threes first. */
+function ijInterpPts(xs,ys,line,step,adjust){ const f=Math.fround, n0=xs.length; if(n0<2) return {xs,ys}; const px=xs.slice(), py=ys.slice(); if(!line){ px.push(xs[0]); py.push(ys[0]); } const n=px.length; let dx=[], dy=[], tr=step, minD=1e9, best=0;
+  for(let trial=0;trial<=50;){ dx=[px[0]]; dy=[py[0]]; let s=0, xA=px[0], yA=py[0];
+    while(s<n-1){ const xC=dx[dx.length-1], yC=dy[dy.length-1], xB=px[s+1], yB=py[s+1], ax=xC-xA, ay=yC-yA, L=Math.sqrt(ax*ax+ay*ay), bx=xB-xA, by=yB-yA, B=Math.sqrt(bx*bx+by*by), p1=Math.atan2(by,bx), p3=p1-Math.atan2(ay,ax), x2=L*Math.cos(p3), y2=L*Math.sin(p3); let hit=null;
+      if(!(Math.abs(y2)>tr)){ const hc=Math.sqrt(tr*tr-y2*y2), u=x2-hc, v=x2+hc; if(u>=0&&u<=B) hit=u; else if(v>=0&&v<=B) hit=v; }
+      if(hit!=null){ xA=Math.cos(p1)*hit+xA; yA=Math.sin(p1)*hit+yA; dx.push(xA); dy.push(yA); if(dx.length>4*IJ_SEL_MAX) return {fail:"Too many points: take a larger interval."}; } else { s++; xA=px[s]; yA=py[s]; } }
+    dx.push(px[n-1]); dy.push(py[n-1]); if(!adjust){ if(line){ dx.pop(); dy.pop(); } break; }
+    const k=dx.length, a=dx[k-2]-dx[k-1], b=dy[k-2]-dy[k-1], diff=Math.sqrt(a*a+b*b)-tr; if(Math.abs(diff)<minD){ minD=Math.abs(diff); best=tr; } tr+=0.66*diff/(k-1); if((tr<0.8*step||Math.abs(diff)<0.05||trial===49)&&trial<50){ trial=50; tr=best; } else trial++; }
+  if(!line){ dx.pop(); dy.pop(); } return {xs:dx.map(f),ys:dy.map(f)}; }
+function ijSmooth3(q){ const f=Math.fround, x=q.xs.slice(), y=q.ys.slice(), n=x.length, m=(a,b,c)=>f(f(f(a+b)+c)/3); if(n<3) return {xs:x,ys:y}; for(let i=1;i<n-2;i++){ x[i]=m(x[i-1],x[i],x[i+1]); y[i]=m(y[i-1],y[i],y[i+1]); }
+  if(q.k!=="pline"){ x[0]=m(x[n-1],x[0],x[1]); y[0]=m(y[n-1],y[0],y[1]); x[n-1]=m(x[n-2],x[n-1],x[0]); y[n-1]=m(y[n-2],y[n-1],y[0]); } return {xs:x,ys:y}; }
+/* Enlarge (n above 0) and shrink, by whole cells: a rectangle and an oval by their edges, any other area to the cells within n of it, or
+   those more than n inside, by ImageJ's distance map (a distance rounded to a whole number up to 255). */
+function ijEnlargeQ(q,n){ if(!n) return q; if(q.k==="rect"||q.k==="oval"){ const w=q.w+2*n, h=q.h+2*n; return w>0&&h>0?{k:q.k,x:q.x-n,y:q.y-n,w,h}:null; }
+  const M=ijQMask(q), a=Math.abs(n), p=n>0?n+1:1; if(!M) return {fail:"The selection is too large for that."}; const w=M.w+2*p, h=M.h+2*p; if(w*h>4*MAT_MAX) return {fail:"The selection would be too large for that."};
+  const px=new Uint8Array(w*h).fill(n>0?255:0), on=n>0?0:255; for(let y=0;y<M.h;y++) for(let x=0;x<M.w;x++) if(M.m[y*M.w+x]) px[(y+p)*w+x+p]=on; if(!M.m.some(Boolean)) return {fail:"The selection holds no cell's centre."};
+  const F=ijEdm(px,w,h,0), out=new Uint8Array(w*h); for(let i=0;i<out.length;i++){ const d=a<256?Math.min(255,Math.trunc(F[i]+0.5)):F[i]; out[i]=n>0?d<=a:d>=a+1; } return ijRingsQ(ijTraceMask(out,w,h,M.x0-p,M.y0-p)); }
+/* A command of Edit › Selection on a matrix {nx, ny, x, y or xs, ys}. r is the selection (kind "all" for none), op the command and o its
+   settings: circle, ellipse, rectfit, spline, hull, inverse, box, interp {step, smooth, adjust}, enlarge {n, cells}, band {n}, scale {sx,
+   sy, centred}, rotate {angle, image}, translate {dx, dy, cells right and down}, toarea {width}, toline, add and cut {b, the other}, specify {x, y, w, h,
+   oval} in ImageJ's pixels. → {roi, q} or {fail} in words. */
+function ijSelect(M,r,op,o){ o=o||{}; const nx=M.nx, ny=M.ny, G=ijGeom(M.x||{v:M.xs},M.y||{v:M.ys},nx,ny); if(G.fail) return G; const X=M.xs||matAxis(M.x,nx), Y=M.ys||matAxis(M.y,ny), W=G.W, H=G.H, f=Math.fround;
+  const end=q=>{ if(!q) return {fail:"Nothing would be left of the selection.",none:true}; if(q.fail) return q; const s=ijSelXY(G,X,Y,q); return s.fail?s:{roi:s,q}; };
+  if(op==="specify"){ const v=[o.x,o.y,o.w,o.h].map(Number); if(!v.every(Number.isFinite)||!(v[2]>0&&v[3]>0)) return {fail:"Give a width and a height above 0, and a place."}; const e=t=>Math.abs(t-Math.round(t))<1e-3?Math.round(t):t; return end({k:o.oval?"oval":"rect",x:Math.trunc(e(v[0])),y:Math.trunc(e(v[1])),w:Math.max(1,Math.ceil(e(v[2]))),h:Math.max(1,Math.ceil(e(v[3])))}); }
+  const q=ijSelQ(G,X,Y,r||{}); if(q.fail) return q; const area=ijIsAreaQ(q), line=ijIsLineQ(q), up=P=>({xs:P.xs.map(v=>f(v+0.5)),ys:P.ys.map(v=>f(v+0.5))}), cells=()=>ijMaskIn(q,W,H);
+  const need=(ok,w)=>ok?null:{fail:w}; let bad;
+  switch(op){
+    case "circle": { if(area){ const m=cells(); let n=0, sx=0, sy=0; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(m[y*W+x]){ n++; sx+=x; sy+=y; } if(!n) return {fail:"The selection holds no cell's centre."}; const rr=Math.sqrt(n/Math.PI), d=Math.max(1,Math.round(2*rr)); return end({k:"oval",x:Math.round(sx/n+0.5-rr),y:Math.round(sy/n+0.5-rr),w:d,h:d}); }
+      if((bad=need(q.xs.length>=3,"A circle needs three points at least."))) return bad; const c=ijPratt(q.xs,q.ys); if(!c) return {fail:"The points lie on a straight line: no circle goes through them."}; const d=Math.max(1,Math.round(2*c.r)); return end({k:"oval",x:Math.round(c.x+0.5-c.r),y:Math.round(c.y+0.5-c.r),w:d,h:d}); }
+    case "ellipse": { if((bad=need(area,"Fit ellipse works on an area: a rectangle, an oval, a polygon or what the wand traced."))) return bad; const R=ijRegion(G,X,Y,r); if(R.fail) return R; const E=ijEllipseFit(R.mask,R.w,R.h,R.x0,R.y0), t=E.angle/180*Math.PI, dx=E.major*Math.cos(t)/2, dy=-E.major*Math.sin(t)/2;
+      return end(Object.assign({k:"poly",sub:"ellipse"},ijEllipsePoly(E.xc-dx,E.yc-dy,E.xc+dx,E.yc+dy,E.minor/E.major))); }
+    case "rectfit": case "hull": { if((bad=need(q.k!=="line","It needs an area, points, or a segmented or freehand line."))) return bad; const P=ijFloatPoly(q), n=P.xs.length, Z=area?P:up(P); let flat=true; for(let i=2;i<n&&flat;i++) if(f(f(f(P.xs[i]-P.xs[0])*f(P.ys[i]-P.ys[0]))-f(f(P.xs[i]-P.xs[1])*f(P.ys[i]-P.ys[1])))!==0) flat=false;
+      if(!area&&n<3) return {fail:"It needs three points at least."}; if(op==="hull"){ const h=ijHull(Z.xs,Z.ys); return h.xs.length<3?{fail:"The points lie on a straight line."}:end({k:"poly",xs:h.xs,ys:h.ys}); }
+      if(!area&&flat) return {fail:"The points lie on a straight line."}; const bw=Math.max(1,Math.ceil(ijHi(Z.xs))-Math.floor(ijLo(Z.xs))), bh=Math.max(1,Math.ceil(ijHi(Z.ys))-Math.floor(ijLo(Z.ys))), t=ijRectFit(Z.xs,Z.ys,bw,bh); return t?end(Object.assign({k:"poly"},t)):{fail:"No rectangle fits it."}; }
+    case "spline": { if((bad=need((q.k==="poly"||q.k==="pline")&&q.sub!=="ellipse"&&q.sub!=="spline",q.sub==="ellipse"||q.sub==="spline"?"It is a smooth curve already.":"Fit spline works on a polygon, a freehand or traced area, or a segmented or freehand line."))) return bad; return end(ijSplineQ(q)); }
+    case "interp": { const st=+o.step; if((bad=need(q.k!=="point"&&q.k!=="angle","Interpolate works on an area or a line."))) return bad; if(!(st>=0.01)) return {fail:"The interval is 0.01 cells at least."};
+      if(q.k==="comp"){ const R=q.rings.map(z=>ijInterpPts(z.xs,z.ys,false,st,false)), b=R.find(z=>z.fail); return b||end({k:"comp",rings:R.filter(z=>z.xs.length>=3)}); }
+      const smooth=o.smooth&&q.sub&&q.sub!=="spline", P=smooth?ijSmooth3(q):ijFloatPoly(q), R=ijInterpPts(P.xs,P.ys,line,st,!!o.adjust); if(R.fail) return R; if(R.xs.length<(line?2:3)) return {fail:"The interval is larger than the selection."};
+      const free=q.k==="poly"&&!q.sub?!(st>1):q.sub==="traced"||!(st>=8); return end({k:line?"pline":"poly",sub:free?"free":undefined,xs:R.xs,ys:R.ys}); }
+    case "inverse": { if((bad=need(area,"Make inverse works on an area."))) return bad; const m=cells(); for(let i=0;i<m.length;i++) m[i]=m[i]?0:1; return end(ijRingsQ(ijTraceMask(m,W,H))||{fail:"Every cell is selected: nothing is outside."}); }
+    case "add": case "cut": { const b=ijSelQ(G,X,Y,o.b||{}); if(b.fail) return b; if(!area||!ijIsAreaQ(b)) return {fail:"Only areas are added together or cut from one another."}; const m=cells(), k=ijMaskIn(b,W,H); for(let i=0;i<m.length;i++) m[i]=op==="add"?m[i]|k[i]:m[i]&(k[i]^1); return end(ijRingsQ(ijTraceMask(m,W,H))); }
+    case "box": { const s=area?0:0.5, P=ijFloatPoly(q); if(q.k==="rect") return end(q); const x=Math.floor(ijLo(P.xs)+s), y=Math.floor(ijLo(P.ys)+s); if(q.k==="oval") return end({k:"rect",x:q.x,y:q.y,w:q.w,h:q.h}); return end({k:"rect",x,y,w:Math.max(1,Math.ceil(ijHi(P.xs)+s)-x),h:Math.max(1,Math.ceil(ijHi(P.ys)+s)-y)}); }
+    case "enlarge": { const n=Math.round(+o.n); if((bad=need(area,"Enlarge works on an area."))) return bad; if(!Number.isFinite(n)||Math.abs(n)>2*Math.max(W,H)) return {fail:"Give how far to enlarge it; a number below 0 shrinks it."}; return end(ijEnlargeQ(q,n)); }
+    case "band": { const n=Math.round(+o.n); if((bad=need(area,"Make band works on an area."))) return bad; if(!(n>=1&&n<=255)) return {fail:"A band is 1 to 255 cells wide."}; const m=cells(), px=m.map(v=>v?255:0); if(!m.some(Boolean)) return {fail:"The selection holds no cell's centre."};
+      const F=ijEdm(px,W,H,255); for(let i=0;i<m.length;i++) m[i]=!m[i]&&Math.min(255,Math.trunc(F[i]+0.5))<=n?1:0; return end(ijRingsQ(ijTraceMask(m,W,H))||{fail:"There is no cell outside the selection."}); }
+    case "scale": { const sx=+o.sx, sy=+o.sy; if(!(sx>0&&sy>0&&sx<=1e4&&sy<=1e4)) return {fail:"Give factors above 0."}; let c=[0,0]; if(o.centred){ if(area){ const m=cells(); let n=0, a=0, b=0; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(m[y*W+x]){ n++; a+=x; b+=y; } if(!n) return {fail:"The selection holds no cell's centre."}; c=[a/n+0.5,b/n+0.5]; } else c=ijSelMid(q); }
+      const go=P=>({xs:P.xs.map(v=>f(o.centred?(v-c[0])*sx+c[0]:v*sx)),ys:P.ys.map(v=>f(o.centred?(v-c[1])*sy+c[1]:v*sy))}); if(q.k==="comp") return end({k:"comp",rings:q.rings.map(go)}); const P=go(ijFloatPoly(q));
+      if(q.k==="rect"&&P.xs.concat(P.ys).every(Number.isInteger)&&P.xs[1]>P.xs[0]&&P.ys[2]>P.ys[1]) return end({k:"rect",x:P.xs[0],y:P.ys[0],w:P.xs[1]-P.xs[0],h:P.ys[2]-P.ys[1]});
+      return end(Object.assign({k:q.k==="rect"||q.k==="oval"?"poly":q.k,sub:q.k==="oval"?"ellipse":q.sub==="traced"?"free":q.sub},P)); }
+    case "rotate": { const an=+o.angle; if(!Number.isFinite(an)) return {fail:"Give an angle in degrees."}; const c=o.image?[W/2,H/2]:ijSelMid(q), th=-an*Math.PI/180;
+      if(q.k==="comp"){ const [C,S]=ijTrig(an*Math.PI/180); return end({k:"comp",rings:q.rings.map(z=>({xs:z.xs.map((v,i)=>f(c[0]+C*(v-c[0])-S*(z.ys[i]-c[1]))),ys:z.ys.map((v,i)=>f(c[1]+S*(z.xs[i]-c[0])+C*(v-c[1])))}))}); }
+      const P=ijFloatPoly(q), xs=[], ys=[]; for(let i=0;i<P.xs.length;i++){ const dx=P.xs[i]-c[0], dy=c[1]-P.ys[i], rad=Math.sqrt(dx*dx+dy*dy), a=Math.atan2(dy,dx); xs.push(f(c[0]+rad*Math.cos(a+th))); ys.push(f(c[1]-rad*Math.sin(a+th))); }
+      return end({k:q.k==="rect"||q.k==="oval"?"poly":q.k,sub:q.k==="oval"?"ellipse":q.sub==="traced"?"free":q.sub,xs,ys}); }
+    case "translate": { const dx=+o.dx, dy=+o.dy; if(!Number.isFinite(dx)||!Number.isFinite(dy)) return {fail:"Give how far to move it."}; if(q.k==="rect"||q.k==="oval") return end({k:q.k,x:Math.trunc(q.x+dx),y:Math.trunc(q.y+dy),w:q.w,h:q.h});
+      const go=P=>({xs:P.xs.map(v=>v+dx),ys:P.ys.map(v=>v+dy)}); return end(q.k==="comp"?{k:"comp",rings:q.rings.map(go)}:Object.assign({k:q.k,sub:q.sub},go(q))); }
+    case "toarea": { let w=+o.width||1; if((bad=need(line,"Line to area works on a line."))) return bad; if(w<1) w=1; const P=up(ijFloatPoly(q)); if(q.k==="line") return P.xs[0]===P.xs[1]&&P.ys[0]===P.ys[1]?{fail:"The line has no length."}:end(Object.assign({k:"poly"},ijTurnedRect(P.xs[0],P.ys[0],P.xs[1],P.ys[1],w)));
+      const xs=[], ys=[]; q.xs.forEach((v,i)=>{ if(!i||v!==q.xs[i-1]||q.ys[i]!==q.ys[i-1]){ xs.push(v); ys.push(q.ys[i]); } }); const n=xs.length, m=new Uint8Array(W*H), rad=w/2; if(n<2) return {fail:"The line has no length."};
+      const fill=(a,b)=>{ const R=[{xs:a.map(v=>f(v)+0.5),ys:b.map(v=>f(v)+0.5)}], x0=Math.max(0,Math.floor(ijLo(R[0].xs))), y0=Math.max(0,Math.floor(ijLo(R[0].ys))), x1=Math.min(W,Math.ceil(ijHi(R[0].xs))), y1=Math.min(H,Math.ceil(ijHi(R[0].ys))); if(x1<=x0||y1<=y0) return; const k=ijFillRings(R,x0,y0,x1-x0,y1-y0); for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) if(k[(y-y0)*(x1-x0)+x-x0]) m[y*W+x]=1; };
+      let dx1=f(xs[1]-xs[0]), dy1=f(ys[1]-ys[0]), l=Math.sqrt(dx1*dx1+dy1*dy1); dx1/=l; dy1/=l; let dx0=dx1, dy0=dy1, xa=xs[0]-0.5*dx1, ya=ys[0]-0.5*dy1;
+      for(let i=1;i<n;i++){ let xb=xs[i], yb=ys[i]; if(i===n-1){ xb+=0.5*dx1; yb+=0.5*dy1; } fill([xa+rad*dy1,xa-rad*dy1,xb-rad*dy1,xb+rad*dy1],[ya-rad*dx1,ya+rad*dx1,yb+rad*dx1,yb-rad*dx1]);
+        if(i>1){ const s=dx1*dy0>dx0*dy1?-1:1; fill([f(xa)-s*f(0.5*(rad*dy0+rad*dy1)),xa+s*rad*dy0,xa+s*rad*dy1],[f(ya)+s*f(0.5*(rad*dx0+rad*dx1)),ya-s*rad*dx0,ya-s*rad*dx1]); }   // the corner between two pieces
+        dx0=dx1; dy0=dy1; xa=xb; ya=yb; if(i<n-1){ dx1=f(xs[i+1]-xs[i]); dy1=f(ys[i+1]-ys[i]); l=Math.sqrt(dx1*dx1+dy1*dy1); dx1/=l; dy1/=l; } }
+      return end(ijRingsQ(ijTraceMask(m,W,H))||{fail:"The line lies outside the matrix."}); }
+    case "toline": { if((bad=need(area,"Area to line works on an area."))) return bad; if(q.k==="comp") return {fail:"A selection of several outlines cannot be made one line."}; let P; if(q.k==="oval"){ const m=ijOvalMask(q.w,q.h), T=ijWandTrace(m,q.w,q.h,q.w>>1,q.h>>1,{lo:1,hi:1,legacy:true,thr:true}); P={xs:T.xs.map(v=>v+q.x),ys:T.ys.map(v=>v+q.y)}; } else P=ijFloatPoly(q);
+      if(q.sub==="traced") P={xs:P.xs.map(v=>Math.min(v,W-1)),ys:P.ys.map(v=>Math.min(v,H-1))}; return end({k:"pline",sub:q.k==="rect"||q.k==="poly"&&!q.sub?undefined:q.sub==="spline"?"spline":"free",xs:P.xs.map(v=>v-0.5),ys:P.ys.map(v=>v-0.5)}); } }
+  return {fail:"That is not a command of Edit › Selection."}; }
+// Create Selection: the cells of a matrix whose values lie in the range as a selection (ThresholdToSelection); a mask's are its 255s.
+function ijSelFrom(M,o){ const I=ijImage(M,true); if(I.fail) return I; const {G,W,H,v}=I, L=Math.fround(o.lo), U=Math.fround(o.hi), m=new Uint8Array(W*H); for(let i=0;i<m.length;i++) if(v[i]>=L&&v[i]<=U) m[i]=1; const q=ijRingsQ(ijTraceMask(m,W,H)); if(!q) return {fail:"No cell's value lies in the range."}; const s=ijSelXY(G,I.xs,I.ys,q); return s.fail?s:{roi:s,q}; }
 /* A profile across a width, fitted (QUDI_SPEC Q.6, beyond ImageJ). Each of ImageJ's samples along the line (ijProfile) becomes the
    mean of m values a pixel apart across it, in ImageJ's pixel coordinates (the unit normal, offsets k − (m − 1)/2), each bilinear as
    ImageJ interpolates; m = 1 is ImageJ's sample itself. Its standard error: with shot noise (decision 9), the mean is a sum of cells
@@ -12746,9 +12947,14 @@ function ijHull(X,Y){ const n=X.length, xx=[], yy=[]; let sy=Infinity; for(let i
     if(p2!==p1) do{ const x3=X[p3], y3=Y[p3], det=x1*(y2-y3)-y1*(x2-x3)+(y3*x2-y2*x3); let cf=false;
         if(det===0&&p3!==p2){ cf=sq(x3-x1)+sq(y3-y1)>sq(x2-x1)+sq(y2-y1); }
         if(det>0||cf){ x2=x3; y2=y3; p2=p3; } p3++; if(p3===n) p3=0; } while(p3!==p1);
-    xx.push(x1); yy.push(y1); if(p2===p1) break; p1=p2; if(xx.length>1&&X[p1]===xx[0]&&Y[p1]===yy[0]) break; }
+    xx.push(x1); yy.push(y1); if(p2===p1) break; p1=p2; if(xx.length>1&&X[p1]===xx[0]&&Y[p1]===yy[0]) break; if(xx.length>n) return ijHull2(X,Y); }
   while(p1!==ps);
   return {xs:xx,ys:yy}; }
+// The same hull by sorting (Andrew's), for corners a rounding from one line, round which the walk above would go for ever.
+function ijHull2(X,Y){ const P=Array.from(X,(x,i)=>[x,Y[i]]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]), turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),
+    half=Q=>{ const h=[]; for(const p of Q){ while(h.length>1&&turn(h[h.length-2],h[h.length-1],p)<=0) h.pop(); if(!h.length||p[0]!==h[h.length-1][0]||p[1]!==h[h.length-1][1]) h.push(p); } h.pop(); return h; };
+  const h=half(P).concat(half(P.slice().reverse())); if(!h.length) h.push(P[0]); h.push(...h.splice(1).reverse());   // the way round ImageJ's goes
+  return {xs:h.map(p=>p[0]),ys:h.map(p=>p[1])}; }
 function ijFeret(hx,hy,pw,ph){ const n=hx.length; if(!n) return null; let p1=0, p2=0, d2=0;
   for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const dx=(hx[i]-hx[j])*pw, dy=(hy[i]-hy[j])*ph, q=dx*dx+dy*dy; if(q>d2){ d2=q; p1=i; p2=j; } }
   if(hx[p1]>hx[p2]){ const t=p1; p1=p2; p2=t; }
@@ -22279,7 +22485,8 @@ function annoSvg(layer,c){
       if(!forExport) inner+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="10"/>`;
       if(txt){ const mx=Pp.reduce((s,q)=>s+q[0],0)/Pp.length, my=Pp.reduce((s,q)=>s+q[1],0)/Pp.length, nl=String(txt).split("\n").length;
         const b=tb(txt,mx,my-(nl-1)*tsz*0.6+tsz*0.35,"middle",{ang:0,box:null,halo:a.fill?"":` stroke="${pal.bg}" stroke-width="3" paint-order="stroke" stroke-linejoin="round"`}); inner+=b.svg; }
-      if(sel&&!forExport) inner+=Pp.map((q,i)=>`<circle data-ah="v${i}" cx="${f1(q[0])}" cy="${f1(q[1])}" r="5" fill="${pal.bg}" stroke="${pal.sel}" stroke-width="1.6" style="cursor:move"/>`).join("");
+      if(sel&&!forExport&&Pp.length>24) inner+=`<path d="${d}" fill="none" stroke="${pal.sel}" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none"/>`;   // an outline of many corners (drawn by hand, traced) moves whole
+      else if(sel&&!forExport) inner+=Pp.map((q,i)=>`<circle data-ah="v${i}" cx="${f1(q[0])}" cy="${f1(q[1])}" r="5" fill="${pal.bg}" stroke="${pal.sel}" stroke-width="1.6" style="cursor:move"/>`).join("");
       s+=wrap(inner,"move"); return; }
     if(layer==="top"&&a.t==="arrow"&&okX&&okY){
       const e=annoEnds(a,c), ax=e.t.x, ay=e.t.y, bx=e.h.x, by=e.h.y; if(![ax,ay,bx,by].every(Number.isFinite)) return;
@@ -27215,12 +27422,12 @@ const ANA_FORMS={
     inp(p,inp){ if(p.src==="mat"&&p.mat) inp.mat=p.mat; else delete inp.mat; }},
   ijmeasure:{noGroup:true,
     html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), k=IJ_REGIONS.some(e=>e[0]===p.region)?p.region:"all", v=x=>x==null?"":esc(String(x));
-      const pts=Array.isArray(p.pts)?p.pts.map(q=>q.join(" ")).join("\n"):"";
+      const pts=Array.isArray(p.pts)?ijPtsLines(p.pts,p.br):"";
       return `<div class="grid2 ijmdlg"><label for="aQm">Matrix</label><select id="aQm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
         <label for="aQr">Region</label><select id="aQr">${IJ_REGIONS.map(([k2,t])=>`<option value="${k2}"${k2===k?" selected":""}>${t}</option>`).join("")}</select>
         <label for="aQx0" class="tipd" title="The cells whose X lies within these, the edges included">X from</label><span class="anarows"><input id="aQx0" type="text" class="num" value="${v(p.x0)}"> to <input id="aQx1" type="text" class="num" aria-label="X to" value="${v(p.x1)}"></span>
         <label for="aQy0" class="tipd" title="The cells whose Y lies within these, the edges included">Y from</label><span class="anarows"><input id="aQy0" type="text" class="num" value="${v(p.y0)}"> to <input id="aQy1" type="text" class="num" aria-label="Y to" value="${v(p.y1)}"></span>
-        <label for="aQp" class="tipd" title="The polygon's corners, x and y one corner a line; a cell is in it when its centre is">Corners</label><textarea id="aQp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(pts)}</textarea>
+        <label for="aQp" class="tipd" title="The polygon's corners, x and y one corner a line; an empty line begins another outline, so a hole is one inside the other. A cell is in it when its centre is">Corners</label><textarea id="aQp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(pts)}</textarea>
         <span></span><label class="chk tipd" title="Every value rounded to single precision first, as ImageJ's 32-bit image holds them, so the numbers are ImageJ's to the last digit"><input type="checkbox" id="aQs"${p.single?" checked":""}> Values as ImageJ holds them</label>
         <span class="lab" style="grid-column:1/-1">Beyond ImageJ</span>
         <label for="aQn" class="tipd" title="Each cell's noise: its shot noise, √N, when its value is a count or a count rate whose pixel time is known; else the ring's scatter, one figure for every cell">Noise</label><select id="aQn">${SPOT_NOISE.map(([k,t])=>`<option value="${k}"${k===(p.noise||"scatter")?" selected":""}>${t==="From the scatter"?"From the ring's scatter":t}</option>`).join("")}</select>
@@ -27233,7 +27440,7 @@ const ANA_FORMS={
       const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aQmsg"); if(w){ el.textContent=w; el.className="note"; return; }
         const o=F.read(r), s=matOf(o.mat), G=ijGeom(s.x,s.y,s.nx,s.ny), R=G.fail?G:ijRegion(G,matAxis(s.x,s.nx),matAxis(s.y,s.ny),ijRegOf(o));
         let n=0; if(!R.fail){ if(!R.mask) n=R.w*R.h; else for(const b of R.mask) n+=b; }
-        el.textContent=R.fail?R.fail:`${n} cell${n===1?"":"s"}: in ImageJ, ${R.macro}`; el.className="note"; };
+        el.textContent=R.fail?R.fail:`${n} cell${n===1?"":"s"}: in ImageJ, ${ijMacroShort(R.macro)}`; el.className="note"; };
       box.addEventListener("change",e=>{ if(e.target.id==="aQr"||e.target.id==="aQn") show(); msg(); });
       box.addEventListener("input",()=>msg());
       show(); msg(); },
@@ -27275,12 +27482,12 @@ const ANA_FORMS={
     inp(p,inp){ stackInp(p,inp); }},
   ijzprofile:{noGroup:true,
     html(p){ const s=p.mat&&matOf(p.mat), k=IJ_ZREGIONS.some(e=>e[0]===p.region)?p.region:"all", v=x=>x==null?"":esc(String(x)), ln=k==="line";
-      const pts=Array.isArray(p.pts)?p.pts.map(q=>q.join(" ")).join("\n"):"";
+      const pts=Array.isArray(p.pts)?ijPtsLines(p.pts,p.br):"";
       return `<div class="grid2 ijzfdlg"><label for="aZFm">Stack</label><select id="aZFm">${stackOptsHtml(p.mat)}</select>
         <label for="aZFr">Selection</label><select id="aZFr">${IJ_ZREGIONS.map(([k2,t])=>`<option value="${k2}"${k2===k?" selected":""}>${t}</option>`).join("")}</select>
         <label for="aZFx0" class="tipd" title="The cells whose X lies within these, the edges included">X from</label><span class="anarows"><input id="aZFx0" type="text" class="num" value="${ln?"":v(p.x0)}"> to <input id="aZFx1" type="text" class="num" aria-label="X to" value="${ln?"":v(p.x1)}"></span>
         <label for="aZFy0" class="tipd" title="The cells whose Y lies within these, the edges included">Y from</label><span class="anarows"><input id="aZFy0" type="text" class="num" value="${ln?"":v(p.y0)}"> to <input id="aZFy1" type="text" class="num" aria-label="Y to" value="${ln?"":v(p.y1)}"></span>
-        <label for="aZFp" class="tipd" title="The polygon's corners, x and y one corner a line; a cell is in it when its centre is">Corners</label><textarea id="aZFp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(pts)}</textarea>
+        <label for="aZFp" class="tipd" title="The polygon's corners, x and y one corner a line; an empty line begins another outline, so a hole is one inside the other. A cell is in it when its centre is">Corners</label><textarea id="aZFp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(pts)}</textarea>
         <label for="aZFa" class="tipd" title="The line's first end, x and y">From</label><span class="anarows"><input id="aZFa" type="text" class="num" aria-label="From X" value="${ln?v(p.x0):""}"> <input id="aZFa2" type="text" class="num" aria-label="From Y" value="${ln?v(p.y0):""}"></span>
         <label for="aZFb" class="tipd" title="The line's other end, x and y">To</label><span class="anarows"><input id="aZFb" type="text" class="num" aria-label="To X" value="${ln?v(p.x1):""}"> <input id="aZFb2" type="text" class="num" aria-label="To Y" value="${ln?v(p.y1):""}"></span>
         <span class="lab" style="grid-column:1/-1">Beyond ImageJ</span>
@@ -27291,7 +27498,7 @@ const ANA_FORMS={
       const show=()=>{ const k=$("#aZFr").value, hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e){ (e.closest(".anarows")||e).hidden=h; } if(l) l.hidden=h; };
         hide("aZFx0",!(k==="rect"||k==="oval")); hide("aZFy0",!(k==="rect"||k==="oval")); hide("aZFp",k!=="poly"&&k!=="pline"); { const l=box.querySelector('label[for="aZFp"]'); if(l) l.textContent=k==="pline"?"Points":"Corners"; } hide("aZFa",k!=="line"); hide("aZFb",k!=="line"); hide("aZFt",$("#aZFn").value!=="rate"); };
       const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aZFmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), s=matOf(o.mat), SK0=stackOf(matBookOf(s.id),s);
-        const R=ijZProfile([{nx:s.nx,ny:s.ny,x:s.x,y:s.y,xs:matAxis(s.x,s.nx),ys:matAxis(s.y,s.ny),z:s.z}],ijZRegOf(o)); el.textContent=R.fail?R.fail:`${SK0.n} means, ${o.region==="line"||o.region==="pline"?`each of ${R.cells} samples along the line`:`each over ${R.cells} cell${R.cells===1?"":"s"}`}, against ${SK0.by==="n"?"the slice numbers":`${SK0.name}${SK0.unit?" ("+SK0.unit+")":""}`}.${R.region&&R.region.macro&&o.region!=="all"?` In ImageJ: ${R.region.macro}`:""}`; };
+        const R=ijZProfile([{nx:s.nx,ny:s.ny,x:s.x,y:s.y,xs:matAxis(s.x,s.nx),ys:matAxis(s.y,s.ny),z:s.z}],ijZRegOf(o)); el.textContent=R.fail?R.fail:`${SK0.n} means, ${o.region==="line"||o.region==="pline"?`each of ${R.cells} samples along the line`:`each over ${R.cells} cell${R.cells===1?"":"s"}`}, against ${SK0.by==="n"?"the slice numbers":`${SK0.name}${SK0.unit?" ("+SK0.unit+")":""}`}.${R.region&&R.region.macro&&o.region!=="all"?` In ImageJ: ${ijMacroShort(R.region.macro)}`:""}`; };
       box.addEventListener("change",e=>{ if(e.target.id==="aZFr"||e.target.id==="aZFn") show(); msg(); }); box.addEventListener("input",()=>msg()); show(); msg(); },
     read(v,p0){ const num=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, o={mat:v.aZFm||null,region:IJ_ZREGIONS.some(e=>e[0]===v.aZFr)?v.aZFr:"all"};
       o.noise=["rate","counts"].includes(v.aZFn)?v.aZFn:"scatter"; o.t=num(v.aZFt);
@@ -27393,7 +27600,7 @@ const ANA_FORMS={
     html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x));
       return `<div class="grid2 ijpdlg"><label for="aPLm">Matrix</label><select id="aPLm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
         <label for="aPLk">Line</label><select id="aPLk">${MX_LINES.map(([k,,t])=>`<option value="${k}"${k===(p.line||"line")?" selected":""}>${t}</option>`).join("")}</select>
-        <label for="aPLp" class="tipd" title="The line's points in order, x and y one point a line">Points</label><textarea id="aPLp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(Array.isArray(p.pts)?p.pts.map(q=>q.join(" ")).join("\n"):"")}</textarea>
+        <label for="aPLp" class="tipd" title="The line's points in order, x and y one point a line">Points</label><textarea id="aPLp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(Array.isArray(p.pts)?ijPtsLines(p.pts,p.br):"")}</textarea>
         <label for="aPLx0" class="tipd" title="The line's first end, in the matrix's X and Y">From X, Y</label><span class="anarows"><input id="aPLx0" type="text" class="num" value="${v(p.x0)}">, <input id="aPLy0" type="text" class="num" aria-label="From Y" value="${v(p.y0)}"></span>
         <label for="aPLx1" class="tipd" title="The line's other end, in the matrix's X and Y">To X, Y</label><span class="anarows"><input id="aPLx1" type="text" class="num" value="${v(p.x1)}">, <input id="aPLy1" type="text" class="num" aria-label="To Y" value="${v(p.y1)}"></span>
         <span></span><label class="chk tipd" title="Every value rounded to single precision first, as ImageJ's 32-bit image holds them"><input type="checkbox" id="aPLs"${p.single?" checked":""}> Values as ImageJ holds them</label>
@@ -27407,7 +27614,7 @@ const ANA_FORMS={
       const show=()=>{ const b=$("#aPLk").value!=="line", hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e) (e.closest(".anarows")||e).hidden=h; if(l) l.hidden=h; };
         hide("aPLt",$("#aPLn").value!=="rate"); hide("aPLp",!b); hide("aPLx0",b); hide("aPLx1",b); hide("aPLw",b); hide("aPLf",b); };
       const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aPLmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), x=ijLineProfile(matOf(o.mat),o);
-        el.textContent=x.fail?x.fail:`${x.n} samples: in ImageJ, ${x.macro}`; };
+        el.textContent=x.fail?x.fail:`${x.n} samples: in ImageJ, ${ijMacroShort(x.macro)}`; };
       box.addEventListener("input",msg); box.addEventListener("change",e=>{ if(e.target.id==="aPLn"||e.target.id==="aPLk") show(); msg(); }); show(); msg(); },
     read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; };
       if(v.aPLk==="pline"||v.aPLk==="fline") return {mat:v.aPLm||null,line:v.aPLk,pts:ijParsePts(v.aPLp),single:!!v.aPLs,noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:"none"};   // a width and a fit are a straight line's
@@ -27550,6 +27757,23 @@ const ANA_FORMS={
       return ""; },
     valid(r){ return !ANA_FORMS.ijproc.why(r); },
     inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+  ijselmask:{noGroup:true,
+    html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), k=IJ_REGIONS.some(e=>e[0]===p.region)?p.region:"rect", v=x=>x==null?"":esc(String(x)), pts=Array.isArray(p.pts)?ijPtsLines(p.pts,p.br):"";
+      return `<div class="grid2 ijkdlg"><label for="aSKm">Matrix</label><select id="aSKm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
+        <label for="aSKr">Selection</label><select id="aSKr">${IJ_REGIONS.map(([k2,t])=>`<option value="${k2}"${k2===k?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aSKx0" class="tipd" title="The cells whose X lies within these, the edges included">X from</label><span class="anarows"><input id="aSKx0" type="text" class="num" value="${v(p.x0)}"> to <input id="aSKx1" type="text" class="num" aria-label="X to" value="${v(p.x1)}"></span>
+        <label for="aSKy0" class="tipd" title="The cells whose Y lies within these, the edges included">Y from</label><span class="anarows"><input id="aSKy0" type="text" class="num" value="${v(p.y0)}"> to <input id="aSKy1" type="text" class="num" aria-label="Y to" value="${v(p.y1)}"></span>
+        <label for="aSKp" class="tipd" title="The polygon's corners, x and y one corner a line; an empty line begins another outline, so a hole is one inside the other. A cell is in it when its centre is">Corners</label><textarea id="aSKp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(pts)}</textarea></div><p class="note" id="aSKmsg" aria-live="polite"></p>`; },
+    wire(box,p){ const F=ANA_FORMS.ijselmask, vals=()=>{ const r={}; box.querySelectorAll("input,select,textarea").forEach(el=>{ if(el.id) r[el.id]=el.value; }); return r; };
+      const show=()=>{ const k=$("#aSKr").value, hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e) (e.closest(".anarows")||e).hidden=h; if(l) l.hidden=h; }; hide("aSKx0",k!=="rect"&&k!=="oval"); hide("aSKy0",k!=="rect"&&k!=="oval"); hide("aSKp",k!=="poly");
+        const w=F.why(vals()), el=$("#aSKmsg"); el.textContent=w; el.hidden=!w; };
+      box.addEventListener("input",show); box.addEventListener("change",show); show(); },
+    read(v,p0){ const o={mat:v.aSKm||null,region:IJ_REGIONS.some(e=>e[0]===v.aSKr)?v.aSKr:"rect"}, num=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; };
+      if(o.region==="rect"||o.region==="oval"){ o.x0=num(v.aSKx0); o.x1=num(v.aSKx1); o.y0=num(v.aSKy0); o.y1=num(v.aSKy1); } if(o.region==="poly") o.pts=ijKeepSub(o,ijParsePts(v.aSKp),p0); return o; },
+    why(r){ const o=ANA_FORMS.ijselmask.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix."; if((o.region==="rect"||o.region==="oval")&&[o.x0,o.x1,o.y0,o.y1].some(v=>v==null)) return "Give the edges in X and Y as numbers.";
+      if(o.region==="poly"){ if(o.pts.bad) return `"${o.pts.bad}" is not a corner: write x and y, one corner a line.`; if(o.pts.length<3) return "A polygon needs three corners at least."; } const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G.fail; const R=ijRegion(G,matAxis(s.x,s.nx),matAxis(s.y,s.ny),ijRegOf(o)); return R.fail||""; },
+    valid(r){ return !ANA_FORMS.ijselmask.why(r); },
+    inp(p,inp){ inp.mat=p.mat; } },
   ijbinary:{noGroup:true,
     html(p){ const M=matAll().filter(q=>!matFromAna(q.s.id,S.anaEdit)), sid=p.mat&&M.some(q=>q.s.id===p.mat)?p.mat:(M.some(q=>q.s.id===matFront())?matFront():(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x)), op=IJ_BIN.some(e=>e[0]===p.op)?p.op:"erode", o=Object.assign(binOpts(),p);
       return `<div class="grid2 bndlg"><label for="aBNm">Matrix</label><select id="aBNm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
@@ -27973,6 +28197,7 @@ function anaReads(x,y,seen){ seen=seen||new Set(); if(!x||seen.has(x)) return fa
 function anaResOk(c,a0){ return !a0||(c.ana!==a0.id&&!anaReads(c.ana,a0.id)); }
 async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kind]||{}, p=P(); if(!K||!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
   const a0=o.id?anaOf(o.id):null, sid=a0?sheetOf(colById(a0.in.cols[0])||{})||curSheet():anaOfSheet(curSheet())&&!K.resIn?SHEET0.id:curSheet();
+  S.anaP0=a0?a0.p||{}:o.p||{};   // what its form opens with (ijKeepSub)
   S.anaEdit=a0?a0.id:null;   // a Process analysis is never offered a matrix made from its own (matFromAna)
   // A kind that takes another analysis's results (resIn: an inverse FFT reads an FFT's) offers them, but never its own
   // or those of an analysis that reads it, so no circle can be made.
@@ -29333,7 +29558,7 @@ function matClean(p){ if(p.mats==null) return; if(!Array.isArray(p.mats)){ delet
     const o={id:b.id,name:str(b.name)||"MBook",sheets}; if(b.comp&&typeof b.comp==="object"){ const c=compClean(b.comp); if(c) o.comp=c; }   /* its channels shown together (I.7) */
     if(b.zpos&&typeof b.zpos==="object"){ const z=zposClean(b.zpos); if(z) o.zpos=z; }   /* its slices' positions (FIJI_SPEC F.5) */
     if(Array.isArray(b.rois)){ const fin=v=>typeof v==="number"&&Number.isFinite(v), rois=b.rois.filter(r=>r&&typeof r==="object"&&typeof r.id==="string"&&IJ_ROI_KINDS.some(e=>e[0]===r.kind)).slice(0,1000).map(r=>{   /* the ROI Manager's selections (IMAGE_SPEC I.4) */
-        const q={id:r.id.slice(0,40),name:str(r.name)||r.kind,kind:r.kind}, np={poly:3,pline:2,angle:3,point:1}[r.kind]; if((r.kind==="poly"&&(r.sub==="free"||r.sub==="traced"))||(r.kind==="pline"&&r.sub==="free")) q.sub=r.sub;
+        const q={id:r.id.slice(0,40),name:str(r.name)||r.kind,kind:r.kind}, np={poly:3,pline:2,angle:3,point:1}[r.kind]; Object.assign(q,ijSubs(r));
         if(np){ q.pts=(Array.isArray(r.pts)?r.pts:[]).filter(t=>Array.isArray(t)&&fin(t[0])&&fin(t[1])).slice(0,r.kind==="angle"?3:ROI_PTS).map(t=>[t[0],t[1]]); return q.pts.length>=np?q:null; }
         return fin(r.x0)&&fin(r.x1)&&fin(r.y0)&&fin(r.y1)?Object.assign(q,{x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1}):null; }).filter(Boolean); if(rois.length) o.rois=rois; }
     return o; }).filter(b=>b.sheets.length);
@@ -29996,8 +30221,8 @@ function ijzStart(sid){ sid=sid||matFront(); return {mat:sid||null,method:zpLast
 function ijzpStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {}; const st=mxStFor(sid), n7=v=>+(+v).toPrecision(12), o=Object.assign({mat:sid,region:"all"},noiseStart(s));
   const r=st&&st.roi?mxRoiNow(st,s):null;
   if(r&&(r.kind==="rect"||r.kind==="oval")) return Object.assign(o,{region:r.kind,x0:n7(r.x0),x1:n7(r.x1),y0:n7(r.y0),y1:n7(r.y1)});
-  if(r&&r.kind==="poly"&&r.pts&&r.pts.length>=3) return Object.assign(o,{region:"poly",pts:r.pts.map(q=>[n7(q[0]),n7(q[1])])},r.sub?{sub:r.sub}:{});
-  if(r&&r.kind==="pline") return Object.assign(o,{region:"pline",pts:r.pts.map(q=>[n7(q[0]),n7(q[1])])},r.sub?{sub:r.sub}:{});
+  if(r&&r.kind==="poly"&&r.pts&&r.pts.length>=3) return Object.assign(o,{region:"poly",pts:r.pts.map(q=>[n7(q[0]),n7(q[1])])},ijSubs(r));
+  if(r&&r.kind==="pline") return Object.assign(o,{region:"pline",pts:r.pts.map(q=>[n7(q[0]),n7(q[1])])},ijSubs(r));
   if(r&&r.kind==="line") return Object.assign(o,{region:"line",x0:n7(r.x0),y0:n7(r.y0),x1:n7(r.x1),y1:n7(r.y1)});
   if(r&&r.kind==="point"&&r.pts&&r.pts.length){ const q=r.pts[r.pts.length-1]; return Object.assign(o,{region:"rect",x0:n7(q[0]),x1:n7(q[0]),y0:n7(q[1]),y1:n7(q[1])}); }
   if(st&&st.isel&&(st.r!==st.er||st.c!==st.ec)){ const X=matAxis(s.x,s.nx), Y=matAxis(s.y,s.ny); return Object.assign(o,{region:"rect",x0:n7(X[st.c]),x1:n7(X[st.ec]),y0:n7(Y[st.r]),y1:n7(Y[st.er])}); }
@@ -30012,8 +30237,7 @@ function ijzShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; c
   const r=q.region; if(r.kind==="all"){ toast("The profile is of the whole matrix."); return; } if(!ijMapOf(q.mat)) return; const n7=v=>+(+v).toPrecision(12);
   if(r.kind==="line"){ addAnno({t:"arrow",x:r.x0,y:r.y0,x2:r.x1,y2:r.y1,head:"end",lw:1.5,text:a.name,lpos:"top"},`drew the line of ${a.name} on the map of ${matName(q.mat)}`); }
   else { const R=ijMeasure({nx:s.nx,ny:s.ny,x:s.x,y:s.y,z:s.z.map(()=>0)},r); if(R.fail){ toast(R.fail); return; }
-    const an=r.kind==="poly"?{t:"poly",pts:r.pts.map(c=>[+c[0],+c[1]]),lw:1.5}:{t:r.kind==="oval"?"ellipse":"rect",x:n7(R.bx),y:n7(R.by),x2:n7(R.bx+R.w),y2:n7(R.by-R.h),lw:1.5};
-    addAnno(Object.assign(an,{text:a.name,lpos:"top"}),`drew the region of ${a.name} on the map of ${matName(q.mat)}`); }
+    ijRegAnnos(r,[R.bx,R.by,R.w,R.h],a.name,`drew the region of ${a.name} on the map of ${matName(q.mat)}`); }
   toast(`The ${r.kind==="line"?"line":"region"} of ${a.name} is drawn on the map of ${matName(q.mat)}.`,{action:"Undo",run:undo}); }
 /* ---- Make Montage and Reslice (FIJI_SPEC F.5, its second half): their starts, the montage's fill from the display, a stack written by
    an analysis, the montage's labels over its image. ---- */
@@ -30312,6 +30536,7 @@ function mxImgDraw(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg")
     if(roi&&roi.kind==="oval"){ ctx.beginPath(); ctx.ellipse((X0+X1)/2,(Y0+Y1)/2,Math.max(0.5,(X1-X0)/2),Math.max(0.5,(Y1-Y0)/2),0,0,2*Math.PI); ctx.stroke(); }
     else ctx.strokeRect(X0,Y0,Math.max(0,X1-X0),Math.max(0,Y1-Y0));
     if(roi) mxHandlesDraw(ctx,g,mxHandles(g,st,s)); }
+  if(st.comb) mxShape(ctx,g,st.comb.roi,"#ffff00",false);   // the selection a new shape is added to or cut from
   if(st.draft) mxShape(ctx,g,{kind:"pline",pts:st.draft.pts.concat(st.draft.cur?[st.draft.cur]:[])},"#ffff00",false);
   mxRdMarks(ctx,g,s,st,A); ctx.restore(); ctx.setTransform(1,0,0,1,0,0);
   if(A.on) mxAxesDraw(ctx,g,s,A); mxRdTags(ctx,g,s,st,A);
@@ -30564,8 +30789,7 @@ function mxMenuItems(id,k){ const st=mxSt(mxBid(id)), sid=st.sid, s=matOf(sid), 
   if(k==="edit"){ const u=undoStack[undoStack.length-1], canU=!ro&&undoRun(undoStack)>0;
     return [{label:canU?`Undo ${u.label}`:"Undo",kbd:"Ctrl+Z",enabled:canU,run:undo},"-",
       {label:"Copy",kbd:"Ctrl+C",title:"The cells selected, as tab-separated text",run:()=>copyText(mxSelText(s,mxSel(st)),"The cells")},"-",
-      {label:"Selection",sub:()=>[{label:"Select all",kbd:"Ctrl+A",run:()=>mxSelectAll(id)},{label:"Select none",kbd:"Shift+A",enabled:sel||!!st.draft,run:()=>mxSelectNone(id)},{label:"Restore selection",kbd:"Shift+E",enabled:!!st.lastSel,title:"The selection before this one; again, the other way",run:()=>mxSelectRestore(id)},"-",
-        {label:"Add to manager",kbd:"T",enabled:!ro&&sel,title:"Into the book's ROI Manager (Analyze › Tools › ROI Manager)",run:()=>mxRoiAdd(id)}]},
+      {label:"Selection",sub:()=>mxSelItems(id)},
       {label:"Options",sub:()=>[{label:"Wand tool…",title:"The wand's tolerance and mode (a second press on the tool opens it too)",run:()=>mxWandDlg(id)}]}]; }
   if(k==="image") return [{label:"Adjust",sub:()=>[{label:"Brightness/Contrast…",kbd:"Shift+C",title:"The range of values the lookup table spans, beside the image (C too)",run:()=>mxBcOpen(sid)},
       {label:"Threshold…",kbd:"Shift+T",title:"The cells in a range of values shown in red, by one of ImageJ's sixteen methods or by hand, beside the image",run:()=>mxThOpen(sid)},
@@ -30613,7 +30837,7 @@ function mxMenuItems(id,k){ const st=mxSt(mxBid(id)), sid=st.sid, s=matOf(sid), 
    right-click or the down arrow lists them (MX_LINES; st.lt the one last chosen); on the wand's, the same opens its settings. */
 const MX_LINES=[["line","line","Straight line","drag from one end to the other"],["pline","pline","Segmented line","click each point, double-click or Enter to finish"],["fline","fline","Freehand line","drag along it"]];
 const mxToolKey=t=>t==="pline"||t==="fline"?"line":t;
-const MX_TOOLS=[["rect","rect","Rectangle: drag over cells"],["oval","ellipse","Oval: drag its bounding cells"],["poly","poly","Polygon: click each corner, double-click or Enter to finish"],["free","free","Freehand: drag round an area"],["line","line","Straight line: drag from one end to the other (K profiles it); press again for segmented and freehand lines"],["angle","angle","Angle: click three points, the second its corner"],["point","point","Points: click each one"],["wand","wand","Wand: click a cell to outline the cells joined to it; press again for its tolerance and mode"],["zoom","zoom","Magnifying glass: a click zooms in about the pointer, Alt+click or a right-click out"],["hand","pan","Hand: drag to move the image (Space+drag with any tool)"],["reader","reader","Data reader: click a cell to read its position and value; the arrows step a cell (Shift: ten); a drag moves the image"],["cross","xylines","X–Y lines: a vertical and a horizontal line, dragged, clicked to or typed, read where they cross and along them"]];
+const MX_TOOLS=[["rect","rect","Rectangle: drag over cells (with a selection there, Shift adds to it and Alt cuts from it)"],["oval","ellipse","Oval: drag its bounding cells (Shift adds to the selection, Alt cuts from it)"],["poly","poly","Polygon: click each corner, double-click or Enter to finish (Shift adds to the selection, Alt cuts from it)"],["free","free","Freehand: drag round an area (Shift adds to the selection, Alt cuts from it)"],["line","line","Straight line: drag from one end to the other (K profiles it); press again for segmented and freehand lines"],["angle","angle","Angle: click three points, the second its corner"],["point","point","Points: click each one, Alt+click takes one out"],["wand","wand","Wand: click a cell to outline the cells joined to it (Shift adds, Alt cuts); press again for its tolerance and mode"],["zoom","zoom","Magnifying glass: a click zooms in about the pointer, Alt+click or a right-click out"],["hand","pan","Hand: drag to move the image (Space+drag with any tool)"],["reader","reader","Data reader: click a cell to read its position and value; the arrows step a cell (Shift: ten); a drag moves the image"],["cross","xylines","X–Y lines: a vertical and a horizontal line, dragged, clicked to or typed, read where they cross and along them"]];
 // A point of the image (in X and Y) on the box and back, through the cells' extent (the image drawn evenly, as ImageJ's).
 function mxD2S(g,x,y){ const e=g.e; return {x:g.tx+(x-e.x0)/(e.x1-e.x0)*g.nx*g.mx, y:g.ty+(e.y1-y)/(e.y1-e.y0)*g.ny*g.my}; }
 function mxS2D(g,px,py){ const e=g.e; return [e.x0+(px-g.tx)/(g.mx*g.nx)*(e.x1-e.x0), e.y1-(py-g.ty)/(g.my*g.ny)*(e.y1-e.y0)]; }
@@ -30624,7 +30848,7 @@ function mxShape(ctx,g,r,col,handles,label){ if(!r) return; const d=g.dpr; ctx.s
   const P=q=>mxD2S(g,q[0],q[1]); let lab=null;
   if(r.kind==="rect"||r.kind==="oval"){ const hx=(g.e.x1-g.e.x0)/g.nx/2, hy=(g.e.y1-g.e.y0)/g.ny/2, a=P([Math.min(r.x0,r.x1)-hx,Math.max(r.y0,r.y1)+hy]), b=P([Math.max(r.x0,r.x1)+hx,Math.min(r.y0,r.y1)-hy]);
     ctx.beginPath(); if(r.kind==="oval") ctx.ellipse((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)/2,Math.abs(b.y-a.y)/2,0,0,2*Math.PI); else ctx.rect(a.x,a.y,b.x-a.x,b.y-a.y); ctx.stroke(); lab=a; }
-  else if((r.kind==="poly"||r.kind==="pline"||r.kind==="angle")&&r.pts&&r.pts.length){ ctx.beginPath(); r.pts.forEach((q,i)=>{ const t=P(q); if(i) ctx.lineTo(t.x,t.y); else ctx.moveTo(t.x,t.y); }); if(r.kind==="poly") ctx.closePath(); ctx.stroke(); lab=P(r.pts[0]);
+  else if((r.kind==="poly"||r.kind==="pline"||r.kind==="angle")&&r.pts&&r.pts.length){ ctx.beginPath(); for(const R of r.br?ijRings(r.pts,r.br):[r.pts]){ R.forEach((q,i)=>{ const t=P(q); if(i) ctx.lineTo(t.x,t.y); else ctx.moveTo(t.x,t.y); }); if(r.kind==="poly") ctx.closePath(); } ctx.stroke(); lab=P(r.pts[0]);
     if(handles&&!r.sub) mxHandlesDraw(ctx,null,r.pts.map(P)); }
   else if(r.kind==="line"){ const a=P([r.x0,r.y0]), b=P([r.x1,r.y1]); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); lab=a; if(handles) mxHandlesDraw(ctx,null,[a,b]); }
   else if(r.kind==="point") (r.pts||[]).forEach((q,i)=>{ const t=P(q), x=Math.round(t.x)+0.5, y=Math.round(t.y)+0.5; ctx.beginPath(); ctx.moveTo(x-5,y); ctx.lineTo(x+6,y); ctx.moveTo(x,y-5); ctx.lineTo(x,y+6); ctx.stroke(); if(i===0) lab=t; });
@@ -30642,7 +30866,7 @@ function mxHandles(g,st,s){ const r=st.roi; if(!r) return [];
 function mxOnRoi(g,st,s,px,py){ const r=mxRoiNow(st,s); if(!r) return false; const P=q=>mxD2S(g,q[0],q[1]);
   if(r.kind==="rect"||r.kind==="oval"){ const q=mxSel(st), a=mxCellRect(g,q.r0,q.c0), b=mxCellRect(g,q.r1,q.c1), x0=Math.min(a.x,b.x), y0=Math.min(a.y,b.y), x1=Math.max(a.x+a.w,b.x+b.w), y1=Math.max(a.y+a.h,b.y+b.h);
     if(r.kind==="rect") return px>=x0&&px<=x1&&py>=y0&&py<=y1; const cx=(x0+x1)/2, cy=(y0+y1)/2, rx=(x1-x0)/2||1, ry=(y1-y0)/2||1; return ((px-cx)/rx)**2+((py-cy)/ry)**2<=1; }
-  if(r.kind==="poly"){ const V=r.pts.map(P); let inn=false; for(let i=0,j=V.length-1;i<V.length;j=i++){ const a=V[i], b=V[j]; if((a.y>py)!==(b.y>py)&&px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x) inn=!inn; } return inn; }
+  if(r.kind==="poly"){ let inn=false; for(const R of ijRings(r.pts,r.br)){ const V=R.map(P); for(let i=0,j=V.length-1;i<V.length;j=i++){ const a=V[i], b=V[j]; if((a.y>py)!==(b.y>py)&&px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x) inn=!inn; } } return inn; }
   if(r.kind==="line"||r.kind==="pline"||r.kind==="angle"){ const V=(r.pts||[[r.x0,r.y0],[r.x1,r.y1]]).map(P);
     for(let i=1;i<V.length;i++){ const a=V[i-1], b=V[i], dx=b.x-a.x, dy=b.y-a.y, L=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/L)); if(Math.hypot(a.x+t*dx-px,a.y+t*dy-py)<=4) return true; } return false; }
   if(r.kind==="point") return (r.pts||[]).some(q=>{ const t=P(q); return Math.hypot(t.x-px,t.y-py)<=5; });
@@ -30661,12 +30885,94 @@ function mxOverlay(ctx,g,s,st){ mxMontLabels(ctx,g,s); const b=matBookOf(s.id); 
       if(rep.ijpa.labels.length<=400){ ctx.fillStyle="#00ffff"; ctx.font="10px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; rep.ijpa.labels.forEach(([x,y,n])=>{ const t=mxD2S(g,x,y); ctx.fillText(String(n),t.x,t.y); }); } }
     if(rep.ijm&&rep.ijm.mat===s.id&&rep.ijm.region&&rep.ijm.region.kind!=="all"){ ctx.restore(); mxShape(ctx,g,rep.ijm.region,"#00ffff",false); ctx.save(); ctx.setTransform(d,0,0,d,0,0); ctx.strokeStyle="#00ffff"; } });
   ctx.restore(); }
+/* ---- Edit › Selection (FIJI_SPEC F.6): ijSelect's commands on the selection of the image. What one makes replaces the selection
+   (Restore selection, Shift+E, goes back); a command with settings shows what it would make on the image as they are typed. ---- */
+// The selection a command works on: the shape drawn, or the cells selected as a rectangle; null with none.
+const mxSelOf=(st,s)=>mxRoiNow(st,s)||(st.isel?mxRoiNow(Object.assign({},st,{roi:{kind:"rect"}}),s):null);
+const mxSelSnap=st=>JSON.parse(JSON.stringify({roi:st.roi||null,r:st.r,c:st.c,er:st.er,ec:st.ec,isel:!!st.isel,roiId:st.roiId||null}));
+function mxSelCmd(id,op,o){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return false; if(st.view!=="img") mxSetView(id,"img"); const r=mxSelOf(st,s); if(!r){ toast("Select something on the image first."); return false; }
+  const g=ijSelect({nx:s.nx,ny:s.ny,x:s.x,y:s.y},r,op,o); if(g.fail){ toast(g.fail); return false; } mxRoiKeepLast(st); st.roiId=null; if(!mxRoiSet(st,s,g.roi)){ toast("The selection would lie outside the matrix."); return false; } mxSelDrawn(id,st); return true; }
+// Shift or Alt with a tool: the shape just drawn added to the area before it, or cut out of it; given up, the area before is back.
+function mxCombOff(st){ const c=st.comb; if(!c) return; st.comb=null; if(c.last.sid!==st.sid) return; Object.assign(st,c.last); st.isel=true; }
+function mxCombine(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), c=st.comb; if(!c||!s) return; if(c.last.sid!==st.sid){ st.comb=null; return; } const b=mxRoiNow(st,s), g=b?ijSelect({nx:s.nx,ny:s.ny,x:s.x,y:s.y},c.roi,c.op,{b}):{fail:"There is nothing to add."};
+  mxCombOff(st); if(g.none){ mxSelectNone(id); return; } if(g.fail){ toast(g.fail); mxSelDrawn(id,st); return; } mxRoiKeepLast(st); st.roiId=null; mxRoiSet(st,s,g.roi); mxSelDrawn(id,st); }
+// Create selection: a mask's cells of 255, or the cells in the range of the threshold set on the matrix.
+function mxSelFrom(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const t=matThrOf(s), g=t?ijSelFrom(s,{lo:t.lo,hi:t.hi}):matIsMask(s)?ijSelFrom(s,{lo:255,hi:255}):null;
+  if(!g){ toast("Create selection takes a mask's cells of 255, or the cells in a threshold's range: set one first.",{action:"Threshold…",run:()=>mxThOpen(s.id)}); return; } if(g.fail){ toast(g.fail); return; }
+  if(st.view!=="img") mxSetView(id,"img"); mxRoiKeepLast(st); st.roiId=null; mxRoiSet(st,s,g.roi); mxSelDrawn(id,st); }
+// Create mask: a new matrix, 255 in the selection's cells; with nothing selected, of the threshold set on the matrix, as ImageJ's.
+function mxSelMask(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||S.readOnly) return; const r=st.roi||st.isel&&(st.r!==st.er||st.c!==st.ec)?ijRoiReg(mxSelOf(st,s)):null;
+  if(!r){ if(st.roi){ toast("A mask is made of an area: a line's is Line to area… first."); return; } if(matThrOf(s)){ ijMakeBinary(s.id); return; } toast("Select an area on the image first, or set a threshold.",{action:"Threshold…",run:()=>mxThOpen(s.id)}); return; }
+  const {kind,...o}=r; ijProcRun(s.id,Object.assign({region:kind},JSON.parse(JSON.stringify(o))),"ijselmask"); }
+// The settings a command asks for, as ImageJ's dialogs have them: the last ones typed kept while Kurve is open (S.selO).
+const SEL_DLG={interp:{title:"Interpolate",def:{a:"1",k:false,m:false}},scale:{title:"Scale selection",def:{a:"1.5",b:"1.5",k:true}},rotate:{title:"Rotate selection",def:{a:"15",k:false}},translate:{title:"Translate selection",def:{a:"10",b:"10"}},enlarge:{title:"Enlarge selection",def:{a:"3",u:"c"}},band:{title:"Make band",def:{a:"3",u:"c"}},toarea:{title:"Line to area",def:{a:"3"}},specify:{title:"Specify",def:{u:"c",k:false,m:false,q:false}}};
+async function mxSelDlg(id,op){ const st=mxSt(mxBid(id)), s=matOf(st.sid), Q=SEL_DLG[op]; if(!s||!Q) return; if(st.view!=="img") mxSetView(id,"img"); const r0=mxSelOf(st,s); if(!r0&&op!=="specify"){ toast("Select something on the image first."); return; }
+  const G=mxGeomOf(s); if(G.fail){ toast(G.fail); return; } const M={nx:s.nx,ny:s.ny,x:s.x,y:s.y}, keep=mxSelSnap(st), D=Object.assign({},Q.def,S.selO&&S.selO[op]), xu=s.xunit||"", yu=s.yunit||"", u2=xu||yu?(xu===yu?xu:`${xu||"X"} and ${yu||"Y"}`):"";
+  const num=v=>{ const x=parseNum(String(v==null?"":v).trim()); return Number.isFinite(x)?x:null; }, sh=v=>String(+(+v).toPrecision(8));
+  const inp=(n,l,t)=>`<label for="sd${n}"${t?` class="tipd" title="${t}"`:""}>${l}</label><input id="sd${n}" type="text" class="num" value="${esc(D[n.toLowerCase()]==null?"":String(D[n.toLowerCase()]))}">`;
+  const chk=(n,l,t)=>`<span></span><label class="chk${t?" tipd":""}"${t?` title="${t}"`:""}><input type="checkbox" id="sd${n}"${D[n.toLowerCase()]?" checked":""}> ${l}</label>`;
+  const unit=(l,t)=>`<label for="sdU"${t?` class="tipd" title="${t}"`:""}>${l}</label><select id="sdU"><option value="c">Cells</option>${xu?`<option value="u"${D.u==="u"?" selected":""}>${esc(op==="specify"?u2:xu)}</option>`:""}</select>`;
+  if(op==="specify"){ const b=r0?ijSelect(M,r0,"box").q:{x:s.nx>>2,y:s.ny>>2,w:Math.max(1,s.nx>>1),h:Math.max(1,s.ny>>1)}; if(!b) return; if(!xu) D.u="c"; D.q=r0?r0.kind==="oval"||D.q&&r0.kind!=="rect":D.q; D.px=[b.w,b.h,b.x,b.y]; }
+  // Specify's fields: width, height and a place (the upper left corner, or the middle), in cells or in X and Y's units, and back to pixels
+  const toF=(px,un,mid)=>{ const [w,h,x,y]=px, a=x+(mid?w/2:0), b=y+(mid?h/2:0); return un==="u"?[w*G.pw,h*G.ph,(a-G.xo)*G.pw,(G.yo-b)*G.ph]:[w,h,a,b]; }, toP=(v,un,mid)=>{ const [w,h,a,b]=un==="u"?[v[0]/G.pw,v[1]/G.ph,v[2]/G.pw+G.xo,G.yo-v[3]/G.ph]:v; return [w,h,a-(mid?w/2:0),b-(mid?h/2:0)]; };
+  if(op==="specify"){ const f=toF(D.px,D.u,D.k); [D.a,D.b,D.c,D.d]=f.map(sh); }
+  const html=`<div class="grid2 seldlg">${op==="interp"?inp("A","Interval (cells)","The distance between two points along the outline or the line")+chk("K","Smooth","A freehand or traced selection's points averaged by threes first")+chk("M","Adjust the interval to match","A little smaller, so that the last step is whole")
+    :op==="scale"?inp("A","X scale factor")+inp("B","Y scale factor")+chk("K","About its own centre","Off: about the image's upper left corner, as ImageJ's starts")
+    :op==="rotate"?inp("A","Angle (degrees)","Clockwise; below 0 anticlockwise")+chk("K","About the image's middle","Off: about the middle of its bounding box")
+    :op==="translate"?inp("A","X offset (cells)","To the right; below 0 to the left")+inp("B","Y offset (cells)","Down, as ImageJ's; below 0 up")
+    :op==="enlarge"?inp("A","Enlarge by","Below 0 it shrinks")+(xu?unit("Units"):"")
+    :op==="band"?inp("A","Band size","How far the band reaches beyond the selection, 255 cells at most")+(xu?unit("Units"):"")
+    :op==="toarea"?inp("A","Line width (cells)","How wide an area about the line")
+    :inp("A","Width")+inp("B","Height")+inp("C","X coordinate","Of its left edge, or of its middle")+inp("D","Y coordinate","Of its upper edge, or of its middle")+(xu?unit("Units","The matrix's cells counted from the upper left corner, or the positions of X and Y"):"")+chk("Q","Oval")+chk("M","Square or circle","The height follows the width")+chk("K","Centred","The place is its middle")}</div><p class="note" id="sdMsg" aria-live="polite"></p>`;
+  const read=v=>{ const a=num(v.sdA), b=num(v.sdB), un=v.sdU==="u"&&xu?"u":"c", size=()=>un==="u"?a/G.pw:a; if(a==null||v.sdB!=null&&b==null) return {why:"Give numbers."};
+    if(op==="interp") return {step:a,smooth:!!v.sdK,adjust:!!v.sdM}; if(op==="scale") return {sx:a,sy:b,centred:!!v.sdK}; if(op==="rotate") return {angle:a,image:!!v.sdK}; if(op==="translate") return {dx:a,dy:b}; if(op==="enlarge"||op==="band") return {n:size()}; if(op==="toarea") return {width:a};
+    const c=num(v.sdC), d=num(v.sdD); if(c==null||d==null) return {why:"Give numbers."}; const [w,h,x,y]=toP([a,v.sdM?a:b,c,d],un,!!v.sdK); return {w,h,x,y,oval:!!v.sdQ}; };
+  const work=v=>{ const o=read(v); return o.why?{fail:o.why}:ijSelect(M,r0||{kind:"all"},op,o); };
+  const pr=formDlg({title:Q.title,ok:"OK",focus:"#sdA",clear:mxRoiOnScreen(id,st),html,valid:v=>!work(v).fail});
+  const box=$("#formBody .seldlg"), vals=()=>{ const v={}; box.querySelectorAll("input,select").forEach(e=>{ v[e.id]=e.type==="checkbox"?e.checked:e.value; }); return v; }; let was={u:D.u,k:!!D.k};
+  const show=()=>{ const g=work(vals()), m=$("#sdMsg"); Object.assign(st,mxSelSnap(keep)); if(g.fail){ m.textContent=g.fail; } else { st.roiId=null; mxRoiSet(st,s,g.roi); const q=g.q; m.textContent=(q.k==="rect"||q.k==="oval"?`${q.w} × ${q.h} cells${u2?`, ${fmt(q.w*G.pw,4)} × ${fmt(q.h*G.ph,4)} ${u2}`:""}`:"")||mxSelSay(st,s); } dlgWhole($("#formModal .sheet")); mxSelDrawn(id,st); };
+  if(box){ const sq=()=>{ if(op==="specify"){ const b=$("#sdB"); b.disabled=$("#sdM").checked; if(b.disabled) b.value=$("#sdA").value; } };
+    box.addEventListener("input",()=>{ sq(); show(); });
+    box.addEventListener("change",e=>{ if(op==="specify"&&(e.target.id==="sdU"||e.target.id==="sdK")){ const v=vals(), now={u:v.sdU==="u"?"u":"c",k:!!v.sdK}, F=["sdA","sdB","sdC","sdD"].map(k=>num(v[k])); if(F.every(x=>x!=null)){ toF(toP(F,was.u,was.k),now.u,now.k).forEach((x,i)=>{ $("#"+["sdA","sdB","sdC","sdD"][i]).value=sh(x); }); } was=now; }
+      else if((op==="enlarge"||op==="band")&&e.target.id==="sdU"){ const a=num($("#sdA").value), now=e.target.value; if(a!=null&&now!==was.u) $("#sdA").value=sh(now==="u"?a*G.pw:a/G.pw); was.u=now; } sq(); show(); const m=$("#formModal"); if(m.oninput) m.oninput(); });
+    sq(); show(); }
+  const v=await pr; if(!v){ Object.assign(st,keep); mxSelDrawn(id,st); return; }
+  S.selO=S.selO||{}; S.selO[op]=op==="specify"?{u:v.sdU==="u"?"u":"c",k:!!v.sdK,m:!!v.sdM,q:!!v.sdQ}:{a:v.sdA,b:v.sdB,k:!!v.sdK,m:!!v.sdM,u:v.sdU||"c"};
+  if(keep.roi||keep.isel&&(keep.r!==keep.er||keep.c!==keep.ec)) st.lastSel=Object.assign({sid:st.sid},keep); mxSelDrawn(id,st); }
+// Properties (Y): a selection's name in the ROI Manager and its points in X and Y, to read, copy or type; a rectangle's or an oval's are Specify's.
+async function mxSelProps(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const r=mxSelOf(st,s); if(!r){ toast("Select something on the image first."); return; } if(r.kind==="rect"||r.kind==="oval"){ mxSelDlg(id,"specify"); return; }
+  const b=matBookOf(s.id), kept=(b&&b.rois||[]).find(q=>q.id===st.roiId), pts=r.pts||[[r.x0,r.y0],[r.x1,r.y1]], ro=!!r.sub||pts.length>500, np={poly:3,pline:2,line:2,angle:3,point:1}[r.kind], u=s.xunit||s.yunit?` (${[s.xunit||"X",s.yunit||"Y"].join(", ")})`:"", text=ijPtsLines(pts,r.br,v=>+(+v).toPrecision(9));
+  const read=t=>{ const P=ijParsePts(t); return P.bad?{why:`"${P.bad}" is not a point: write x and y, one point a line.`}:(r.kind==="line"||r.kind==="angle")&&P.length!==np?{why:r.kind==="line"?"A straight line has two points.":"An angle has three points."}:P.length<np?{why:`It needs ${np} point${np===1?"":"s"} at least.`}:{P}; };
+  const pr=formDlg({title:`Properties: ${roiWord(r).toLowerCase()}`,ok:"OK",clear:mxRoiOnScreen(id,st),html:`<div class="grid2 selprops">${kept&&!S.readOnly?`<label for="spN">Name</label><input id="spN" type="text" value="${esc(kept.name)}" spellcheck="false">`:""}
+    <label for="spP">${pts.length} point${pts.length===1?"":"s"}${esc(u)}</label><textarea id="spP" rows="${Math.min(12,Math.max(3,pts.length+1))}" class="mono" spellcheck="false"${ro?" readonly":""}>${esc(text)}</textarea></div><p class="note" id="spMsg" aria-live="polite"></p>`,valid:v=>(ro||!read(v.spP).why)&&(v.spN==null||!!v.spN.trim())});
+  const msg=()=>{ const m=$("#spMsg"); if(m) m.textContent=ro?mxSelSay(st,s):read($("#spP").value).why||mxSelSay(st,s); }; const el=$("#spP"); if(el) el.addEventListener("input",msg); msg();
+  const v=await pr; if(!v) return; if(!ro&&v.spP.trim()!==text.trim()){ const P=read(v.spP).P; mxRoiKeepLast(st); mxRoiSet(st,s,r.kind==="line"?{kind:"line",x0:P[0][0],y0:P[0][1],x1:P[1][0],y1:P[1][1]}:{kind:r.kind,pts:P.map(q=>q.slice())}); mxSelDrawn(id,st); }
+  if(kept&&v.spN!=null&&v.spN.trim()&&v.spN.trim()!==kept.name) matRoisSet(b.id,(b.rois||[]).map(q=>q.id===kept.id?Object.assign({},q,{name:v.spN.trim()}):q),"the selection's name",`renamed the selection ${kept.name} to ${v.spN.trim()}`); }
+// Edit › Selection, in Fiji's order; what a command cannot work on, it waits for, and says.
+function mxSelItems(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), ro=S.readOnly; if(!s) return []; const r=mxSelOf(st,s), k=r&&r.kind, area=!!r&&!!ijRoiReg(r), line=mxIsLine(r), bent=k==="pline", pts=bent||k==="point", need="Select an area on the image first", smooth=!!r&&(r.sub==="ellipse"||r.sub==="spline"), thr=!!matThrOf(s);
+  const it=(label,op,ok,title,why)=>({label,enabled:!!ok,title:ok?title:why||need,run:()=>mxSelCmd(id,op)}), dl=(label,op,ok,title,why)=>({label:label+"…",enabled:!!ok,title:ok?title:why||need,run:()=>mxSelDlg(id,op)});
+  return [{label:"Select all",kbd:"Ctrl+A",run:()=>mxSelectAll(id)},{label:"Select none",kbd:"Shift+A",enabled:!!(st.roi||st.isel||st.draft),run:()=>mxSelectNone(id)},{label:"Restore selection",kbd:"Shift+E",enabled:!!st.lastSel,title:"The selection before this one; again, the other way",run:()=>mxSelectRestore(id)},"-",
+    it("Fit spline","spline",(k==="poly"||bent)&&!smooth&&r.sub!=="comp","A smooth curve through the corners","For a polygon, a freehand or traced area, or a bent line"),
+    it("Fit circle","circle",area||pts,"The circle of the same area and centre; of points or a bent line, the circle nearest them","For an area, points or a bent line"),
+    it("Fit ellipse","ellipse",area,"The ellipse of the same area, centre, length and direction"),
+    it("Fit rectangle","rectfit",area||pts,"The smallest rectangle about it, turned as it is","For an area, points or a bent line"),
+    dl("Interpolate","interp",area||line,"Points evenly spaced along it","For an area or a line"),
+    it("Convex hull","hull",area||pts,"What a rubber band round it would hold","For an area, points or a bent line"),
+    {label:"Make inverse",title:area?"Every cell outside the selection":"With nothing selected, all of it",enabled:!r||area,run:()=>{ if(!r) mxSelectAll(id); else mxSelCmd(id,"inverse"); }},
+    {label:"Create selection",enabled:thr||matIsMask(s),title:thr?"The cells in the threshold's range":matIsMask(s)?"The mask's cells of 255":"On a mask, or with a threshold set",run:()=>mxSelFrom(id)},
+    {label:"Create mask",enabled:!ro&&(area||!r&&thr),title:area||!r&&thr?"A new matrix: 255 in the selection's cells, 0 elsewhere":need,run:()=>mxSelMask(id)},"-",
+    {label:"Properties…",kbd:"Y",enabled:!!r,title:"Its points in X and Y, to read or type, and its name in the ROI Manager",run:()=>mxSelProps(id)},
+    dl("Scale","scale",r,"By a factor along X and along Y","Select something first"),dl("Rotate","rotate",r,"By an angle","Select something first"),dl("Translate","translate",r,"By a number of cells","Select something first"),
+    dl("Enlarge","enlarge",area,"By a distance; below 0 it shrinks"),dl("Make band","band",area,"The cells within a distance outside it"),
+    {label:"Specify…",title:"A rectangle or an oval of an exact size at an exact place",run:()=>mxSelDlg(id,"specify")},
+    it("To bounding box","box",r,"The rectangle about it","Select something first"),dl("Line to area","toarea",line,"The cells within a width of it","For a line"),it("Area to line","toline",area&&r.sub!=="comp","Its outline as a line, to profile"),"-",
+    {label:"Add to manager",kbd:"T",enabled:!ro&&!!r,title:"Into the book's ROI Manager (Analyze › Tools › ROI Manager)",run:()=>mxRoiAdd(id)}]; }
 // Ends a polygon, a segmented line or an angle being clicked, or what is drawn by hand (st.draft {kind, sub, pts, cur}).
 const ROI_PTS=20000;   // the most points a selection keeps
 function mxPolyEnd(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), d=st.draft; if(!d||!s) return; st.draft=null; const g=$(`#w-${id} .mximg`)._g, k=d.kind||"poly";
   const P=d.sub?d.pts:d.pts.filter((q,i)=>{ if(!i||!g) return true; const a=mxD2S(g,...q), b=mxD2S(g,...d.pts[i-1]); return Math.hypot(a.x-b.x,a.y-b.y)>2; });
-  if(P.length<(k==="pline"?2:3)){ if(!d.sub) toast(k==="pline"?"A line has two points at least.":k==="angle"?"An angle has three points: a side's end, its corner, the other side's end.":"A polygon has three corners at least."); mxSelDrawn(id,st); return; }
-  st.roi=Object.assign({kind:k,pts:P.map(q=>[+q[0].toPrecision(12),+q[1].toPrecision(12)])},d.sub?{sub:d.sub}:{}); st.roiId=null; st.isel=true; mxRoiBox(st,s); mxSelDrawn(id,st); }
+  if(P.length<(k==="pline"?2:3)){ if(!d.sub) toast(k==="pline"?"A line has two points at least.":k==="angle"?"An angle has three points: a side's end, its corner, the other side's end.":"A polygon has three corners at least."); mxCombOff(st); mxSelDrawn(id,st); return; }
+  st.roi=Object.assign({kind:k,pts:P.map(q=>[+q[0].toPrecision(12),+q[1].toPrecision(12)])},d.sub?{sub:d.sub}:{}); st.roiId=null; st.isel=true; mxRoiBox(st,s); if(st.comb) mxCombine(id); else mxSelDrawn(id,st); }
 const mxIsLine=r=>!!r&&(r.kind==="line"||r.kind==="pline");
 // The cells round an area drawn with points, as the cells selected (what Crop, Copy and the Cells view take: its bounding rectangle).
 function mxRoiBox(st,s){ const r=st.roi; if(!r||r.kind!=="poly") return; const {X,Y}=matXYOf(s), box=(A,i)=>{ let lo=Infinity, hi=-Infinity; for(const q of r.pts){ if(q[i]<lo) lo=q[i]; if(q[i]>hi) hi=q[i]; } let a=-1, b=-1; for(let k=0;k<A.length;k++) if(A[k]>=lo&&A[k]<=hi){ if(a<0) a=k; b=k; } return a<0?null:[a,b]; };
@@ -30684,8 +30990,8 @@ function mxWandSet(w){ try{ localStorage.setItem("kurve.wand",JSON.stringify(w))
 const mxWandThr=(st,s)=>{ const t=matThrOf(s); return t&&st.thShow!==false?{lo:t.lo,hi:t.hi}:null; };
 function mxWandAt(id,at,quiet){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const w=mxWand(), thr=mxWandThr(st,s), T=ijWandSel(s,{c:at.c,r:at.r,mode:w.mode,tol:w.tol,thr});
   if(!T.fail&&T.pts.length>ROI_PTS) T.fail=`That outline has ${T.pts.length} corners, more than a selection keeps (${ROI_PTS}): a larger tolerance, or a smoothed image, gives a simpler one.`;
-  if(T.fail){ if(!quiet) toast(T.fail); return; }
-  if(!quiet) mxRoiKeepLast(st); st.roi={kind:"poly",sub:"traced",pts:T.pts.map(q=>[+q[0].toPrecision(12),+q[1].toPrecision(12)])}; st.roiId=null; st.isel=true; st.wand={r:at.r,c:at.c,sid:s.id}; mxRoiBox(st,s); mxSelDrawn(id,st);
+  if(T.fail){ if(!quiet) toast(T.fail); mxCombOff(st); return; }
+  if(!quiet&&!st.comb) mxRoiKeepLast(st); st.roi={kind:"poly",sub:"traced",pts:T.pts.map(q=>[+q[0].toPrecision(12),+q[1].toPrecision(12)])}; st.roiId=null; st.isel=true; st.wand={r:at.r,c:at.c,sid:s.id}; mxRoiBox(st,s); if(st.comb){ st.wand=null; mxCombine(id); return; } mxSelDrawn(id,st);
   if(!quiet&&!thr&&!w.tol&&T.xs.length===4&&Math.abs((T.xs[2]-T.xs[0])*(T.ys[2]-T.ys[0]))===1) toast("One cell: none beside it has exactly its value. With a tolerance the wand takes the cells whose values are near it.",{action:"Tolerance…",run:()=>mxWandDlg(id)}); }
 // Edit › Options › Wand tool… (or a second press on the tool), as ImageJ's Wand Tool Options: the outline follows while it is open.
 async function mxWandDlg(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const w0=mxWand(), keep=JSON.parse(JSON.stringify({roi:st.roi,r:st.r,c:st.c,er:st.er,ec:st.ec,isel:st.isel})), live=st.wand&&st.wand.sid===s.id&&st.roi&&st.roi.sub==="traced", thr=mxWandThr(st,s), u=s.zunit?` (${esc(s.zunit)})`:"", sc=wandScatter(s);
@@ -30697,12 +31003,12 @@ async function mxWandDlg(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) 
   const box=$("#formBody .wanddlg"); if(box){ const go=()=>{ const v=read({wdM:$("#wdM").value,wdT:$("#wdT").value}); if(v.tol==null) return; mxWandSet(v); if(live) mxWandAt(id,st.wand,true); }; box.addEventListener("input",go); box.addEventListener("change",go); }
   const v=await pr; if(v){ mxWandSet(read(v)); return; } mxWandSet(w0); if(live){ Object.assign(st,keep); mxSelDrawn(id,st); } }
 // Where the selection is on the screen, with room about it (at most two fifths of the screen each way); null with none.
-function mxRoiOnScreen(id,st){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"), g=box&&box._g, r=st.roi; if(!g||!r||!r.pts||!r.pts.length||st.view!=="img") return null; const b=box.getBoundingClientRect(); let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
-  for(const q of r.pts){ const t=mxD2S(g,q[0],q[1]); x0=Math.min(x0,t.x); x1=Math.max(x1,t.x); y0=Math.min(y0,t.y); y1=Math.max(y1,t.y); } const cx=b.left+(x0+x1)/2, cy=b.top+(y0+y1)/2, w=Math.min(innerWidth*0.4,x1-x0+120), h=Math.min(innerHeight*0.4,y1-y0+120); return {x:cx-w/2,y:cy-h/2,w,h}; }
+function mxRoiOnScreen(id,st){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg"), g=box&&box._g, s=matOf(st.sid), r=s&&mxSelOf(st,s), pts=r&&(r.pts||[[r.x0,r.y0],[r.x1,r.y1]]); if(!g||!pts||!pts.length||st.view!=="img") return null; const b=box.getBoundingClientRect(); let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
+  for(const q of pts){ const t=mxD2S(g,q[0],q[1]); x0=Math.min(x0,t.x); x1=Math.max(x1,t.x); y0=Math.min(y0,t.y); y1=Math.max(y1,t.y); } const cx=b.left+(x0+x1)/2, cy=b.top+(y0+y1)/2, w=Math.min(innerWidth*0.4,x1-x0+120), h=Math.min(innerHeight*0.4,y1-y0+120); return {x:cx-w/2,y:cy-h/2,w,h}; }
 // 1.4826 times the median distance of a matrix's values from their median (of 200 000 of them at most): a tolerance's size, read from the data.
 const wandScatter=s=>{ const v=[], by=Math.max(1,Math.floor(s.z.length/200003)); for(let i=0;i<s.z.length;i+=by){ const q=s.z[i]; if(q!=null) v.push(q); } if(v.length<3) return 0; const a=Float64Array.from(v).sort(), m=quantileSorted(a,0.5), d=Float64Array.from(v,q=>Math.abs(q-m)).sort(); return 1.4826*quantileSorted(d,0.5); };
 // A tool chosen; a second press on a tool that holds more: the line tools' menu, the wand's settings.
-function mxSetTool(id,k){ const st=mxSt(mxBid(id)); st.tool=k; if(MX_LINES.some(e=>e[0]===k)) st.lt=k; st.draft=null; renderMatWin(id); }
+function mxSetTool(id,k){ const st=mxSt(mxBid(id)); st.tool=k; if(MX_LINES.some(e=>e[0]===k)) st.lt=k; st.draft=null; mxCombOff(st); renderMatWin(id); }
 function mxToolMore(id,b){ const k=b.dataset.mxt; if(k==="wand"){ if(mxSt(mxBid(id)).tool!=="wand") mxSetTool(id,"wand"); mxWandDlg(id); return true; } if(k!=="line") return false; const st=mxSt(mxBid(id));
   openMenu(b,[{group:"Lines"}].concat(MX_LINES.map(([q,ic,l,t])=>({label:l,icon:ic,radio:true,checked:(st.lt||"line")===q,title:l+": "+t,run:()=>{ mxSetTool(id,q); const x=mxFocusEl(id); if(x) x.focus({preventScroll:true}); }})))); return true; }
 /* What the selection is, for the window's foot: an area's cells with their mean, least and greatest; a line's length and angle; an
@@ -30724,13 +31030,14 @@ function mxRoiShift(id,dr,dc){ const st=mxSt(mxBid(id)), s=matOf(st.sid), g=$(`#
   if(r.kind==="line"){ const [a,b]=[mv([r.x0,r.y0]),mv([r.x1,r.y1])]; st.roi=Object.assign({},r,{x0:a[0],y0:a[1],x1:b[0],y1:b[1]}); } else st.roi=Object.assign({},r,{pts:r.pts.map(mv)}); }
 // The selection as the ROI Manager keeps it ({id, name, kind, x0, x1, y0, y1, pts}), or null with nothing selected.
 function mxRoiKeep(st,s,name){ const r=mxRoiNow(st,s)||(st.isel?mxRoiNow(Object.assign({},st,{roi:{kind:"rect"}}),s):null); if(!r) return null;
-  const o={id:"r"+Math.random().toString(36).slice(2,9),name:name||"",kind:r.kind}; if(r.sub) o.sub=r.sub; if(r.pts) o.pts=r.pts.map(q=>[+q[0],+q[1]]); else Object.assign(o,{x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1}); return o; }
+  const o=Object.assign({id:"r"+Math.random().toString(36).slice(2,9),name:name||"",kind:r.kind},ijSubs(r)); if(r.pts) o.pts=r.pts.map(q=>[+q[0],+q[1]]); else Object.assign(o,{x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1}); return o; }
 // A selection from the ROI Manager made the one on the image.
 function mxRoiShow(id,r){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||!r) return; mxRoiKeepLast(st); st.roiId=r.id; st.draft=null;
-  if(r.kind==="rect"||r.kind==="oval"){ const {X,Y}=matXYOf(s); st.c=matCellAt(X,r.x0); st.ec=matCellAt(X,r.x1); st.r=matCellAt(Y,r.y0); st.er=matCellAt(Y,r.y1);
-    if(st.c<0||st.ec<0||st.r<0||st.er<0){ toast(`${r.name} lies outside this matrix.`); return; } st.roi={kind:r.kind}; }
-  else st.roi=JSON.parse(JSON.stringify({kind:r.kind,sub:r.sub,x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1,pts:r.pts}));
-  st.isel=true; mxRoiBox(st,s); mxImgDraw(id); mxFoot(id); }
+  if(!mxRoiSet(st,s,r)){ toast(`${r.name} lies outside this matrix.`); return; } mxImgDraw(id); mxFoot(id); }
+// A selection in X and Y made the one on the image: a rectangle's or an oval's cells, else its points. False when it lies outside.
+function mxRoiSet(st,s,r){ if(r.kind==="rect"||r.kind==="oval"){ const {X,Y}=matXYOf(s), q=[matCellAt(X,r.x0),matCellAt(X,r.x1),matCellAt(Y,r.y0),matCellAt(Y,r.y1)]; if(q.some(v=>v<0)) return false; [st.c,st.ec,st.r,st.er]=q; st.roi={kind:r.kind}; }
+  else st.roi=JSON.parse(JSON.stringify(Object.assign({kind:r.kind,x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1,pts:r.pts},ijSubs(r))));
+  st.isel=true; st.draft=null; mxRoiBox(st,s); return true; }
 function matRoisSet(bid,rois,undo,log){ const b=matBooks().find(q=>q.id===bid); if(!b||S.readOnly) return false; pushUndo(undo);
   save({mats:matBooks().map(q=>q.id===bid?Object.assign({},q,{rois}):q)},log); return true; }
 const roiWord=r=>ijRoiName(typeof r==="string"?{kind:r}:r);
@@ -30860,7 +31167,11 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(h&&pk&&(e.altKey||e.shiftKey)&&st.roi.kind!=="angle"){ const i=+h.k.slice(1), P=st.roi.pts.slice(); if(e.altKey){ if(P.length<=(st.roi.kind==="poly"?3:2)){ toast(st.roi.kind==="poly"?"A polygon keeps three corners.":"A line keeps two points."); return; } P.splice(i,1); st.roi=Object.assign({},st.roi,{pts:P}); st.roiId=null; mxRoiBox(st,s); mxSelDrawn(id,st); return; }
       P.splice(i+1,0,P[i].slice()); st.roi=Object.assign({},st.roi,{pts:P}); st.roiId=null; snap.roi=JSON.parse(JSON.stringify(st.roi)); drag=Object.assign(base,{k:"h",h:"v"+(i+1),snap}); return; }
     if(h){ drag=Object.assign(base,{k:"h",h:h.k,snap}); return; }
-    if(!e.shiftKey&&st.roi&&mxOnRoi(g,st,s,p.x,p.y)){ drag=Object.assign(base,{k:"m",snap,a:dcell(g,p.x,p.y)}); return; }
+    // Shift adds what is drawn next to the area selected, Alt cuts it out, as ImageJ's; Alt+click takes a point out
+    if(e.altKey&&st.tool==="point"&&st.roi&&st.roi.kind==="point"){ const i=st.roi.pts.findIndex(q=>{ const t=mxD2S(g,q[0],q[1]); return Math.hypot(t.x-p.x,t.y-p.y)<=6; }); if(i>=0){ mxRoiKeepLast(st); const L=st.roi.pts.filter((q,j)=>j!==i); if(L.length) st.roi=Object.assign({},st.roi,{pts:L}); else st.roi=null; st.roiId=null; mxSelDrawn(id,st); } return; }
+    if((e.shiftKey||e.altKey)&&st.roi&&ijRoiReg(mxRoiNow(st,s))&&["rect","oval","poly","free","wand"].includes(st.tool)){ st.comb={op:e.altKey?"cut":"add",roi:JSON.parse(JSON.stringify(mxRoiNow(st,s))),last:{roi:st.roi,r:st.r,c:st.c,er:st.er,ec:st.ec,sid:st.sid,roiId:st.roiId}};
+      drag=Object.assign(base,{k:st.tool==="poly"?"poly":st.tool==="free"?"free":st.tool==="wand"?"wand":"new",comb:true,kept:true,shift:e.shiftKey,a:dcell(g,p.x,p.y),d0:mxS2D(g,p.x,p.y)}); return; }
+    if(!e.shiftKey&&!e.altKey&&st.roi&&mxOnRoi(g,st,s,p.x,p.y)){ drag=Object.assign(base,{k:"m",snap,a:dcell(g,p.x,p.y)}); return; }
     if(e.shiftKey&&(st.tool==="rect"||st.tool==="oval")){ const c=dcell(g,p.x,p.y); st.er=c.r; st.ec=c.c; st.isel=true; drag=Object.assign(base,{k:"ext"}); mxImgDraw(id); mxFoot(id); return; }
     drag=Object.assign(base,{k:st.tool==="line"?"newline":["poly","pline","angle"].includes(st.tool)?"poly":st.tool==="free"||st.tool==="fline"?"free":st.tool==="wand"?"wand":st.tool==="point"?"pt":"new",a:dcell(g,p.x,p.y),d0:mxS2D(g,p.x,p.y)}); });
   box.addEventListener("pointermove",e=>{ const p=at(e), st=mxSt(bid()), s=matOf(st.sid), g=box._g;
@@ -30875,7 +31186,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
       if((k==="new"||k==="newline"||k==="free")&&!drag.kept){ drag.kept=true; mxRoiKeepLast(st); }
       if(k==="pan"||k==="rd"||k==="zoom"){ box.classList.add("panning"); st.cx=drag.cx-(p.x-drag.x)/st.mag; st.cy=drag.cy-(p.y-drag.y)/(st.mag*mxAspect(s)); }
       else if(k==="ext"){ st.er=c.r; st.ec=c.c; }
-      else if(k==="new"){ st.roi={kind:st.tool}; st.roiId=null; st.r=drag.a.r; st.c=drag.a.c; st.er=c.r; st.ec=c.c; st.isel=true; }
+      else if(k==="new"){ st.roi={kind:st.tool}; st.roiId=null; let i=c.i, j=c.j; if(e.shiftKey&&!drag.comb){ const n=Math.max(Math.abs(i-drag.a.i),Math.abs(j-drag.a.j)), m=Math.min(n,i<drag.a.i?drag.a.i:g.nx-1-drag.a.i,j<drag.a.j?drag.a.j:g.ny-1-drag.a.j); i=drag.a.i+(i<drag.a.i?-m:m); j=drag.a.j+(j<drag.a.j?-m:m); }   // Shift pressed on the way: a square or a circle
+        const E=toC(g,i,j); st.r=drag.a.r; st.c=drag.a.c; st.er=E.r; st.ec=E.c; st.isel=true; }
       else if(k==="free"){ const e0=g.e, q=[Math.max(e0.x0,Math.min(e0.x1,d1[0])),Math.max(e0.y0,Math.min(e0.y1,d1[1]))];   // kept on the image, as ImageJ's
         if(!st.draft){ st.draft={kind:st.tool==="fline"?"pline":"poly",sub:"free",pts:[drag.d0],cur:null}; st.roi=null; st.roiId=null; }
         const L=st.draft.pts, w=L[L.length-1]; if((q[0]!==w[0]||q[1]!==w[1])&&L.length<ROI_PTS) L.push(q); }
@@ -30890,13 +31202,16 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
         else if(r.kind==="line") st.roi=Object.assign({},r,drag.h==="a"?{x0:d1[0],y0:d1[1]}:{x1:d1[0],y1:d1[1]}); }
       else if(k==="m"){ const sn=drag.snap, r=sn.roi;
         if(r.kind==="rect"||r.kind==="oval"){ Object.assign(st,{r:sn.r,c:sn.c,er:sn.er,ec:sn.ec,roi:r}); const di=c.i-drag.a.i, dj=c.j-drag.a.j; mxRoiShift(id,g.fy?-dj:dj,g.fx?-di:di); }
-        else { let dx=d1[0]-sn.d0[0], dy=d1[1]-sn.d0[1]; if(r.sub==="traced"){ const cw=(g.e.x1-g.e.x0)/g.nx, ch=(g.e.y1-g.e.y0)/g.ny; dx=Math.round(dx/cw)*cw; dy=Math.round(dy/ch)*ch; }   // the wand's outline keeps to the cells' edges
+        else { let dx=d1[0]-sn.d0[0], dy=d1[1]-sn.d0[1]; if(r.sub==="traced"||r.sub==="comp"){ const cw=(g.e.x1-g.e.x0)/g.nx, ch=(g.e.y1-g.e.y0)/g.ny; dx=Math.round(dx/cw)*cw; dy=Math.round(dy/ch)*ch; }   // the wand's outline keeps to the cells' edges
           const mv=q=>[q[0]+dx,q[1]+dy]; st.roi=r.kind==="line"?Object.assign({},r,{x0:r.x0+dx,y0:r.y0+dy,x1:r.x1+dx,y1:r.y1+dy}):Object.assign({},r,{pts:r.pts.map(mv)}); } }
       mxImgDraw(id); if(k!=="pan") mxFoot(id); }
     mxRead(id,p); });
-  const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; box.classList.remove("panning"); const d=drag; drag=null; if(d&&d.k==="free"&&e.type==="pointercancel"){ mxSt(bid()).draft=null; mxImgDraw(id); } if(!d||e.type==="pointercancel") return;
+  const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; box.classList.remove("panning"); const d=drag; drag=null; if(d&&d.k==="free"&&e.type==="pointercancel"){ mxSt(bid()).draft=null; mxImgDraw(id); } if(d&&d.comb&&e.type==="pointercancel"){ mxCombOff(mxSt(bid())); mxImgDraw(id); } if(!d||e.type==="pointercancel") return;
     const st=mxSt(bid()), s=matOf(st.sid), g=box._g; if(!s||!g) return;
+    if(d.k==="m"&&!d.moved) d.k=st.tool==="point"?"pt":["poly","pline","angle"].includes(st.tool)?"poly":"m";   // a click inside a selection with a tool that clicks its points
     if(d.k==="free"&&st.draft){ mxPolyEnd(id); return; }
+    if(d.comb&&d.k==="new"){ if(d.moved){ mxCombine(id); return; } mxCombOff(st); if(d.shift&&st.roi&&(st.roi.kind==="rect"||st.roi.kind==="oval")){ const c=dcell(g,d.x,d.y); st.er=c.r; st.ec=c.c; } mxSelDrawn(id,st); return; }
+    if(d.comb&&d.k==="free"){ mxCombOff(st); mxSelDrawn(id,st); return; }
     if(d.k==="wand"||d.k==="m"&&!d.moved&&st.tool==="wand"){ const c=mxImgAt(g,d.x,d.y); if(c) mxWandAt(id,c); return; }
     if(d.moved&&st.roi&&st.roi.pts&&(d.k==="h"||d.k==="m")){ mxRoiBox(st,s); mxFoot(id); }
     if(d.moved){ if(d.k==="new"||d.k==="newline"||d.k==="h"||d.k==="m") { box._sig=null; const rm=$(`#w-${id} .mxroi`); if(rm) rm._sig=null; mxRoiDraw(id); } return; }
@@ -30904,7 +31219,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(d.k==="pan"||d.k==="h"||d.k==="m"||d.k==="ext"||d.k==="xh") return;
     if(d.k==="rd"){ const c=mxImgAt(g,d.x,d.y); if(c){ st.rd={r:c.r,c:c.c}; st.rdHint=""; mxImgDraw(id); } return; }
     const c=dcell(g,d.x,d.y), pt=mxS2D(g,d.x,d.y);
-    if(d.k==="poly"){ if(!st.draft){ mxRoiKeepLast(st); st.draft={kind:st.tool==="pline"||st.tool==="angle"?st.tool:"poly",pts:[pt],cur:null}; st.roi=null; }
+    if(d.k==="poly"){ if(!st.draft){ if(!st.comb) mxRoiKeepLast(st); st.draft={kind:st.tool==="pline"||st.tool==="angle"?st.tool:"poly",pts:[pt],cur:null}; st.roi=null; }
       else { const f=mxD2S(g,...st.draft.pts[0]); if(st.draft.kind==="poly"&&st.draft.pts.length>=3&&Math.hypot(f.x-d.x,f.y-d.y)<=6){ mxPolyEnd(id); return; } const l=mxD2S(g,...st.draft.pts[st.draft.pts.length-1]); if(Math.hypot(l.x-d.x,l.y-d.y)>2) st.draft.pts.push(pt); if(st.draft.kind==="angle"&&st.draft.pts.length===3){ mxPolyEnd(id); return; } }
       mxImgDraw(id); mxFoot(id); return; }
     if(d.k==="pt"){ const {X,Y}=matXYOf(s), q=[X[c.c],Y[c.r]]; st.roi=st.roi&&st.roi.kind==="point"?Object.assign({},st.roi,{pts:st.roi.pts.concat([q])}):{kind:"point",pts:[q]}; st.roiId=null; st.isel=true; mxImgDraw(id); mxRoiDraw(id); mxRead(id); return; }
@@ -30926,6 +31241,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     // Fiji's keys with Shift (as Fiji takes them when Edit › Options › Misc leaves the control key off): Select None, Threshold, Crop, Properties
     if(e.shiftKey&&!ctl&&!e.altKey&&k==="A"){ e.preventDefault(); mxSelectNone(id); return; }
     if(e.shiftKey&&!ctl&&!e.altKey&&k==="E"){ e.preventDefault(); mxSelectRestore(id); return; }
+    if(!ctl&&!e.altKey&&(k==="y"||k==="Y")){ e.preventDefault(); mxSelProps(id); return; }
     if(e.shiftKey&&!ctl&&!e.altKey&&k==="T"){ e.preventDefault(); mxThToggle(id,true); return; }
     if(e.shiftKey&&!ctl&&!e.altKey&&k==="X"){ e.preventDefault(); if(!S.readOnly) matCropDlg(st.sid); return; }
     if(e.shiftKey&&!ctl&&!e.altKey&&k==="P"){ e.preventDefault(); if(!S.readOnly) matDimsDlg(st.sid); return; }
@@ -30937,7 +31253,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(mv){ e.preventDefault(); const g=box._g; let [dr,dc]=mv; if(g){ if(g.fy) dr=-dr; if(g.fx) dc=-dc; }
       if(st.roi&&!e.shiftKey){ mxRoiShift(id,dr,dc); mxImgReveal(id); mxImgDraw(id); mxFoot(id); return; }
       st.isel=true; mxMove(id,[dr,dc],e.shiftKey,ctl); mxRead(id); return; }
-    if(st.draft&&(k==="Enter"||k==="Escape"||k==="Backspace")){ e.preventDefault(); if(k==="Enter") mxPolyEnd(id); else if(k==="Escape") st.draft=null; else { st.draft.pts.pop(); if(!st.draft.pts.length) st.draft=null; } mxImgDraw(id); mxFoot(id); return; }
+    if(st.draft&&(k==="Enter"||k==="Escape"||k==="Backspace")){ e.preventDefault(); if(k==="Enter") mxPolyEnd(id); else if(k==="Escape"){ st.draft=null; mxCombOff(st); } else { st.draft.pts.pop(); if(!st.draft.pts.length){ st.draft=null; mxCombOff(st); } } mxImgDraw(id); mxFoot(id); return; }
     if(k==="Escape"){ if(st.roi||st.isel||st.er!==st.r||st.ec!==st.c){ e.preventDefault(); mxSelectNone(id); } return; }
     if(!ctl&&!e.altKey&&(k==="m"||k==="M")){ e.preventDefault(); mxMeasure(id); return; }
     if(!ctl&&!e.altKey&&(k==="k"||k==="K")){ e.preventDefault(); mxProfile(id); return; }
@@ -30952,6 +31268,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
       {label:"Measure",kbd:"M",title:"ImageJ's Measure of the selection, kept with the book and measured with the others into its Results",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxMeasure(id)},
       {label:"Profile",kbd:"K",title:"The line's profile, plotted",enabled:!S.readOnly&&mxIsLine(st.roi),run:()=>mxProfile(id)},
       {label:"Histogram",kbd:"H",title:"ImageJ's histogram of the selection, or of the whole matrix, with its numbers",run:()=>ijHistDlg(s.id)},
+      {label:"Selection",title:"Edit › Selection's commands: fit a circle, enlarge, a band, turn, scale, a mask…",sub:()=>mxSelItems(id)},
       {label:"Keep the selection",kbd:"T",title:"Into the book's ROI Manager",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxRoiAdd(id)},
       {label:"Results on the image",checked:st.ov!==false,title:"What analyses of this matrix found (maxima, spots, profiles, regions), drawn over it in cyan",run:()=>{ st.ov=st.ov===false; mxImgDraw(id); }},{label:"Axes, colour bar and grid",title:"Shown with the image: axes titled from the file, a colour bar of the values, grid lines",sub:()=>mxAxItems(id)},"-",
       {label:"Copy the cells",kbd:"Ctrl+C",run:()=>copyText(mxSelText(s,mxSel(st)),"The cells")},{label:"Show the cell's value",kbd:"F2",title:"The Cells view at this cell",run:()=>{ mxSetView(id,"cells"); }},
@@ -31231,7 +31548,7 @@ async function ijFftInverse(sid){ sid=sid||matFront(); const s=matOf(sid), a=s&&
   if(!a){ toast("Inverse FFT works on a power spectrum: make one with Process › FFT › FFT, draw on it what to keep or take away, then Inverse FFT (as ImageJ's)."); return; }
   if(!matOf(a.p.mat)){ toast("The matrix this power spectrum was made of has been deleted."); return; }
   const bk=matBookOf(sid), st=bk&&mxSt(bk.id), cur=st&&st.sid===sid?mxRoiNow(st,s):null, ok=r=>!!r&&["rect","oval","poly"].includes(r.kind)&&(r.kind!=="poly"||(r.pts||[]).length>=3);
-  const strip=r=>r.kind==="poly"?{kind:"poly",pts:r.pts.map(q=>[+q[0],+q[1]])}:{kind:r.kind,x0:+r.x0,x1:+r.x1,y0:+r.y0,y1:+r.y1}, rois=(bk&&bk.rois||[]).filter(ok), one=ok(cur)?cur:null;
+  const strip=r=>r.kind==="poly"?Object.assign({kind:"poly",pts:r.pts.map(q=>[+q[0],+q[1]])},ijSubs(r)):{kind:r.kind,x0:+r.x0,x1:+r.x1,y0:+r.y0,y1:+r.y1}, rois=(bk&&bk.rois||[]).filter(ok), one=ok(cur)?cur:null;
   if(!one&&!rois.length){ ijProcRun(a.p.mat,{op:"ifft",regions:[],from:a.id},"ijfft"); return; }
   const v=await formDlg({title:"Inverse FFT",ok:"Inverse FFT",html:`<div class="grid2 ifdlg"><label for="ifW">Regions</label><select id="ifW">${one?`<option value="cur">The ${esc(roiWord(one).toLowerCase())} on the power spectrum</option>`:""}${rois.length?`<option value="rois">The ${rois.length} kept in Selections</option>`:""}<option value="none">None: the matrix back as it was</option></select>
     <label for="ifP" class="tipd" title="Kept: only what the regions cover goes through (ImageJ's white fill), for a smooth image from the middle or one pattern alone. Taken away: what they cover is removed (ImageJ's black fill), for a periodic noise's spots">They are</label><select id="ifP"><option value="filter">Taken away</option><option value="pass">Kept, the rest taken away</option></select></div>
@@ -31258,10 +31575,18 @@ async function exportMatTiff(sid){ sid=sid||matFront(); const s=matOf(sid); if(!
 /* ---- ImageJ's Measure on the page (QUDI_SPEC Q.3) ---- */
 // A polygon's corners as typed: one a line (or between semicolons), x and y apart by spaces, a tab or a comma; .bad the first that is not two numbers.
 // A freehand or a traced area's corners left as they were in the dialog keep its name (o.sub).
-function ijKeepSub(o,pts,p0){ if(p0&&p0.sub&&Array.isArray(p0.pts)&&JSON.stringify(p0.pts)===JSON.stringify(Array.from(pts))) o.sub=p0.sub; return pts; }
-function ijParsePts(t){ const out=[]; for(const ln of String(t||"").split(/[\n;]+/).map(x=>x.trim()).filter(Boolean)){
-    let q=ln.split(/\s+/); if(q.length!==2) q=ln.split(/\s*,\s*/); const v=q.map(x=>parseNum(x));
-    if(q.length!==2||!v.every(Number.isFinite)){ out.bad=ln; continue; } out.push(v); } return out; }
+// A selection's points as text, one a line, an empty line before each outline after the first; and read back (br where an outline begins, bad a line that is no point).
+const ijPtsLines=(pts,br,f)=>pts.map((q,i)=>(i&&Array.isArray(br)&&br.includes(i)?"\n":"")+q.map(f||(v=>v)).join(" ")).join("\n");
+function ijParsePts(t){ const out=[]; out.br=[]; let gap=false; for(const row of String(t||"").split("\n")){ if(!row.trim()){ gap=out.length>0; continue; } for(const l of row.split(";")){ const ln=l.trim(); if(!ln) continue;
+    // "x y", "x, y" or "x,y"; a comma inside a number its decimal mark
+    const v=[ln.replace(/\s*,\s+/g," ").split(/\s+/),ln.split(/\s*,\s*/)].map(q=>q.map(x=>parseNum(x))).find(q=>q.length===2&&q.every(Number.isFinite)); if(!v){ out.bad=ln; continue; }
+    if(gap&&out.length-(out.br[out.br.length-1]||0)>=3) out.br.push(out.length); gap=false; out.push(v); } }
+  if(out.br.length&&out.length-out.br[out.br.length-1]<3) out.br.pop(); return out; }
+// Several outlines typed are a composite; points as the form opened with them keep what they are (drawn by hand, traced, an ellipse…).
+function ijKeepSub(o,pts,p0){ p0=p0||S.anaP0; if(o.region==="poly"&&pts.br&&pts.br.length) Object.assign(o,ijSubs({region:"poly",sub:"comp",br:pts.br.slice()}));
+  else if(p0&&p0.sub&&p0.sub!=="comp"&&Array.isArray(p0.pts)&&JSON.stringify(p0.pts)===JSON.stringify(Array.from(pts))) Object.assign(o,ijSubs({region:o.region==="poly"?"poly":"pline",sub:p0.sub})); return pts; }
+// ImageJ's command under a form, its many numbers cut short (the report has them all).
+const ijMacroShort=m=>m.length>200?m.slice(0,150).replace(/,[^,]*$/,"")+", …":m;
 // The dialog's start: the matrix in front, and its window's selection as a rectangle when it is more than one cell.
 // The ROI Manager's Results: its settings (the matrix measured, single precision); its selections are the book's, from Measure.
 ANA_FORMS.ijrois={noGroup:true,
@@ -31273,17 +31598,19 @@ ANA_FORMS.ijrois={noGroup:true,
   inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }};
 function ijmStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {};
   const st=mxStFor(sid), o=Object.assign({mat:sid,region:"all"},noiseStart(s)), rr=st&&st.roi?mxRoiNow(st,s):null;
-  if(rr&&rr.kind==="poly"){ o.region="poly"; o.pts=rr.pts.map(q=>[+(+q[0]).toPrecision(12),+(+q[1]).toPrecision(12)]); if(rr.sub) o.sub=rr.sub; return o; }
+  if(rr&&rr.kind==="poly"){ o.region="poly"; o.pts=rr.pts.map(q=>[+(+q[0]).toPrecision(12),+(+q[1]).toPrecision(12)]); return Object.assign(o,ijSubs(rr)); }
   if(rr&&rr.kind==="oval"){ const n7=v=>+(+v).toPrecision(12); Object.assign(o,{region:"oval",x0:n7(Math.min(rr.x0,rr.x1)),x1:n7(Math.max(rr.x0,rr.x1)),y0:n7(Math.min(rr.y0,rr.y1)),y1:n7(Math.max(rr.y0,rr.y1))}); return o; }
   if(st&&(st.r!==st.er||st.c!==st.ec)){ const X=matAxis(s.x,s.nx), Y=matAxis(s.y,s.ny), n7=v=>+(+v).toPrecision(12);
     o.region="rect"; o.x0=n7(X[Math.min(st.c,st.ec)]); o.x1=n7(X[Math.max(st.c,st.ec)]); o.y0=n7(Y[Math.min(st.r,st.er)]); o.y1=n7(Y[Math.max(st.r,st.er)]); }
   return o; }
+// A region drawn on a map as annotations, one undo step: a rectangle or an ellipse by its bounding rectangle, a polygon an outline each.
+function ijRegAnnos(r,[bx,by,w,h],name,log){ const n7=v=>+(+v).toPrecision(12), lab={text:name,lpos:"top"};
+  if(r.kind!=="poly"){ addAnno(Object.assign({t:r.kind==="oval"?"ellipse":"rect",x:n7(bx),y:n7(by),x2:n7(bx+w),y2:n7(by-h),lw:1.5},lab),log); return; }
+  const R=ijRings(r.pts,r.br).slice(0,200), one=(P,i)=>addAnno(Object.assign({t:"poly",pts:P.map(c=>[+c[0],+c[1]]),lw:1.5},i?{}:lab),i?undefined:log); if(R.length===1) one(R[0],0); else undoGroup("drawing the region",()=>R.forEach(one)); }
 // The report's Show the region on its map: the matrix's map (made if there is none) with the region drawn over it.
 function ijmShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const q=a.res&&a.res.report&&a.res.report.ijm; if(!q||!matOf(q.mat)){ toast("Its matrix has gone."); return; }
   if(!ijMapOf(q.mat)) return;
-  const [bx,by,w,h]=q.rect, r=q.region, n7=v=>+(+v).toPrecision(12);
-  const an=r.kind==="poly"?{t:"poly",pts:r.pts.map(c=>[+c[0],+c[1]]),lw:1.5}:{t:r.kind==="oval"?"ellipse":"rect",x:n7(bx),y:n7(by),x2:n7(bx+w),y2:n7(by-h),lw:1.5};
-  addAnno(Object.assign(an,{text:a.name,lpos:"top"}),`drew the region of ${a.name} on the map of ${matName(q.mat)}`);
+  ijRegAnnos(q.region,q.rect,a.name,`drew the region of ${a.name} on the map of ${matName(q.mat)}`);
   toast(`The region of ${a.name} is drawn on the map of ${matName(q.mat)}.`,{action:"Undo",run:undo}); }
 // The report's Plot the histogram: the counts as columns against the bins' centres.
 function ijmHist(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const n=p.cols.find(c=>c.ana===id&&c.ak==="hn");
@@ -39678,9 +40005,12 @@ function formDlg(o){
 }
 // A dialog whose settings change something on the screen as they are typed, put beside it (o.clear {x, y, w, h}) and with nothing dimmed:
 // to its right, left, below or above, wherever it fits whole, else at the bottom.
-function dlgBeside(sh,c){ const r=sh.getBoundingClientRect(), W=innerWidth, H=innerHeight, g=12, cl=(v,n,N)=>Math.max(g,Math.min(N-n-g,v)), cx=cl(c.x+c.w/2-r.width/2,r.width,W), cy=cl(c.y+c.h/2-r.height/2,r.height,H);
+const dlgFloor=()=>{ const b=document.querySelector(".statusbar"), r=b&&b.getBoundingClientRect(); return r&&r.height&&r.top>innerHeight/2?Math.min(innerHeight,r.top):innerHeight; };   // the status bar stays in view on a phone
+function dlgBeside(sh,c){ const r=sh.getBoundingClientRect(), W=innerWidth, H=dlgFloor(), g=12, cl=(v,n,N)=>Math.max(g,Math.min(N-n-g,v)), cx=cl(c.x+c.w/2-r.width/2,r.width,W), cy=cl(c.y+c.h/2-r.height/2,r.height,H);
   const at=[[c.x+c.w+g,cy],[c.x-g-r.width,cy],[cx,c.y+c.h+g],[cx,c.y-g-r.height]].find(([x,y])=>x>=g&&y>=g&&x+r.width<=W-g&&y+r.height<=H-g)||[cx,Math.max(g,H-r.height-g)];
   Object.assign(sh.style,{position:"fixed",left:Math.round(at[0])+"px",top:Math.round(at[1])+"px",margin:"0",width:Math.round(r.width)+"px"}); }
+// Kept whole on the screen as its words grow.
+function dlgWhole(sh){ const r=sh.getBoundingClientRect(); if(sh.style.position==="fixed"&&r.bottom>dlgFloor()-8) sh.style.top=Math.max(8,dlgFloor()-8-r.height)+"px"; }
 /* The detector's efficiency or resolution against energy: a table of points (typed, or from the
    counted windows of a calibration source, or from the windows and fitted peaks), the curve's degree,
    and the points with the curve drawn beside them; Save is one undo entry and a log line. */
@@ -39965,7 +40295,7 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
 <p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
-{id:"matrices", g:"Data", t:"Matrices", kw:"freehand lasso draw by hand wand magic wand outline trace tolerance angle protractor segmented line polyline freehand line magnifying glass zoom tool restore selection length distance montage make montage contact sheet tiles reslice orthogonal cut side view xz yz section cross-section scale smallest largest resize stack stacks slice slices z series z stack slider animation z project projection maximum intensity projection mip average intensity sum slices standard deviation median projection z-axis profile z profile images to stack stack to images voxel depth slice spacing rotate by an angle rotation turn translate move shift by cells bin binning shrink downsample block average block sum canvas size pad enlarge border duplicate copy image noise add noise specified noise gaussian noise seed random salt and pepper despeckle remove outliers hot pixels dead pixels spikes remove nans fill empty cells shadows north south east west emboss convolve convolution kernel custom kernel normalize normalise top hat tophat white top hat opening closing grayscale open set value and or xor bitwise image calculator add subtract multiply divide min max average difference copy transparent-zero binary mask erode dilate open close morphology outline fill holes skeleton skeletonize thin distance map edm euclidean ultimate points uep ultimate eroded watershed separate touching particles voronoi make binary binary options fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
+{id:"matrices", g:"Data", t:"Matrices", kw:"fit circle fit ellipse fit rectangle fit spline convex hull make inverse invert selection enlarge shrink selection make band annulus ring background donut specify exact size circle diameter create mask create selection composite add to selection subtract bounding box line to area area to line interpolate selection properties coordinates freehand lasso draw by hand wand magic wand outline trace tolerance angle protractor segmented line polyline freehand line magnifying glass zoom tool restore selection length distance montage make montage contact sheet tiles reslice orthogonal cut side view xz yz section cross-section scale smallest largest resize stack stacks slice slices z series z stack slider animation z project projection maximum intensity projection mip average intensity sum slices standard deviation median projection z-axis profile z profile images to stack stack to images voxel depth slice spacing rotate by an angle rotation turn translate move shift by cells bin binning shrink downsample block average block sum canvas size pad enlarge border duplicate copy image noise add noise specified noise gaussian noise seed random salt and pepper despeckle remove outliers hot pixels dead pixels spikes remove nans fill empty cells shadows north south east west emboss convolve convolution kernel custom kernel normalize normalise top hat tophat white top hat opening closing grayscale open set value and or xor bitwise image calculator add subtract multiply divide min max average difference copy transparent-zero binary mask erode dilate open close morphology outline fill holes skeleton skeletonize thin distance map edm euclidean ultimate points uep ultimate eroded watershed separate touching particles voronoi make binary binary options fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
  lead:"A grid of values Z with its X along the top and its Y down the side, as Origin's matrix: kept in a book of its own, drawn by a graph as a map.",
  body:`<h2>Making one</h2>
 <p>${MP("Data › Matrix")} has three ways in. <em>New matrix…</em> asks for the rows and columns, X and Y from first to last (evenly spaced), and the values: empty, one number in every cell, or a formula. <em>From columns…</em> reads the block selected in the worksheet: its columns become the matrix's columns and its rows the rows; when its first row and first column are numbers running one way and the corner is empty, they are X and Y. <em>From a picture…</em> reads a PNG or JPEG: its grey values (0 to 255, weighted as ITU-R BT.601), or its red, green, blue or opacity; X counts the pixels from the left and Y from the bottom, so the picture is upright on a graph.</p>
@@ -39977,6 +40307,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <p><b>Selections</b> are made as in ImageJ, with the tools on the image's bar, in ImageJ's order: Rectangle (chosen to begin with), Oval, Polygon (a click at each corner, a double click, ${K("Enter")} or a click on the first corner to finish, ${K("Backspace")} for the last corner), Freehand (drag round an area), the lines, Angle (three clicks, the second its corner), Points (a click each), the Wand, the Magnifying glass (a click zooms in about the pointer, ${K("Alt")}+click or a right-click out) and the Hand (to move the image; Space+drag or the middle button with any tool). The window's foot says what the selection is: an area's cells with their mean, least and greatest, a line's length, an angle's degrees, also while they are drawn. The selection is drawn in ImageJ's yellow with its handles: drag a handle to resize it (a rectangle's and an oval's edges go to the cells' boundaries), drag inside it to move it, and the arrows move it a cell; ${K("Esc")} or ${K("Shift+A")} lets go of it, ${K("Ctrl+A")} selects every cell (Edit › Selection). ImageJ's keys: ${K("M")} measures the selection, ${K("K")} plots a line's profile at once, ${K("T")} keeps it. ${K("Shift+E")} (Edit › Selection › Restore selection) brings back the selection before this one. ${K("Shift")}+drag on a corner of a polygon or a segmented line puts another corner there, ${K("Alt")}+click takes one out. Measure…, Profile… and the rest start from the selection.</p>
 <p id="lines"><b>Three lines</b> share a button, marked with a small corner: press it again (or right-click it) for the <em>Straight line</em> (a drag), the <em>Segmented line</em> (a click at each point, a double click or ${K("Enter")} to finish) or the <em>Freehand line</em> (drag along it). ${K("K")} plots the profile of any of them. Along a bent line the samples are a cell from one to the next in a straight line, as ImageJ takes them, so a little more of the line lies between two samples round a corner: the profile's sheet has the distance along the line beside ImageJ's. A freehand line's length is of its points' running mean of three, as ImageJ smooths out the hand's trembling.</p>
 <p id="wand"><b>The Wand</b> outlines the cells joined to the one clicked whose values lie within its <em>tolerance</em> of that cell's: press the tool again, or Edit › Options › <em>Wand tool…</em>, for the tolerance (in the values' unit; the dialog says how much the values scatter) and the mode. <em>8-connected</em> joins cells by a side or a corner, <em>4-connected</em> by a side, <em>Legacy</em> is ImageJ's first way. With a tolerance of 0 it takes cells of exactly one value: right for a mask, a single cell on a scan. While a threshold is shown on the image, it outlines the cells in the threshold's range instead. The outline follows while its dialog is open; it runs along the cells' edges and holds the cells inside it, holes included.</p>
+<p id="selcmds"><b>Edit › Selection</b> (also the image's right-click) has Fiji's commands on the selection, each replacing it (${K("Shift")}+${K("E")} goes back). With an area selected, ${K("Shift")} while the next one is drawn adds it, and ${K("Alt")} cuts it out, whatever tool draws it, so a ring is a circle with a smaller one cut from it; the cells of both are taken, and a selection of several outlines is called <em>Composite</em>. <em>Fit circle</em> gives the circle of the same area and centre, or the one nearest to points clicked on a rim; <em>Fit ellipse</em>, <em>Fit rectangle</em> (the smallest one, turned as it is), <em>Fit spline</em> (a smooth curve through the corners), <em>Convex hull</em>, <em>To bounding box</em> and <em>Interpolate…</em> (points evenly spaced) do as they say. <em>Specify…</em> makes a rectangle or an oval of an exact size at an exact place, in cells or in X and Y's units, by its corner or its middle: a circle 2 µm across centred on an emitter is Oval, Square or circle and Centred ticked, Units µm, Width 2 (ImageJ's selections are whole cells, so the dialog says the size it comes to). <em>Enlarge…</em> grows it by a distance, below 0 shrinks it; <em>Make band…</em> takes the cells within a distance outside it, for a background. <em>Scale…</em>, <em>Rotate…</em> and <em>Translate…</em> move its outline, not the values. <em>Line to area…</em> takes the cells within a width of a line, <em>Area to line</em> an area's outline as a line to profile. <em>Make inverse</em> takes every other cell, <em>Create mask</em> makes a new matrix of 255 in the selection and 0 elsewhere, and <em>Create selection</em> goes back from a mask, or takes the cells in a threshold's range. <em>Properties…</em> (${K("Y")}) lists its points in X and Y to copy or type exactly, and its name in the ROI Manager. A dialog shows what it would make on the image as you type. The selection is worked out as ImageJ works it; where ImageJ is half a pixel off (a hull, a circle or a rectangle fitted to points or a line, a straight line's area) Kurve goes through the points themselves.</p>
 <p>The <b>ROI Manager</b> (Analyze › Tools › ROI Manager) keeps selections with the book, as ImageJ's: a click on one shows it on the image, a double click renames it; Add, Update, Delete, Delete all; <em>Show all</em> draws every one numbered in cyan. <em>Measure</em> (or ${K("M")}) puts a row a selection into the book's <em>Results</em> sheet, ImageJ's columns over an area's cells (a rectangle, an oval, a polygon, what was drawn by hand or traced by the Wand), a line's length, a straight one's angle and its profile's statistics, an angle's degrees, each point's value; the Results follow the matrix as any analysis does. What the analyses of a matrix found is drawn over its image in cyan (Find maxima's maxima, Spots' FWHM ellipses, a profile's line, Measure's region); the image's right-click has <em>Results on the image</em> to hide them.</p>
 <p id="readscan"><b>Axes and reading a scan.</b> Image › <em>Axes, colour bar and grid</em> (also the image's right-click and ${MP("Data › Matrix")}) shows, around the part of the image in view: the <b>axes</b>, numbered in the matrix's units and titled by its own names, as the file gives them (a qudi scan: <em>x position</em> and <em>y position</em>, or <em>z position</em> up the side for a depth scan, in µm); a <b>colour bar</b> of the values (the lookup table over the range shown, titled by the values' name and unit; none for a composite of channels, each having its own range); and <b>grid lines</b> at the axes' numbers. They follow a zoom or a pan, are kept in this browser for every matrix, and are not part of the matrix, its TIFF or its PNG (a figure with axes is ${MP("Plot")}'s). Two tools on the bar read a scan, what they read said beside the image: the <b>Data reader</b> pins the cell clicked (its row and column, X, Y and value, each channel's in a composite); ${K("←")} ${K("→")} ${K("↑")} ${K("↓")} step a cell on the screen (${K("Shift")} ten); <em>Find</em> takes an X and a Y and goes to that cell, bringing it into view; <em>To the top</em> climbs from cell to neighbour while the 3 × 3 cells about it grow brighter, to the top of the object it is on (a bright pixel of shot noise does not stop it); <em>Keep it</em> (or ${K("T")}) puts the cell among the book's selections as a point, one undo step. The <b>X–Y lines</b> are a vertical and a horizontal line through the image (both, or one), dragged, clicked to (each on a cell's centre), moved a cell by the arrows or put at a position typed: beside the image are the value where they cross and the row and the column they lie on, drawn as profiles with their lowest and highest; a click on a profile moves the other line there, so a peak in it is found at once. ${K("Esc")} goes back to the Rectangle. Neither tool changes the matrix. The same tools on the toolbar read a scan's graph (${DA("graph#reader","Reading values")}).</p>
 <p><b>Threshold</b> (the window's Image › Adjust › Threshold…, ${K("Shift+T")}, or ${MP("Analyze › Image › Threshold")}) is ImageJ's Image › Adjust › Threshold: the cells in a range of values drawn in red on the image, the range set by one of ImageJ's sixteen methods (Default, Huang, Intermodes, IsoData, Li, MaxEntropy, Mean, MinError, Minimum, Moments, Otsu, Percentile, RenyiEntropy, Shanbhag, Triangle, Yen), with <em>Dark background</em> for bright objects, or typed. As ImageJ's <code>setAutoThreshold</code> does for a 32-bit image, the values are made 8-bit over their range, the method reads that histogram, and its level is turned back into values, so the range is ImageJ's to the last digit; an empty cell is counted in the lowest bin, as ImageJ counts NaN, unless <em>Leave the empty cells out</em>. The threshold is kept with the matrix (undone with it, never in its record) and stays as numbers when the values change; <em>Auto</em> works it out again. <em>Mask</em> makes a new matrix of 255 in the range and 0 elsewhere (Process › Binary › Convert to mask…, as ImageJ's with a black background), <em>NaN background</em> one with every other value empty; both follow the scan.</p>
@@ -39999,7 +40330,7 @@ ${DL([["Transpose","Rows become columns, and X becomes Y."],["Flip","Left to rig
 <h2 id="imagej">For ImageJ</h2>
 <p>${MP("Publish › Matrix for ImageJ (.tif)")} (or the window's File › Save as › TIFF) writes the matrix in front as ImageJ keeps an image: a 32-bit TIFF, its values in single precision (about seven digits; a missing cell is NaN, which ImageJ leaves out of its measurements), with ImageJ's calibration. Opened in ImageJ, each pixel's centre is the cell's X and Y, in the matrix's units (µm stays µm), Y rising up the image as it does on Kurve's map, and the values' unit is Z's, so Analyze › Measure, a line's profile or the cursor's readout give positions as Kurve and qudi do. ImageJ's calibration is one pixel size per axis, so a matrix whose X or Y is not evenly spaced is refused (Resample… first); the pixel size is written as the fraction ImageJ reads back exactly where one exists.</p>
 <h2 id="measure">Measuring it as ImageJ does</h2>
-<p>${MP("Analyze › Image › Measure…")} (or the window's Analyze › Measure, and Measure a region…) gives ImageJ's Analyze › Measure over the whole matrix, a rectangle or an oval given by its edges in X and Y (the cells selected in the window, to begin with), or a polygon whose corners are typed in X and Y, one a line. The cells are the ones ImageJ would take with the same selection on the TIFF Kurve writes for the matrix: a rectangle the cells whose X and Y lie within its edges, an oval ImageJ's ellipse inscribed in their rectangle, a polygon the cells whose centres are inside it by ImageJ's own rule for a centre on an edge; the dialog says how many and the selection to make in ImageJ to get the same. The result sheet has ImageJ's columns under ImageJ's names, in the matrix's units: Area, Mean, StdDev, Mode (the middle of the fullest of ImageJ's 256 bins), Min, Max, the centroid X and Y, the centre of mass XM and YM, the bounding rectangle BX, BY (its left and upper edges), Width and Height, IntDen, RawIntDen, Median, Skew and Kurt, and the region's histogram in the same 256 bins. Empty cells are left out, as ImageJ leaves out NaN. The numbers are worked out in doubles on the values as they are; <em>Values as ImageJ holds them</em> rounds them to single precision first, as ImageJ's 32-bit image does, so the numbers are ImageJ's to the last digit. One difference is meant: ImageJ works out StdDev, Skew and Kurt from running sums of the values' powers, which lose digits when the values sit on a large offset (its kurtosis can then be meaningless); Kurve works them out from the deviations, so they keep their digits. The analysis follows its matrix: a changed cell measures it again. Its report can draw the region on the matrix's map and plot the histogram.</p>
+<p>${MP("Analyze › Image › Measure…")} (or the window's Analyze › Measure, and Measure a region…) gives ImageJ's Analyze › Measure over the whole matrix, a rectangle or an oval given by its edges in X and Y (the cells selected in the window, to begin with), or a polygon whose corners are typed in X and Y, one a line (an empty line begins another outline: a hole, or a part apart). The cells are the ones ImageJ would take with the same selection on the TIFF Kurve writes for the matrix: a rectangle the cells whose X and Y lie within its edges, an oval ImageJ's ellipse inscribed in their rectangle, a polygon the cells whose centres are inside it by ImageJ's own rule for a centre on an edge; the dialog says how many and the selection to make in ImageJ to get the same. The result sheet has ImageJ's columns under ImageJ's names, in the matrix's units: Area, Mean, StdDev, Mode (the middle of the fullest of ImageJ's 256 bins), Min, Max, the centroid X and Y, the centre of mass XM and YM, the bounding rectangle BX, BY (its left and upper edges), Width and Height, IntDen, RawIntDen, Median, Skew and Kurt, and the region's histogram in the same 256 bins. Empty cells are left out, as ImageJ leaves out NaN. The numbers are worked out in doubles on the values as they are; <em>Values as ImageJ holds them</em> rounds them to single precision first, as ImageJ's 32-bit image does, so the numbers are ImageJ's to the last digit. One difference is meant: ImageJ works out StdDev, Skew and Kurt from running sums of the values' powers, which lose digits when the values sit on a large offset (its kurtosis can then be meaningless); Kurve works them out from the deviations, so they keep their digits. The analysis follows its matrix: a changed cell measures it again. Its report can draw the region on the matrix's map and plot the histogram.</p>
 <h2 id="spots">Spots, beyond ImageJ</h2>
 <p>${MP("Analyze › Image › Spots…")} (or the window's Analyze › Spots…) measures each spot of a scan as ImageJ cannot: where it is to a small fraction of a cell, how wide, how bright above its background, and how sure each number is. The seeds are the maxima ImageJ's Find Maxima gives at the prominence (five times the values' scatter, to begin with). Each spot is fitted with a two-dimensional Gaussian, round or elliptical and turned, on a flat background, over the cells within the <em>window's radius</em> of it (1.5 times the median FWHM measured at the seeds, unless typed). Spots closer than twice that are fitted together, sharing their background, so a neighbour's light is not taken for one's own.</p>
 <p>When the scan's header says how long each cell counted (qudi's scanner clock, or the new format's pixel frequency), each cell is a count with its shot noise, √N: the fit is Poisson's maximum likelihood, the standard errors are those the counts allow, and the reduced χ² near 1 says Poisson's noise is all there is (above 1, the model is missing something: an elliptical spot fitted round, a second spot). Without the pixel time the errors come from the scatter about the fit. <em>Split spots that overlap</em> finds spots that make one maximum together: a spot is added where the residual is largest and kept when the likelihood ratio test of the two fits gives p below 0.001, the new spot is the size of the others and half a FWHM from them, and, for round spots, two round spots explain it better than one elliptical spot by a clear margin (Akaike's criterion, by more than 10). Two spots closer than their FWHM are found that way; for such pairs, choose round spots: two elliptical ones can share the light in several ways.</p>

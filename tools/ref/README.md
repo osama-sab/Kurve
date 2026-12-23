@@ -171,6 +171,12 @@ segmented or freehand line, PolygonRoi's lengths and the Angle tool's degrees, o
 with an island and a line a cell wide, 3 × 2), into `fixtures/ij-tools.json`; SciPy's label, binary_fill_holes and map_coordinates beside.
 Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_tools.py`.
 
+`tools/ref/ij_select.py` (FIJI_SPEC F.6, its second half) is ImageJ 1.54f's Edit › Selection written again from its source, on 25 selections
+of a 34 × 28 image (rectangles, ovals, polygons, areas drawn by hand and traced, composites, lines, points), 503 commands, and 48 random masks
+for Create Selection, into `fixtures/ij-select.json`. The ovals' outlines and the composites turned or scaled are the JDK's own java.awt.geom's,
+by `tools/ref/ij/AwtRef.java` (Kurve's, no ImageJ class in it), so it needs `java`; SciPy's label counts a mask's outlines. Usage: `PYREF=$SC/pyref
+python3.13 -I tools/ref/ij_select.py`.
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,

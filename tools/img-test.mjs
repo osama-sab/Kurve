@@ -206,5 +206,27 @@ console.log("Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines'
   check("a column: Y rising as stored, the empty cell kept as none", col.u.join() === Y.join() && col.v[3] === null && col.v[0] === z[4], col.v.join());
   check("no such row or column: none", matCut(m, "row", 7) === null && matCut(m, "col", -1) === null); }
 
+console.log("Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands");
+{ const S = get("ijSelect"), Geom = get("ijGeom"), Region = get("ijRegion"), Ax = get("matAxis"), H = get("ijHull"), H2 = get("ijHull2"), R = mul(20261223), I = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const ops = ["circle", "ellipse", "rectfit", "hull", "spline", "interp", "inverse", "box", "enlarge", "band", "scale", "rotate", "translate", "toarea", "toline", "add", "cut", "specify"], made = {}, wrong = [], pick = a => a[I(0, a.length - 1)], t0 = Date.now(); let n = 0, words = 0;
+  for (let k = 0; k < 4000; k++) { const nx = I(1, 40), ny = I(1, 40), dx = pick([0.1269841, 1, 0.25, 1e-7, 1e5]), dy = R() < 0.6 ? dx : dx * 0.7, sx = R() < 0.3 ? -1 : 1, sy = R() < 0.3 ? -1 : 1;
+    const M = { nx, ny, x: nx > 1 ? { a: sx * 3 * dx, b: sx * 3 * dx + sx * dx * (nx - 1) } : { v: [3] }, y: ny > 1 ? { a: -2 * dy, b: -2 * dy + sy * dy * (ny - 1) } : { v: [2] }, z: Array.from({ length: nx * ny }, () => R() < 0.05 ? null : R() * 10) }, G = Geom(M.x, M.y, nx, ny); if (G.fail) continue;
+    const X = Ax(M.x, nx), Y = Ax(M.y, ny), px = () => X[0] + (R() * 1.4 - 0.2) * ((X[nx - 1] - X[0]) || dx), py = () => Y[0] + (R() * 1.4 - 0.2) * ((Y[ny - 1] - Y[0]) || dy);
+    const mk = () => { const q = I(0, 5); if (q < 2) return { kind: q ? "oval" : "rect", x0: pick(X), x1: pick(X), y0: pick(Y), y1: pick(Y) }; if (q === 2) return { kind: "line", x0: px(), y0: py(), x1: px(), y1: py() };
+      return Object.assign({ kind: q === 3 ? "poly" : q === 4 ? "pline" : "point", pts: Array.from({ length: I(3, 9) }, () => R() < 0.1 ? [X[0], Y[0]] : [px(), py()]) }, q < 5 && R() < 0.4 ? { sub: "free" } : {}); };
+    const cells = z => { const a = Region(G, X, Y, z), out = new Uint8Array(nx * ny); if (!a.fail) for (let j = 0; j < a.h; j++) for (let i = 0; i < a.w; i++) if (!a.mask || a.mask[j * a.w + i]) out[(a.y0 + j) * nx + a.x0 + i] = 1; return out; };
+    let r = mk(); for (let j = 0; j < 6; j++) { const op = pick(ops), o = { step: pick([0.5, 1, 3, 9]), smooth: R() < 0.5, adjust: R() < 0.5, n: I(-6, 8), sx: pick([0.01, 0.5, 1, 2.3]), sy: pick([0.3, 1, 4]), centred: R() < 0.5, angle: pick([0, 90, -45, 13.7, 720]), image: R() < 0.5, dx: I(-9, 9) / 2, dy: I(-9, 9) / 2, width: pick([0, 1, 2.5, 8]), b: mk(), x: I(-3, nx), y: I(-3, ny), w: R() * nx, h: R() * ny, oval: R() < 0.5 };
+      let q; try { q = S(M, r, op, o); } catch (e) { wrong.push(op + " threw " + e.message); break; } n++;
+      if (q.fail) { words++; if (!/[a-z] .*[.]$/.test(q.fail) || /NaN|undefined|null/.test(q.fail)) wrong.push(op + " says " + q.fail); continue; }
+      const w = q.roi; made[op] = (made[op] || 0) + 1; if (!(w.pts ? w.pts.flat() : [w.x0, w.x1, w.y0, w.y1]).every(Number.isFinite)) { wrong.push(op + " not finite"); break; }
+      if (["inverse", "add", "cut", "band"].includes(op)) { const a = cells(r), c = cells(w), b = op === "add" || op === "cut" ? cells(o.b) : null; if (c.some((v, i) => op === "inverse" ? v === a[i] : op === "band" ? v && a[i] : v !== (op === "add" ? a[i] | b[i] : a[i] & (b[i] ^ 1)))) wrong.push(op + " cells"); }
+      r = w; } }
+  check(`${n} commands, ${words} refused in words: none throws, every corner a number, an inverse, a band and what is added or cut the right cells`, !wrong.length && Object.keys(made).length === ops.length, wrong.slice(0, 5).join("; ") + " " + JSON.stringify(made));
+  check("no slower than a thousand commands a second", n / (Date.now() - t0) > 1, `${n} in ${Date.now() - t0} ms`);
+  let bad = 0; for (let k = 0; k < 3000; k++) { const m = I(3, 14), x = Array.from({ length: m }, () => I(0, 8)), y = Array.from({ length: m }, () => I(0, 8)), a = H(x, y), b = H2(x, y); if (JSON.stringify([a.xs, a.ys]) !== JSON.stringify([b.xs, b.ys])) bad++; }
+  check("the hull by sorting is ImageJ's walk round 3000 random clouds, corner for corner", bad === 0, bad);
+  const far = { nx: 30, ny: 20, x: { a: 0, b: 29 }, y: { a: 0, b: 19 }, z: Array(600).fill(1) }, huge = { kind: "poly", pts: [[-9e6, -9e6], [9e6, -9e6], [9e6, 9.7], [-9e6, 9.7]] }, inv = S(far, huge, "inverse", {});
+  check("an outline far past the image still holds the cells it covers: its inverse is the rows it leaves", !inv.fail && inv.roi.kind === "rect" && Math.min(inv.roi.y0, inv.roi.y1) === 10 && Math.max(inv.roi.y0, inv.roi.y1) === 19, JSON.stringify(inv)); }
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

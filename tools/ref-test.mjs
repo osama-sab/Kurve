@@ -725,6 +725,36 @@ if (fixtures["ij-tools"]) {
     c.angles.forEach((p, i) => note("ijAngleAt", Math.abs(get("ijAngleAt")(G, p.map(at)) - c.deg[i]) / 180, `${c.name}, ${p.map((q) => q.map((v) => v.toFixed(2)).join(", ")).join("; ")}`)); }
 }
 
+/* ---- ImageJ's Edit › Selection (FIJI_SPEC F.6, its second half): each command on 25 selections against tools/ref/ij_select.py's port of
+   ImageJ 1.54f and the JDK's java.awt.geom: a selection's corners by their largest difference in pixels, whole rectangles and ovals and
+   the boundary of an area found from cells exactly (its edges one by one; the count that differ), the number of outlines against SciPy's
+   label; a scaling about the centre by the pixel ImageJ rounds each corner to. ---- */
+if (fixtures["ij-select"]) {
+  const Q = fixtures["ij-select"], { W, H, pw, ph } = Q, sel = get("ijSelect"), M = { nx: W, ny: H, xs: Array.from({ length: W }, (_, i) => i * pw), ys: Array.from({ length: H }, (_, j) => j * ph), z: new Array(W * H).fill(1) };
+  const at = (xs, ys, k) => xs.map((v, i) => [(v + k - 0.5) * pw, (H - 1 - (ys[i] + k - 0.5)) * ph]);
+  const roi = (s) => { const t = s.t; if (s.b) { const [x, y, w, h] = s.b; return { kind: t, x0: x * pw, x1: (x + w - 1) * pw, y0: (H - 1 - y) * ph, y1: (H - y - h) * ph }; }
+    if (t === "comp") { const pts = [], br = []; s.rings.forEach((r, i) => { if (i) br.push(pts.length); pts.push(...at(r[0], r[1], 0)); }); return { kind: "poly", sub: "comp", pts, br }; }
+    const line = ["line", "pline", "fline", "point"].includes(t), p = at(s.xs, s.ys, line ? 0.5 : 0); if (t === "line") return { kind: t, x0: p[0][0], y0: p[0][1], x1: p[1][0], y1: p[1][1] };
+    return Object.assign({ kind: line ? (t === "point" ? t : "pline") : "poly", pts: p }, t === "fline" ? { sub: "free" } : line || t === "poly" ? {} : { sub: t }); };
+  const rings = (q) => q.k === "comp" ? q.rings.map((r) => [r.xs, r.ys]) : q.k === "rect" ? [[[q.x + q.w, q.x, q.x, q.x + q.w], [q.y, q.y, q.y + q.h, q.y + q.h]]] : [[q.xs, q.ys]];
+  const edges = (R) => { const out = new Set(); for (const [xs, ys] of R) xs.forEach((x, i) => { let y = ys[i]; const j = (i + 1) % xs.length, X = xs[j], Y = ys[j], dx = Math.sign(X - x), dy = Math.sign(Y - y); while (x !== X || y !== Y) { out.add([x, y, dx, dy].join()); x += dx; y += dy; } }); return out; };
+  const apart = (a, b) => { const A = edges(a), B = edges(b); let n = 0; for (const e of A) if (!B.has(e)) n++; for (const e of B) if (!A.has(e)) n++; return n; };
+  Q.sels.forEach((s, k) => { const r = roi(s); for (const c of s.ops) { const g = sel(M, r, c.op, c.o), w = c.want, name = "ijSelect." + c.op, what = `selection ${k + 1} (${s.t}), ${JSON.stringify(c.o)}`;
+    if (w.none || w.pts && w.pts[0].length < (["line", "pline", "fline"].includes(s.t) ? 2 : 3)) { note(name, g.fail ? 0 : 1, what + ": nothing is left"); continue; }
+    if (g.fail) { note(name, 1, what + ": " + g.fail); continue; } const q = g.q, b = w.oval || w.rect;
+    if (b) { note(name, q.k === (w.oval ? "oval" : "rect") && [q.x, q.y, q.w, q.h].every((v, i) => v === b[i]) ? 0 : 1, `${what}: ${[q.x, q.y, q.w, q.h]} against ${b}`); continue; }
+    if (w.rings && !w.near) { note(name, apart(rings(q), w.rings), what); continue; }
+    const R = w.rings ? rings(q) : [(({ xs, ys }) => [xs, ys])(get("ijFloatPoly")(q))], want = w.rings || [w.pts]; let d = R.length === want.length ? 0 : 1;
+    if (!d) R.forEach((z, i) => { if (z[0].length !== want[i][0].length) { d = 1; return; } z[0].forEach((v, j) => { const f = w.round ? Math.round : (t) => t; d = Math.max(d, Math.abs(f(v) - want[i][0][j]), Math.abs(f(z[1][j]) - want[i][1][j])); }); });
+    note(name, d, what); } });
+  Q.masks.forEach((c, k) => { const m = Uint8Array.from(c.m, (q) => +q), R = get("ijTraceMask")(m, c.w, c.h).map((z) => [z.xs, z.ys]), what = `mask ${k + 1}, ${c.w} × ${c.h}`; note("ijTraceMask.edges", apart(R, c.rings), what); note("ijTraceMask.scipy", Math.abs(R.length - c.parts), `${what}: ${R.length} outlines against ${c.parts}`);
+    // Create Selection of the mask, and the cells that selection holds again
+    const X = { v: Array.from({ length: c.w }, (_, i) => i * 0.5) }, Y = { v: Array.from({ length: c.h }, (_, j) => j * 0.25) }, z = new Array(c.w * c.h); for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) z[(c.h - 1 - j) * c.w + i] = m[j * c.w + i] ? 255 : 0;
+    const N = { nx: c.w, ny: c.h, xs: X.v, ys: Y.v, z }, g = get("ijSelFrom")(N, { lo: 255, hi: 255 }); if (g.fail) { note("ijSelFrom.cells", 1, what + ": " + g.fail); return; }
+    const G = get("ijGeom")(X, Y, c.w, c.h), A = get("ijRegion")(G, X.v, Y.v, g.roi); let bad = 0; const inn = (x, y) => x >= A.x0 && y >= A.y0 && x < A.x0 + A.w && y < A.y0 + A.h && (!A.mask || A.mask[(y - A.y0) * A.w + x - A.x0]) ? 1 : 0;
+    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) if (inn(x, y) !== m[y * c.w + x]) bad++; note("ijSelFrom.cells", bad, what); });
+}
+
 /* ---- ImageJ's Image › Stacks › Z Project and Plot Z-axis Profile (FIJI_SPEC F.5): every cell of each projection and every slice's mean
    against tools/ref/ij_stacks.py's port of ImageJ 1.54f (ZProjector's six methods, start and stop, Kurve's empty cells and Leave empty
    cells out; ZAxisProfiler's FloatStatistics means and a line's samples); the count of cells and means that differ, so 0 is every one equal ---- */

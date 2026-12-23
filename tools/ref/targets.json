@@ -405,6 +405,57 @@
  "ijAngleAt": {
   "tol": 2e-16
  },
+ "ijSelect.circle": {
+  "tol": 0
+ },
+ "ijSelect.ellipse": {
+  "tol": 1e-05
+ },
+ "ijSelect.rectfit": {
+  "tol": 1e-05
+ },
+ "ijSelect.hull": {
+  "tol": 0
+ },
+ "ijSelect.spline": {
+  "tol": 1e-05
+ },
+ "ijSelect.interp": {
+  "tol": 1e-05
+ },
+ "ijSelect.box": {
+  "tol": 0
+ },
+ "ijSelect.enlarge": {
+  "tol": 0
+ },
+ "ijSelect.band": {
+  "tol": 0
+ },
+ "ijSelect.inverse": {
+  "tol": 0
+ },
+ "ijSelect.rotate": {
+  "tol": 1e-05
+ },
+ "ijSelect.scale": {
+  "tol": 1e-05
+ },
+ "ijSelect.toarea": {
+  "tol": 1e-05
+ },
+ "ijSelect.toline": {
+  "tol": 0
+ },
+ "ijTraceMask.edges": {
+  "tol": 0
+ },
+ "ijTraceMask.scipy": {
+  "tol": 0
+ },
+ "ijSelFrom.cells": {
+  "tol": 0
+ },
  "ijMontage.cells": {
   "tol": 0
  },
