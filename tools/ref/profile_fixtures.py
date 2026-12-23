@@ -8,7 +8,8 @@ single cell of 1 in turn; with shot noise its variance is Σ a_c² σ_c² (σ_c�
 the model's value at every cell read with the same weights (a spot's by the distance from its centre on the line, an edge's or a ridge's
 by the distance along the line), by SciPy's least_squares on the residuals whitened by the samples' covariance C = A diag(σ²) Aᵀ, the
 cells' σ² then from the model until the fit settles; from the scatter σ = 1 for every cell and the covariance times the reduced χ².
-The Bessel function J₁ in 40 digits by mpmath.
+The Bessel function J₁ in 40 digits by mpmath. The theory of the objective test (confFwhm: the FWHM of a point's image across and along
+the axis for an excitation, an emission, an NA, a refractive index and a pinhole in Airy units) from its integrals by SciPy's quad.
 
 Usage: PYREF=$SC/pyref python3.13 -I tools/ref/profile_fixtures.py   (reads fixtures/spots.json's NV scan, writes fixtures/profile.json)
 """
@@ -17,8 +18,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 if os.environ.get("PYREF"): sys.path.insert(0, os.environ["PYREF"])
 import numpy as np, mpmath
 from scipy.ndimage import map_coordinates
-from scipy.optimize import least_squares
-from scipy.special import erfc, j1
+from scipy.optimize import least_squares, brentq
+from scipy.special import erfc, j0, j1
+from scipy.integrate import quad
 
 def lin(a, b, n):   # NumPy's linspace, its last value b exactly (as Kurve's matAxis)
     st = (b - a) / (n - 1); return np.array([a + k * st if k < n - 1 else b for k in range(n)])
@@ -130,8 +132,19 @@ out = []
 for c in cases:
     r = linescan(c["m"], c["o"]); out.append(dict(name=c["name"], m=c["m"], o=c["o"], want=r, exact=c.get("exact"))); fp = r.get("fit")
     print(f'{c["name"]}: {r["n"]} samples, {r["m"]} across' + (f', at {fp["p"][0]:.5f} ± {fp["e"][0]:.2e}, w {fp["p"][3]:.6f} ± {fp["e"][3]:.2e}, χ²/ν {fp["red"]:.4f}, {fp["rounds"]} rounds' if fp else ""))
+def conf(ex, em, na, n, pin):   # the excitation's pattern times the emission's summed over the pinhole; where it halves, by bisection
+    A = lambda v: 1.0 if abs(v) < 1e-9 else (2 * j1(v) / v) ** 2
+    kx, km, R = 2 * math.pi * na / ex, 2 * math.pi * na / em, pin * 0.61 * em / na
+    D = (lambda r: A(km * r)) if pin == 0 else (lambda r: quad(lambda s: s * quad(lambda th: A(km * math.sqrt(max(0, r * r + s * s - 2 * r * s * math.cos(th)))), 0, math.pi, epsabs=1e-13, epsrel=1e-12)[0], 0, R, epsabs=0, epsrel=1e-11)[0])
+    q = 4 * math.pi * (n - math.sqrt(n * n - na * na)); sinc = lambda x: 1.0 if abs(x) < 1e-9 else (math.sin(x) / x) ** 2
+    h2 = lambda u, v: quad(lambda p: j0(v * p) * math.cos(u * p * p / 2) * p, 0, 1, epsabs=1e-14)[0] ** 2 + quad(lambda p: j0(v * p) * math.sin(u * p * p / 2) * p, 0, 1, epsabs=1e-14)[0] ** 2
+    P = (lambda u: h2(u, 0)) if pin == 0 else (lambda u: quad(lambda v: h2(u, v) * v, 0, km * R, epsabs=0, epsrel=1e-11, limit=200)[0])
+    def full(f, top): f0 = f(0); return 2 * brentq(lambda x: f(x) - f0 / 2, 1e-9 * top, top, xtol=1e-13 * top, rtol=1e-14)
+    return [full(lambda r: A(kx * r) * D(r), 0.45 * ex / na), full(lambda z: sinc(q * z / ex / 4) * P(q * z / em), 0.8 * ex / (n - math.sqrt(n * n - na * na)))]
+theory = [dict(o=dict(ex=ex, em=em, na=na, n=n, pin=pin), want=conf(ex, em, na, n, pin)) for ex, em, na, n, pin in
+          [(532, 700, 0.95, 1.0, 1), (532, 700, 0.95, 1.0, 0), (532, 700, 0.95, 1.0, 0.3), (532, 700, 0.95, 1.0, 2.5), (532, 637, 0.7, 1.0, 1), (488, 520, 1.4, 1.518, 0.5), (561, 610, 1.2, 1.33, 1), (640, 670, 0.3, 1.0, 4)]]
 mpmath.mp.dps = 40
 bess = [[x, float(mpmath.besselj(1, mpmath.mpf(x)))] for x in [1e-9, 1e-3, 0.1, 0.7, 1.5, 1.9999, 2.0, 2.5, 3.8, 5.0, 7.3, 9.99, 12.0, 16.4, 20.0, 24.9, 25.0, 25.1, 31.0, 50.0, 77.7, 120.0, 400.0, -3.3]]
-json.dump(dict(cases=out, j1=bess), open(os.path.join(here, "fixtures", "profile.json"), "w"), indent=0,
+json.dump(dict(cases=out, j1=bess, theory=theory), open(os.path.join(here, "fixtures", "profile.json"), "w"), indent=0,
           default=lambda q: float(q) if isinstance(q, np.floating) else int(q) if isinstance(q, np.integer) else q)
 print("wrote fixtures/profile.json")

@@ -422,6 +422,7 @@ if (fixtures.spots) {
    them, each sample's error, and the fit through the same reading by SciPy's least_squares (tools/ref/profile_fixtures.py) ---- */
 if (fixtures.profile) {
   const LS = get("lineScan"), J1 = get("besselJ1"); for (const [x, w] of fixtures.profile.j1) note("besselJ1", Math.abs(J1(x) - w) / Math.max(Math.abs(w), Math.abs(x) > 2 ? 1 / Math.sqrt(Math.abs(x)) : 0), `J₁(${x})`);
+  for (const c of fixtures.profile.theory) { const r = get("confFwhm")(c.o), k = `${c.o.ex}/${c.o.em} nm, NA ${c.o.na}, n ${c.o.n}, ${c.o.pin} AU`; if (r.fail) { refBad.push(`confFwhm ${k}: ${r.fail}`); continue; } note("confFwhm.across", Math.abs(r.lat / c.want[0] - 1), k); note("confFwhm.along", Math.abs(r.ax / c.want[1] - 1), k); }
   for (const c of fixtures.profile.cases) {
     const m = c.m, w = c.want, r = LS({ nx: m.nx, ny: m.ny, x: m.x, y: m.y, z: m.z }, c.o);
     if (r.fail || r.fitFail) { refBad.push(`lineScan ${c.name}: ${r.fail || r.fitFail}`); continue; }

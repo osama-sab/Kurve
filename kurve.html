@@ -580,8 +580,9 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .mximg.panning{cursor:grabbing}
 .mximg:focus-visible{box-shadow:inset 0 0 0 2px var(--focus)}
 .mximg canvas{position:absolute;left:0;top:0;display:block}
-.mxinfo{display:flex;flex-wrap:wrap;gap:0 var(--sp-5);align-items:baseline;padding:var(--sp-1) var(--sp-3);font-size:var(--fs-tab);color:var(--muted);background:var(--panel);border-bottom:1px solid var(--rule-2);flex:0 0 auto;font-variant-numeric:tabular-nums}
-.mxinfo .mxread{margin-left:auto;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mxinfo{display:flex;flex-wrap:wrap;gap:0 var(--sp-5);align-items:center;padding:var(--sp-1) var(--sp-3);font-size:var(--fs-tab);color:var(--muted);background:var(--panel);border-bottom:1px solid var(--rule-2);flex:0 0 auto;font-variant-numeric:tabular-nums}
+/* its room is the same with the pointer on the image or off it, so the image never moves under the pointer */
+.mxinfo .mxread{flex:1 1 27em;min-width:0;min-height:1lh;text-align:right;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mxbar .seg.mini{margin-left:0}
 .mx-b{container:mxb/inline-size}
 /* a narrow window keeps the bar to one row: the tools closer together, Plot by its picture */
@@ -655,6 +656,45 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .ijhistd .ijhs{margin-bottom:var(--sp-4)}
 .ijhistd .ijhs td{font-family:var(--mono)}
 .mxth>*{flex:0 0 auto}
+/* The objective test's panel (OBJECTIVE_SPEC O.1 to O.4): wider than its neighbours, for the drawing of the lines. */
+.mxside.wide{flex-basis:320px;width:320px}
+.mxob{padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-3);font-size:var(--fs-tab);border-bottom:1px solid var(--rule-2)}
+.mxob[hidden]{display:none}
+.mxob>*{flex:0 0 auto;margin:0}
+.mxob .bch{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-body)}
+.mxob .obg{display:grid;grid-template-columns:minmax(6.6em,auto) minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3)}
+.mxob .obg>*{justify-self:start}
+.mxob .obg>[hidden]{display:none}
+.mxob .obf{display:flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:100%}
+.mxob .obf input.num{width:6.2em;height:26px;font-family:var(--mono)}
+.mxob .obf .lab{color:var(--muted)}
+.mxob .obf select{max-width:100%}
+.mxob textarea{width:100%;font-size:var(--fs-tab)}
+.mxob input.bad,.mxob textarea.bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.mxob .obh{font-weight:600;color:var(--ink)}
+.mxob .obh:empty,.mxob .obhint:empty{display:none}
+.mxob .obhint{color:var(--muted)}
+.mxob .obbtns,.mxob .obchips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.mxob .obg[hidden]{display:none}
+.mxob .obset{border-top:1px solid var(--rule-2);padding-top:var(--sp-3)}
+.obchip{display:inline-flex;align-items:center;gap:var(--sp-2);height:26px;padding:0 var(--sp-4);border:1px solid var(--rule);border-radius:var(--r-s);background:var(--btn-bg);color:var(--ink);font:inherit;cursor:pointer}
+.obchip:hover{background:var(--btn-bg-h)}
+.obchip i,.obtab td i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.obchip[aria-pressed="true"],.obtog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.obchip[aria-pressed="true"] i{box-shadow:0 0 0 1.5px var(--accent-ink)}
+.mxob .obchart[hidden]{display:none}
+.mxob .obchart svg{display:block;width:100%;height:auto;background:var(--panel-2);border-radius:var(--r-s)}
+.mxob .obchart text{font-family:var(--mono);font-size:10.5px;fill:var(--ink-2)}
+.obtab{width:100%;border-collapse:collapse}
+.obtab th{font-weight:600;text-align:left;color:var(--ink-2);padding:var(--sp-1) 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+.obtab td{padding:var(--sp-2) 0;border-bottom:1px solid var(--rule-2)}
+.obtab td i{margin-right:var(--sp-2)}
+.obtab .n{text-align:right;padding-left:var(--sp-3)}
+.obtab td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mxob .obd summary{cursor:pointer;color:var(--ink)}
+.mxob .obd[open] summary{margin-bottom:var(--sp-2)}
+.mxob .obd .obhint{margin:var(--sp-2) 0 0}
+.mximg[data-tool="place"][data-obgrab]{cursor:grab}
 .mxth .bch{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-body)}
 .mxth .bchist{width:100%;height:80px;display:block;background:var(--panel-2);border:1px solid var(--rule-2);border-radius:var(--r-s)}
 .mxth .bcbars{fill:var(--ink-2)}
@@ -2337,6 +2377,7 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
   .win.figw .win-b{height:84vh;min-height:420px}
   .win.mxwin .win-b{height:72vh;min-height:360px;flex:0 0 auto;overflow:hidden}
   .mxiw{flex-direction:column}
+  .mxside.wide{flex:0 0 auto;width:auto;max-height:58%}
   .mxside{flex:0 0 auto;width:auto;max-height:46%;border-left:0;border-top:1px solid var(--rule-2)}
   .win.gwin.haslive:not(.figw) .win-b{height:68vh;min-height:360px}
   #w-sheet .win-b{max-height:70vh}
@@ -12246,7 +12287,7 @@ function shiftMat(MB,sx,sy){ const nx=MB.nx, ny=MB.ny, z=new Array(nx*ny).fill(n
 /* ---- A line read across a scan, beyond ImageJ (OBJECTIVE_SPEC O.2; Profile's own columns, QUDI_SPEC Q.6). ImageJ reads a line by
    bilinear interpolation, which blurs what it reads: a spot of FWHM 2.4 cells came out 11 % too wide, up to a third, with no noise at all.
    lineScan(M, {x, y (a point of the line), u: [ux, uy] or ang (degrees, anticlockwise from X), a, b (its ends as distances from that point),
-   w (the width averaged across, null for a cell), noise "rate"|"counts"|"scatter", t (the pixel time, s), fit (SCAN_FITS), mid (start the
+   w (the width averaged across, null for a cell), within ([from, to]: the fit takes the samples there alone, started in their middle half), noise "rate"|"counts"|"scatter", t (the pixel time, s), fit (SCAN_FITS), mid (start the
    fit in the middle half of the line)}): a line along the rows or up the columns is the cells themselves, each at its own place, the rows
    (columns) whose centres lie within the width averaged, at least the one the line is on; nothing is interpolated. A turned line is read a
    cell apart by the cubic spline through every cell (splineW: SciPy's map_coordinates of order 3, mirrored at the edges), the mean of m such
@@ -12260,14 +12301,15 @@ const PROF_Z90=1.2815515655446004, AIRY_HW=1.6163399561827614, SPL_Z=Math.sqrt(3
 const SCAN_FITS=[["none","None"],["peak","A spot, Gaussian"],["airy","A spot, Airy pattern"],["lor","A spot, Lorentzian"],["ridge","A ridge across it, Gaussian"],["edge","An edge, error function"]];
 const SCAN_FIT_EQ={peak:"a Gaussian spot, B + A·exp(−4 ln 2 r²/w²), w its FWHM",airy:"an Airy pattern, B + A·(2J₁(u)/u)², u = 3.2327 r/w, w its FWHM",lor:"a Lorentzian spot, B + A/(1 + 4r²/w²), w its FWHM",
   ridge:"a Gaussian ridge across the line, B + A·exp(−4 ln 2 (d − d₀)²/w²), w its FWHM",edge:"an error-function edge, B + A·Φ(2·1.2816 (d − d₀)/w), w its 10–90 % width, the line spread's FWHM 0.9187 w"};
-// The Bessel function J₁: its series below 2, Miller's backward recurrence (normalised by J₀ + 2ΣJ₂ₖ = 1) to 25, Hankel's expansion past it.
-function besselJ1(x){ const a=Math.abs(x); let v; if(!Number.isFinite(x)) return Number.isNaN(x)?NaN:0;
-  if(a<2){ const q=-a*a/4; let s=1, c=1; for(let k=1;k<40;k++){ c*=q/(k*(k+1)); s+=c; if(Math.abs(c)<1e-18*Math.abs(s)) break; } v=a/2*s; }
+// The Bessel functions J₀ and J₁: their series below 2, Miller's backward recurrence (normalised by J₀ + 2ΣJ₂ₖ = 1) to 25, Hankel's expansion past it.
+function besselJ(n,x){ const a=Math.abs(x); let v; if(!Number.isFinite(x)) return Number.isNaN(x)?NaN:0;   // n 0 or 1
+  if(a<2){ const q=-a*a/4; let s=1, c=1; for(let k=1;k<40;k++){ c*=q/(k*(k+n)); s+=c; if(Math.abs(c)<1e-18*Math.abs(s)) break; } v=n?a/2*s:s; }
   else if(a<25){ const N=2*Math.ceil((a+22+4*Math.sqrt(a))/2); let hi=0, lo=1e-280, sum=0, j1=0;   // lo J_k, hi J_{k+1}, from k = N down
-    for(let k=N;k>0;k--){ if(k%2===0) sum+=2*lo; if(k===1) j1=lo; const nx=2*k/a*lo-hi; hi=lo; lo=nx; } v=j1/(sum+lo); }
-  else { let c=1, P=1, Q=0; for(let k=1;k<60;k++){ const n=c*(4-(2*k-1)*(2*k-1))/(k*8*a); if(Math.abs(n)>=Math.abs(c)||n===0) break; c=n; const m=k%4; if(m===1) Q+=c; else if(m===2) P-=c; else if(m===3) Q-=c; else P+=c; if(Math.abs(c)<1e-18) break; }
-    const sn=Math.sin(a), cs=Math.cos(a); v=(P*(sn-cs)+Q*(sn+cs))/Math.sqrt(Math.PI*a); }
-  return x<0?-v:v; }
+    for(let k=N;k>0;k--){ if(k%2===0) sum+=2*lo; if(k===1) j1=lo; const nx=2*k/a*lo-hi; hi=lo; lo=nx; } v=(n?j1:lo)/(sum+lo); }
+  else { let c=1, P=1, Q=0; for(let k=1;k<60;k++){ const e=c*(4*n*n-(2*k-1)*(2*k-1))/(k*8*a); if(Math.abs(e)>=Math.abs(c)||e===0) break; c=e; const m=k%4; if(m===1) Q+=c; else if(m===2) P-=c; else if(m===3) Q-=c; else P+=c; if(Math.abs(c)<1e-18) break; }
+    const sn=Math.sin(a), cs=Math.cos(a); v=(n?P*(sn-cs)+Q*(sn+cs):P*(cs+sn)-Q*(sn-cs))/Math.sqrt(Math.PI*a); }
+  return n&&x<0?-v:v; }
+const besselJ1=x=>besselJ(1,x);
 function airyPat(u){ const a=Math.abs(u); if(a<1e-4) return 1-a*a/4; const j=2*besselJ1(a)/a; return j*j; }
 // The cubic spline through n values a step apart, read at x (0 the first, n − 1 the last): the values' weights [[index, weight]…], as
 // SciPy's spline of order 3 with mode "mirror"; on a value, that value alone.
@@ -12317,10 +12359,10 @@ function lineScan(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z; if(!(nx>=1&&ny>=
   if(out) notes.push(`${out} sample${out===1?"":"s"} past the scan's edge, left out.`); if(gap) notes.push(`${gap} sample${gap===1?"":"s"} beside an empty cell, empty.`);
   const res={d,v,e,n,m,w:wd,step,along,u,cent:S.cent,noise,t:noise==="rate"?t:null,out,gap,notes,fit:null,pv:null,fitFail:null}; if(kind==="none") return res;
   // each cell's place along the line and across it, for the model
-  const id=new Map(), P=[], Q=[], V=[], K=[]; for(let i=0;i<n;i++) if(v[i]===v[i]) K.push(i);
+  const id=new Map(), P=[], Q=[], V=[], K=[], inn=o.within; for(let i=0;i<n;i++) if(v[i]===v[i]&&(!inn||d[i]>=inn[0]-1e-9*step&&d[i]<=inn[1]+1e-9*step)) K.push(i);
   if(K.length<6) return Object.assign(res,{fitFail:"A fit needs six samples with values at least."});
   const rows=K.map(i=>{ const k=[], p=[]; for(const [c,q] of S[i].cells){ let j=id.get(c); if(j==null){ id.set(c,j=P.length); const r=Math.floor(c/nx), ex=X0+(c-r*nx)*sx-S.cent[0], ey=Y0+r*sy-S.cent[1]; P.push(ex*u[0]+ey*u[1]); Q.push(ey*u[0]-ex*u[1]); const cv=val(c); V.push(cv!==cv?0:cv); } k.push(j); p.push(q); } return {k,p}; });
-  const F=profFit({t:K.map(i=>d[i]),y:K.map(i=>v[i]),rows,P,Q,V,qs,step},{kind,noise,var1,mid:o.mid?[a+(b-a)/4,b-(b-a)/4]:null}); if(F.fail) return Object.assign(res,{fitFail:F.fail});
+  const F=profFit({t:K.map(i=>d[i]),y:K.map(i=>v[i]),rows,P,Q,V,qs,step},{kind,noise,var1,mid:o.mid||inn?((p,q)=>[p+(q-p)/4,q-(q-p)/4])(inn?inn[0]:a,inn?inn[1]:b):null}); if(F.fail) return Object.assign(res,{fitFail:F.fail});
   const pv=new Float64Array(n).fill(NaN); K.forEach((i,j)=>{ pv[i]=F.pred[j]; }); delete F.pred; res.pv=pv; res.fit=F;
   F.xc=S.cent[0]+F.p.d0*u[0]; F.yc=S.cent[1]+F.p.d0*u[1]; F.sxc=F.e.d0==null?null:Math.abs(F.e.d0*u[0]); F.syc=F.e.d0==null?null:Math.abs(F.e.d0*u[1]); return res; }
 function profFit(D,o){ const {t:d,y,rows,P,Q,V,qs,step}=D, kind=o.kind, noise=o.noise, var1=o.var1, nk=d.length, nu=P.length, span=d[nk-1]-d[0], round=profRound(kind);
@@ -12349,6 +12391,32 @@ function profFit(D,o){ const {t:d,y,rows,P,Q,V,qs,step}=D, kind=o.kind, noise=o.
   const s=shape(d0,w).s, vA=cov?top*top*cov[1][1]+2*top*A*dh*cov[1][3]+A*A*dh*dh*cov[3][3]:NaN, k1=2*Math.sqrt(2*Math.LN2)/(2*PROF_Z90), nz=v=>v==null||!Number.isFinite(v)?null:v, sA=kind==="edge"||top===1?nz(E[1]):vA>=0&&E[1]!=null?Math.sqrt(vA):null;
   return {kind,p:{d0,A:A*top,B,w},e:{d0:nz(E[0]),A:sA,B:nz(E[2]),w:nz(E[3])},A0:A,qs,cov,chi2:fr.stats.chi2,dof:fr.stats.dof,red:fr.stats.redChi2,iter:fr.stats.iter,conv:fr.stats.converged,rounds,atBound:fr.atBound,
     w1090:kind==="edge"?w:null,sw1090:kind==="edge"?nz(E[3]):null,fwhm:kind==="edge"?w*k1:w,sfwhm:nz(E[3])==null?null:kind==="edge"?E[3]*k1:E[3],pred:Array.from(s,v=>B+A*v)}; }
+/* What a confocal microscope makes of a point (OBJECTIVE_SPEC O.4): the scalar theory of a round aperture evenly filled (Wilson and
+   Sheppard, 1984), the detected light the illumination's pattern times what a pinhole of `pin` Airy units (1 AU = 1.22 λ_em/NA in the
+   sample) passes of the emission's. Across: (2J₁(v)/v)² of the excitation times the emission's pattern summed over the pinhole centred r
+   away; along the axis: sinc²(u/4) of the excitation times the emission's defocused pattern summed over the pinhole, u = 4π(n − √(n² −
+   NA²)) z/λ. The two limits are the textbook's: with an open pinhole 0.51 λ_ex/NA and 0.89 λ_ex/(n − √(n² − NA²)).
+   confFwhm({ex, em, na, n, pin}) → {lat, ax} in the wavelengths' unit, or {fail}. */
+function confFwhm(o){ const {ex,em,na,n,pin}=o||{}; if(!(ex>0)||!(em>0)) return {fail:"The wavelengths are above 0."}; if(!(na>0)||!(n>0)) return {fail:"The numerical aperture and the refractive index are above 0."}; if(!(na<n)) return {fail:"The numerical aperture is below the refractive index."}; if(!(pin>=0)) return {fail:"The pinhole is 0 or more."};
+  const kx=2*Math.PI*na/ex, km=2*Math.PI*na/em, R=pin*0.61*em/na, GL=Array.from(GL20.xs,(x,i)=>[x,GL20.ws[i]]), open=pin>50, g01=(f,a,b,m)=>{ let s=0; for(let i=0;i<m;i++){ const c=a+(b-a)*(i+0.5)/m, h=(b-a)/m/2; for(const [x,w] of GL) s+=w*h*f(c+h*x); } return s; };
+  const half=(f,x0)=>{ const f0=f(0); let a=0, b=x0; for(let k=0;k<60&&f(b)>f0/2;k++){ a=b; b*=1.3; } for(let k=0;k<60;k++){ const m=(a+b)/2; if(f(m)>f0/2) a=m; else b=m; } return a+b; };   // the FWHM: twice where it halves
+  // the emission's pattern summed over a pinhole r off its centre: over the pinhole's radius s, and its angle by the midpoint rule (even about the line between them)
+  const NA=32, ang=Array.from({length:NA},(_,i)=>Math.cos(Math.PI*(i+0.5)/NA)), seen=open?()=>1:pin===0?r=>airyPat(km*r):r=>g01(s=>{ let t=0; for(const c of ang) t+=airyPat(km*Math.sqrt(Math.max(0,r*r+s*s-2*r*s*c))); return t/NA*s; },0,R,Math.max(1,Math.ceil(pin)));
+  const lat=half(r=>airyPat(kx*r)*seen(r),0.2*ex/na), q=4*Math.PI*(n-Math.sqrt(n*n-na*na)), sinc=x=>Math.abs(x)<1e-6?1-x*x/3:(Math.sin(x)/x)**2;
+  const vp=km*R, vs=[]; if(!open&&pin>0){ const m=Math.max(1,Math.ceil(pin)); for(let i=0;i<m;i++) for(const [x,w] of GL){ const v=vp*(i+0.5+x/2)/m; vs.push([w*v,v]); } }
+  const rho=[]; for(let i=0;i<3;i++) for(const [x,w] of GL) rho.push([(i+0.5+x/2)/3,w/6]); const J=vs.map(([,v])=>rho.map(([p,w])=>besselJ(0,v*p)*p*w));
+  const thru=open?()=>1:pin===0?u=>sinc(u/4):u=>{ const cs=rho.map(([p])=>Math.cos(u*p*p/2)), sn=rho.map(([p])=>Math.sin(u*p*p/2)); let t=0; J.forEach((j,i)=>{ let a=0,b=0; for(let k=0;k<j.length;k++){ a+=j[k]*cs[k]; b+=j[k]*sn[k]; } t+=vs[i][0]*(a*a+b*b); }); return t; };
+  const ax=half(z=>sinc(q*z/ex/4)*thru(q*z/em),0.4*ex/(n-Math.sqrt(n*n-na*na))); return {lat,ax}; }
+/* A shape by its size about a centre (OBJECTIVE_SPEC O.1): {k: "circle" (w across), "square" (w), "rect", "ellipse" (w, h), "poly" (pts, its
+   corners from the centre)}, turned by turn degrees anticlockwise. regChord: where a line through the centre at ang degrees enters and
+   leaves it, as distances from the centre; regRing its outline; regHolds whether a place (from the centre) is in it. */
+const regRot=(p,deg)=>{ const a=deg*Math.PI/180, c=Math.cos(a), s=Math.sin(a); return [p[0]*c-p[1]*s,p[0]*s+p[1]*c]; };
+function regCorners(q){ if(q.k==="poly") return q.pts.map(p=>regRot(p,q.turn||0)); if(q.k==="square"||q.k==="rect"){ const a=q.w/2, b=(q.k==="square"?q.w:q.h)/2; return [[-a,-b],[a,-b],[a,b],[-a,b]].map(p=>regRot(p,q.turn||0)); } return null; }
+function regChord(q,ang){ const c=regCorners(q); if(!c){ const f=(ang-(q.turn||0))*Math.PI/180, a=q.w/2, b=(q.k==="circle"?q.w:q.h)/2, r=1/Math.hypot(Math.cos(f)/a,Math.sin(f)/b); return [-r,r]; }
+  const P=c.map(p=>regRot(p,-ang)); let lo=Infinity, hi=-Infinity; P.forEach((p,i)=>{ const n=P[(i+1)%P.length]; if((p[1]<=0)===(n[1]<=0)&&p[1]!==0) return; const t=p[1]===n[1]?p[0]:p[0]+(n[0]-p[0])*(-p[1])/(n[1]-p[1]); for(const x of p[1]===n[1]?[p[0],n[0]]:[t]){ if(x<lo) lo=x; if(x>hi) hi=x; } }); return hi>lo?[lo,hi]:null; }
+function regRing(q,n){ const c=regCorners(q); if(c) return c; const a=q.w/2, b=(q.k==="circle"?q.w:q.h)/2, m=n||72; return Array.from({length:m},(_,i)=>regRot([a*Math.cos(2*Math.PI*i/m),b*Math.sin(2*Math.PI*i/m)],q.turn||0)); }
+function regHolds(q,x,y){ const c=regCorners(q); if(!c){ const p=regRot([x,y],-(q.turn||0)), a=q.w/2, b=(q.k==="circle"?q.w:q.h)/2; return (p[0]/a)**2+(p[1]/b)**2<=1+1e-9; }
+  let on=false; for(let i=0,j=c.length-1;i<c.length;j=i++) if((c[i][1]>y)!==(c[j][1]>y)&&x<(c[j][0]-c[i][0])*(y-c[i][1])/(c[j][1]-c[i][1])+c[i][0]) on=!on; return on; }
 /* Profile's own columns (QUDI_SPEC Q.6): ImageJ's samples (ijProfile) and, beside them, the same line read by lineScan: kd its distances
    from the line's start, kv its values averaged across the width, ksv their errors, kfit and kres the fit's. */
 function kProfile(M,o){ o=o||{}; const r=ijProfile(M,o); if(r.fail) return r; const dx=o.x1-o.x0, dy=o.y1-o.y0, len=Math.hypot(dx,dy);
@@ -29605,6 +29673,7 @@ function matClean(p){ if(p.mats==null) return; if(!Array.isArray(p.mats)){ delet
       if(s.raw&&typeof s.raw==="object"&&Array.isArray(s.raw.hist)) o.raw={fp:typeof s.raw.fp==="string"?s.raw.fp:"",hist:s.raw.hist.filter(e=>e&&typeof e==="object"&&typeof e.text==="string").slice(-60)};
       return o; });
     const o={id:b.id,name:str(b.name)||"MBook",sheets}; if(b.comp&&typeof b.comp==="object"){ const c=compClean(b.comp); if(c) o.comp=c; }   /* its channels shown together (I.7) */
+    { const q=objClean(b.obj); if(q) o.obj=q; }   /* the objective it was taken with (OBJECTIVE_SPEC O.4) */
     if(b.zpos&&typeof b.zpos==="object"){ const z=zposClean(b.zpos); if(z) o.zpos=z; }   /* its slices' positions (FIJI_SPEC F.5) */
     if(Array.isArray(b.rois)){ const fin=v=>typeof v==="number"&&Number.isFinite(v), rois=b.rois.filter(r=>r&&typeof r==="object"&&typeof r.id==="string"&&IJ_ROI_KINDS.some(e=>e[0]===r.kind)).slice(0,1000).map(r=>{   /* the ROI Manager's selections (IMAGE_SPEC I.4) */
         const q={id:r.id.slice(0,40),name:str(r.name)||r.kind,kind:r.kind}, np={poly:3,pline:2,angle:3,point:1}[r.kind]; Object.assign(q,ijSubs(r));
@@ -30386,7 +30455,7 @@ function syncMatWins(){ const books=matBooks(), want=new Set(books.map(b=>mxWinI
       prev.insertAdjacentHTML("afterend",`<section class="win mxwin" id="w-${id}" data-win="${id}" aria-label="${esc(b.name)}"><header class="win-h">${ICON("grid","sm")}<h2 class="win-t">${esc(b.name)}</h2><span class="win-sub"></span><span class="mxmagt" title="The magnification, as ImageJ gives it in an image's title (Image › Zoom; + and −, 0 to fit)"></span><span class="sp"></span></header><div class="win-b mx-b">
         <div class="mxbar"><span class="mxmenus" role="menubar" aria-label="ImageJ's menus">${MX_MENUS.map(([k,l,t])=>`<button type="button" class="btn sm ghost mxmb" role="menuitem" data-mxm="${k}"${k==="process"?" data-mxproc":""} aria-haspopup="menu" aria-expanded="false" title="${t}">${l}</button>`).join("")}</span><span class="seg mini mxtools" role="radiogroup" aria-label="Tool">${MX_TOOLS.map(([k,ic,t])=>`<button type="button" role="radio" data-mxt="${k}" aria-checked="${k==="rect"}" title="${t}" aria-label="${t}"${k==="line"||k==="wand"?` data-more aria-haspopup="${k==="line"?"menu":"dialog"}"`:""}>${ICON(ic,"sm")}</button>`).join("")}</span><span class="mxaddr" title="The cell: its row and column"></span><input class="mxval" type="text" spellcheck="false" aria-label="The cell's value" title="The cell's value: type a number and press Enter"><span class="sp"></span><button class="btn sm" data-mxplot aria-haspopup="menu" title="Plot this matrix on a graph of its own">${ICON("chart","sm")}Plot</button><div class="seg mini mxview-sw" role="group" aria-label="View"><button data-mxv="img" aria-pressed="true" title="The matrix as an image, each cell a pixel at its true shape">Image</button><button data-mxv="cells" aria-pressed="false" title="The matrix as cells, to read and type values">Cells</button></div></div>
         <div class="mxinfo" hidden><span class="mxdim"></span><span class="mxdsp"></span><span class="mxread" aria-live="off"></span></div>
-        <div class="mxiw" hidden><div class="mximg" tabindex="0" role="img"><canvas></canvas></div><div class="mxside" hidden><section class="mxrd" hidden aria-label="Reading the scan"></section><section class="mxbc" hidden aria-label="Brightness and contrast"></section><section class="mxroi" hidden aria-label="Selections"></section><section class="mxth" hidden aria-label="Threshold"></section></div></div>
+        <div class="mxiw" hidden><div class="mximg" tabindex="0" role="img"><canvas></canvas></div><div class="mxside" hidden><section class="mxob" hidden aria-label="Objective test"></section><section class="mxrd" hidden aria-label="Reading the scan"></section><section class="mxbc" hidden aria-label="Brightness and contrast"></section><section class="mxroi" hidden aria-label="Selections"></section><section class="mxth" hidden aria-label="Threshold"></section></div></div>
         <div class="mxstk" hidden role="group" aria-label="The stack's slices"></div>
         <div class="mxgrid" tabindex="0" role="grid" aria-label="The matrix's values"><div class="mxview"></div><div class="mxsp"></div></div>
         <div class="wstabs mxtabs" role="tablist" aria-label="Matrix sheets"></div>
@@ -30402,7 +30471,7 @@ function renderMatWin(id){ const el=$("#w-"+id), bid=mxBid(id), b=matBooks().fin
   if(!st.view) st.view=matRangeOf(s.z).n?"img":"cells";   // an image, unless there is nothing yet to see
   const img=st.view==="img", ib=el.querySelector(".mximg"), gr=el.querySelector(".mxgrid");
   ib.closest(".mxiw").hidden=!img; el.querySelector(".mxinfo").hidden=!img; gr.hidden=img; el.classList.toggle("mximgv",img);
-  const bc=el.querySelector(".mxbc"), rm=el.querySelector(".mxroi"), th=el.querySelector(".mxth"), rdp=el.querySelector(".mxrd"); bc.hidden=!(img&&st.bc); rm.hidden=!(img&&st.rm); th.hidden=!(img&&st.th); rdp.hidden=!(img&&(st.tool==="reader"||st.tool==="cross")); if(rdp.hidden) rdp._sig=null; el.querySelector(".mxside").hidden=bc.hidden&&rm.hidden&&th.hidden&&rdp.hidden;
+  const bc=el.querySelector(".mxbc"), rm=el.querySelector(".mxroi"), th=el.querySelector(".mxth"), rdp=el.querySelector(".mxrd"); bc.hidden=!(img&&st.bc); rm.hidden=!(img&&st.rm); th.hidden=!(img&&st.th); rdp.hidden=!(img&&(st.tool==="reader"||st.tool==="cross")); if(rdp.hidden) rdp._sig=null; const obp=el.querySelector(".mxob"), sd=el.querySelector(".mxside"); obp.hidden=!(img&&st.obOn); if(obp.hidden) obp._sig=null; sd.classList.toggle("wide",!obp.hidden); sd.hidden=bc.hidden&&rm.hidden&&th.hidden&&rdp.hidden&&obp.hidden;
   el.querySelectorAll("[data-mxt]").forEach(b=>{ const on=b.dataset.mxt===mxToolKey(st.tool); b.setAttribute("aria-checked",String(on)); b.tabIndex=on?0:-1; });
   { const b=el.querySelector('[data-mxt="line"]'), k=st.lt||"line"; if(b&&b._lt!==k){ b._lt=k; const L=MX_LINES.find(e=>e[0]===k), t=`${L[2]}: ${L[3]} (K profiles it); press again for the other lines`; b.innerHTML=ICON(L[1],"sm"); b.title=t; b.setAttribute("aria-label",t); } }
   el.querySelectorAll("[data-mxv]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mxv===st.view)));
@@ -30587,9 +30656,9 @@ function mxImgDraw(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mximg")
     if(roi) mxHandlesDraw(ctx,g,mxHandles(g,st,s)); }
   if(st.comb) mxShape(ctx,g,st.comb.roi,"#ffff00",false);   // the selection a new shape is added to or cut from
   if(st.draft) mxShape(ctx,g,{kind:"pline",pts:st.draft.pts.concat(st.draft.cur?[st.draft.cur]:[])},"#ffff00",false);
-  mxRdMarks(ctx,g,s,st,A); ctx.restore(); ctx.setTransform(1,0,0,1,0,0);
+  mxObMarks(ctx,g,s,st,A); mxRdMarks(ctx,g,s,st,A); ctx.restore(); ctx.setTransform(1,0,0,1,0,0);
   if(A.on) mxAxesDraw(ctx,g,s,A); mxRdTags(ctx,g,s,st,A);
-  box.setAttribute("aria-label",`${s.name}: an image of ${s.ny} × ${s.nx} cells at ${mxMagText(mx)}`+mxAxSay(g,s,A)); mxRead(id); mxRdDraw(id); }
+  box.setAttribute("aria-label",`${s.name}: an image of ${s.ny} × ${s.nx} cells at ${mxMagText(mx)}`+mxAxSay(g,s,A)+mxObSay(s,st)); mxRead(id); mxRdDraw(id); mxObDraw(id); }
 // What the axes show, said with the image (for a screen reader, and as the image's description).
 function mxAxSay(g,s,A){ const f=g.f; if(!(f.x1>f.x0&&f.y1>f.y0)) return ""; let t="";
   if(A.ax){ const xa=mxS2D(g,f.x0,f.y1)[0], xb=mxS2D(g,f.x1,f.y1)[0], ya=mxS2D(g,f.x0,f.y1)[1], yb=mxS2D(g,f.x0,f.y0)[1]; t+=`; axes: ${mxAxTitle(s,"x")} from ${fmt(xa,4)} to ${fmt(xb,4)}, ${mxAxTitle(s,"y")} from ${fmt(ya,4)} to ${fmt(yb,4)}`; }
@@ -30812,6 +30881,179 @@ function scanReadEvent(e,o,root){ const t=e.target; if(!t||!t.closest) return fa
     const f=Math.max(0,Math.min(1,((e.clientX-b.left)/Math.max(1,b.width)*W-pad)/(W-2*pad))), u=u0+f*(u1-u0);
     if(sp.dataset.srp==="h"){ const c=matCellAt(X,u); if(c>=0) o.setXh({x:X[c]}); } else { const r=matCellAt(Y,u); if(r>=0) o.setXh({y:Y[r]}); } return true; }
   return false; }
+/* ---- An objective tested on a scan (OBJECTIVE_SPEC O.1 to O.4; the user's request of 17.12: a shape of a given size put on the scan
+   where it is clicked, the counts along the lines through it beside the image, taken out for further work). A panel of the image view:
+   st.obOn open, st.ob {x, y} the shape's centre (null until it is placed; the pointer carries its outline till then, st.obh), st.tool
+   "place" while a click or a drag puts it, st.obn {noise, t} the noise when it is not the header's, st.obr what was worked out last.
+   The shape, its size, the lines, the width averaged and the fit are this browser's (kurve.objtest), so the next scan gets the same;
+   the objective's numbers are the matrix book's (b.obj), else the last typed here (kurve.objective), else OB_OPT0, said as assumed.
+   The lines are lineScan's, the theory confFwhm's. Plot it copies the lines: the copy does not follow the scan. ---- */
+const OB_SHAPES=[["circle","Circle"],["square","Square"],["rect","Rectangle"],["ellipse","Ellipse"],["poly","Polygon"]];
+const OB_FITS=[["none","None"],["peak","Gaussian spot"],["airy","Airy pattern"],["lor","Lorentzian spot"],["ridge","Gaussian ridge"],["edge","Edge"]];
+const OB_MENU_TIP="A shape of a size you type, put on the scan by a click; the counts along the lines through it, each fitted: the spot's FWHM beside what theory gives for the objective; the lines plotted as a copy";
+const OB_FIT_TIP="A spot's FWHM: a Gaussian, the pattern a perfect lens makes (Airy) or a Lorentzian, taken to be round with its centre on the line; a ridge that crosses the line; or an edge's 10–90 % width. The reading between cells is taken into account, so it does not widen them";
+const OB_OPT0={ex:532,em:700,na:0.95,n:1,pin:1}, OB_LINES=["x","y","l","s","a"];
+const LEN_NM={pm:1e-3,"Å":0.1,nm:1,"µm":1e3,"μm":1e3,um:1e3,micron:1e3,microns:1e3,mm:1e6,cm:1e7,m:1e9};
+const lenNm=u=>LEN_NM[String(u||"").trim()]||null;
+const obFin=(v,lo,hi)=>typeof v==="number"&&Number.isFinite(v)&&v>=lo&&v<=hi;
+function objClean(o){ if(!o||typeof o!=="object") return null; const q={ex:o.ex,em:o.em,na:o.na,n:o.n,pin:o.pin}; return obFin(q.ex,1,1e5)&&obFin(q.em,1,1e5)&&obFin(q.n,0.1,10)&&obFin(q.na,0.001,10)&&q.na<q.n&&obFin(q.pin,0,1e4)?q:null; }
+let OBP=null;
+function obPref(){ if(OBP) return OBP; let o=null; try{ o=JSON.parse(localStorage.getItem("kurve.objtest")||"null"); }catch(e){} o=o&&typeof o==="object"?o:{}; const pos=v=>obFin(v,1e-300,1e300)?v:null, L=o.ln&&typeof o.ln==="object"?o.ln:null;
+  const pts=Array.isArray(o.pts)?o.pts.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])).slice(0,2000).map(p=>[+p[0],+p[1]]):[];
+  OBP={k:OB_SHAPES.some(q=>q[0]===o.k)?o.k:"circle",w:pos(o.w),h:pos(o.h),turn:obFin(o.turn,-3600,3600)?o.turn:0,pts:pts.length>=3?pts:null,u:typeof o.u==="string"?o.u:null,
+    ln:Object.fromEntries(OB_LINES.map(k=>[k,L?!!L[k]:k==="x"||k==="y"])),ang:obFin(o.ang,-3600,3600)?o.ang:45,aw:pos(o.aw),run:o.run==="all"?"all":"in",fit:OB_FITS.some(q=>q[0]===o.fit)?o.fit:"peak"}; return OBP; }
+function obPrefSet(patch){ OBP=Object.assign({},obPref(),patch); try{ localStorage.setItem("kurve.objtest",JSON.stringify(OBP)); }catch(e){} }
+// The shape for a scan: the one kept while the scan has its unit, else 2 µm (or a quarter of the scan, on round numbers) across.
+function obShapeOf(s){ const p=obPref(), u=s.xunit||"", e=matExtent(s), m=Math.min(Math.abs(e.x1-e.x0),Math.abs(e.y1-e.y0)), nm=lenNm(u), two=nm?2000/nm:null, d=two&&two<m?two:niceWidth(m/4)||1, own=p.u===u;
+  const w=own&&p.w||d, h=own&&p.h||d/2; return {k:p.k,w,h,turn:p.k==="circle"?0:p.turn,pts:p.k==="poly"?(own&&p.pts)||regRing({k:"circle",w:d},6).map(q=>q.map(v=>+v.toPrecision(4))):null}; }
+function obShapeSet(s,patch){ const q=obShapeOf(s), p=obPref(); obPrefSet(Object.assign({u:s.xunit||"",w:q.w,h:q.h,pts:p.u===(s.xunit||"")?p.pts:null},patch)); }
+const obWhy=s=>(s.xunit||"")!==(s.yunit||"")?`A shape and its size need X and Y in one unit; this matrix has ${s.xunit||"none"} and ${s.yunit||"none"} (Image › Properties…).`:s.nx<2||s.ny<2?"The matrix is a single row or column.":"";
+// The objective's numbers for a matrix: {v, src "book"|"browser"|"basic"}.
+function objOf(sid){ const b=matBookOf(sid), q=b&&objClean(b.obj); if(q) return {v:q,src:"book"}; let o=null; try{ o=objClean(JSON.parse(localStorage.getItem("kurve.objective")||"null")); }catch(e){} return o?{v:o,src:"browser"}:{v:Object.assign({},OB_OPT0),src:"basic"}; }
+function objSet(sid,v){ const p=P(), b=matBookOf(sid), q=objClean(v); if(!q||!p) return false; try{ localStorage.setItem("kurve.objective",JSON.stringify(q)); }catch(e){} if(!b||S.readOnly) return true;
+  if(jsonEq(b.obj||null,q)) return true; kbBurst("obj:"+b.id,"the objective's numbers"); p.mats=matBooks().map(x=>x.id===b.id?Object.assign({},x,{obj:q}):x); save({mats:p.mats},`set the objective of ${b.name}: ${objText(q)}`); return true; }
+const objText=o=>`${fmt(o.ex,5)} nm excitation, ${fmt(o.em,5)} nm emission, NA ${fmt(o.na,4)}, refractive index ${fmt(o.n,4)}, pinhole ${o.pin>50?"open":`${fmt(o.pin,3)} Airy unit${o.pin===1?"":"s"}`}`;
+const OBTH=new Map();
+function obTheory(v){ const k=JSON.stringify(v); let r=OBTH.get(k); if(!r){ r=confFwhm(v); OBTH.set(k,r); if(OBTH.size>40) OBTH.delete(OBTH.keys().next().value); } return r; }
+const obAxis=(s,k)=>String((k==="x"?s.xname:s.yname)||(k==="x"?"X":"Y")).replace(/ position$/i,""), obIsZ=n=>/^z\b|depth|axial/i.test(n);
+// The lines asked for: {k, label, ang, th "lat"|"ax"|null (which width of the theory it has)}.
+function obLinesOf(s,sh,all){ const p=obPref(), xn=obAxis(s,"x"), yn=obAxis(s,"y"), zx=obIsZ(xn), zy=obIsZ(yn), long=sh.w>=sh.h?sh.turn:sh.turn+90, two=sh.k==="rect"||sh.k==="ellipse";
+  const th=a=>{ const m=((a%180)+180)%180; if(!zx&&!zy) return "lat"; const onX=Math.min(m,180-m)<1e-9, onY=Math.abs(m-90)<1e-9; return onX?(zx?"ax":"lat"):onY?(zy?"ax":"lat"):null; };
+  return [["x",`Along ${xn}`,0,true],["y",`Along ${yn}`,90,true],["l","Long axis",long,two],["s","Short axis",long+90,two],["a",`At ${fmt(p.ang,4)}°`,p.ang,true]].filter(q=>q[3]&&(all||p.ln[q[0]])).map(([k,label,ang])=>({k,label,ang,th:th(ang)})); }
+const obCol=k=>(darkMode()?COL_TINTS_DARK:COL_TINTS_LIGHT)[{x:0,y:1,l:2,s:4,a:6}[k]];
+// Whether a fit found something in the shape: its centre and its width within the chord, its height three times its error, and as wide
+// as a cell at least (one noisy cell passes the rest of it nearly every other time on an empty place, this under once in a hundred).
+const obSeen=(F,c,step)=>F.p.d0>=c[0]&&F.p.d0<=c[1]&&(F.kind==="edge"?F.w1090:F.fwhm)<c[1]-c[0]&&(F.kind==="edge"||F.fwhm>=step*(1-1e-9))&&(F.e.A==null||Math.abs(F.p.A)>(F.kind==="edge"?5:3)*F.e.A);
+// Everything about the shape where it is: {place, sh, lines [{k, label, ang, r (lineScan's) or fail, chord, theory}], cells}; kept until something it is made of changes.
+function obRun(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||!st.ob||obWhy(s)) return null; const p=obPref(), sh=obShapeOf(s), nz=st.obn||noiseStart(s), o=objOf(s.id).v, key=JSON.stringify([s.id,st.ob,sh,p.ln,p.ang,p.aw,p.run,p.fit,nz,o,s.x,s.y,s.xname,s.yname]);
+  const was=st.obr; if(was&&was.key===key&&was.z===s.z&&(was.fitted||st.obq)) return was;
+  const t0=performance.now(), M={nx:s.nx,ny:s.ny,x:s.x,y:s.y,z:s.z}, e=matExtent(s), far=Math.hypot(e.x1-e.x0,e.y1-e.y0), th=obTheory(o), nm=lenNm(s.xunit), fit=st.obq?"none":p.fit;
+  const lines=obLinesOf(s,sh).map(l=>{ const c=regChord(sh,l.ang); if(!c) return Object.assign(l,{fail:"The line does not cross the shape."});
+    const r=lineScan(M,{x:st.ob.x,y:st.ob.y,ang:l.ang,a:p.run==="all"?-far:c[0],b:p.run==="all"?far:c[1],w:p.aw,noise:nz.noise,t:nz.t,fit,within:c}); const F=r.fit; if(F&&!obSeen(F,c,r.step)){ r.fit=null; r.fitFail=F.kind==="edge"?"no edge stands out on it.":F.kind==="ridge"?"no ridge stands out on it.":"no spot stands out on it."; } else if(F&&F.kind==="edge"&&F.w1090<r.step){ r.fit=null; r.fitFail="the edge is sharper than a cell, so its width cannot be told."; } return Object.assign(l,{chord:c,r:r.fail?null:r,fail:r.fail||null,theory:l.th&&nm&&!th.fail?th[l.th]/nm:null}); });
+  let cells=0; { const {X,Y}=matXYOf(s), g=regRing(sh,72), rx=amax(g.map(q=>Math.abs(q[0])))*1.01, ry=amax(g.map(q=>Math.abs(q[1])))*1.01, xs=X.filter(v=>Math.abs(v-st.ob.x)<=rx), ys=Y.filter(v=>Math.abs(v-st.ob.y)<=ry); for(const y of ys) for(const x of xs) if(regHolds(sh,x-st.ob.x,y-st.ob.y)) cells++; }
+  st.obr={key,z:s.z,fitted:!st.obq,place:Object.assign({},st.ob),sh,lines,cells,nz,obj:o,ms:performance.now()-t0}; return st.obr; }
+// Opened, closed: the click places the shape until another tool is chosen.
+function mxObToggle(id,on){ const st=mxSt(mxBid(id)); if(on&&st.view!=="img") mxSetView(id,"img"); st.obOn=on==null?!st.obOn:!!on; if(st.obOn){ st.tool="place"; st.draft=null; mxCombOff(st); } else { if(st.tool==="place") st.tool="rect"; st.obh=null; }
+  if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null; renderMatWin(id); const f=mxFocusEl(id); if(f) f.focus({preventScroll:true}); }
+function obOpen(sid){ sid=sid||matFront(); const s=matOf(sid), b=s&&matBookOf(sid); if(!b) return; matOpen(b.id,sid); mxObToggle(mxWinId(b.id),true); }
+function obPlace(id,x,y){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const e=matExtent(s), cl=(v,a,b)=>Math.max(Math.min(a,b),Math.min(Math.max(a,b),v)); st.ob={x:+cl(x,e.x0,e.x1).toPrecision(12),y:+cl(y,e.y0,e.y1).toPrecision(12)}; st.obh=null; mxImgDraw(id); }
+// While something is dragged a slow fit (long lines on a large scan) waits for the button to come up.
+function obDrag(id,on){ const st=mxSt(mxBid(id)); const slow=!!(on&&st.obr&&st.obr.ms>45); if(!on&&st.obq){ st.obq=false; mxImgDraw(id); } else if(slow) st.obq=true; }
+// The handles: the free line's end (its angle) and, past the end of the shape's own axis, its turn.
+function obHandles(g,st,s){ if(!st.ob||obWhy(s)) return []; const p=obPref(), sh=obShapeOf(s), out=[], at=(ang,r,px)=>{ const a=ang*Math.PI/180, P0=mxD2S(g,st.ob.x,st.ob.y), q=mxD2S(g,st.ob.x+r*Math.cos(a),st.ob.y+r*Math.sin(a)), l=Math.hypot(q.x-P0.x,q.y-P0.y)||1; return {x:q.x+(q.x-P0.x)/l*px,y:q.y+(q.y-P0.y)/l*px}; };
+  if(p.ln.a){ const c=regChord(sh,p.ang); if(c) out.push(Object.assign({k:"a"},at(p.ang,c[1],0))); } if(sh.k!=="circle"){ const c=regChord(sh,sh.turn); if(c) out.push(Object.assign({k:"t"},at(sh.turn,c[1],16))); } return out; }
+function obTurnTo(id,h,d,snap){ const st=mxSt(mxBid(id)), s=matOf(st.sid); let a=Math.atan2(d[1]-st.ob.y,d[0]-st.ob.x)*180/Math.PI; a=snap?Math.round(a/15)*15:Math.round(a*2)/2; if(h==="a") obPrefSet({ang:a}); else obShapeSet(s,{turn:a}); mxImgDraw(id); }
+// The shape, its lines and the band averaged, on the image.
+function mxObMarks(ctx,g,s,st,A){ if(!st.obOn||obWhy(s)) return; const at=st.ob||st.obh; if(!at) return; const sh=obShapeOf(s), p=obPref(), d=g.dpr, D=q=>mxD2S(g,at.x+q[0],at.y+q[1]); ctx.save(); ctx.setTransform(d,0,0,d,0,0); if(!st.ob) ctx.globalAlpha=0.75;
+  const two=(fn,w,col,dash)=>{ ctx.setLineDash([]); ctx.lineWidth=w+2; ctx.strokeStyle="rgba(0,0,0,.6)"; fn(); ctx.lineWidth=w; ctx.strokeStyle=col; if(dash) ctx.setLineDash(dash); fn(); ctx.setLineDash([]); };
+  two(()=>{ ctx.beginPath(); regRing(sh,96).forEach((q,i)=>{ const t=D(q); if(i) ctx.lineTo(t.x,t.y); else ctx.moveTo(t.x,t.y); }); ctx.closePath(); ctx.stroke(); },1.5,"#ffffff");
+  const far=Math.hypot(g.e.x1-g.e.x0,g.e.y1-g.e.y0);
+  if(st.ob) obLinesOf(s,sh).forEach(l=>{ const c=p.run==="all"?[-far,far]:regChord(sh,l.ang); if(!c) return; const a=l.ang*Math.PI/180, u=[Math.cos(a),Math.sin(a)], P1=(t,q)=>D([t*u[0]-q*u[1],t*u[1]+q*u[0]]), col=COL_TINTS_DARK[{x:0,y:1,l:2,s:4,a:6}[l.k]], seg=q=>{ ctx.beginPath(); const a1=P1(c[0],q), b1=P1(c[1],q); ctx.moveTo(a1.x,a1.y); ctx.lineTo(b1.x,b1.y); ctx.stroke(); };
+    two(()=>seg(0),1.6,col); if(p.aw){ two(()=>{ seg(-p.aw/2); seg(p.aw/2); },1,col,[3,3]); } });
+  if(st.ob&&st.tool==="place") obHandles(g,st,s).forEach(h=>{ if(h.k==="t"){ const c=regChord(sh,sh.turn), a=sh.turn*Math.PI/180, q=D([c[1]*Math.cos(a),c[1]*Math.sin(a)]); two(()=>{ ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(h.x,h.y); ctx.stroke(); },1,"#ffffff"); }
+    ctx.beginPath(); ctx.arc(h.x,h.y,4.5,0,2*Math.PI); ctx.fillStyle=h.k==="a"?COL_TINTS_DARK[6]:"#ffffff"; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.stroke(); });
+  ctx.restore(); }
+// A place on the scan, to a fiftieth of a cell.
+const obAt=(s,v)=>{ const e=matExtent(s), c=Math.abs(e.x1-e.x0)/s.nx; return +(+v).toFixed(Math.max(0,Math.min(12,Math.ceil(-Math.log10(c/50))))); };
+const obSayShape=(sh,u)=>{ const q=u?" "+u:"", f=v=>fmt(v,4); return (sh.k==="circle"?`a circle ${f(sh.w)}${q} across`:sh.k==="square"?`a square ${f(sh.w)}${q} on a side`:sh.k==="poly"?`a polygon of ${sh.pts.length} corners`:`${sh.k==="rect"?"a rectangle":"an ellipse"} ${f(sh.w)} × ${f(sh.h)}${q}`)+(sh.turn?`, turned ${f(sh.turn)}°`:""); };
+function mxObSay(s,st){ if(!st.obOn||obWhy(s)) return ""; const u=s.xunit?" "+s.xunit:""; return st.ob?`; ${obSayShape(obShapeOf(s),s.xunit)} at ${obAt(s,st.ob.x)}, ${obAt(s,st.ob.y)}${u}`:"; a shape waiting to be placed"; }
+/* The panel: its fields made again only when what they are changes; what they hold, the drawing and the widths on every draw. */
+function mxObDraw(id){ const el=$("#w-"+id), box=el&&el.querySelector(".mxob"); if(!box||box.hidden) return; const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const why=obWhy(s), p=obPref(), sh=obShapeOf(s), ro=S.readOnly, u=esc(s.xunit||""), i=k=>`ob_${id}_${k}`.replace(/\W/g,"_"), O=objOf(s.id), nz=st.obn||noiseStart(s);
+  const drawn=st.roi&&st.roi.kind==="poly"&&st.roi.pts&&!st.roi.br, two=p.k==="rect"||p.k==="ellipse", L=obLinesOf(s,sh,true), sig=[s.id,why,p.k,u,drawn?1:0,ro,s.zunit,L.map(l=>l.k+l.label).join(","),darkMode()].join("|");
+  if(box._sig!==sig){ const had=box.contains(document.activeElement)?document.activeElement.id:null, open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, nzo=open("noise"), tho=open("obj"); box._sig=sig; box._r=null;
+    const num=(k,l,tip,ph,un)=>`<label for="${i(k)}" class="tipd" title="${esc(tip)}">${l}</label><span class="obf"><input type="text" class="num" id="${i(k)}" data-obn="${k}" inputmode="decimal" autocomplete="off" spellcheck="false"${ph?` placeholder="${ph}"`:""}>${un?`<span class="lab">${un}</span>`:""}</span>`;
+    box.innerHTML=`<div class="bch"><b>Objective test</b><span><button type="button" class="btn icon sm" data-oba="help" title="Help (F1)" aria-label="Help on the objective test">${ICON("help","sm")}</button><button type="button" class="btn icon sm" data-oba="close" title="Close" aria-label="Close">${ICON("x","sm")}</button></span></div>`+(why?`<p class="note">${esc(why)}</p>`:
+    `<div class="obg"><label for="${i("shape")}">Shape</label><span class="obf"><select id="${i("shape")}" data-obs="k">${OB_SHAPES.map(([k,l])=>`<option value="${k}"${p.k===k?" selected":""}>${l}</option>`).join("")}</select>${p.k==="circle"||p.k==="square"?`<input type="text" class="num" id="${i("w")}" data-obn="w" aria-label="${p.k==="circle"?"Its diameter":"Its side"}${u?`, ${u}`:""}" title="${p.k==="circle"?"The circle's diameter":"The length of its side"}" inputmode="decimal" autocomplete="off">${u?`<span class="lab">${u}</span>`:""}`:""}</span>`
+    +(two?num("w","Width","Its size along its own axis, before it is turned","",u)+num("h","Height","Its size across that axis","",u):p.k==="poly"?
+      `<label for="${i("pts")}" class="tipd" title="The corners in order, x and y from the centre, one a line">Corners${u?` (${u})`:""}</label><textarea id="${i("pts")}" data-obp rows="5" class="mono" spellcheck="false"></textarea><span></span><button type="button" class="btn sm" data-oba="drawn" title="The polygon drawn on the image with the Polygon or Freehand tool, its size and form kept, placed by a click"${drawn?"":" disabled"}>Take the one drawn</button>`:"")
+    +(p.k==="circle"?"":num("turn","Turned","Anticlockwise; its handle on the image turns it too (Shift: by 15°)","","°"))
+    +`<span class="tipd" title="Where it is on the scan: click the image, or type the place">Centre</span><span class="obf obxy"><input type="text" class="num" id="${i("cx")}" data-obn="cx" aria-label="Centre, ${esc(s.xname||"X")}" inputmode="decimal" autocomplete="off"><input type="text" class="num" id="${i("cy")}" data-obn="cy" aria-label="Centre, ${esc(s.yname||"Y")}" inputmode="decimal" autocomplete="off">${u?`<span class="lab">${u}</span>`:""}</span></div>
+    <div class="obbtns"><button type="button" class="btn sm obtog" data-oba="place" aria-pressed="false" title="A click on the image puts the shape there, a drag moves it, the arrows move it a cell (Shift ten, Alt a tenth)">Place by a click</button><button type="button" class="btn sm" data-oba="centre" title="Move the shape onto the centre of the spot inside it: Gaussian fits along both axes, until it stays">Centre on the spot</button></div>
+    <p class="obhint" data-obv="hint"></p>
+    <div class="obh">Lines through its centre</div><div class="obchips" role="group" aria-label="Lines through its centre">${L.map(l=>`<button type="button" class="obchip" data-obl="${l.k}" aria-pressed="false" title="${l.k==="a"?"A line at any angle, anticlockwise from X: type it, or drag its end on the image":l.k==="l"||l.k==="s"?"Along the shape's own axis, turned with it":"Across the shape, along the scan's axis"}"><i style="background:${obCol(l.k)}"></i>${esc(l.label)}</button>`).join("")}</div>
+    <div class="obg" data-obv="angw">${num("ang","Angle","The free line's angle, anticlockwise from X","","°")}</div>
+    <p class="obhint" data-obv="ct"></p><div class="obchart" data-obv="chart"></div><div data-obv="tab"></div>
+    <div class="obbtns"><button type="button" class="btn sm primary" data-oba="plot" title="The lines as they are now on a sheet and a graph of their own: a copy that does not change with the scan (K)"${ro?" disabled":""}>Plot it</button><button type="button" class="btn sm" data-oba="copy" title="The lines and their widths, to paste">Copy</button><button type="button" class="btn sm" data-oba="keep" title="Keep the shape here among the selections of the book (its ROI Manager), to measure it (T)"${ro?" disabled":""}>Keep the shape</button></div>
+    <div class="obg obset"><label for="${i("fit")}" class="tipd" title="${esc(OB_FIT_TIP)}">Fit</label><span class="obf"><select id="${i("fit")}" data-obs="fit">${OB_FITS.map(([k,l])=>`<option value="${k}"${p.fit===k?" selected":""}>${l}</option>`).join("")}</select></span>${num("aw","Averaged over","Each point the mean of the cells across the line over this width; empty: the cells on the line alone","a cell",u)}<span class="tipd" title="How far the lines run. The fit reads what is inside the shape either way">Length</span><span class="seg mini" role="group" aria-label="Length"><button type="button" data-obr="in" title="From one side of the shape to the other">Inside</button><button type="button" data-obr="all" title="From one edge of the scan to the other">Whole scan</button></span></div>
+    <details class="obd" data-obd="noise"${nzo?" open":""}><summary data-obv="nz"></summary><div class="obg"><label for="${i("nz")}" class="tipd" title="Each point's error: from the cells' shot noise, √N, when the values are counts or a rate whose pixel time is known; else the scatter about the fit">Errors from</label><span class="obf"><select id="${i("nz")}" data-obs="noise">${SPOT_NOISE.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></span>${num("t","Pixel time","How long each cell counted: from the scan's header when it says","","s")}</div></details>
+    <details class="obd" data-obd="obj"${tho?" open":""}><summary data-obv="th"></summary><div class="obg">${num("ex","Excitation","The laser's wavelength","","nm")}${num("em","Emission","The light detected: its wavelength, about the middle of what the filters pass","","nm")}${num("na","NA","The objective's numerical aperture")}${num("n","Refractive index","Of what the objective looks into: 1 for air, 1.33 for water, 1.52 for oil")}${num("pin","Pinhole","Its diameter in Airy units (1.22 λ/NA of the emission, in the sample); past 50 it counts as open","","AU")}</div><p class="obhint" data-obv="thn"></p></details>`);
+    if(had){ const q=document.getElementById(had); if(q) q.focus({preventScroll:true}); } }
+  if(why) return; const f=(k,v)=>{ const q=box.querySelector(`[data-obn="${k}"]`); if(q&&document.activeElement!==q){ q.value=v==null?"":String(v); q.classList.remove("bad"); } }, sel=(k,v)=>{ const q=box.querySelector(`[data-obs="${k}"]`); if(q&&q.value!==v) q.value=v; }, put=(k,t)=>{ const q=box.querySelector(`[data-obv="${k}"]`); if(q&&q.textContent!==t) q.textContent=t; }, n=v=>v==null?null:+(+v).toPrecision(6), at=v=>obAt(s,v);
+  f("w",n(sh.w)); f("h",n(sh.h)); f("turn",n(sh.turn)); f("cx",st.ob&&at(st.ob.x)); f("cy",st.ob&&at(st.ob.y)); f("ang",n(p.ang)); f("aw",n(p.aw)); f("t",nz.t); f("ex",O.v.ex); f("em",O.v.em); f("na",O.v.na); f("n",O.v.n); f("pin",O.v.pin); sel("k",p.k); sel("fit",p.fit); sel("noise",nz.noise);
+  { const q=box.querySelector("[data-obp]"), t=sh.pts?ijPtsLines(sh.pts):""; if(q&&document.activeElement!==q&&q.value!==t){ q.value=t; q.classList.remove("bad"); } }
+  box.querySelectorAll("[data-obl]").forEach(b=>b.setAttribute("aria-pressed",String(!!p.ln[b.dataset.obl]))); box.querySelectorAll("[data-obr]").forEach(b=>b.setAttribute("aria-pressed",String(p.run===b.dataset.obr))); box.querySelector('[data-oba="place"]').setAttribute("aria-pressed",String(st.tool==="place"));
+  { const q=box.querySelector('[data-obn="t"]').closest(".obf"), h=nz.noise!=="rate"; q.hidden=h; q.previousElementSibling.hidden=h; box.querySelector('[data-obv="angw"]').hidden=!p.ln.a; }
+  put("nz",nz.noise==="rate"?(nz.t>0?`Errors: shot noise, ${fmt(nz.t,4)} s a cell`:"Errors: the pixel time is needed"):nz.noise==="counts"?"Errors: shot noise of counts":"Errors: from the scatter");
+  const th=obTheory(O.v), nm=lenNm(s.xunit), wu=v=>nm?`${fmt(v/nm,3)} ${s.xunit}`:`${fmt(v,3)} nm`; put("th",th.fail?"Theory: "+th.fail:`Theory: ${wu(th.lat)} across, ${wu(th.ax)} along z`); put("thn",(O.src==="basic"?"Assumed until you type your objective's. ":O.src==="browser"?"The last typed in this browser. ":"Kept with this scan. ")+"The FWHM of a point in the light detected, for an evenly filled round aperture.");
+  const R=obRun(id); box.querySelectorAll('[data-oba="centre"],[data-oba="plot"],[data-oba="copy"],[data-oba="keep"]').forEach(b=>{ b.disabled=!R||(ro&&(b.dataset.oba==="plot"||b.dataset.oba==="keep")); });
+  put("hint",R?`${R.cells.toLocaleString("en")} cell${R.cells===1?"":"s"} inside`:"Click the scan to place it."); if(box._r===R&&R) return; box._r=R; const ch=box.querySelector('[data-obv="chart"]'), tb=box.querySelector('[data-obv="tab"]'), ct=box.querySelector('[data-obv="ct"]');
+  if(!R||!R.lines.length){ ch.innerHTML=""; tb.innerHTML=""; ct.textContent=R?"Choose a line above.":""; ch.hidden=true; return; } ch.hidden=false; const C=obChart(R,s); ct.textContent=C.title; ch.innerHTML=C.svg; tb.innerHTML=obTable(R,s); }
+// The counts against the distance from the shape's centre, a colour a line: the points with their errors, the fit's curve (no fit, the points joined).
+function obChart(R,s){ const W=296, H=168, T=8, B=20, Q=R.lines.filter(l=>l.r), U=s.zunit||""; let lo=0, hi=-Infinity, x0=Infinity, x1=-Infinity;
+  Q.forEach(l=>{ for(let i=0;i<l.r.n;i++){ const v=l.r.v[i], e=l.r.e[i]||0; if(v===v){ hi=Math.max(hi,v+e); lo=Math.min(lo,v-e); } x0=Math.min(x0,l.r.d[i]); x1=Math.max(x1,l.r.d[i]); } }); if(!(hi>lo)){ hi=lo+1; } if(!(x1>x0)){ x0-=0.5; x1+=0.5; }
+  const pw=hi>=1e4||hi<1e-2&&hi>0?3*Math.floor(Math.log10(hi)/3):0, k=10**pw, zn=s.zname&&!/^Dev\d|^M\d*$/.test(s.zname)?s.zname:/c\/s|count|cps|hz/i.test(U)?"Counts":s.zname||"Value", yt=niceTicks(lo/k,hi/k,4).ticks.filter(v=>v>=lo/k-1e-9&&v<=hi/k*1.02), yl=yt.map(v=>fmt(v,4)), Lm=8+Math.max(...yl.map(t=>t.length),1)*6.4, X=v=>Lm+(v-x0)/(x1-x0)*(W-Lm-8), top=hi+(hi-lo)*0.04, Y=v=>H-B-(v-lo)/(top-lo)*(H-T-B), xt=niceTicks(x0,x1,5).ticks.filter(v=>v>=x0-1e-9*(x1-x0)&&v<=x1+1e-9*(x1-x0)), n1=v=>v.toFixed(1);
+  let g=`<rect x="${Lm}" y="${T}" width="${W-Lm-8}" height="${H-T-B}" fill="none" stroke="var(--rule)"/>`; yt.forEach((v,i)=>{ const y=Y(v*k); g+=`<path d="M${Lm},${n1(y)}H${W-8}" stroke="var(--rule-2)"/><text x="${Lm-4}" y="${n1(y+3.5)}" text-anchor="end">${esc(yl[i])}</text>`; }); xt.forEach(v=>{ const x=X(v); g+=`<path d="M${n1(x)},${H-B}v4" stroke="var(--rule)"/><text x="${n1(x)}" y="${H-5}" text-anchor="middle">${esc(fmt(Math.abs(v)<1e-9*(x1-x0)?0:v,4).replace(/-/g,"−"))}</text>`; });
+  Q.forEach(l=>{ const c=obCol(l.k), r=l.r; let d="", eb="", pts="", pen=false; const many=r.n>120; for(let i=0;i<r.n;i++){ const v=r.v[i]; if(v!==v){ pen=false; continue; } const x=X(r.d[i]), y=Y(v); d+=(pen?"L":"M")+n1(x)+","+n1(y); pen=true; if(!many){ pts+=`M${n1(x-2.1)},${n1(y)}a2.1,2.1 0 1 0 4.2,0a2.1,2.1 0 1 0 -4.2,0z`; const e=r.e[i]; if(e>0&&Y(v-e)-Y(v+e)>5) eb+=`M${n1(x)},${n1(Y(v-e))}V${n1(Y(v+e))}`; } }
+    let cv=""; if(r.fit){ const [a,b]=[Math.max(l.chord[0],r.d[0]),Math.min(l.chord[1],r.d[r.n-1])]; for(let i=0;i<=160;i++){ const t=a+(b-a)*i/160; cv+=(i?"L":"M")+n1(X(t))+","+n1(Y(profCurve(r.fit,t))); } }
+    g+=`<g data-obser="${l.k}">${!r.fit||many?`<path d="${d}" fill="none" stroke="${c}" stroke-width="${many&&r.fit?1:1.4}"/>`:""}${eb?`<path d="${eb}" stroke="${c}" stroke-opacity=".6" fill="none"/>`:""}${pts?`<path d="${pts}" fill="${c}"/>`:""}${cv?`<path d="${cv}" fill="none" stroke="${c}" stroke-width="1.6" data-obfit/>`:""}</g>`; });
+  const sup=pw?`10${String(pw).split("").map(c=>c==="-"?"⁻":"⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("")}${U?" ":""}`:"", yn=sup+U; return {svg:`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`${zn} against the distance from the centre, ${Q.map(l=>l.label.toLowerCase()).join(" and ")}`)}">${g}</svg>`,title:`${zn}${yn?` (${yn})`:""}, distance from the centre${s.xunit?` (${s.xunit})`:""}`}; }
+function obTable(R,s){ const p=obPref(), u=s.xunit||"", edge=p.fit==="edge", bad=R.lines.filter(l=>l.fail||l.r&&l.r.fitFail), any=R.lines.some(l=>l.r&&l.r.fit);
+  const notes=[]; R.lines.forEach(l=>{ const t=l.fail||l.r&&l.r.fitFail||(l.r&&l.r.gap?`${l.r.gap} point${l.r.gap===1?"":"s"} beside an empty cell left out.`:""); if(!t) return; const w=/six samples/.test(t)?"no fit, fewer than six points inside the shape.":t, q=notes.find(e=>e[1]===w); if(q) q[0]+=`, ${l.label.toLowerCase()}`; else notes.push([l.label,w]); });
+  if(!any) return notes.length&&(p.fit!=="none"||bad.length)&&R.fitted?`<p class="note">${notes.map(q=>esc(q.join(": "))).join("<br>")}</p>`:"";
+  const rows=R.lines.filter(l=>l.r&&l.r.fit).map(l=>{ const F=l.r.fit, w=edge?F.w1090:F.fwhm, e=edge?F.sw1090:F.sfwhm, zu=s.zunit?" "+s.zunit:"", tip=[`Centre ${fmtPM(F.p.d0,F.e.d0)}${u?" "+u:""} from the shape's`,`${edge?"Step":"Height"} ${fmtPM(F.p.A,F.e.A)}${zu}`,`${edge?"Level before":"Background"} ${fmtPM(F.p.B,F.e.B)}${zu}`,`${l.r.m} ${l.r.along?(l.r.along==="x"?"row":"column")+(l.r.m===1?"":"s"):"across"}, ${fmt(l.r.w,3)}${u?" "+u:""} wide`,F.conv?"":"The fit did not settle"].filter(Boolean).join("\n");
+    return `<tr title="${esc(tip)}"><td><i style="background:${obCol(l.k)}"></i>${esc(l.label)}</td><td class="n">${esc(w==null?"":fmtPM(w,e))}</td><td class="n">${!edge&&l.theory!=null?esc(fmt(l.theory,3)):"–"}</td><td class="n">${R.nz.noise==="scatter"||!Number.isFinite(F.red)?"–":esc(fmt(F.red,3))}</td></tr>`; }).join("");
+  return `<table class="obtab"><thead><tr><th>Line</th><th class="n" title="${edge?"The edge's 10–90 % width":"The full width at half the height"}, with its standard error">${edge?"10–90 %":"FWHM"}${u?` (${esc(u)})`:""}</th><th class="n" title="What theory gives along this line for the objective below">Theory</th><th class="n" title="The reduced χ²: about 1 when the counts scatter about the fit as their errors say">χ²/ν</th></tr></thead><tbody>${rows}</tbody></table>${notes.length?`<p class="note">${notes.map(q=>esc(q.join(": "))).join("<br>")}</p>`:""}`; }
+function mxObWire(el,id){ const box=el.querySelector(".mxob"), St=()=>mxSt(mxBid(id)), draw=()=>mxImgDraw(id);
+  const num=q=>{ const t=q.value.trim(); if(!t) return null; const v=parseNum(t); return v==null||!Number.isFinite(v)?NaN:v; };
+  // a field as typed: taken while it reads, marked while it does not; put back to what holds when left so
+  const take=(q,done)=>{ const st=St(), s=matOf(st.sid), k=q.dataset.obn, v=num(q); if(!s) return; let ok=v!=null&&v===v;
+    if(k==="aw") ok=v==null||v>0; else if(k==="w"||k==="h"||k==="t") ok=ok&&v>0; const O=["ex","em","na","n","pin"].includes(k)?Object.assign({},objOf(s.id).v,{[k]:v}):null; if(O) ok=ok&&!!objClean(O); if((k==="cx"||k==="cy")&&ok){ const e=matExtent(s); ok=k==="cx"?v>=Math.min(e.x0,e.x1)&&v<=Math.max(e.x0,e.x1):v>=Math.min(e.y0,e.y1)&&v<=Math.max(e.y0,e.y1); }
+    q.classList.toggle("bad",!ok); if(!ok){ if(done){ toast(k==="cx"||k==="cy"?"The centre lies on the scan, in its own units.":O?confFwhm(O).fail||"Wavelengths in nm, and the pinhole in Airy units.":k==="turn"||k==="ang"?"An angle in degrees.":k==="t"?"The pixel time is above 0 s.":"A size is a number above 0."); q.blur(); box._r=null; draw(); } return; }
+    if(k==="cx"||k==="cy"){ const {X,Y}=matXYOf(s), at=st.ob||{x:X[s.nx>>1],y:Y[s.ny>>1]}; obPlace(id,k==="cx"?v:at.x,k==="cy"?v:at.y); return; }
+    if(O){ if(done){ objSet(s.id,O); draw(); } return; }
+    if(k==="t") st.obn=Object.assign({},st.obn||noiseStart(s),{t:v}); else if(k==="ang"||k==="aw") obPrefSet({[k]:v}); else obShapeSet(s,{[k]:v}); draw(); };
+  box.addEventListener("input",e=>{ const q=e.target; if(q.matches("[data-obn]")){ if(!["ex","em","na","n","pin"].includes(q.dataset.obn)) take(q,false); return; }
+    if(q.matches("[data-obp]")){ const L=ijParsePts(q.value), ok=!L.bad&&L.length>=3&&!(L.br&&L.br.length); q.classList.toggle("bad",!ok); if(ok){ obShapeSet(matOf(St().sid),{pts:L.map(p=>[p[0],p[1]])}); draw(); } } });
+  box.addEventListener("change",e=>{ const q=e.target, st=St(), s=matOf(st.sid); if(!s) return; if(q.matches("[data-obn]")){ take(q,true); return; }
+    if(q.matches("[data-obp]")){ if(q.classList.contains("bad")){ toast("The corners are x and y from the centre, one a line, three at least."); q.blur(); draw(); } return; }
+    if(q.matches("[data-obs]")){ const k=q.dataset.obs; if(k==="noise") st.obn=Object.assign({},st.obn||noiseStart(s),{noise:q.value}); else obPrefSet({[k]:q.value}); draw(); } });
+  box.addEventListener("toggle",e=>{ const d=e.target; if(d.isConnected&&d.dataset.obd) (St().obd=St().obd||{})[d.dataset.obd]=d.open; },true);
+  box.addEventListener("keydown",e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); const f=mxFocusEl(id); if(f) f.focus({preventScroll:true}); } else if(e.key==="Enter"&&e.target.matches("[data-obn]")){ e.preventDefault(); take(e.target,true); if(e.target.isConnected) e.target.select(); } });
+  box.addEventListener("click",e=>{ const st=St(), s=matOf(st.sid), l=e.target.closest("[data-obl]"), r=e.target.closest("[data-obr]"), b=e.target.closest("[data-oba]"); if(!s) return;
+    if(l){ const p=obPref(); obPrefSet({ln:Object.assign({},p.ln,{[l.dataset.obl]:!p.ln[l.dataset.obl]})}); draw(); return; } if(r){ obPrefSet({run:r.dataset.obr}); draw(); return; } if(!b||b.disabled) return;
+    const k=b.dataset.oba; if(k==="close") mxObToggle(id,false); else if(k==="help") openHelp("objective"); else if(k==="place") mxSetTool(id,st.tool==="place"?"rect":"place"); else if(k==="centre") obCentre(id); else if(k==="plot") obPlot(id); else if(k==="copy") obCopy(id); else if(k==="keep") obKeep(id);
+    else if(k==="drawn"){ const P0=st.roi&&st.roi.kind==="poly"&&st.roi.pts; if(!P0) return; let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity; P0.forEach(([x,y])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }); const cx=(x0+x1)/2, cy=(y0+y1)/2; obShapeSet(s,{pts:P0.map(([x,y])=>[+(x-cx).toPrecision(6),+(y-cy).toPrecision(6)]),turn:0}); st.roi=null; st.isel=false; st.tool="place"; obPlace(id,cx,cy); renderMatWin(id); } }); }
+// Onto the spot inside: Gaussian fits along both axes through it, until the centre stays (a hundredth of a cell) or nothing is found.
+function obCentre(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||!st.ob) return; const sh=obShapeOf(s), M={nx:s.nx,ny:s.ny,x:s.x,y:s.y,z:s.z}, nz=st.obn||noiseStart(s), cw=Math.abs(matXYOf(s).X[1]-matXYOf(s).X[0]); let x=st.ob.x, y=st.ob.y, ok=false;
+  for(let k=0;k<12;k++){ let mv=0; for(const ang of [0,90]){ const c=regChord(sh,ang), r=c&&lineScan(M,{x,y,ang,a:c[0],b:c[1],noise:nz.noise,t:nz.t,fit:"peak"}), F=r&&r.fit; if(!F||!(F.p.A>0)||!obSeen(F,c,r.step)){ toast("No spot stands out inside the shape, so it stays where it is."); return; } if(ang) y+=F.p.d0; else x+=F.p.d0; mv=Math.max(mv,Math.abs(F.p.d0)); } if(mv<cw/100){ ok=true; break; } }
+  if(!ok&&!regHolds(sh,x-st.ob.x,y-st.ob.y)){ toast("No spot stands out inside the shape, so it stays where it is."); return; } obPlace(id,x,y); }
+const obFitName=k=>({peak:"Gaussian",airy:"Airy pattern",lor:"Lorentzian",ridge:"Gaussian ridge",edge:"edge"})[k]||"fit";
+// What the lines were, in words: for the copy's comments and the log.
+function obWhere(R,s){ const u=s.xunit?" "+s.xunit:""; return `${obSayShape(R.sh,s.xunit)} at ${obAt(s,R.place.x)}, ${obAt(s,R.place.y)}${u}`; }
+// The widths, a row a line: for the sheet and Copy. [name, unit, value(line, fit)].
+function obNums(R,s){ const u=s.xunit||"", zu=s.zunit||"", e=obPref().fit==="edge", C=[["FWHM",u,(l,F)=>F.fwhm],["SE of FWHM",u,(l,F)=>F.sfwhm]]; if(e) C.unshift(["Width, 10–90 %",u,(l,F)=>F.w1090],["SE of width, 10–90 %",u,(l,F)=>F.sw1090]);
+  if(!e&&R.lines.some(l=>l.theory!=null)) C.push(["FWHM, theory",u,l=>l.theory]); return C.concat([[`Centre, ${s.xname||"X"}`,u,(l,F)=>F.xc],[`Centre, ${s.yname||"Y"}`,s.yunit||"",(l,F)=>F.yc],[e?"Step":"Height",zu,(l,F)=>F.p.A],[e?"SE of step":"SE of height",zu,(l,F)=>F.e.A],[e?"Level before":"Background",zu,(l,F)=>F.p.B],[e?"SE of level before":"SE of background",zu,(l,F)=>F.e.B],["Reduced χ²","",(l,F)=>R.nz.noise==="scatter"?null:F.red],["Averaged over",u,l=>l.r.w]]); }
+/* The lines copied out: a sheet of their own (each line's distances, values, errors and fitted curve, then the widths a row a line) and a
+   graph of them. A copy: it keeps what the scan was then (the user's answer 4 of 17.12), and says so in its comments. One undo step. */
+function obPlot(id){ const p=P(), st=mxSt(mxBid(id)), s=matOf(st.sid); if(!p||!s||S.readOnly) return; st.obq=false; const R=obRun(id), Q=R?R.lines.filter(l=>l.r&&l.r.v.some(v=>v===v)):[]; if(!Q.length){ toast("There is no line to plot yet: place the shape on the scan, and choose a line."); return; }
+  if(S.ws&&S.ws.edit) wsCommit(0,0,true); const when=new Date().toISOString().slice(0,16).replace("T"," "), u=s.xunit||"", zu=s.zunit||"", from=`copied ${when} from ${matName(s.id)}`, where=obWhere(R,s), nn=a=>Array.from(a,v=>Number.isFinite(v)?v:null);
+  pushUndo("copying the lines out of a scan"); stampSheets(p); const sid=newSheetId(), name=sheetNameFor(`${s.name} lines`), cols=[], ys=[], series={}, mk=(role,nm,un,data,o)=>{ const c=Object.assign(makeCol(role,nm,un,data),{sheet:sid},o||{}); if(role==="y"){ c.pipe=[]; c.mask=[]; } cols.push(c); return c; };
+  Q.forEach(l=>{ const r=l.r, col=COL_TINTS_LIGHT[{x:0,y:1,l:2,s:4,a:6}[l.k]]; mk("x","Distance",u,nn(r.d),{comm:`from the shape's centre, ${l.label.toLowerCase()}`}); const y=mk("y",l.label,zu,nn(r.v),{comm:`${from}: ${where}, ${fmt(r.w,4)}${u?" "+u:""} wide; does not follow the scan`}); ys.push(y.id); series[y.id]={type:r.fit?"scatter":"linesym",color:col};
+    if(r.e.some(v=>v>0)) mk("e","Error",zu,nn(r.e),{of:y.id,comm:R.nz.noise==="scatter"?"the spread across the line":"shot noise"});
+    if(r.fit){ const a=Math.max(l.chord[0],r.d[0]), b=Math.min(l.chord[1],r.d[r.n-1]), D=Array.from({length:201},(_,i)=>a+(b-a)*i/200); mk("x","Distance",u,D,{comm:"the fit's curve"}); const f=mk("y",`${l.label}, ${obFitName(r.fit.kind)}`,zu,D.map(d=>profCurve(r.fit,d)),{comm:`${from}: the ${obFitName(r.fit.kind)} fitted, ${r.fit.kind==="edge"?"10–90 %":"FWHM"} ${fmtPM(r.fit.kind==="edge"?r.fit.w1090:r.fit.fwhm,r.fit.kind==="edge"?r.fit.sw1090:r.fit.sfwhm)}${u?" "+u:""}`}); ys.push(f.id); series[f.id]={type:"line",color:col}; } });
+  const F=Q.filter(l=>l.r.fit); if(F.length){ const T={}; F.forEach((l,i)=>{ T[i]=l.label; }); const c=mk("ignore","Line","",F.map(()=>null),{txt:T,fmt:"text",comm:where}); TXT_OK.add(c.txt); obNums(R,s).forEach(([n,un,g])=>mk("ignore",n,un,F.map(l=>{ const v=g(l,l.r.fit); return Number.isFinite(v)?v:null; }),n==="FWHM, theory"?{comm:`${objOf(s.id).src==="basic"?"assumed: ":""}${objText(R.obj)}`}:null)); }
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const raw=recordRaw(`added the sheet ${name}, lines through ${where} of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the lines through ${where} of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  const gid=stGraph(ys.map(k=>colById(k)),{series}); stAxes(gid,{x:{title:`Distance from the centre${u?` (${u})`:""}`},y:{title:`${/c\/s|count|cps|hz/i.test(zu)?"Counts":s.zname||"Value"}${zu?` (${zu})`:""}`}});
+  toast(`The line${Q.length===1?" is":"s are"} on the sheet ${name} and plotted: a copy that does not follow the scan.`,{action:"Undo",run:undo}); }
+function obCopy(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), R=s&&obRun(id), Q=R?R.lines.filter(l=>l.r):[]; if(!Q.length) return; const u=(n,un)=>un?`${n} (${un})`:n, out=[`${matName(s.id)}: ${obWhere(R,s)}`], F=Q.filter(l=>l.r.fit);
+  if(F.length){ const C=obNums(R,s); out.push("",["Line"].concat(C.map(c=>u(c[0],c[1]))).join("\t")); F.forEach(l=>out.push([l.label].concat(C.map(c=>{ const v=c[2](l,l.r.fit); return Number.isFinite(v)?v:""; })).join("\t"))); if(R.lines.some(l=>l.theory!=null)) out.push(`Theory for ${objText(R.obj)}`); }
+  Q.forEach(l=>{ out.push("",[u("Distance",s.xunit),u(l.label,s.zunit),"Error"].join("\t")); for(let i=0;i<l.r.n;i++) out.push([l.r.d[i],l.r.v[i],l.r.e[i]].map(v=>Number.isFinite(v)?v:"").join("\t")); }); copyText(out.join("\n"),"The lines and their widths"); }
+// The shape kept in the ROI Manager: a rectangle's or an oval's cells, else its outline.
+function obKeep(id){ const bid=mxBid(id), st=mxSt(bid), s=matOf(st.sid), b=matBookOf(st.sid), R=s&&obRun(id); if(!R||!b||S.readOnly) return; const sh=R.sh, {X,Y}=matXYOf(s), rs=(b.rois||[]).slice(), u=s.xunit?" "+s.xunit:"", tidy=((sh.turn%90)+90)%90<1e-9;
+  let o=null; if(sh.k!=="poly"&&tidy){ const c=regRing(sh.k==="circle"||sh.k==="ellipse"?{k:"rect",w:sh.w,h:sh.k==="circle"?sh.w:sh.h,turn:sh.turn}:sh), hx=amax(c.map(q=>Math.abs(q[0]))), hy=amax(c.map(q=>Math.abs(q[1]))), xs=X.filter(v=>Math.abs(v-R.place.x)<=hx*(1+1e-9)), ys=Y.filter(v=>Math.abs(v-R.place.y)<=hy*(1+1e-9)); if(xs.length&&ys.length) o={kind:sh.k==="circle"||sh.k==="ellipse"?"oval":"rect",x0:amin(xs),x1:amax(xs),y0:amin(ys),y1:amax(ys)}; }
+  if(!o) o=Object.assign({kind:"poly",pts:regRing(sh).map(q=>[q[0]+R.place.x,q[1]+R.place.y])},sh.k==="ellipse"||sh.k==="circle"?{sub:"ellipse"}:{});
+  const w={circle:"Circle",square:"Square",rect:"Rectangle",ellipse:"Ellipse",poly:"Polygon"}[sh.k]+(sh.k==="poly"?"":sh.k==="circle"||sh.k==="square"?` ${fmt(sh.w,4)}${u}`:` ${fmt(sh.w,4)} × ${fmt(sh.h,4)}${u}`); let n=1; while(rs.some(r=>r.name===`${w}, ${n}`)) n++;
+  o=Object.assign({id:"r"+Math.random().toString(36).slice(2,9),name:`${w}, ${n}`},o); rs.push(o); matRoisSet(bid,rs,"keeping the shape",`kept ${o.name} in the selections of ${b.name}`); st.rm=true; renderMatWin(id); toast(`Kept ${o.name} among the selections of ${b.name}: Measure there takes its cells.`,{action:"Undo",run:undo}); }
 /* ---- Selections (IMAGE_SPEC I.4): ImageJ's tools on the image (Hand, Rectangle, Oval, Polygon, Straight line, Points), the
    selection drawn in ImageJ's yellow with its handles, moved and resized, an arrow moving it a cell; a rectangle's and an oval's
    cells are the cell selection (st.r…er), a polygon's corners, a line's ends and the points are in X and Y (st.roi). M measures it,
@@ -30877,6 +31119,7 @@ function mxMenuItems(id,k){ const st=mxSt(mxBid(id)), sid=st.sid, s=matOf(sid), 
       {label:"Scale bar…",enabled:on,title:"ImageJ's Scale Bar on the image and its picture: a length in X's unit, its text, colours and place",run:()=>sbarDlg(sid)},
       s.sbar?{label:"Remove the scale bar",enabled:on,run:()=>{ matSbarSet(sid,null); toast("The scale bar is removed.",{action:"Undo",run:undo}); }}:null].filter(Boolean)},
     {group:"Kurve"},
+    {label:"Objective test…",checked:!!(st.obOn&&st.view==="img"),title:OB_MENU_TIP,run:()=>mxObToggle(id)},
     {label:"Measure a region…",enabled:on,title:"ImageJ's Measure over the matrix, a rectangle, an oval or a polygon typed, with the sums' shot noise beside",run:()=>anaDlg("ijmeasure",{p:ijmStart(sid)})},
     {label:"Profile across a width…",enabled:on,title:ANA_KINDS.ijprofile.help,run:()=>anaDlg("ijprofile",{p:ijpStart(sid)})},
     {label:"Spots…",enabled:on,title:ANA_KINDS.spots.help,run:()=>anaDlg("spots",{p:spxStart(sid)})},
@@ -31187,7 +31430,7 @@ function mxMagItems(id){ const st=mxSt(mxBid(id)), m=st.mag;
 function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(id), pts=new Map(); let drag=null, acc=0, accT=0, pinch=null, space=false;
   const at=e=>{ const r=box.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
   el.querySelectorAll("[data-mxv]").forEach(b=>b.addEventListener("click",()=>mxSetView(id,b.dataset.mxv)));
-  mxBcWire(el,id); mxRoiWire(el,id);
+  mxBcWire(el,id); mxRoiWire(el,id); mxObWire(el,id);
   el.querySelector(".mxtools").addEventListener("click",e=>{ const b=e.target.closest("[data-mxt]"); if(!b) return; const st=mxSt(bid()), k=b.dataset.mxt; if(k===mxToolKey(st.tool)&&mxToolMore(id,b)) return; mxSetTool(id,k==="line"?st.lt||"line":k); box.focus({preventScroll:true}); });
   el.querySelector(".mxtools").addEventListener("contextmenu",e=>{ const b=e.target.closest("[data-mxt]"); if(!b) return; e.preventDefault(); mxToolMore(id,b); });
   el.querySelector(".mxtools").addEventListener("keydown",e=>{ if(e.key==="ArrowDown"){ const b=e.target.closest("[data-mxt]"); if(b&&mxToolMore(id,b)) e.preventDefault(); return; } if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; e.preventDefault(); const st=mxSt(bid()), i=MX_TOOLS.findIndex(t=>t[0]===mxToolKey(st.tool)), k=MX_TOOLS[(i+(e.key==="ArrowRight"?1:-1)+MX_TOOLS.length)%MX_TOOLS.length][0]; mxSetTool(id,k==="line"?st.lt||"line":k); const q=el.querySelector(`[data-mxt="${k}"]`); if(q) q.focus(); });
@@ -31207,6 +31450,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(space||e.button===1||st.tool==="hand"){ drag=Object.assign(base,{k:"pan"}); return; }
     { const P=g.port; if(P&&(p.x<P.x||p.x>P.x+P.w||p.y<P.y||p.y>P.y+P.h)){ drag=Object.assign(base,{k:"pan"}); return; } }   // the axes' margins move the image
     if(st.tool==="reader"){ drag=Object.assign(base,{k:"rd"}); return; }
+    if(st.tool==="place"){ if(obWhy(s)) return; const h=obHandles(g,st,s).find(q=>Math.hypot(q.x-p.x,q.y-p.y)<=8); drag=Object.assign(base,{k:"ob",h:h?h.k:null}); if(!h) obPlace(id,...mxS2D(g,p.x,p.y)); return; }   // the shape goes where the press is, and with the pointer while it is down
     if(st.tool==="cross"){ const which=mxXhHit(g,st,s,p), md=mxXh(st,s,g).mode; drag=Object.assign(base,{k:"xh",which:which||(md==="v"?"v":md==="h"?"h":"c")}); if(!which) mxXhAt(g,st,s,p,drag.which); st.rdHint=""; mxImgDraw(id); return; }
     if(st.tool==="zoom"){ drag=Object.assign(base,{k:"zoom",out:e.altKey}); return; }
     if(st.draft){ drag=Object.assign(base,{k:"poly"}); return; }
@@ -31228,6 +31472,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(pinch&&pts.size>=2){ const [a,b]=[...pts.values()], d=Math.hypot(a.x-b.x,a.y-b.y), c={x:(a.x+b.x)/2,y:(a.y+b.y)/2}; if(pinch.d>0&&d>0){ mxZoomTo(id,pinch.m*d/pinch.d,pinch.c.x,pinch.c.y); st.cx-=(c.x-pinch.c.x)/st.mag; st.cy-=(c.y-pinch.c.y)/(st.mag*mxAspect(matOf(st.sid))); pinch.c=c; pinch.m=st.mag; pinch.d=d; mxImgDraw(id); } return; }
     if(st.draft&&!st.draft.sub&&g&&!(e.buttons&1)){ st.draft.cur=mxS2D(g,p.x,p.y); mxImgDraw(id); mxFoot(id); }
     if(drag&&drag.k==="xh"&&(e.buttons&1)&&s&&g){ const P=g.port; mxXhAt(g,st,s,{x:Math.max(P.x,Math.min(P.x+P.w,p.x)),y:Math.max(P.y,Math.min(P.y+P.h,p.y))},drag.which); drag.moved=true; mxImgDraw(id); mxRead(id,p); return; }
+    if(drag&&drag.k==="ob"&&(e.buttons&1)&&s&&g){ const P=g.port, q=mxS2D(g,Math.max(P.x,Math.min(P.x+P.w,p.x)),Math.max(P.y,Math.min(P.y+P.h,p.y))); if(!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<=3){ mxRead(id,p); return; } drag.moved=true; obDrag(id,true); if(drag.h) obTurnTo(id,drag.h,mxS2D(g,p.x,p.y),e.shiftKey); else obPlace(id,q[0],q[1]); mxRead(id,p); return; }
+    if(!drag&&s&&g&&st.tool==="place"){ if(st.obOn&&!st.ob){ const c=mxImgAt(g,p.x,p.y); st.obh=c?(q=>({x:q[0],y:q[1]}))(mxS2D(g,p.x,p.y)):null; mxImgDraw(id); } const h=st.ob&&obHandles(g,st,s).some(q=>Math.hypot(q.x-p.x,q.y-p.y)<=8); if(h!==("obgrab" in box.dataset)){ if(h) box.dataset.obgrab=""; else delete box.dataset.obgrab; } }
     if(!drag&&s&&g&&st.tool==="reader"){ const c=mxImgAt(g,p.x,p.y), h=st.rdh; if((c?c.r+":"+c.c:"")!==(h?h.r+":"+h.c:"")){ st.rdh=c; mxImgDraw(id); } }
     { const w=!drag&&s&&g&&st.tool==="cross"?mxXhHit(g,st,s,p):null, cu=w==="c"?"move":w==="v"?"ew-resize":w==="h"?"ns-resize":""; if(box.style.cursor!==cu) box.style.cursor=cu; }
     if(drag&&(e.buttons&5)&&s&&g){ if(!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)>3) drag.moved=true; if(!drag.moved){ mxRead(id,p); return; }
@@ -31255,7 +31501,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
           const mv=q=>[q[0]+dx,q[1]+dy]; st.roi=r.kind==="line"?Object.assign({},r,{x0:r.x0+dx,y0:r.y0+dy,x1:r.x1+dx,y1:r.y1+dy}):Object.assign({},r,{pts:r.pts.map(mv)}); } }
       mxImgDraw(id); if(k!=="pan") mxFoot(id); }
     mxRead(id,p); });
-  const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; box.classList.remove("panning"); const d=drag; drag=null; if(d&&d.k==="free"&&e.type==="pointercancel"){ mxSt(bid()).draft=null; mxImgDraw(id); } if(d&&d.comb&&e.type==="pointercancel"){ mxCombOff(mxSt(bid())); mxImgDraw(id); } if(!d||e.type==="pointercancel") return;
+  const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; box.classList.remove("panning"); const d=drag; drag=null; if(d&&d.k==="ob"){ obDrag(id,false); return; } if(d&&d.k==="free"&&e.type==="pointercancel"){ mxSt(bid()).draft=null; mxImgDraw(id); } if(d&&d.comb&&e.type==="pointercancel"){ mxCombOff(mxSt(bid())); mxImgDraw(id); } if(!d||e.type==="pointercancel") return;
     const st=mxSt(bid()), s=matOf(st.sid), g=box._g; if(!s||!g) return;
     if(d.k==="m"&&!d.moved) d.k=st.tool==="point"?"pt":["poly","pline","angle"].includes(st.tool)?"poly":"m";   // a click inside a selection with a tool that clicks its points
     if(d.k==="free"&&st.draft){ mxPolyEnd(id); return; }
@@ -31275,8 +31521,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     // a click: the cell, and no shape
     mxRoiKeepLast(st); st.roi=null; st.roiId=null; st.r=st.er=c.r; st.c=st.ec=c.c; st.isel=true; mxImgDraw(id); mxFoot(id); mxRoiDraw(id); };
   box.addEventListener("pointerup",up); box.addEventListener("pointercancel",up);
-  box.addEventListener("pointerleave",()=>{ if(!drag) mxRead(id,null); const st=mxSt(bid()); if(st.rdh){ st.rdh=null; mxImgDraw(id); } });
-  box.addEventListener("dblclick",e=>{ const st=mxSt(bid()); if(st.draft){ mxPolyEnd(id); return; } if(["reader","cross","zoom","wand"].includes(st.tool)) return; if(!e.shiftKey&&(st.tool==="hand"||!st.roi)) mxZoomFit(id); });
+  box.addEventListener("pointerleave",()=>{ if(!drag) mxRead(id,null); const st=mxSt(bid()); if(st.rdh||st.obh){ st.rdh=null; st.obh=null; mxImgDraw(id); } });
+  box.addEventListener("dblclick",e=>{ const st=mxSt(bid()); if(st.draft){ mxPolyEnd(id); return; } if(["reader","cross","zoom","wand","place"].includes(st.tool)) return; if(!e.shiftKey&&(st.tool==="hand"||!st.roi)) mxZoomFit(id); });
   box.addEventListener("keyup",e=>{ if(e.key===" ") space=false; });
   box.addEventListener("keydown",e=>{ const st=mxSt(bid()), s=matOf(st.sid); if(!s) return; const k=e.key, ctl=e.ctrlKey||e.metaKey, p=box._pt;
     if(k===" "){ space=true; e.preventDefault(); return; }
@@ -31298,6 +31544,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
       if(o&&/^Arrow/.test(k)&&!ctl&&!e.altKey){ e.preventDefault(); const n=e.shiftKey?10:1, dx=k==="ArrowRight"?1:k==="ArrowLeft"?-1:0, dy=k==="ArrowUp"?1:k==="ArrowDown"?-1:0; if(st.tool==="reader") o.step(dx,dy,n); else o.stepXh(dx,dy,n); mxRead(id); return; }
       if(o&&k==="Escape"){ e.preventDefault(); o.done(); return; }
       if(o&&!ctl&&!e.altKey&&k==="t"){ e.preventDefault(); scanReadKeep(o); return; } }
+    if(st.tool==="place"&&!ctl){ if(/^Arrow/.test(k)&&st.ob&&!obWhy(s)){ e.preventDefault(); const n=e.altKey?0.1:e.shiftKey?10:1, x=matExtent(s), cw=Math.abs(x.x1-x.x0)/s.nx, ch=Math.abs(x.y1-x.y0)/s.ny; obPlace(id,st.ob.x+(k==="ArrowRight"?1:k==="ArrowLeft"?-1:0)*n*cw,st.ob.y+(k==="ArrowUp"?1:k==="ArrowDown"?-1:0)*n*ch); return; }
+      if(k==="Escape"){ e.preventDefault(); mxSetTool(id,"rect"); return; } if(!e.altKey&&k==="t"&&st.ob){ e.preventDefault(); obKeep(id); return; } if(!e.altKey&&(k==="k"||k==="K")&&st.ob){ e.preventDefault(); obPlot(id); return; } }
     const mv={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];
     if(mv){ e.preventDefault(); const g=box._g; let [dr,dc]=mv; if(g){ if(g.fy) dr=-dr; if(g.fx) dc=-dc; }
       if(st.roi&&!e.shiftKey){ mxRoiShift(id,dr,dc); mxImgReveal(id); mxImgDraw(id); mxFoot(id); return; }
@@ -37975,6 +38223,7 @@ function analyzeMenu(){
         {label:"Measure…", title:ok?ANA_KINDS.ijmeasure.help:need, run:()=>anaDlg("ijmeasure",{p:ijmStart()}), enabled:ok},
         {label:"Find maxima…", title:ok?ANA_KINDS.ijmaxima.help:need, run:()=>anaDlg("ijmaxima",{p:ijxStart()}), enabled:ok},
         {label:"Profile…", title:ok?ANA_KINDS.ijprofile.help:need, run:()=>anaDlg("ijprofile",{p:ijpStart()}), enabled:ok},
+        {label:"Objective test…", title:ok?OB_MENU_TIP:need, run:()=>obOpen(), enabled:ok},
         {label:"Histogram…", title:ok?"ImageJ's histogram of the selection, or of the whole matrix in front, with its numbers":need, run:()=>ijHistDlg(), enabled:ok},
         {label:"Scale bar…", title:ok?"ImageJ's Scale Bar on the image of the matrix in front":need, run:()=>sbarDlg(), enabled:ok},"-",
         {label:"Analyze particles…", title:ok?ANA_KINDS.ijparticles.help:need, run:()=>anaDlg("ijparticles",{p:ijpaStart()}), enabled:ok},
@@ -39848,7 +40097,7 @@ const CMDK_SYN=[["background","baseline","detrend","continuum"],["fourier","fft"
   ["crop","trim","cut","range"],["mask","exclude","leave out","ignore"],["axis","axes","scale","log scale","reverse"],["font","typeface","text size"],
   ["annotate","annotation","label","text","arrow","line","box","ellipse","inset"],["report","html","summary"],["theme","dark","light"],["preferences","settings","options"],
   ["import","open","load","read","csv","file"],["worksheet","spreadsheet","sheet","table","cells"],["plot","graph","chart","figure"],["reader","cursor","read","value","crosshair"],
-  ["zoom","magnify"],["insert","add"],["delete","remove","clear"],["style","format","look","appearance"],["column","columns","series","dataset"],["window","windows","tile","cascade"]];
+  ["objective","psf","point spread function","resolution","fwhm","line scan","line profile","spot size","diffraction limit"],["zoom","magnify"],["insert","add"],["delete","remove","clear"],["style","format","look","appearance"],["column","columns","series","dataset"],["window","windows","tile","cascade"]];
 function cmdkSynOf(w){
   const out=new Set();
   CMDK_SYN.forEach(g=>{ if(g.some(s=>s===w||(w.length>=3&&s.startsWith(w)))) g.forEach(s=>out.add(s)); });
@@ -40344,6 +40593,27 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
 <p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
+{id:"objective", g:"Analysis", t:"Testing an objective", kw:"objective psf point spread function resolution fwhm full width half maximum line scan line profile spot size airy disk diffraction limit numerical aperture na pinhole airy unit confocal lateral axial shape circle by size 2 µm circle square rectangle polygon place click counts along a line theory wavelength immersion emitter bead nv",
+  lead:"How sharp a confocal microscope images a point: a shape of a size you type, put on the scan by a click, the counts along the lines through it, each fitted, beside what theory gives for the objective.",
+  body:`<p>${MP("Analyze › Image › Objective test…")}, or ${MP("Analyze › Objective test…")} in the matrix window's own menus, opens the test beside the image.</p>
+<ol class="dsteps"><li>Choose a <b>shape</b> and type its size in the scan's units: a circle 2 µm across, a square, a rectangle, an ellipse, or a polygon by its corners. All but the circle can be turned, by a number or by the round handle outside the shape.</li>
+<li><b>Click the scan</b> where you want it. It goes exactly there, between the cells if need be. A drag moves it, the arrows move it a cell (${K("Shift")} ten, ${K("Alt")} a tenth), and the centre can be typed. <em>Centre on the spot</em> moves it onto the spot inside it.</li>
+<li>Choose the <b>lines</b> through its centre: along the scan's axes, along the shape's own, or at any angle (drag the line's end). The drawing shows the counts along each against the distance from the centre, and follows the shape as it moves.</li>
+<li>Read the <b>FWHM</b> of each line with its error. Rest the pointer on a row for the centre, the height and the background.</li>
+<li><b>Plot it</b> copies the lines to a sheet and a graph of their own, with the errors, the fits and the widths. The copy does not change when the scan does. Every tool of Kurve works on it: a fit, a figure, statistics.</li></ol>
+<h2 id="ob-lines">How a line is read</h2>
+<p>Along the scan's rows and columns the points are the cells themselves, each at its own place; nothing is interpolated. A turned line is read a cell apart by a smooth curve through the cells (a cubic spline). <em>Averaged over</em> makes each point the mean of the cells across the line over that width, which lowers the noise. <em>Whole scan</em> draws the lines from edge to edge; the fit still reads what is inside the shape.</p>
+<p>The error bars are the cells' shot noise, √N, when the values are counts, or a count rate whose pixel time is known. qudi's header gives it; otherwise type it under <em>Errors</em>.</p>
+<h2 id="ob-fit">The fit</h2>
+${DL([["Gaussian spot","The usual measure of a spot's width."],["Airy pattern","What a perfect lens makes of a point, with its rings."],["Lorentzian spot","A spot with wide tails."],["Gaussian ridge","A line of light that crosses the line read, not a spot."],["Edge","The 10–90 % width of a step from dark to bright."]])}
+<p>A spot is taken to be round with its centre on the line, so put the centre on the spot, above all for a Lorentzian or an Airy pattern. The curve is fitted through the same reading as the points, so reading between cells does not make a spot look wider. χ²/ν is near 1 when the counts scatter about the fit as their errors say; well above 1, the spot is not that shape, or the errors are not all shot noise.</p>
+<h2 id="ob-theory">The theory</h2>
+<p>Under <em>Theory</em>, type the excitation and emission wavelengths, the NA, the refractive index of what the objective looks into and the pinhole. Until you do, it assumes 532 nm, 700 nm, 0.95, air and 1 Airy unit, and says so. The numbers are kept with the scan. The theoretical width is that of a single point seen through the pinhole: the laser's spot times the light the pinhole passes. With the pinhole wide open that is 0.51 λ/NA across, λ the excitation.</p>
+<p>It is the scalar theory of an evenly filled, round lens. At a high NA a polarised laser makes the spot a little longer along the polarisation, and a laser beam that does not fill the lens makes it wider. For an emitter deep in diamond the light bends at the surface, which stretches the spot along the axis; the theory here does not include that.</p>
+<p>On a depth scan (x and z) the line along z has the theory's width along the axis.</p>
+<h2 id="ob-scan">Scans that measure well</h2>
+<ul><li>Cells of a third of the FWHM or smaller: 20 to 100 nm for a spot of 0.3 µm.</li><li>A small emitter on its own, with nothing else within about 1 µm.</li><li>The same laser power and pinhole for each objective compared, and several emitters for each.</li><li>A laser power well below saturation: a saturated emitter looks wider than it is.</li></ul>
+<p><em>Keep the shape</em> puts it among the selections of the book, where ${DA("matrices#selcmds","Measure")} gives its cells' numbers. For every spot of a scan at once, see ${DA("matrices#spots","Spots…")}.</p>`},
 {id:"matrices", g:"Data", t:"Matrices", kw:"fit circle fit ellipse fit rectangle fit spline convex hull make inverse invert selection enlarge shrink selection make band annulus ring background donut specify exact size circle diameter create mask create selection composite add to selection subtract bounding box line to area area to line interpolate selection properties coordinates freehand lasso draw by hand wand magic wand outline trace tolerance angle protractor segmented line polyline freehand line magnifying glass zoom tool restore selection length distance montage make montage contact sheet tiles reslice orthogonal cut side view xz yz section cross-section scale smallest largest resize stack stacks slice slices z series z stack slider animation z project projection maximum intensity projection mip average intensity sum slices standard deviation median projection z-axis profile z profile images to stack stack to images voxel depth slice spacing rotate by an angle rotation turn translate move shift by cells bin binning shrink downsample block average block sum canvas size pad enlarge border duplicate copy image noise add noise specified noise gaussian noise seed random salt and pepper despeckle remove outliers hot pixels dead pixels spikes remove nans fill empty cells shadows north south east west emboss convolve convolution kernel custom kernel normalize normalise top hat tophat white top hat opening closing grayscale open set value and or xor bitwise image calculator add subtract multiply divide min max average difference copy transparent-zero binary mask erode dilate open close morphology outline fill holes skeleton skeletonize thin distance map edm euclidean ultimate points uep ultimate eroded watershed separate touching particles voronoi make binary binary options fft fast fourier transform power spectrum frequency frequencies inverse fft bandpass band pass filter stripes fd math correlate convolve deconvolve swap quadrants hartley periodic noise low pass high pass axes colour bar color bar colorbar grid lines reader data reader x-y lines crosshair cross hair locate find position emitter climb top keep point scale bar composite channels merge colors colours histogram matrix matrices matrix book matrix sheet grid image z values surface 2d two-dimensional measure region roi oval polygon spots spot fit gaussian localisation localization sub-pixel subpixel psf point spread function resolution fwhm emitter nv centre center photon shot noise poisson maximum likelihood split overlap crowded find maxima maximum minima peaks spots prominence noise tolerance strict exclude edges light background profile line profile plot profile makeline line width wide line band edge width 10-90 knife edge line spread error function erf shift drift registration register align alignment cross-correlation phase correlation subpixel back scan forward scan lag hysteresis area intden integrated density centroid centre of mass center of mass histogram imagej fiji tif tiff 32-bit float calibration pixel size qudi confocal scan nv apd counter channel positions depth scan back scan header transpose flip turn rotate rot90 crop resample interpolate bilinear arithmetic set values formula picture png jpeg grey gray channel from columns to columns xyz block heat map contour",
  lead:"A grid of values Z with its X along the top and its Y down the side, as Origin's matrix: kept in a book of its own, drawn by a graph as a map.",
  body:`<h2>Making one</h2>
@@ -41427,7 +41697,7 @@ function helpFor(win){
   if(matGraph(graphOfWin(win))) return "matrices";
   if(graphOfWin(win)) return multiGraph()?"graphs":"graph";
   if(WINS[win]&&WINS[win].trend) return "batch#desk";
-  if(WINS[win]&&WINS[win].mx) return "matrices";
+  if(WINS[win]&&WINS[win].mx) return mxSt(mxBid(win)).obOn&&mxSt(mxBid(win)).view==="img"?"objective":"matrices";
   return WIN_DOC[win]||"start";
 }
 function frontWin(){ return Object.keys(WINS).filter(id=>winOpen(id)&&id!=="help").sort((a,b)=>winState(b).z-winState(a).z)[0]; }

@@ -75,6 +75,12 @@
  "kMeasure.values": {
   "tol": 1e-14
  },
+ "confFwhm.across": {
+  "tol": 1e-11
+ },
+ "confFwhm.along": {
+  "tol": 1e-11
+ },
  "besselJ1": {
   "tol": 2e-15
  },
