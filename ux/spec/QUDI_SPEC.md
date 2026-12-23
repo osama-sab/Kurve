@@ -191,7 +191,7 @@ along an oblique line share cells, so their errors are correlated, and a fit wei
 FWHM's error by a fifth; the fit is generalised least squares with C_ij = Σ_c a_ic a_jc σ_c² (banded), with shot noise each cell's σ²
 from the fitted values until it settles. SciPy's curve_fit with that covariance agrees to 6e-8 of the errors; pulls of SD 0.95 to 1.06.
 
-**Corrected 23.12.** The fitted width was the spot's *and* the reading's: ImageJ's bilinear reading blurs a narrow spot, and its distances
+**Corrected 23.12.** <a id="q6-corrected"></a>The fitted width was the spot's *and* the reading's: ImageJ's bilinear reading blurs a narrow spot, and its distances
 are whole pixels apart where the samples are not. At 2.4 cells to a FWHM (the NV scan's cells) that made it 11 % too wide on average and up
 to a third, with no noise at all. The tests had not seen it: they judged each repeat against the same fit of the noise-free scan, so both
 were wide alike. Kurve's own columns now read the line themselves (`lineScan`, OBJECTIVE_SPEC O.2): the cells themselves along a row or a

@@ -77,9 +77,11 @@ out from ImageJ's source with its float arithmetic where it is float; ref-test j
 exactly. `tools/ref/spot_fixtures.py` (QUDI_SPEC Q.5) writes a realistic NV scan in qudi's classic format into `tools/ref/qudi/nv/`
 and `fixtures/spots.json`: six cases of Kurve's spot model worked out again from its definitions (seeds from ImageJ's port, windows,
 groups, Poisson's maximum likelihood, splitting) with SciPy's least_squares; ref-test's `spotFit.*` judge `spotFit` against them.
-`tools/ref/profile_fixtures.py` (QUDI_SPEC Q.6) works out a profile across a width again (ImageJ's samples, the mean across, each
-sample's error through the interpolation's weights) and fits it with SciPy's curve_fit given the samples' covariance, on the NV scan,
-an edge in counts and noise-free spots between the cells: `fixtures/profile.json`, judged by ref-test's `lineScan.*` and `besselJ1`.
+`tools/ref/profile_fixtures.py` (QUDI_SPEC Q.6, corrected 23.12; OBJECTIVE_SPEC) reads a line across a scan again (the cells along a row or a
+column, SciPy's map_coordinates of order 3 for a turned line, the mean across a width, each sample's error through the same weights), fits it
+with SciPy's least_squares through those weights and the samples' covariance, on the NV scan, an edge in counts and noise-free spots between
+the cells, and works out a confocal objective's widths from the scalar theory by quad: `fixtures/profile.json`, judged by ref-test's
+`lineScan.*`, `besselJ1` (mpmath) and `confFwhm.*`.
 `tools/ref/shift_fixtures.py` (QUDI_SPEC Q.8) is the registration of two scans in NumPy, written from Guizar-Sicairos, Thurman and
 Fienup (2008), on synthetic scans and a back scan of the NV scan: `fixtures/shift.json`, judged by ref-test's `regShift.*`.
 `tools/ref/ij_display.py` (IMAGE_SPEC I.3) is ImageJ 1.54f's display of a 32-bit image written again in Python from its source (read as
