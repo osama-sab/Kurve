@@ -479,6 +479,7 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
     Measure…  ## ImageJ's Analyze › Measure over the matrix, a rectangle, an oval or a polygon, into a result sheet
     Find maxima…  ## ImageJ's Process › Find Maxima, a row a maximum
     Profile…  ## ImageJ's Analyze › Plot Profile of a straight line
+    Objective test…  ## OBJECTIVE_SPEC: a shape by its size on a scan, the counts along lines through it, their widths beside theory
     Histogram…  ## new (IMAGE_SPEC I.7): ImageJ's Analyze › Histogram of the matrix in front, with its numbers
     Scale bar…  ## new (IMAGE_SPEC I.7): ImageJ's Analyze › Tools › Scale Bar
     Analyze particles…  ## new (IMAGE_SPEC I.6): ImageJ's Analyze Particles

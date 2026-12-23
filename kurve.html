@@ -12297,7 +12297,7 @@ function shiftMat(MB,sx,sy){ const nx=MB.nx, ny=MB.ny, z=new Array(nx*ny).fill(n
    reading blurs is not put on the width; generalised least squares with the samples' covariance C_ij = Σ_c a_ic a_jc σ_c², with shot noise
    each cell's σ² from the model until the fit settles. → {d, v, e, n, m, w, step, along "x"|"y"|null, u, notes, out, gap, fit, pv (the model
    read as the samples are), fitFail} or {fail} in words. profCurve(fit, d) is the curve to draw: the model averaged across the width. ---- */
-const PROF_Z90=1.2815515655446004, AIRY_HW=1.6163399561827614, SPL_Z=Math.sqrt(3)-2;
+const PROF_Z90=1.2815515655446004, AIRY_HW=1.6163399561827614, SPL_Z=Math.sqrt(3)-2, SPL_P=Array.from({length:40},(_,d)=>Math.sqrt(3)*Math.pow(SPL_Z,d));
 const SCAN_FITS=[["none","None"],["peak","A spot, Gaussian"],["airy","A spot, Airy pattern"],["lor","A spot, Lorentzian"],["ridge","A ridge across it, Gaussian"],["edge","An edge, error function"]];
 const SCAN_FIT_EQ={peak:"a Gaussian spot, B + A·exp(−4 ln 2 r²/w²), w its FWHM",airy:"an Airy pattern, B + A·(2J₁(u)/u)², u = 3.2327 r/w, w its FWHM",lor:"a Lorentzian spot, B + A/(1 + 4r²/w²), w its FWHM",
   ridge:"a Gaussian ridge across the line, B + A·exp(−4 ln 2 (d − d₀)²/w²), w its FWHM",edge:"an error-function edge, B + A·Φ(2·1.2816 (d − d₀)/w), w its 10–90 % width, the line spread's FWHM 0.9187 w"};
@@ -12314,9 +12314,9 @@ function airyPat(u){ const a=Math.abs(u); if(a<1e-4) return 1-a*a/4; const j=2*b
 // The cubic spline through n values a step apart, read at x (0 the first, n − 1 the last): the values' weights [[index, weight]…], as
 // SciPy's spline of order 3 with mode "mirror"; on a value, that value alone.
 function splineW(n,x){ const r=Math.round(x); if(n===1||Math.abs(x-r)<=1e-9) return [[Math.max(0,Math.min(n-1,r)),1]];
-  const f=Math.floor(x), L=26, per=2*(n-1), w=new Map(), B=[]; for(let j=f-1;j<=f+2;j++){ const u=Math.abs(x-j); B.push(u<1?(4-6*u*u+3*u*u*u)/6:(2-u)*(2-u)*(2-u)/6); }
-  for(let l=f-L;l<=f+1+L;l++){ let s=0; for(let i=0;i<4;i++) s+=B[i]*Math.pow(SPL_Z,Math.abs(f-1+i-l)); let k=((l%per)+per)%per; if(k>n-1) k=per-k; w.set(k,(w.get(k)||0)+Math.sqrt(3)*s); }
-  return [...w].sort((p,q)=>p[0]-q[0]); }
+  const f=Math.floor(x), L=26, per=2*(n-1), lo=Math.max(0,f-L), hi=Math.min(n-1,f+1+L), w=new Float64Array(hi-lo+1), B=[]; for(let j=f-1;j<=f+2;j++){ const u=Math.abs(x-j); B.push(u<1?(4-6*u*u+3*u*u*u)/6:(2-u)*(2-u)*(2-u)/6); }
+  for(let l=f-L;l<=f+1+L;l++){ let s=0; for(let i=0;i<4;i++) s+=B[i]*SPL_P[Math.abs(f-1+i-l)]; let k=((l%per)+per)%per; if(k>n-1) k=per-k; w[k-lo]+=s; }
+  return Array.from(w,(v,i)=>[lo+i,v]); }
 // A model's value at a distance r from its centre, for a height of 1 (an edge's by its signed distance).
 function profShape(kind,r,w){ if(kind==="airy") return airyPat(2*AIRY_HW*r/w); if(kind==="lor") return 1/(1+4*r*r/(w*w)); if(kind==="edge") return 0.5*erfcFn(-2*PROF_Z90*r/w*Math.SQRT1_2); return Math.exp(-4*Math.LN2*r*r/(w*w)); }
 const profRound=k=>k==="peak"||k==="airy"||k==="lor";
@@ -12332,36 +12332,41 @@ function lineScan(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z; if(!(nx>=1&&ny>=
   if(noise==="rate"&&!(t>0)) return {fail:"The shot noise of a count rate needs the pixel time, above 0 s."};
   let w=null; if(o.w!=null&&o.w!==""){ w=+o.w; if(!(w>0)) return {fail:"The width is a distance above 0, or empty for a cell."}; }
   const along=u[1]===0?"x":u[0]===0?"y":null, val=k=>{ const v=z[k]; return v==null||!Number.isFinite(+v)?NaN:+v; }, S=[], neg={v:false}; let m=1, wd, step, qs=[0], out=0, gap=0;
-  const T=(d,cells,v,sd)=>{ if(noise!=="scatter") for(const k of cells.keys()) if(val(k)<0) neg.v=true; S.push({d,cells,v,sd}); };
+  const T=(d,k,p,v,sd)=>{ if(noise!=="scatter") for(const c of k) if(val(c)<0) neg.v=true; S.push({d,k,p,v,sd}); };   // a sample: its distance, its cells and their weights
   if(along){ const alX=along==="x", n=alX?nx:ny, nq=alX?ny:nx, P0=alX?X0:Y0, sp=alX?sx:sy, Q0=alX?Y0:X0, sq=alX?sy:sx, p0=alX?x0:y0, q0=alX?y0:x0, dir=alX?u[0]:u[1];
     const near=(q0-Q0)/sq; if(near<-0.5-1e-9||near>nq-0.5+1e-9) return {fail:"The line lies outside the scan."};
     let ks=[]; if(w!=null) for(let k=0;k<nq;k++) if(Math.abs(Q0+k*sq-q0)<=w/2+1e-9*Math.abs(sq)) ks.push(k);
     if(!ks.length) ks=[Math.max(0,Math.min(nq-1,Math.round(near)))]; m=ks.length; wd=m*Math.abs(sq); step=Math.abs(sp);
     const mid=ks.reduce((s,k)=>s+k,0)/m; qs=ks.map(k=>(k-mid)*sq);   // the line read is the middle of the rows it averages
     for(let j=0;j<n;j++){ const k=(sp>0)===(dir>0)?j:n-1-j, d=(P0+k*sp-p0)*dir; if(d<a-1e-9*step||d>b+1e-9*step) continue;
-      const cells=new Map(), vs=[]; for(const q of ks){ const c=alX?q*nx+k:k*nx+q; cells.set(c,1/m); vs.push(val(c)); }
-      if(vs.some(v=>v!==v)){ gap++; T(d,new Map(),NaN,NaN); continue; } let s=0; for(const v of vs) s+=v; const v=s/m; let e2=0; for(const q of vs) e2+=(q-v)*(q-v); T(d,cells,v,m>1?Math.sqrt(e2/(m-1)/m):NaN); }
+      const cs=[], vs=[]; for(const q of ks){ const c=alX?q*nx+k:k*nx+q; cs.push(c); vs.push(val(c)); }
+      if(vs.some(v=>v!==v)){ gap++; T(d,[],[],NaN,NaN); continue; } let s=0; for(const v of vs) s+=v; const v=s/m; let e2=0; for(const q of vs) e2+=(q-v)*(q-v); T(d,cs,cs.map(()=>1/m),v,m>1?Math.sqrt(e2/(m-1)/m):NaN); }
     const cent=alX?[x0,Q0+mid*sq]:[Q0+mid*sq,y0]; S.cent=cent; }
   else { step=1/Math.hypot(u[0]/sx,u[1]/sy); const pa=1/Math.hypot(u[1]/sx,u[0]/sy); m=w==null?1:Math.max(1,Math.round(w/pa)); wd=m*pa; if(m>1001) return {fail:"The width is more than 1001 cells across."};
     qs=Array.from({length:m},(_,k)=>(k-(m-1)/2)*pa); const j0=Math.ceil(a/step-1e-9), j1=Math.floor(b/step+1e-9); if(j1-j0>1e5) return {fail:"The line is longer than 100 000 cells."};
     const cl=(v,n)=>v<0&&v>-1e-9?0:v>n-1&&v<n-1+1e-9?n-1:v; S.cent=[x0,y0];
-    for(let j=j0;j<=j1;j++){ const d=j*step, cells=new Map(), vs=[]; let past=false, hole=false;
+    let buf=null;
+    for(let j=j0;j<=j1;j++){ const d=j*step, vs=[], hw=Math.abs(qs[0]); let past=false, hole=false;
+      // the cells a sample can read (17 either side of its places: past them the spline's weights are below 1e-9), their weights summed over the width
+      const mx=(x0+d*u[0]-X0)/sx, my=(y0+d*u[1]-Y0)/sy, ax=Math.abs(hw*u[1]/sx)+18, ay=Math.abs(hw*u[0]/sy)+18, c0=Math.max(0,Math.floor(mx-ax)), c1=Math.min(nx-1,Math.ceil(mx+ax)), r0=Math.max(0,Math.floor(my-ay)), r1=Math.min(ny-1,Math.ceil(my+ay)), bw=c1-c0+1, bn=bw*(r1-r0+1);
+      if(bw>0&&bn>0){ if(!buf||buf.length<bn) buf=new Float64Array(bn); else buf.fill(0,0,bn); }
       for(const q of qs){ const cx=cl((x0+d*u[0]-q*u[1]-X0)/sx,nx), cy=cl((y0+d*u[1]+q*u[0]-Y0)/sy,ny); if(!(cx>=0&&cx<=nx-1&&cy>=0&&cy<=ny-1)){ past=true; break; }
         const fx=Math.floor(cx), fy=Math.floor(cy); let fs=0, fn=0;   // the sixteen cells about the place must hold values; an empty one further out is read as their mean
         for(let r=Math.max(0,fy-1);r<=Math.min(ny-1,fy+2);r++) for(let c=Math.max(0,fx-1);c<=Math.min(nx-1,fx+2);c++){ const v=val(r*nx+c); if(v!==v) hole=true; else { fs+=v; fn++; } } if(hole) break;
-        const wx=splineW(nx,cx), wy=splineW(ny,cy); let v=0; for(const [r,wr] of wy){ let s=0; for(const [c,wc] of wx){ const q2=val(r*nx+c); s+=wc*(q2!==q2?fs/fn:q2); const p=wr*wc/m; if(Math.abs(p)>1e-9/m) cells.set(r*nx+c,(cells.get(r*nx+c)||0)+p); } v+=wr*s; } vs.push(v); }
-      if(past){ out++; continue; } if(hole){ gap++; T(d,new Map(),NaN,NaN); continue; }
-      let s=0; for(const v of vs) s+=v; const v=s/m; let e2=0; for(const q of vs) e2+=(q-v)*(q-v); T(d,cells,v,m>1?Math.sqrt(e2/(m-1)/m):NaN); } }
+        const wx=splineW(nx,cx), wy=splineW(ny,cy), xa=wx[0][0], ya=wy[0][0], lx=wx.length, W=Float64Array.from(wx,q=>q[1]), ka=Math.max(0,c0-xa), kb=Math.min(lx-1,c1-xa), mean=fs/fn; let v=0;
+        for(let j=0;j<wy.length;j++){ const r=ya+j, wr=wy[j][1], at=r*nx+xa; let s=0; for(let k=0;k<lx;k++){ const q2=z[at+k]; s+=W[k]*(typeof q2==="number"&&isFinite(q2)?q2:mean); } v+=wr*s; if(r>=r0&&r<=r1){ const b0=(r-r0)*bw+xa-c0, p=wr/m; for(let k=ka;k<=kb;k++) buf[b0+k]+=p*W[k]; } } vs.push(v); }
+      if(past){ out++; continue; } if(hole){ gap++; T(d,[],[],NaN,NaN); continue; } const cs=[], ps=[]; for(let i=0;i<bn;i++) if(Math.abs(buf[i])>1e-9/m){ cs.push((r0+Math.floor(i/bw))*nx+c0+i%bw); ps.push(buf[i]); }
+      let s=0; for(const v of vs) s+=v; const v=s/m; let e2=0; for(const q of vs) e2+=(q-v)*(q-v); T(d,cs,ps,v,m>1?Math.sqrt(e2/(m-1)/m):NaN); } }
   if(neg.v) return {fail:"A count is below zero, so its shot noise means nothing: take the noise from the scatter."};
   const n=S.length, var1=c=>noise==="rate"?Math.max(c*t,1)/(t*t):Math.max(c,1), d=Float64Array.from(S,q=>q.d), v=Float64Array.from(S,q=>q.v), e=new Float64Array(n), notes=[];
   if(!n) return {fail:"The line does not cross a cell of the scan."};
-  S.forEach((q,i)=>{ if(q.v!==q.v){ e[i]=NaN; return; } if(noise==="scatter"){ e[i]=q.sd; return; } let s2=0; for(const [k,p] of q.cells){ const c=val(k); s2+=p*p*var1(c!==c?0:c); } e[i]=Math.sqrt(s2); });
+  S.forEach((q,i)=>{ if(q.v!==q.v){ e[i]=NaN; return; } if(noise==="scatter"){ e[i]=q.sd; return; } let s2=0; for(let j=0;j<q.k.length;j++){ const c=val(q.k[j]); s2+=q.p[j]*q.p[j]*var1(c!==c?0:c); } e[i]=Math.sqrt(s2); });
   if(out) notes.push(`${out} sample${out===1?"":"s"} past the scan's edge, left out.`); if(gap) notes.push(`${gap} sample${gap===1?"":"s"} beside an empty cell, empty.`);
   const res={d,v,e,n,m,w:wd,step,along,u,cent:S.cent,noise,t:noise==="rate"?t:null,out,gap,notes,fit:null,pv:null,fitFail:null}; if(kind==="none") return res;
   // each cell's place along the line and across it, for the model
   const id=new Map(), P=[], Q=[], V=[], K=[], inn=o.within; for(let i=0;i<n;i++) if(v[i]===v[i]&&(!inn||d[i]>=inn[0]-1e-9*step&&d[i]<=inn[1]+1e-9*step)) K.push(i);
   if(K.length<6) return Object.assign(res,{fitFail:"A fit needs six samples with values at least."});
-  const rows=K.map(i=>{ const k=[], p=[]; for(const [c,q] of S[i].cells){ let j=id.get(c); if(j==null){ id.set(c,j=P.length); const r=Math.floor(c/nx), ex=X0+(c-r*nx)*sx-S.cent[0], ey=Y0+r*sy-S.cent[1]; P.push(ex*u[0]+ey*u[1]); Q.push(ey*u[0]-ex*u[1]); const cv=val(c); V.push(cv!==cv?0:cv); } k.push(j); p.push(q); } return {k,p}; });
+  const rows=K.map(i=>{ const k=[], p=S[i].p; for(const c of S[i].k){ let j=id.get(c); if(j==null){ id.set(c,j=P.length); const r=Math.floor(c/nx), ex=X0+(c-r*nx)*sx-S.cent[0], ey=Y0+r*sy-S.cent[1]; P.push(ex*u[0]+ey*u[1]); Q.push(ey*u[0]-ex*u[1]); const cv=val(c); V.push(cv!==cv?0:cv); } k.push(j); } return {k,p}; });
   const F=profFit({t:K.map(i=>d[i]),y:K.map(i=>v[i]),rows,P,Q,V,qs,step},{kind,noise,var1,mid:o.mid||inn?((p,q)=>[p+(q-p)/4,q-(q-p)/4])(inn?inn[0]:a,inn?inn[1]:b):null}); if(F.fail) return Object.assign(res,{fitFail:F.fail});
   const pv=new Float64Array(n).fill(NaN); K.forEach((i,j)=>{ pv[i]=F.pred[j]; }); delete F.pred; res.pv=pv; res.fit=F;
   F.xc=S.cent[0]+F.p.d0*u[0]; F.yc=S.cent[1]+F.p.d0*u[1]; F.sxc=F.e.d0==null?null:Math.abs(F.e.d0*u[0]); F.syc=F.e.d0==null?null:Math.abs(F.e.d0*u[1]); return res; }
@@ -30905,7 +30910,7 @@ function obPref(){ if(OBP) return OBP; let o=null; try{ o=JSON.parse(localStorag
 function obPrefSet(patch){ OBP=Object.assign({},obPref(),patch); try{ localStorage.setItem("kurve.objtest",JSON.stringify(OBP)); }catch(e){} }
 // The shape for a scan: the one kept while the scan has its unit, else 2 µm (or a quarter of the scan, on round numbers) across.
 function obShapeOf(s){ const p=obPref(), u=s.xunit||"", e=matExtent(s), m=Math.min(Math.abs(e.x1-e.x0),Math.abs(e.y1-e.y0)), nm=lenNm(u), two=nm?2000/nm:null, d=two&&two<m?two:niceWidth(m/4)||1, own=p.u===u;
-  const w=own&&p.w||d, h=own&&p.h||d/2; return {k:p.k,w,h,turn:p.k==="circle"?0:p.turn,pts:p.k==="poly"?(own&&p.pts)||regRing({k:"circle",w:d},6).map(q=>q.map(v=>+v.toPrecision(4))):null}; }
+  const w=own&&p.w||d, h=own&&p.h||d/2; return {k:p.k,w,h,turn:p.k==="circle"?0:p.turn,pts:p.k==="poly"?(own&&p.pts)||regRing({k:"circle",w:d},6).map(q=>q.map(v=>Math.abs(v)<d*1e-9?0:+v.toPrecision(4))):null}; }
 function obShapeSet(s,patch){ const q=obShapeOf(s), p=obPref(); obPrefSet(Object.assign({u:s.xunit||"",w:q.w,h:q.h,pts:p.u===(s.xunit||"")?p.pts:null},patch)); }
 const obWhy=s=>(s.xunit||"")!==(s.yunit||"")?`A shape and its size need X and Y in one unit; this matrix has ${s.xunit||"none"} and ${s.yunit||"none"} (Image › Properties…).`:s.nx<2||s.ny<2?"The matrix is a single row or column.":"";
 // The objective's numbers for a matrix: {v, src "book"|"browser"|"basic"}.

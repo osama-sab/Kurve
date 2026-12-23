@@ -101,7 +101,7 @@ await page("Shapes of other kinds, kept and measured, and the next scan", async 
   await ob(p).locator('[data-oba="keep"]').click(); await W(p, 500);
   check("Keep the shape: among the book's selections by its size, the Selections beside", await win(p).locator(".mxroi .roirow", { hasText: "Rectangle 2.4 × 1.2 µm, 1" }).count() === 1);
   await ob(p).locator('[data-obs="k"]').selectOption("poly"); await W(p, 300); const tx = await ob(p).locator("[data-obp]").inputValue();
-  check("a polygon: a hexagon to begin with, its corners from the centre to type over", tx.trim().split("\n").length === 6, tx);
+  check("a polygon: a hexagon to begin with, its corners from the centre to type over", tx.trim().split("\n").length === 6 && !/e-/.test(tx), tx);
   await ob(p).locator("[data-obp]").fill("-1 -0.8\n1 -0.8\n0 1.1"); await W(p, 300); const good = await say(p); await ob(p).locator("[data-obp]").fill("-1 -0.8\n1 x"); await W(p, 200); const marked = await ob(p).locator("[data-obp].bad").count(); await ob(p).locator('[data-obs="k"]').focus(); await W(p, 300);
   check("three corners typed make a triangle; what does not read is marked and put back", /a polygon of 3 corners/.test(good) && marked === 1 && /a polygon of 3 corners/.test(await say(p)) && (await ob(p).locator("[data-obp]").inputValue()).trim().split("\n").length === 3, good);
   // one drawn on the image with the Polygon tool

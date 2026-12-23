@@ -6,7 +6,7 @@ analysis on the cells within this square, where I can analyse the line scans and
 and do further analysis in Kurve. What else do you recommend? I want to analyse a new objective for a confocal setup. Don't
 code, give me suggestions, plan well before implementing."*
 
-This is a proposal; its questions were answered on 17.12 (§5), and it is built after FIJI_SPEC's slices, as the user asked. It sits beside FIJI_SPEC (images as Fiji works
+A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7). It sits beside FIJI_SPEC (images as Fiji works
 them), which it uses: shapes typed by their size are Fiji's Edit › Selection › Specify (F.6), a z-stack's side view is Fiji's
 Orthogonal Views (F.5), and Fiji's own tool for this job is MetroloJ_QC (F.8, decision 6).
 
@@ -124,7 +124,42 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
   measurements.
 - **O.7 Two objectives compared**: one report of both, the differences tested.
 
+Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
+fixed copy, as answer 4 says, not one that follows the scan. The rest waits for the user's word.
+
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
 outside reference (a known Gaussian and Airy pattern sampled and fitted, NumPy and SciPy's fits, the encircled energy of an
 Airy pattern in closed form); FWHMs against their spread over Poisson repeats, as Q.5 and Q.6.
+
+## 7. Done 23.12: one emitter, measured <a id="7-done"></a>
+
+**Analyze › Image › Objective test…**, and in the matrix window's Analyze menu: a panel beside the image.
+
+- **The shape** (O.1): a circle, square, rectangle, ellipse or polygon (corners typed, or one drawn on the image) by its size in the scan's
+  units, 2 µm across to begin with, turned by a number or its handle. It goes exactly where it is clicked, between the cells if need be; it is
+  dragged, moved by the arrows (a cell, ten, a tenth), typed, or centred on the spot when asked. The next scan gets the same one. *Keep the shape*
+  puts it among the book's selections, to be measured.
+- **The lines** (O.2): along the scan's axes, along the shape's own, at any angle; inside the shape or across the whole scan; averaged over a
+  width; each point's error from the shot noise. The counts against the distance from the centre are drawn as the shape moves.
+- **How a line is read.** ImageJ's way (bilinear between four cells) blurs a spot. Noise-free, a Gaussian of 2.4 cells to its FWHM (the NV scan's)
+  fitted 11 % too wide on average, up to 33 %. Here a line along a row or a column is the cells themselves, and a turned one a cubic spline through
+  every cell; the model is worked out at every cell and read the same way. The FWHM is then the spot's own at any angle (to 10⁻⁷ through its
+  centre; within 1 % on average on a line half a cell off it). Profile's fit had the same fault and now reads the same way.
+- **The fits**: a Gaussian, an Airy pattern or a Lorentzian spot, a ridge, an edge; by Poisson's likelihood where the counts' noise is known.
+  A fit counts when its centre and width lie in the shape, its height is three times its error and it is a cell wide at least: on empty places
+  that sees a spot in under 1 % of tries, where the height alone saw one in 45 %.
+- **The theory** (O.4 for one emitter, O.5's width): not the two rules of thumb of §4 but what they come from, the excitation's pattern times what
+  the pinhole passes of the emission's, so any pinhole has a number: for the setup assumed (532 and 700 nm, NA 0.95, n 1, 1 Airy unit) 0.286 µm
+  across and 0.596 µm along the axis; with the pinhole open 0.51 λ/NA and 0.89 λ/(n − √(n² − NA²)). Typed numbers are kept with the scan. On a depth
+  scan the line along z has the axial one.
+- **Taken further** (O.3, answer 4): *Plot it* copies the lines, their errors, the fitted curves and the widths to a sheet and a graph of their
+  own, which do not follow the scan and say so.
+
+**Checked**: the reading and the fits against SciPy (map_coordinates, least_squares) to 5e-7 of an error; the theory against its integrals by SciPy's
+quad to 4e-14; every value over 300 Poisson repeats against the truth of the scan; `tools/flows/objective.mjs` does the task through the screen, on the
+NV scan and on a depth scan made with known widths.
+
+**Not done**: every emitter of a scan in one table with its mean and spread (O.4), asymmetry along the axis (O.5), projections, the radial profile
+and encircled energy (O.2b), maps across the field, brightness against power (O.6), two objectives compared (O.7). The theory leaves out
+polarisation, an underfilled lens, a bead's size and the index mismatch deep in diamond.

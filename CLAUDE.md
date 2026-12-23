@@ -1314,19 +1314,47 @@ graph first, with the taskbar kept at the bottom of the screen.
   emitters, a pair 0.30 µm apart) and `fixtures/spots.json` (six cases worked out again with SciPy's least_squares from the same
   definitions); ref-test's `spotFit.count` (exact), `.values` (against their errors, 1e-6), `.errors` (1e-6) and `.truth` (a
   noise-free case, 1e-12); `tools/img-test.mjs` the properties.
-  **A profile across a width, fitted** (QUDI_SPEC Q.6): in MAT `ijAtFn(v, W, H)` (ImageJ's getInterpolatedValue, now ijProfile's too,
-  which returns each sample's line coordinates `rx`, `ry` and `xinc`, `yinc`) and `ijAtW` (the same value's weights on the pixels),
-  `PROF_FITS`, `PROF_Z90`, `kProfile(M, {x0, y0, x1, y1, w, noise, t, fit, single})` (ijProfile's samples, each the mean of m = round(w /
-  the across step) values a pixel apart along the unit normal in ImageJ's pixel coordinates, m = 1 ImageJ's sample itself; a band past
-  the matrix or by an empty cell empty; each sample's error √(Σ a_c² σ_c²) with shot noise, the spread across over √m from the scatter;
-  the fit, a Gaussian peak (`w` its FWHM) or an error-function edge (`w` its 10–90 % width, the line spread's FWHM 0.9187 w), by `lmFit` on
-  the residuals whitened by the banded Cholesky factor of C_ij = Σ_c a_ic a_jc σ_c², with shot noise each cell's σ² from the fitted values
-  until it settles; `{kv, ksv, m, w, kfit, kres, fit {kind, p, e, cov, chi2, dof, red, iter, conv, rounds, xc, yc, sxc, syc, w1090?, fwhm},
-  fitFail?, notes, …}` or `{fail}`). The kind `ijprofile` takes `p.w`, `noise`, `t`, `fit` and then adds `kv` (a Y), `ksv` (its error),
-  `kfit` (a Y), `kres`, the section *Beyond ImageJ* (`km`, `kw`, `knoise`) and *Fit* (`f` + kind, d0, sd0, xc, sxc, yc, syc, A, sA, B, sB,
-  w, sw, fwhm, sfwhm, red, dof, conv); its form `#aPLw`, `#aPLn`, `#aPLt`, `#aPLf`; `ijpStart` merges `noiseStart`; `ijpPlot` the samples
-  with their errors and the fit (a pixel wide and no fit, ImageJ's line). `tools/ref/profile_fixtures.py` (SciPy's curve_fit with the
-  samples' covariance) → `fixtures/profile.json`; ref-test's `kProfile.samples` (1e-12), `.values`, `.errors` (1e-6), `.truth` (1e-12).
+  **A line read across a scan and fitted** (OBJECTIVE_SPEC O.2; QUDI_SPEC Q.6 corrected 23.12): in MAT `ijAtFn(v, W, H)` (ImageJ's
+  getInterpolatedValue, ijProfile's) and `ijAtW` (its weights, kBentProfile's); `lineScan(M, {x, y (a point of the line), u or ang (degrees,
+  anticlockwise from X), a, b (its ends from that point), w (averaged across, null a cell), within ([from, to]: the fit reads the samples
+  there alone, started in their middle half), mid, noise, t, fit})`: along the rows or up the columns the cells themselves, each at its own
+  distance, the rows (columns) whose centres lie within the width averaged, at least the one the line is on, q from their middle; turned, a
+  cell apart (`step`) by the cubic spline through every cell (`splineW(n, x)`: SciPy's map_coordinates of order 3, mode mirror, as weights),
+  the mean of m values a cell apart across; a sample beside an empty cell empty (`gap`), one past the edge left out (`out`); its error
+  √(Σ a_c² σ_c²). `SCAN_FITS` (`peak` a Gaussian spot, `airy`, `lor`, `ridge` a Gaussian across the line, `edge`), `SCAN_FIT_EQ` their
+  formulas in words, `profShape(kind, r, w)`, `profRound`, `profAcross` (a model averaged over the width), `profCurve(fit, d)` the curve to
+  draw; `profFit(D, o)`: the model worked out at every cell (a spot's by its distance from the centre on the line) and summed with the
+  samples' own weights, so the reading does not widen it; `lmFit` on the residuals whitened by the banded Cholesky factor of C_ij = Σ_c a_ic
+  a_jc σ_c², with shot noise each cell's σ² from the model until it settles; → `{d, v, e, n, m, w, step, along "x"|"y"|null, u, cent, noise,
+  t, out, gap, notes, pv, fit {kind, p {d0, A (the height averaged across), B, w}, e, A0, qs, cov, chi2, dof, red, iter, conv, rounds, xc, yc,
+  sxc, syc, w1090, sw1090, fwhm, sfwhm, atBound}, fitFail}` or `{fail}`. `besselJ(n, x)` (n 0 or 1; series, Miller's recurrence, Hankel),
+  `besselJ1`, `airyPat(u)`. `kProfile(M, {x0, y0, x1, y1, w, noise, t, fit})` is ijProfile's samples with lineScan's of the same line beside
+  (`kd` its distances from the line's start, `kv`, `ksv`, `kfit`, `kres`). The kind `ijprofile` takes `p.w`, `noise`, `t`, `fit` and then
+  adds a table of its own (`kd` an X, `kv` a Y, `ksv` its error, `kfit` a Y, `kres`) and the fitted curve (`kcd` an X, `kcv` a Y), the
+  sections *Beyond ImageJ* (`km`, `kw`, `knoise`) and *Fit* (`f` + kind, d0, sd0, xc, sxc, yc, syc, A, sA, B, sB, w, sw, fwhm, sfwhm, red, dof,
+  conv); its form `#aPLw`, `#aPLn`, `#aPLt`, `#aPLf`; `ijpStart` merges `noiseStart`; `ijpPlot` the samples with their errors and the curve (a
+  cell wide and no fit, ImageJ's line). `tools/ref/profile_fixtures.py` (SciPy's map_coordinates and least_squares through the same weights,
+  J₁ by mpmath, the theory by quad) → `fixtures/profile.json`; ref-test's `lineScan.samples` (1e-12), `.sampleErrors`, `.values`, `.errors`
+  (1e-6), `.truth` (noise-free spots between the cells, the FWHM the scan's own at any angle), `besselJ1`, `confFwhm.across`, `.along` (1e-11).
+  **Testing an objective** (OBJECTIVE_SPEC O.1 to O.4 for one emitter; the user's request of 17.12): in MAT `confFwhm({ex, em, na, n, pin})` →
+  `{lat, ax}` (the scalar confocal theory: the excitation's Airy pattern times the emission's summed over a pinhole of `pin` Airy units; along
+  the axis sinc² times the defocused pattern through it; open past 50) or `{fail}`; a shape about its centre `{k: circle|square|rect|ellipse|
+  poly, w, h, turn, pts}`: `regCorners`, `regRing(q, n)` its outline, `regChord(q, ang)` where a line through the centre enters and leaves,
+  `regHolds(q, x, y)`, `regRot`. The page (before *Selections (IMAGE_SPEC I.4)*): the panel `.mxob` in `.mxside.wide` (320 px), `st.obOn`,
+  `st.ob` {x, y} (null until placed: `st.obh` the pointer's, its outline carried), `st.obn` the noise when not the header's, `st.obr` what was
+  worked out last, `st.obq` while a slow fit waits for a drag's end; the tool `place` (not on the bar: `[data-oba="place"]`; a press puts the
+  shape there, a drag moves it, the arrows a cell, Shift ten, Alt a tenth; K plots, T keeps, Esc the Rectangle). `OB_SHAPES`, `OB_FITS`,
+  `OB_LINES` (x, y, l and s the shape's own axes, a the free angle), `obPref`/`obPrefSet` (`kurve.objtest`: shape, sizes with their unit, lines,
+  angle, width, length, fit, per browser), `obShapeOf(s)` (2 µm to begin with, or a quarter of the scan), `obWhy` (X and Y in one unit),
+  `objOf(sid)` → `{v, src: book|browser|basic}` and `objSet` (a book's `obj` `{ex, em, na, n, pin}`, `objClean` in `matClean`; `kurve.objective`
+  the last typed; `OB_OPT0` 532, 700 nm, 0.95, 1, 1 AU, said as assumed), `lenNm(unit)`, `obTheory`, `obLinesOf(s, sh, all)` (a line along z has
+  the axial theory), `obRun(id)` → `{sh, place, lines [{k, label, ang, chord, r, fail, theory}], cells, nz, obj}` kept until something changes,
+  `obSeen(F, chord, step)` (a fit counts when its centre and width lie in the shape, its height is three errors and it is a cell wide),
+  `mxObMarks` (outline, lines, band, handles: `obHandles` a the line's angle, t the shape's turn), `mxObSay` (in the image's `aria-label`),
+  `mxObDraw`, `obChart`, `obTable`, `mxObWire` (`data-obs` lists, `data-obn` numbers, `data-obp` corners, `data-obl` lines, `data-obr` length,
+  `data-oba` place, centre, plot, copy, keep, drawn, help, close; `data-obv` what is written), `obCentre` (Gaussian fits along both axes until it
+  stays), `obPlot` (a sheet `<matrix> lines` and a graph: a copy that does not follow, one undo step), `obCopy`, `obKeep`. Analyze › Image ›
+  Objective test…, the matrix window's Analyze › Kurve; Help `objective` (F1 while it is open).
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4675,7 +4703,11 @@ angle, the magnifying glass, Restore selection, the manager's names, a reload; t
 1024 and 390 px). `selection.mjs` Edit › Selection's (FIJI_SPEC F.6b: the NV scan, an oval, a rectangle added with Shift and a
 circle cut out with Alt, the ring measured; a circle of 1 µm by Specify, a band by its dialog with Cancel, a mask of it and the selection
 back; each fit of an area drawn by hand, the dialogs showing what they make as it is typed, points on a rim with one taken out, a line typed
-by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px). `stacks.mjs` Image › Stacks' (FIJI_SPEC F.5a: five qudi scans of the NV sample at z 1.5 to 3.5 µm
+by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
+`objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
+turned line beside the theory's, dragged, by the arrows, centred when asked, an empty place, averaged, refusals, NA typed, the lines plotted as a
+copy that a changed scan leaves alone, undo, a reload; a rectangle turned by its handle and kept, polygons typed and drawn, the whole scan, the
+next scan; a depth scan's width along z; 390 px; the image still under the pointer at 1024 and 1600 px). `stacks.mjs` Image › Stacks' (FIJI_SPEC F.5a: five qudi scans of the NV sample at z 1.5 to 3.5 µm
 imported and gathered by Images to stack… into one book, moved; Image › Stacks in ImageJ's order after Color; the slider, the keys > . < , and
 Alt, ◀, the animation; Z project…'s Max, Average and the SD of slices 2 to 4 each the kind's, an SD of one slice refused; a cell cleared leaving
 the sum's cell empty and said, Leave empty cells out; Plot Z-axis profile of a rectangle plotted against z in µm from the headers, the means
@@ -6062,6 +6094,13 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   ten graphs: none of the drives started there, and four of the seven reports need it (QUALITY_SPEC §3.2).
 - **Two notions of "what I am working on" disagree.** The worksheet's selection and the active column were different things, and
   a command took the one the person could not see. What is selected is what is worked on.
+- **A test against itself passes.** Profile's fitted widths were judged against the same fit of the noise-free scan; both were blurred alike
+  by ImageJ's reading of a line, and a bias of 11 % (33 % at worst) stood behind a perfect pull. A measurement is judged against the truth it was
+  made from, noise-free first: that takes one line and shows any bias at once.
+- **A readout that appears must have its room.** The line of numbers over an image was empty with the pointer off it and wrapped to a second
+  row with the pointer on it, so the image moved down under every click in a narrow window. Room is given by the layout, not by the words.
+- **A free fit finds something in noise.** Three errors high was passed by one noisy cell on 45 % of empty lines; as wide as a cell at least,
+  under 1 %. Try a rule for "something is there" on places where nothing is.
 - **A name shown must name one thing.** "Intensity" three times in a list is no choice at all.
 - **A picture keeps what it was made from unless told not to.** A 3D graph kept a polygon of 200 bytes for each of 4 million cells
   after drawing them, and a save drew them all again. What is kept after a drawing is what the next question needs: the cell under each
@@ -6996,6 +7035,14 @@ commands (fit circle, ellipse, rectangle and spline, hull, inverse, enlarge, ban
 areas), Shift and Alt to add to a selection or cut from it, selections of several outlines; every command ImageJ 1.54f's (a second port in
 Python and Java's own geometry), but for half a pixel it has wrong. `tools/flows/selection.mjs` the story. Next F.7, the rest of Analyze.
 
+Then, 23.12, the user's choice: *Objective test* (OBJECTIVE_SPEC, the user's request of 17.12 and its answers). Done the same day for one
+emitter: a shape by its size where it is clicked, the counts along the lines through it beside the image as it moves, averaged over a width,
+fitted (Gaussian, Airy, Lorentzian, ridge, edge) beside what theory gives for the objective across and along the axis, the lines out as a copy
+that does not follow the scan. Found on the way: Profile's fitted width had been 11 % too wide on average at the NV scan's cells, up to a third,
+from ImageJ's blurring reading of a line (corrected, one reading for both now); and a narrow window's image jumped down when the pointer entered
+it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked: every emitter of a scan
+in one table, asymmetry along the axis, projections and encircled energy, brightness against power, two objectives compared.
+
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
@@ -7537,6 +7584,10 @@ user's choice; the objective test after FIJI_SPEC.
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
+- Objective test: one emitter at a time (Spots… fits every one, without the theory beside); a spot taken as round with its centre on the line
+  (off it, a Lorentzian or an Airy pattern reads too wide: Centre on the spot); the theory scalar, a point, an evenly filled lens, no
+  polarisation, no refractive index mismatch (deep in diamond the axial width is longer), nothing for a turned line on a depth scan or for an
+  edge; a shape needs X and Y in one unit, evenly spaced; its copy is a snapshot, not an analysis
 - qudi and ImageJ: qudi's classic and qudi-iqo-modules files are read (not qudi's HDF5 or NPY storage, a 3D scan, or a
   scan's pulsed or ODMR data); ImageJ's Measure, Find Maxima (its list of maxima: not the segmented image, the point selection
   or the count alone) and Plot Profile of a line, straight, segmented or freehand (no bent line wider than a pixel, no column

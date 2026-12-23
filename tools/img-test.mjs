@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const get = loadKurve(process.argv[2] || join(here, "..", "kurve.html"));
 const spotFit = get("spotFit"), mul = get("mulberry32"), pois = get("poissonRand"), matAxis = get("matAxis");
 // the sections, each in a process of its own and four at once (ONLY="A line" runs those so named, here)
-const SECTIONS = ["Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands"];
+const SECTIONS = ["Shapes by their size, and what stands out on a line", "Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands"];
 if (!process.env.ONLY) { const { spawn } = await import("node:child_process"); const out = [], left = SECTIONS.map((n, i) => [n, i]); let bad = 0, good = 0;
   const one = ([n, i]) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { env: { ...process.env, ONLY: n } }); let t = ""; p.stdout.on("data", (d) => t += d); p.stderr.on("data", (d) => t += d);
     p.on("close", (code) => { const m = /(\d+) passed, (\d+) failed/.exec(t); if (m) { good += +m[1]; bad += +m[2]; } else { bad++; t += `\n  FAIL the section stopped (code ${code})\n`; } out[i] = t.replace(/\n*\d+ passed, \d+ failed\s*$/, "\n"); done(); }); });
@@ -159,6 +159,24 @@ if (want("A line read across a scan, fitted")) { console.log("A line read across
     check("X values not evenly spaced refused in words, ImageJ not named", (() => { const x2 = X.slice(); x2[10] += 0.03; const r = lineScan({ nx: 40, ny: 40, xs: x2, ys: Y, z }, o); return /evenly spaced positions/.test(r.fail || "") && !/ImageJ/.test(r.fail); })());
     const t0 = performance.now(); for (let k = 0; k < 30; k++) lineScan(M(z), { ...o, w: 0.5, noise: "rate", t, fit: "peak" }); const ms = (performance.now() - t0) / 30;
     check(`a turned line 0.5 wide read and fitted in ${ms.toFixed(1)} ms (under 50)`, ms < 50, ms); } }
+}
+
+if (want("Shapes by their size, and what stands out on a line")) { console.log("Shapes by their size, and what stands out on a line");
+{ const chord = get("regChord"), ring = get("regRing"), holds = get("regHolds"), lineScan = get("lineScan"), R = mul(81);
+  const shapes = () => { const w = 0.5 + 3 * R(), h = 0.5 + 3 * R(), turn = 360 * R(); return [{ k: "circle", w }, { k: "square", w, turn }, { k: "rect", w, h, turn }, { k: "ellipse", w, h, turn }, { k: "poly", turn, pts: ring({ k: "ellipse", w, h, turn: 0 }, 5) }, { k: "poly", turn, pts: [[-1, -0.7], [1.2, -0.9], [0.3, 0.1], [0.9, 1.1], [-0.8, 0.8]] }]; };
+  let bad = 0, n = 0, area = 0; for (let q = 0; q < 200; q++) for (const s of shapes()) { const a = 360 * R(), c = chord(s, a), u = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]; n++;
+    // the chord's ends are the outline: inside just before them, outside just past; the outline's own corners the same from the centre
+    for (const e of c) if (!holds(s, e * 0.9999 * u[0], e * 0.9999 * u[1]) || holds(s, e * 1.0001 * u[0], e * 1.0001 * u[1])) bad++; }
+  check(`a line through the centre enters and leaves each of ${n} shapes on its outline, at any turn and angle`, bad === 0, bad);
+  for (const s of shapes()) { const r = ring(s, 720); let A = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length]; A += p[0] * q[1] - q[0] * p[1]; }); A = Math.abs(A) / 2; let m = 0; const N = 200000, g = 5; for (let i = 0; i < N; i++) if (holds(s, g * (R() - 0.5), g * (R() - 0.5))) m++; area = Math.max(area, Math.abs(m / N * g * g / A - 1) * Math.sqrt(m)); }
+  check(`the places in a shape fill its outline's area (within ${area.toFixed(1)} of its counting error)`, area < 4, area);
+  // the fit reads what is inside the shape, whatever lies further along the line
+  const X = grid(60, 0, 0.1), M = (z) => ({ nx: 60, ny: 60, x: { a: 0, b: 5.9 }, y: { a: 0, b: 5.9 }, z }), z = scan(X, X, 2000, [{ x: 2.03, y: 3, A: 20000, w: 0.4 }, { x: 4.2, y: 3, A: 80000, w: 0.4 }], 0.01, mul(82));
+  const o = { x: 2, y: 3, ang: 0, noise: "rate", t: 0.01, fit: "peak" }, a = lineScan(M(z), { ...o, a: -1, b: 1, within: [-1, 1] }), b = lineScan(M(z), { ...o, a: -9, b: 9, within: [-1, 1] });
+  check("a line drawn over the whole scan is fitted as the same line inside the shape, a brighter spot further on left alone", b.n === 60 && a.n === 21 && Math.abs(b.fit.p.w / a.fit.p.w - 1) < 1e-9 && Math.abs(b.fit.p.d0 - 0.03) < 0.02 && [...b.pv].filter((v) => v === v).length === 21, JSON.stringify([a.fit.p, b.fit.p]));
+  // what counts as a spot (obSeen in the page): the same rule on empty scans and faint spots
+  const seen = (F, c, step) => F.p.d0 >= c[0] && F.p.d0 <= c[1] && F.fwhm < c[1] - c[0] && F.fwhm >= step && Math.abs(F.p.A) > 3 * F.e.A, rate = (A, seed) => { const rnd = mul(seed); let s = 0; for (let k = 0; k < 300; k++) { const zz = scan(grid(30, 0, 0.127), grid(30, 0, 0.127), 2000, [{ x: 15 * 0.127, y: 15 * 0.127, A, w: 0.305 }], 0.01, rnd); const r = lineScan({ nx: 30, ny: 30, x: { a: 0, b: 29 * 0.127 }, y: { a: 0, b: 29 * 0.127 }, z: zz }, { x: 15 * 0.127, y: 15 * 0.127, ang: 0, a: -1, b: 1, within: [-1, 1], noise: "rate", t: 0.01, fit: "peak" }); if (r.fit && seen(r.fit, [-1, 1], r.step)) s++; } return s / 300; };
+  const e0 = rate(0, 83), e1 = rate(6000, 84); check(`on an empty place a spot is seen in ${(100 * e0).toFixed(1)} % of 300 scans, one of three times the background in ${(100 * e1).toFixed(0)} %`, e0 < 0.03 && e1 > 0.98, [e0, e1]); }
 }
 
 if (want("The shift between two scans")) { console.log("The shift between two scans");

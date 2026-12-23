@@ -3099,6 +3099,22 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Held by a test.** `tools/mem-test.mjs` measures what each of these holds after a garbage collection, so a change that brings it back
   is seen the day it is made.
 
+### 2026-12-23: Testing an objective (OBJECTIVE_SPEC O.1 to O.4)
+
+- **The shape lands where the click is.** The user asked for that rather than a snap to the nearest spot. *Centre on the spot* is a button
+  beside it, for whoever wants it.
+- **What is asked for is first, what it is made with after.** Shape, place, lines, the drawing, the widths and *Plot it* fit in the window as it
+  opens; the fit, the averaging, the errors and the objective's numbers are below, the last two folded under a line that says what they are.
+- **The picture and the numbers move with the shape.** The counts are drawn at every step of a drag. A fit too slow for that (long lines on a
+  large scan) waits for the button to come up; the points do not.
+- **Each line has one colour**, on the image, on its button, in the drawing, in the table and in the graph it is copied to.
+- **Theory is a number beside, never a verdict.** It says what it was worked out for, and that it is assumed until the objective's numbers are
+  typed.
+- **No spot, no width.** On an empty place a note says that none stands out; a fit always finds something, so a width of noise would read as a
+  measurement.
+- **A copy says it is one.** The user asked for lines that do not change with the scan: the sheet's comments and the message say so.
+- **The image does not move under the pointer.** The line of numbers over it keeps the same room whether it says something or not.
+
 ### 2026-12-23: Edit › Selection (FIJI_SPEC F.6, its second half)
 
 - **A dialog about something on the image is a view of it.** Enlarge, Make band, Rotate, Specify and the rest draw their result on the
