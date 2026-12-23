@@ -79,7 +79,7 @@ and `fixtures/spots.json`: six cases of Kurve's spot model worked out again from
 groups, Poisson's maximum likelihood, splitting) with SciPy's least_squares; ref-test's `spotFit.*` judge `spotFit` against them.
 `tools/ref/profile_fixtures.py` (QUDI_SPEC Q.6) works out a profile across a width again (ImageJ's samples, the mean across, each
 sample's error through the interpolation's weights) and fits it with SciPy's curve_fit given the samples' covariance, on the NV scan,
-an edge in counts and a noise-free spot: `fixtures/profile.json`, judged by ref-test's `kProfile.*`.
+an edge in counts and noise-free spots between the cells: `fixtures/profile.json`, judged by ref-test's `lineScan.*` and `besselJ1`.
 `tools/ref/shift_fixtures.py` (QUDI_SPEC Q.8) is the registration of two scans in NumPy, written from Guizar-Sicairos, Thurman and
 Fienup (2008), on synthetic scans and a back scan of the NV scan: `fixtures/shift.json`, judged by ref-test's `regShift.*`.
 `tools/ref/ij_display.py` (IMAGE_SPEC I.3) is ImageJ 1.54f's display of a 32-bit image written again in Python from its source (read as

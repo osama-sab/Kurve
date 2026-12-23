@@ -10982,7 +10982,7 @@ ANA_KINDS.ijprofile={label:"Profile (ImageJ)", base:"Profile", typed:true, typed
   help:"ImageJ's Analyze › Plot Profile of a straight line on a matrix, its ends given in X and Y, or of a segmented or freehand one: the values a pixel apart along it, interpolated between the cells about each, against the distance",
   run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."};
     // Beyond ImageJ (QUDI_SPEC Q.6): a width, each sample's error and a fit, in columns of Kurve's own beside ImageJ's
-    const kb=!!(p.noise||(p.w!=null&&p.w!=="")||(p.fit&&p.fit!=="none")), fk=p.fit==="peak"||p.fit==="edge"?p.fit:"none";
+    const kb=!!(p.noise||(p.w!=null&&p.w!=="")||(p.fit&&p.fit!=="none")), fk=SCAN_FITS.some(q=>q[0]===p.fit)?p.fit:"none";
     const M=mq.mat, mm={nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z}, po={x0:p.x0,y0:p.y0,x1:p.x1,y1:p.y1,single:!!p.single};
     const bent=p.line==="pline"||p.line==="fline", bw=p.line==="fline"?"freehand line":"segmented line";
     if(bent&&((p.w!=null&&p.w!=="")||fk!=="none")) return {fail:`A width or a fit needs a straight line, not a ${bw}.`};
@@ -10992,27 +10992,31 @@ ANA_KINDS.ijprofile={label:"Profile (ImageJ)", base:"Profile", typed:true, typed
     const spec=[["d",U("Distance",du)],["v",U("Value",zu)],["x",U("X",xu)],["y",U("Y",yu)]]; if(bent){ rows.forEach((q,i)=>{ q.s=r.s[i]; }); spec.push(["s",U("Along the line",du)]); }
     if(bent&&r.late) notes.push("ImageJ counts from the image's first cell, so this line, which starts within a cell of it, is sampled from a cell further along.");
     if(bent&&r.geom.pw!==r.geom.ph) notes.push("The cells are not square: ImageJ numbers these samples by the cells' width alone. Along the line is the distance itself.");
-    if(kb){ rows.forEach((q,i)=>{ q.kv=nn(r.kv[i]); q.ksv=nn(r.ksv[i]); if(r.kfit){ q.kfit=nn(r.kfit[i]); q.kres=nn(r.kres[i]); } });
-      spec.push(["kv",U(r.m>1?"Mean across":"Sample",zu)],["ksv",U(r.m>1?"SE of mean across":"SE of sample",zu)]); if(r.kfit) spec.push(["kfit",U("Fit",zu)],["kres",U("Residual",zu)]); }
+    const kspec=[["kv",U(r.m>1?"Mean across":"Sample",zu)],["ksv",U(r.m>1?"SE of mean across":"SE of sample",zu)]];
+    if(kb&&bent){ rows.forEach((q,i)=>{ q.kv=nn(r.kv[i]); q.ksv=nn(r.ksv[i]); }); spec.push(...kspec); }
     anaTab("",spec,rows,cols,[]);
-    cols.forEach(c=>{ if(c.k==="d") c.role="x"; if(c.k==="kv"||c.k==="kfit") c.role="y"; if(c.k==="ksv"){ c.role="e"; c.of="kv"; } });
+    if(kb&&!bent){ // Kurve's own reading of the line, at its own distances (the cells' places, or a cell apart), and the fit's curve
+      anaTab("",[["kd",U("Distance, Kurve's",du)]].concat(kspec,r.kfit?[["kfit",U("Fit",zu)],["kres",U("Residual",zu)]]:[]),Array.from(r.kd,(d,i)=>({kd:d,kv:nn(r.kv[i]),ksv:nn(r.ksv[i]),kfit:r.kfit?nn(r.kfit[i]):null,kres:r.kres?nn(r.kres[i]):null})),cols,[]);
+      if(r.fit){ const k0=r.kd[0], k1=r.kd[r.kd.length-1], N=200; anaTab("",[["kcd",U("Distance, curve",du)],["kcv",U("Fitted curve",zu)]],Array.from({length:N+1},(_,i)=>{ const d=k0+(k1-k0)*i/N; return {kcd:d,kcv:profCurve(r.fit,d)}; }),cols,[]); } }
+    cols.forEach(c=>{ if(c.k==="d"||c.k==="kd"||c.k==="kcd") c.role="x"; if(c.k==="kv"||c.k==="kfit"||c.k==="kcv") c.role="y"; if(c.k==="ksv"){ c.role="e"; c.of="kv"; } });
     anaTab("Profile",[["n","Samples"],["step",U("Step",du)],["len",U("Length",du)]],[{n:r.n,step:r.step,len:bent?r.len:r.d[r.n-1]}],cols,secs,"s");
     if(!kb){ const gap=rows.filter(q=>q.v==null).length; if(gap) notes.push(`${gap} sample${gap===1?"":"s"} next to an empty cell, empty.`); }
     let method=bent?`ImageJ 1.54f's Analyze › Plot Profile of ${mq.name} along the ${bw} ${ijPtsText(p.pts,"points")}: ${r.n} samples a cell from one to the next, found in steps of a hundredth of a cell along it, each bilinear between the four cells about it (ImageJ's getIrregularProfile and getInterpolatedValue), numbered ${fmt(r.step,6)}${du?" "+du:""} apart, on the values ${p.single?"rounded to single precision, as ImageJ's 32-bit image holds them":"as they are"}; its length ${p.line==="fline"?"of its points' running mean of three, as ImageJ smooths it":"from point to point"}. In ImageJ, on the TIFF Kurve writes for this matrix: ${r.macro} run("Plot Profile");`:`ImageJ 1.54f's Analyze › Plot Profile of ${mq.name} along the line from (${fmt(+p.x0,6)}, ${fmt(+p.y0,6)}) to (${fmt(+p.x1,6)}, ${fmt(+p.y1,6)}): ${r.n} samples ${fmt(r.step,6)}${du?" "+du:""} apart, each bilinear between the four cells about it (ImageJ's getLine and getInterpolatedValue), on the values ${p.single?"rounded to single precision, as ImageJ's 32-bit image holds them":"as they are"}. In ImageJ, on the TIFF Kurve writes for this matrix: ${r.macro} run("Plot Profile");`;
     if(kb){ r.notes.forEach(t=>notes.push(t)); const nz=r.noise==="rate"?`each cell's shot noise, √N over the pixel time ${fmt(r.t,6)} s`:r.noise==="counts"?"each cell's shot noise, √N (its value a count)":"";
       anaTab("Beyond ImageJ",[["m","Values across"],["w",U("Width",du)],["noise","Errors from"]],[{m:r.m,w:r.w,noise:r.noise==="scatter"?(r.m>1?"the spread across":"none"):"shot noise"}],cols,secs,"k");
-      method+=` Beyond ImageJ (Kurve's own): ${r.m>1?`each sample the mean of ${r.m} values a pixel apart across the line (${fmt(r.w,4)}${du?" "+du:""} wide), each interpolated as ImageJ does`:"each of ImageJ's samples"}, its standard error ${nz?`from ${nz}, through the interpolation's weights (the variance of Σ a_c v_c is Σ a_c² σ_c²)`:r.m>1?"the spread across over √"+r.m:"not known (one value, no shot noise)"}.`;
+      const wide=`${fmt(r.w,4)}${du?" "+du:""} wide`, what=bent?"each of ImageJ's samples":r.along?`the cells themselves, each ${r.along==="x"?"column":"row"}'s ${r.m>1?`mean over ${r.m} ${r.along==="x"?"rows":"columns"} (${wide})`:"cell on the line"} at its own distance, nothing interpolated`:`samples a cell apart by the cubic spline through every cell${r.m>1?`, each the mean of ${r.m} values a cell apart across the line (${wide})`:""}`;
+      method+=` Beyond ImageJ (Kurve's own): ${what}, ${bent?"its":"each with its"} standard error ${nz?`from ${nz}${r.along?"":", through the reading's weights (the variance of Σ a_c v_c is Σ a_c² σ_c²)"}`:r.m>1?"the spread across over √"+r.m:"not known (one value, no shot noise)"}.`;
       if(fk!=="none"){ const F=r.fit;
         if(!F) notes.push(`No fit: ${String(r.fitFail||"it could not be made.").replace(/\.$/,"")}.`);
-        else { const e=v=>v==null?null:v, rowF={kind:fk==="peak"?"A Gaussian peak":"An error-function edge",d0:F.p.d0,sd0:e(F.e.d0),xc:F.xc,sxc:F.sxc,yc:F.yc,syc:F.syc,A:F.p.A,sA:e(F.e.A),B:F.p.B,sB:e(F.e.B),w:F.p.w,sw:e(F.e.w),fwhm:F.fwhm,sfwhm:F.sfwhm,red:F.red,dof:F.dof,conv:F.conv?"Yes":"No"};
+        else { const e=v=>v==null?null:v, rowF={kind:SCAN_FITS.find(q=>q[0]===fk)[1],d0:F.p.d0,sd0:e(F.e.d0),xc:F.xc,sxc:F.sxc,yc:F.yc,syc:F.syc,A:F.p.A,sA:e(F.e.A),B:F.p.B,sB:e(F.e.B),w:F.p.w,sw:e(F.e.w),fwhm:F.fwhm,sfwhm:F.sfwhm,red:F.red,dof:F.dof,conv:F.conv?"Yes":"No"};
           const sp=[["kind","Model"],["d0",U("Centre, distance",du)],["sd0",U("SE of centre",du)],["xc",U("Centre X",xu)],["sxc",U("SE of centre X",xu)],["yc",U("Centre Y",yu)],["syc",U("SE of centre Y",yu)],
-            ["A",U(fk==="peak"?"Height":"Step",zu)],["sA",U(fk==="peak"?"SE of height":"SE of step",zu)],["B",U(fk==="peak"?"Background":"Level before",zu)],["sB",U(fk==="peak"?"SE of background":"SE of level before",zu)],
-            ["w",U(fk==="peak"?"FWHM":"Width, 10–90 %",du)],["sw",U(fk==="peak"?"SE of FWHM":"SE of width, 10–90 %",du)]].concat(fk==="edge"?[["fwhm",U("FWHM of the line spread",du)],["sfwhm",U("SE of that FWHM",du)]]:[],
+            ["A",U(fk!=="edge"?"Height":"Step",zu)],["sA",U(fk!=="edge"?"SE of height":"SE of step",zu)],["B",U(fk!=="edge"?"Background":"Level before",zu)],["sB",U(fk!=="edge"?"SE of background":"SE of level before",zu)],
+            ["w",U(fk!=="edge"?"FWHM":"Width, 10–90 %",du)],["sw",U(fk!=="edge"?"SE of FWHM":"SE of width, 10–90 %",du)]].concat(fk==="edge"?[["fwhm",U("FWHM of the line spread",du)],["sfwhm",U("SE of that FWHM",du)]]:[],
             [["red","Reduced χ²"],["dof","Degrees of freedom"],["conv","Settled"]]);
           anaTab("Fit",sp,[rowF],cols,secs,"f");
           if(F.atBound&&F.atBound.some(Boolean)) notes.push("A parameter of the fit stopped at its limit, so its error is not known.");
           const nzf=r.noise==="scatter"?"no weights but the samples' correlation (each sample's weights on the cells, σ the same for every cell), the covariance scaled by the reduced χ²":`each sample's error and their correlation (the samples share cells: C_ij = Σ_c a_ic a_jc σ_c²), each cell's σ from the fitted values until the fit settles (${F.rounds} round${F.rounds===1?"":"s"})`;
-          method+=` Fitted by ${fk==="peak"?"a Gaussian peak, B + A·exp(−4 ln 2 (d − d₀)²/w²), w its FWHM":"an error-function edge, B + A·Φ(2·1.2816 (d − d₀)/w), w its 10–90 % width, the line spread's FWHM 0.9187 w"}, by Levenberg–Marquardt in generalised least squares, with ${nzf}.`; } } }
+          method+=` Fitted by ${SCAN_FIT_EQ[fk]}${profRound(fk)?", r the distance from its centre on the line":""}, worked out at every cell and read as the samples are, so the reading does not widen it; by Levenberg–Marquardt in generalised least squares, with ${nzf}.`; } } }
     return {tables:[{cols}],report:{sections:secs,method,ijp:bent?{mat:p.mat||null,pts:p.pts,free:p.line==="fline"}:{mat:p.mat||null,x0:+p.x0,y0:+p.y0,x1:+p.x1,y1:+p.y1,w:kb?r.w:null}},notes}; }};
 // Spots (QUDI_SPEC Q.5): spotFit's spots, a row each, and the summary; optionally the model or the residuals as a matrix.
 ANA_KINDS.spots={label:"Spots (Kurve)", base:"Spots", typed:true, typedWhat:"a matrix",
@@ -12239,72 +12243,117 @@ function shiftMat(MB,sx,sy){ const nx=MB.nx, ny=MB.ny, z=new Array(nx*ny).fill(n
     const x0=Math.min(Math.max(Math.floor(X),0),nx-2), y0=Math.min(Math.max(Math.floor(Y),0),ny-2), fx=X-x0, fy=Y-y0;
     const v=(1-fy)*((1-fx)*g(x0,y0)+fx*g(x0+1,y0))+fy*((1-fx)*g(x0,y0+1)+fx*g(x0+1,y0+1)); z[y*nx+x]=Number.isFinite(v)?v:null; }
   return z; }
-const PROF_FITS=[["none","None"],["peak","A peak (Gaussian)"],["edge","An edge (error function)"]], PROF_Z90=1.2815515655446004;
-function kProfile(M,o){ o=o||{}; const r=ijProfile(M,o); if(r.fail) return r; const I=ijImage(M,!!o.single), {G,W,H,v}=I, at=ijAtFn(v,W,H);
-  const noise=["rate","counts","scatter"].includes(o.noise)?o.noise:"scatter", t=+o.t, kind=o.fit==="peak"||o.fit==="edge"?o.fit:"none";
+/* ---- A line read across a scan, beyond ImageJ (OBJECTIVE_SPEC O.2; Profile's own columns, QUDI_SPEC Q.6). ImageJ reads a line by
+   bilinear interpolation, which blurs what it reads: a spot of FWHM 2.4 cells came out 11 % too wide, up to a third, with no noise at all.
+   lineScan(M, {x, y (a point of the line), u: [ux, uy] or ang (degrees, anticlockwise from X), a, b (its ends as distances from that point),
+   w (the width averaged across, null for a cell), noise "rate"|"counts"|"scatter", t (the pixel time, s), fit (SCAN_FITS), mid (start the
+   fit in the middle half of the line)}): a line along the rows or up the columns is the cells themselves, each at its own place, the rows
+   (columns) whose centres lie within the width averaged, at least the one the line is on; nothing is interpolated. A turned line is read a
+   cell apart by the cubic spline through every cell (splineW: SciPy's map_coordinates of order 3, mirrored at the edges), the mean of m such
+   values a cell apart across it. Each sample is Σ a_c v_c of the cells c, so with shot noise its variance is Σ a_c² σ_c² (decision 9).
+   profFit fits a model to the samples through the same reading: the model's value at each cell (a spot's by its distance from the spot's
+   centre, taken to lie on the line; a ridge's or an edge's by the distance along the line alone) summed with the same a_c, so what the
+   reading blurs is not put on the width; generalised least squares with the samples' covariance C_ij = Σ_c a_ic a_jc σ_c², with shot noise
+   each cell's σ² from the model until the fit settles. → {d, v, e, n, m, w, step, along "x"|"y"|null, u, notes, out, gap, fit, pv (the model
+   read as the samples are), fitFail} or {fail} in words. profCurve(fit, d) is the curve to draw: the model averaged across the width. ---- */
+const PROF_Z90=1.2815515655446004, AIRY_HW=1.6163399561827614, SPL_Z=Math.sqrt(3)-2;
+const SCAN_FITS=[["none","None"],["peak","A spot, Gaussian"],["airy","A spot, Airy pattern"],["lor","A spot, Lorentzian"],["ridge","A ridge across it, Gaussian"],["edge","An edge, error function"]];
+const SCAN_FIT_EQ={peak:"a Gaussian spot, B + A·exp(−4 ln 2 r²/w²), w its FWHM",airy:"an Airy pattern, B + A·(2J₁(u)/u)², u = 3.2327 r/w, w its FWHM",lor:"a Lorentzian spot, B + A/(1 + 4r²/w²), w its FWHM",
+  ridge:"a Gaussian ridge across the line, B + A·exp(−4 ln 2 (d − d₀)²/w²), w its FWHM",edge:"an error-function edge, B + A·Φ(2·1.2816 (d − d₀)/w), w its 10–90 % width, the line spread's FWHM 0.9187 w"};
+// The Bessel function J₁: its series below 2, Miller's backward recurrence (normalised by J₀ + 2ΣJ₂ₖ = 1) to 25, Hankel's expansion past it.
+function besselJ1(x){ const a=Math.abs(x); let v; if(!Number.isFinite(x)) return Number.isNaN(x)?NaN:0;
+  if(a<2){ const q=-a*a/4; let s=1, c=1; for(let k=1;k<40;k++){ c*=q/(k*(k+1)); s+=c; if(Math.abs(c)<1e-18*Math.abs(s)) break; } v=a/2*s; }
+  else if(a<25){ const N=2*Math.ceil((a+22+4*Math.sqrt(a))/2); let hi=0, lo=1e-280, sum=0, j1=0;   // lo J_k, hi J_{k+1}, from k = N down
+    for(let k=N;k>0;k--){ if(k%2===0) sum+=2*lo; if(k===1) j1=lo; const nx=2*k/a*lo-hi; hi=lo; lo=nx; } v=j1/(sum+lo); }
+  else { let c=1, P=1, Q=0; for(let k=1;k<60;k++){ const n=c*(4-(2*k-1)*(2*k-1))/(k*8*a); if(Math.abs(n)>=Math.abs(c)||n===0) break; c=n; const m=k%4; if(m===1) Q+=c; else if(m===2) P-=c; else if(m===3) Q-=c; else P+=c; if(Math.abs(c)<1e-18) break; }
+    const sn=Math.sin(a), cs=Math.cos(a); v=(P*(sn-cs)+Q*(sn+cs))/Math.sqrt(Math.PI*a); }
+  return x<0?-v:v; }
+function airyPat(u){ const a=Math.abs(u); if(a<1e-4) return 1-a*a/4; const j=2*besselJ1(a)/a; return j*j; }
+// The cubic spline through n values a step apart, read at x (0 the first, n − 1 the last): the values' weights [[index, weight]…], as
+// SciPy's spline of order 3 with mode "mirror"; on a value, that value alone.
+function splineW(n,x){ const r=Math.round(x); if(n===1||Math.abs(x-r)<=1e-9) return [[Math.max(0,Math.min(n-1,r)),1]];
+  const f=Math.floor(x), L=26, per=2*(n-1), w=new Map(), B=[]; for(let j=f-1;j<=f+2;j++){ const u=Math.abs(x-j); B.push(u<1?(4-6*u*u+3*u*u*u)/6:(2-u)*(2-u)*(2-u)/6); }
+  for(let l=f-L;l<=f+1+L;l++){ let s=0; for(let i=0;i<4;i++) s+=B[i]*Math.pow(SPL_Z,Math.abs(f-1+i-l)); let k=((l%per)+per)%per; if(k>n-1) k=per-k; w.set(k,(w.get(k)||0)+Math.sqrt(3)*s); }
+  return [...w].sort((p,q)=>p[0]-q[0]); }
+// A model's value at a distance r from its centre, for a height of 1 (an edge's by its signed distance).
+function profShape(kind,r,w){ if(kind==="airy") return airyPat(2*AIRY_HW*r/w); if(kind==="lor") return 1/(1+4*r*r/(w*w)); if(kind==="edge") return 0.5*erfcFn(-2*PROF_Z90*r/w*Math.SQRT1_2); return Math.exp(-4*Math.LN2*r*r/(w*w)); }
+const profRound=k=>k==="peak"||k==="airy"||k==="lor";
+function profAcross(kind,d,w,qs){ if(!profRound(kind)) return profShape(kind,d,w); let s=0; for(const q of qs) s+=profShape(kind,Math.hypot(d,q),w); return s/qs.length; }
+function profCurve(f,d){ return f.p.B+f.A0*profAcross(f.kind,d-f.p.d0,f.p.w,f.qs); }
+function lineScan(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z; if(!(nx>=1&&ny>=1)||!z||z.length<nx*ny) return {fail:"The matrix has no cells."};
+  const AX=tiffAxis(M.x||{v:M.xs},nx,"X"), AY=tiffAxis(M.y||{v:M.ys},ny,"Y"), bad=AX.fail||AY.fail; if(bad) return {fail:`A line needs evenly spaced positions: ${bad.split(", and ImageJ")[0]}.`};
+  const X0=AX.rev?AX.hi:AX.lo, sx=AX.rev?-AX.step:AX.step, Y0=AY.rev?AY.hi:AY.lo, sy=AY.rev?-AY.step:AY.step;
+  const x0=+o.x, y0=+o.y, a=+o.a, b=+o.b; let u=o.u?[+o.u[0],+o.u[1]]:[Math.cos(+o.ang*Math.PI/180),Math.sin(+o.ang*Math.PI/180)];
+  if(![x0,y0,a,b,u[0],u[1]].every(Number.isFinite)) return {fail:"Give the line's place, its direction and its length."}; if(!(b>a)) return {fail:"The line has no length."};
+  { const l=Math.hypot(u[0],u[1]); u=u.map(v=>Math.abs(v/l)<1e-9?0:v/l); if(u[0]===0||u[1]===0) u=u.map(Math.sign); }
+  const noise=["rate","counts","scatter"].includes(o.noise)?o.noise:"scatter", t=+o.t, kind=SCAN_FITS.some(q=>q[0]===o.fit)?o.fit:"none";
   if(noise==="rate"&&!(t>0)) return {fail:"The shot noise of a count rate needs the pixel time, above 0 s."};
-  if(noise!=="scatter"){ for(let i=0;i<v.length;i++) if(v[i]<0) return {fail:"A count is below zero, so its shot noise means nothing: take the noise from the scatter."}; }
-  const [lx0,ly0,lx1,ly1]=r.line, ddx=lx1-lx0, ddy=ly1-ly0, L=Math.sqrt(ddx*ddx+ddy*ddy), ux=-ddy/L, uy=ddx/L, pa=Math.hypot(G.pw*ux,G.ph*uy);
-  let m=1; if(o.w!=null&&o.w!==""){ const w=+o.w; if(!(w>0)) return {fail:"The width is a distance above 0, or empty for a pixel."}; m=Math.max(1,Math.round(w/pa)); }
-  if(m>1001) return {fail:"The width is more than 1001 pixels across."};
-  const n=r.n, kv=new Float64Array(n), ksv=new Float64Array(n), rows=new Array(n), var1=c=>noise==="rate"?Math.max(c*t,1)/(t*t):Math.max(c,1);
-  let out=0, gap=0;
-  for(let i=0;i<n;i++){ kv[i]=NaN; ksv[i]=NaN; rows[i]=null;
-    if(m===1){ const q=r.v[i]; if(q!==q){ gap++; continue; } const wt=ijAtW(W,H,r.rx[i],r.ry[i]); if(!wt){ out++; continue; } kv[i]=q; rows[i]=wt; }
-    else { const vals=new Float64Array(m), acc=new Map(); let bad=0;
-      for(let k=0;k<m;k++){ const off=k-(m-1)/2, x=r.rx[i]+off*ux, y=r.ry[i]+off*uy;
-        if(x<-1e-9||x>W-1+1e-9||y<-1e-9||y>H-1+1e-9){ bad=1; break; } const q=at(x,y); if(q!==q){ bad=2; break; }
-        vals[k]=q; for(const [c,w] of ijAtW(W,H,x,y)) acc.set(c,(acc.get(c)||0)+w/m); }
-      if(bad){ if(bad===1) out++; else gap++; continue; }
-      let s=0; for(let k=0;k<m;k++) s+=vals[k]; kv[i]=s/m; rows[i]=[...acc];
-      if(noise==="scatter"){ let d2=0; for(let k=0;k<m;k++){ const e=vals[k]-kv[i]; d2+=e*e; } ksv[i]=Math.sqrt(d2/(m-1)/m); } }
-    if(noise!=="scatter"){ let s2=0; for(const [c,a] of rows[i]) s2+=a*a*var1(v[c]); ksv[i]=Math.sqrt(s2); } }
-  const notes=[]; if(out) notes.push(`${out} sample${out===1?"":"s"} whose band reaches past the matrix, empty.`); if(gap) notes.push(`${gap} sample${gap===1?"":"s"} next to an empty cell, empty.`);
-  const res=Object.assign({},r,{kv,ksv,m,wPix:m,w:m*pa,noise,t:noise==="rate"?t:null,kfit:null,kres:null,fit:null,notes});
-  if(kind==="none") return res;
-  // the samples fitted: those with a value and cells
-  const K=[]; for(let i=0;i<n;i++) if(rows[i]&&rows[i].length&&Number.isFinite(kv[i])) K.push(i);
+  let w=null; if(o.w!=null&&o.w!==""){ w=+o.w; if(!(w>0)) return {fail:"The width is a distance above 0, or empty for a cell."}; }
+  const along=u[1]===0?"x":u[0]===0?"y":null, val=k=>{ const v=z[k]; return v==null||!Number.isFinite(+v)?NaN:+v; }, S=[], neg={v:false}; let m=1, wd, step, qs=[0], out=0, gap=0;
+  const T=(d,cells,v,sd)=>{ if(noise!=="scatter") for(const k of cells.keys()) if(val(k)<0) neg.v=true; S.push({d,cells,v,sd}); };
+  if(along){ const alX=along==="x", n=alX?nx:ny, nq=alX?ny:nx, P0=alX?X0:Y0, sp=alX?sx:sy, Q0=alX?Y0:X0, sq=alX?sy:sx, p0=alX?x0:y0, q0=alX?y0:x0, dir=alX?u[0]:u[1];
+    const near=(q0-Q0)/sq; if(near<-0.5-1e-9||near>nq-0.5+1e-9) return {fail:"The line lies outside the scan."};
+    let ks=[]; if(w!=null) for(let k=0;k<nq;k++) if(Math.abs(Q0+k*sq-q0)<=w/2+1e-9*Math.abs(sq)) ks.push(k);
+    if(!ks.length) ks=[Math.max(0,Math.min(nq-1,Math.round(near)))]; m=ks.length; wd=m*Math.abs(sq); step=Math.abs(sp);
+    const mid=ks.reduce((s,k)=>s+k,0)/m; qs=ks.map(k=>(k-mid)*sq);   // the line read is the middle of the rows it averages
+    for(let j=0;j<n;j++){ const k=(sp>0)===(dir>0)?j:n-1-j, d=(P0+k*sp-p0)*dir; if(d<a-1e-9*step||d>b+1e-9*step) continue;
+      const cells=new Map(), vs=[]; for(const q of ks){ const c=alX?q*nx+k:k*nx+q; cells.set(c,1/m); vs.push(val(c)); }
+      if(vs.some(v=>v!==v)){ gap++; T(d,new Map(),NaN,NaN); continue; } let s=0; for(const v of vs) s+=v; const v=s/m; let e2=0; for(const q of vs) e2+=(q-v)*(q-v); T(d,cells,v,m>1?Math.sqrt(e2/(m-1)/m):NaN); }
+    const cent=alX?[x0,Q0+mid*sq]:[Q0+mid*sq,y0]; S.cent=cent; }
+  else { step=1/Math.hypot(u[0]/sx,u[1]/sy); const pa=1/Math.hypot(u[1]/sx,u[0]/sy); m=w==null?1:Math.max(1,Math.round(w/pa)); wd=m*pa; if(m>1001) return {fail:"The width is more than 1001 cells across."};
+    qs=Array.from({length:m},(_,k)=>(k-(m-1)/2)*pa); const j0=Math.ceil(a/step-1e-9), j1=Math.floor(b/step+1e-9); if(j1-j0>1e5) return {fail:"The line is longer than 100 000 cells."};
+    const cl=(v,n)=>v<0&&v>-1e-9?0:v>n-1&&v<n-1+1e-9?n-1:v; S.cent=[x0,y0];
+    for(let j=j0;j<=j1;j++){ const d=j*step, cells=new Map(), vs=[]; let past=false, hole=false;
+      for(const q of qs){ const cx=cl((x0+d*u[0]-q*u[1]-X0)/sx,nx), cy=cl((y0+d*u[1]+q*u[0]-Y0)/sy,ny); if(!(cx>=0&&cx<=nx-1&&cy>=0&&cy<=ny-1)){ past=true; break; }
+        const fx=Math.floor(cx), fy=Math.floor(cy); let fs=0, fn=0;   // the sixteen cells about the place must hold values; an empty one further out is read as their mean
+        for(let r=Math.max(0,fy-1);r<=Math.min(ny-1,fy+2);r++) for(let c=Math.max(0,fx-1);c<=Math.min(nx-1,fx+2);c++){ const v=val(r*nx+c); if(v!==v) hole=true; else { fs+=v; fn++; } } if(hole) break;
+        const wx=splineW(nx,cx), wy=splineW(ny,cy); let v=0; for(const [r,wr] of wy){ let s=0; for(const [c,wc] of wx){ const q2=val(r*nx+c); s+=wc*(q2!==q2?fs/fn:q2); const p=wr*wc/m; if(Math.abs(p)>1e-9/m) cells.set(r*nx+c,(cells.get(r*nx+c)||0)+p); } v+=wr*s; } vs.push(v); }
+      if(past){ out++; continue; } if(hole){ gap++; T(d,new Map(),NaN,NaN); continue; }
+      let s=0; for(const v of vs) s+=v; const v=s/m; let e2=0; for(const q of vs) e2+=(q-v)*(q-v); T(d,cells,v,m>1?Math.sqrt(e2/(m-1)/m):NaN); } }
+  if(neg.v) return {fail:"A count is below zero, so its shot noise means nothing: take the noise from the scatter."};
+  const n=S.length, var1=c=>noise==="rate"?Math.max(c*t,1)/(t*t):Math.max(c,1), d=Float64Array.from(S,q=>q.d), v=Float64Array.from(S,q=>q.v), e=new Float64Array(n), notes=[];
+  if(!n) return {fail:"The line does not cross a cell of the scan."};
+  S.forEach((q,i)=>{ if(q.v!==q.v){ e[i]=NaN; return; } if(noise==="scatter"){ e[i]=q.sd; return; } let s2=0; for(const [k,p] of q.cells){ const c=val(k); s2+=p*p*var1(c!==c?0:c); } e[i]=Math.sqrt(s2); });
+  if(out) notes.push(`${out} sample${out===1?"":"s"} past the scan's edge, left out.`); if(gap) notes.push(`${gap} sample${gap===1?"":"s"} beside an empty cell, empty.`);
+  const res={d,v,e,n,m,w:wd,step,along,u,cent:S.cent,noise,t:noise==="rate"?t:null,out,gap,notes,fit:null,pv:null,fitFail:null}; if(kind==="none") return res;
+  // each cell's place along the line and across it, for the model
+  const id=new Map(), P=[], Q=[], V=[], K=[]; for(let i=0;i<n;i++) if(v[i]===v[i]) K.push(i);
   if(K.length<6) return Object.assign(res,{fitFail:"A fit needs six samples with values at least."});
-  const nk=K.length, d=K.map(i=>r.d[i]), y=K.map(i=>kv[i]), span=d[nk-1]-d[0];
-  const SQ=Math.SQRT1_2, L16=4*Math.LN2, Phi=u=>0.5*erfcFn(-u*SQ);
-  const f=kind==="peak"?(x,p)=>p[2]+p[1]*Math.exp(-L16*(x-p[0])*(x-p[0])/(p[3]*p[3])):(x,p)=>p[2]+p[1]*Phi(2*PROF_Z90*(x-p[0])/p[3]);
-  // starting values from the samples
-  const sy=y.slice().sort((a,b)=>a-b), q=pq=>quantileSorted(sy,pq); let p0;
-  const cross=(lev,from,dir)=>{ for(let j=from+dir;j>=0&&j<nk;j+=dir){ const a=y[j-dir]-lev, b=y[j]-lev; if(a===0) return d[j-dir]; if(a*b<=0) return d[j-dir]+a/(a-b)*(d[j]-d[j-dir]); } return null; };
-  if(kind==="peak"){ const B=q(0.1); let im=0; for(let j=1;j<nk;j++) if(y[j]>y[im]) im=j; const A=y[im]-B, h=B+A/2, l=cross(h,im,-1), rr=cross(h,im,1);
-    p0=[d[im],A,B,l!=null&&rr!=null&&rr>l?rr-l:l!=null?2*(d[im]-l):rr!=null?2*(rr-d[im]):span/4]; }
-  else { const k=Math.max(2,Math.round(nk/10)); let a=0,b=0; for(let j=0;j<k;j++){ a+=y[j]; b+=y[nk-1-j]; } a/=k; b/=k; const A=b-a;
-    const at2=fr=>cross(a+fr*A,0,1), c=at2(0.5), w1=at2(0.1), w2=at2(0.9); p0=[c!=null?c:d[0]+span/2,A,a,w1!=null&&w2!=null&&w2>w1?w2-w1:span/5]; }
-  if(!(p0[3]>0)) p0[3]=span/4||r.step;
-  // the samples' covariance (band), from each cell's variance
-  const cellOf=new Map(); K.forEach((i,j)=>{ for(const [c,a] of rows[i]){ let l=cellOf.get(c); if(!l) cellOf.set(c,l=[]); l.push([j,a]); } });
-  let b=0; for(const l of cellOf.values()) for(const [j1] of l) for(const [j2] of l) if(Math.abs(j1-j2)>b) b=Math.abs(j1-j2);
-  const B1=b+1, chol=varc=>{ const C=new Float64Array(nk*B1);
-      for(const [c,l] of cellOf){ const s2=varc(c); for(const [j1,a1] of l) for(const [j2,a2] of l) if(j2<=j1) C[j1*B1+(j1-j2)]+=a1*a2*s2; }
-      const Lc=new Float64Array(nk*B1);
-      for(let i=0;i<nk;i++) for(let j=Math.max(0,i-b);j<=i;j++){ let s=C[i*B1+(i-j)]; for(let k2=Math.max(0,i-b);k2<j;k2++) s-=Lc[i*B1+(i-k2)]*Lc[j*B1+(j-k2)];
-        if(i===j){ if(!(s>1e-14*C[i*B1])) return null; Lc[i*B1]=Math.sqrt(s); } else Lc[i*B1+(i-j)]=s/Lc[j*B1]; }
-      return Lc; };
-  const solve=(Lc,z)=>{ const o2=new Float64Array(nk); for(let i=0;i<nk;i++){ let s=z[i]; for(let k2=Math.max(0,i-b);k2<i;k2++) s-=Lc[i*B1+(i-k2)]*o2[k2]; o2[i]=s/Lc[i*B1]; } return o2; };
-  const idx=K.map((_,j)=>j), ps=[Math.max(span,r.step),Math.max(Math.abs(p0[1]),1e-300),Math.max(Math.abs(p0[2]),Math.abs(p0[1]),1e-300),Math.max(p0[3],r.step)];
-  const lo=[d[0]-span,-Infinity,-Infinity,0.01*r.step], hi=[d[nk-1]+span,Infinity,Infinity,10*Math.max(span,r.step)];
-  const fitOnce=(Lc,P)=>{ const Yw=solve(Lc,y), memo=[];
-      const g=(j,p)=>{ let e=memo.find(q2=>q2.p.every((v2,k2)=>v2===p[k2])); if(!e){ const vec=new Float64Array(nk); for(let i=0;i<nk;i++) vec[i]=f(d[i],p); e={p:p.slice(),w:solve(Lc,vec)}; memo.unshift(e); if(memo.length>2) memo.pop(); } return e.w[j]; };
-      return lmFit(g,idx,Array.from(Yw),idx.map(()=>1),P,[false,false,false,false],{lo,hi,pscale:ps,maxIter:400,tol:1e-15,scale:noise==="scatter"}); };
-  let Lc=chol(c=>noise==="scatter"?1:var1(v[c])); if(!Lc) return Object.assign(res,{fitFail:"The samples' errors are not independent enough to fit: their covariance is singular."});
-  let fr=fitOnce(Lc,p0), rounds=0;
-  if(noise!=="scatter") for(;rounds<30&&!fr.error;rounds++){ const P=fr.params, gi=d.map(x=>f(x,P)), mu=new Map();
-      for(const [c,l] of cellOf){ let sw=0, sa=0; for(const [j,a] of l){ sw+=a*gi[j]; sa+=a; } mu.set(c,Math.max(sw/sa,0)); }
-      const L2=chol(c=>var1(mu.get(c))); if(!L2) break; const f2=fitOnce(L2,P); if(f2.error) break;
-      const moved=f2.params.some((v2,k2)=>Math.abs(v2-P[k2])>1e-10*ps[k2]); fr=f2; Lc=L2; if(!moved) break; }
-  if(fr.error) return Object.assign(res,{fitFail:fr.error});
-  const P=fr.params, E=fr.errors, kfit=new Float64Array(n), kres=new Float64Array(n); kfit.fill(NaN); kres.fill(NaN);
-  for(let i=0;i<n;i++){ kfit[i]=f(r.d[i],P); if(Number.isFinite(kv[i])) kres[i]=kv[i]-kfit[i]; }
-  const ex=r.xinc*G.pw/r.step, ey=-r.yinc*G.ph/r.step, k1=2*Math.sqrt(2*Math.LN2)/(2*PROF_Z90);
-  const fit={kind,p:{d0:P[0],A:P[1],B:P[2],w:P[3]},e:{d0:E[0],A:E[1],B:E[2],w:E[3]},cov:fr.cov,chi2:fr.stats.chi2,dof:fr.stats.dof,red:fr.stats.redChi2,iter:fr.stats.iter,conv:fr.stats.converged,rounds,
-    xc:r.x[0]+P[0]*ex, yc:r.y[0]+P[0]*ey, sxc:E[0]==null?null:Math.abs(E[0]*ex), syc:E[0]==null?null:Math.abs(E[0]*ey), atBound:fr.atBound};
-  if(kind==="edge"){ fit.w1090=P[3]; fit.sw1090=E[3]; fit.fwhm=P[3]*k1; fit.sfwhm=E[3]==null?null:E[3]*k1; } else { fit.fwhm=P[3]; fit.sfwhm=E[3]; }
-  return Object.assign(res,{kfit,kres,fit}); }
+  const rows=K.map(i=>{ const k=[], p=[]; for(const [c,q] of S[i].cells){ let j=id.get(c); if(j==null){ id.set(c,j=P.length); const r=Math.floor(c/nx), ex=X0+(c-r*nx)*sx-S.cent[0], ey=Y0+r*sy-S.cent[1]; P.push(ex*u[0]+ey*u[1]); Q.push(ey*u[0]-ex*u[1]); const cv=val(c); V.push(cv!==cv?0:cv); } k.push(j); p.push(q); } return {k,p}; });
+  const F=profFit({t:K.map(i=>d[i]),y:K.map(i=>v[i]),rows,P,Q,V,qs,step},{kind,noise,var1,mid:o.mid?[a+(b-a)/4,b-(b-a)/4]:null}); if(F.fail) return Object.assign(res,{fitFail:F.fail});
+  const pv=new Float64Array(n).fill(NaN); K.forEach((i,j)=>{ pv[i]=F.pred[j]; }); delete F.pred; res.pv=pv; res.fit=F;
+  F.xc=S.cent[0]+F.p.d0*u[0]; F.yc=S.cent[1]+F.p.d0*u[1]; F.sxc=F.e.d0==null?null:Math.abs(F.e.d0*u[0]); F.syc=F.e.d0==null?null:Math.abs(F.e.d0*u[1]); return res; }
+function profFit(D,o){ const {t:d,y,rows,P,Q,V,qs,step}=D, kind=o.kind, noise=o.noise, var1=o.var1, nk=d.length, nu=P.length, span=d[nk-1]-d[0], round=profRound(kind);
+  // the model's shape at every cell and read as each sample is; the two last centres and widths kept, as the height and the level ask for them again
+  const memo=[], shape=(d0,w)=>{ let q=memo.find(e=>e.d0===d0&&e.w===w); if(q) return q; const g=new Float64Array(nu), s=new Float64Array(nk);
+    for(let j=0;j<nu;j++) g[j]=profShape(kind,round?Math.hypot(P[j]-d0,Q[j]):P[j]-d0,w); for(let i=0;i<nk;i++){ const r=rows[i]; let a=0; for(let j=0;j<r.k.length;j++) a+=r.p[j]*g[r.k[j]]; s[i]=a; } q={d0,w,g,s}; memo.unshift(q); if(memo.length>3) memo.pop(); return q; };
+  const sy=y.slice().sort((a,b)=>a-b), cross=(lev,from,dir)=>{ for(let j=from+dir;j>=0&&j<nk;j+=dir){ const a=y[j-dir]-lev, b=y[j]-lev; if(a===0) return d[j-dir]; if(a*b<=0) return d[j-dir]+a/(a-b)*(d[j]-d[j-dir]); } return null; }; let p0;
+  if(kind!=="edge"){ const B=quantileSorted(sy,0.1); let im=-1; for(let j=0;j<nk;j++) if((!o.mid||(d[j]>=o.mid[0]&&d[j]<=o.mid[1]))&&(im<0||y[j]>y[im])) im=j; if(im<0) im=y.indexOf(amax(y)); const A=y[im]-B, h=B+A/2, l=cross(h,im,-1), r=cross(h,im,1);
+    p0=[d[im],A,B,l!=null&&r!=null&&r>l?r-l:l!=null?2*(d[im]-l):r!=null?2*(r-d[im]):span/4]; }
+  else { const k=Math.max(2,Math.round(nk/10)); let a=0,b=0; for(let j=0;j<k;j++){ a+=y[j]; b+=y[nk-1-j]; } a/=k; b/=k; const A=b-a, at=q=>cross(a+q*A,0,1), c=at(0.5), w1=at(0.1), w2=at(0.9); p0=[c!=null?c:d[0]+span/2,A,a,w1!=null&&w2!=null&&w2>w1?w2-w1:span/5]; }
+  if(!(p0[3]>0)) p0[3]=span/4||step; p0[3]=Math.max(p0[3],step/2);
+  // the samples' covariance from each cell's variance, banded, and its Cholesky factor
+  const by=Array.from({length:nu},()=>[]); let b=0; rows.forEach((r,i)=>r.k.forEach((k,j)=>by[k].push([i,r.p[j]]))); for(const l of by) if(l.length) b=Math.max(b,l[l.length-1][0]-l[0][0]);
+  const B1=b+1, chol=vc=>{ const C=new Float64Array(nk*B1); for(let k=0;k<nu;k++){ const l=by[k], s2=vc(k); for(let i=0;i<l.length;i++) for(let j=0;j<=i;j++) C[l[i][0]*B1+(l[i][0]-l[j][0])]+=l[i][1]*l[j][1]*s2; }
+      const Lc=new Float64Array(nk*B1); for(let i=0;i<nk;i++) for(let j=Math.max(0,i-b);j<=i;j++){ let s=C[i*B1+(i-j)]; for(let q=Math.max(0,i-b);q<j;q++) s-=Lc[i*B1+(i-q)]*(j-q>b?0:Lc[j*B1+(j-q)]);
+        if(i===j){ if(!(s>1e-13*C[i*B1])) return null; Lc[i*B1]=Math.sqrt(s); } else Lc[i*B1+(i-j)]=s/Lc[j*B1]; } return Lc; };
+  const solve=(Lc,z)=>{ const w=new Float64Array(nk); for(let i=0;i<nk;i++){ let s=z[i]; for(let q=Math.max(0,i-b);q<i;q++) s-=Lc[i*B1+(i-q)]*w[q]; w[i]=s/Lc[i*B1]; } return w; };
+  const idx=y.map((_,j)=>j), ps=[Math.max(span,step),Math.max(Math.abs(p0[1]),1e-300),Math.max(Math.abs(p0[2]),Math.abs(p0[1]),1e-300),Math.max(p0[3],step)], lo=[d[0]-span,-Infinity,-Infinity,0.01*step], hi=[d[nk-1]+span,Infinity,Infinity,10*Math.max(span,step)];
+  const once=(Lc,p)=>{ const yw=solve(Lc,y), one=solve(Lc,y.map(()=>1)), f=(j,q)=>{ const s=shape(q[0],q[3]); if(s.Lc!==Lc){ s.Lc=Lc; s.sw=solve(Lc,s.s); } return q[2]*one[j]+q[1]*s.sw[j]; };
+      return lmFit(f,idx,Array.from(yw),idx.map(()=>1),p,[false,false,false,false],{lo,hi,pscale:ps,maxIter:400,tol:1e-15,scale:noise==="scatter"}); };
+  let Lc=chol(k=>noise==="scatter"?1:var1(V[k])); if(!Lc) return {fail:"The samples are too close together to be told apart, so they cannot be fitted."};
+  let fr=once(Lc,p0), rounds=0;
+  if(noise!=="scatter") for(;rounds<30&&!fr.error;rounds++){ const p=fr.params, g=shape(p[0],p[3]).g, L2=chol(k=>var1(Math.max(p[2]+p[1]*g[k],0))); if(!L2) break; const f2=once(L2,p); if(f2.error) break;
+      const moved=f2.params.some((v,k)=>Math.abs(v-p[k])>1e-10*ps[k]); fr=f2; Lc=L2; if(!moved) break; }
+  if(fr.error) return {fail:fr.error}; const [d0,A,B,w]=fr.params, E=fr.errors, cov=fr.cov, H=q=>profAcross(kind,0,q,qs), top=kind==="edge"?1:H(w), dh=kind==="edge"?0:(H(w*(1+1e-5))-H(w*(1-1e-5)))/(2e-5*w);
+  const s=shape(d0,w).s, vA=cov?top*top*cov[1][1]+2*top*A*dh*cov[1][3]+A*A*dh*dh*cov[3][3]:NaN, k1=2*Math.sqrt(2*Math.LN2)/(2*PROF_Z90), nz=v=>v==null||!Number.isFinite(v)?null:v, sA=kind==="edge"||top===1?nz(E[1]):vA>=0&&E[1]!=null?Math.sqrt(vA):null;
+  return {kind,p:{d0,A:A*top,B,w},e:{d0:nz(E[0]),A:sA,B:nz(E[2]),w:nz(E[3])},A0:A,qs,cov,chi2:fr.stats.chi2,dof:fr.stats.dof,red:fr.stats.redChi2,iter:fr.stats.iter,conv:fr.stats.converged,rounds,atBound:fr.atBound,
+    w1090:kind==="edge"?w:null,sw1090:kind==="edge"?nz(E[3]):null,fwhm:kind==="edge"?w*k1:w,sfwhm:nz(E[3])==null?null:kind==="edge"?E[3]*k1:E[3],pred:Array.from(s,v=>B+A*v)}; }
+/* Profile's own columns (QUDI_SPEC Q.6): ImageJ's samples (ijProfile) and, beside them, the same line read by lineScan: kd its distances
+   from the line's start, kv its values averaged across the width, ksv their errors, kfit and kres the fit's. */
+function kProfile(M,o){ o=o||{}; const r=ijProfile(M,o); if(r.fail) return r; const dx=o.x1-o.x0, dy=o.y1-o.y0, len=Math.hypot(dx,dy);
+  const q=lineScan(M,{x:+o.x0,y:+o.y0,u:[dx/len,dy/len],a:0,b:len,w:o.w,noise:o.noise,t:o.t,fit:o.fit}); if(q.fail) return q;
+  return Object.assign({},r,{kd:q.d,kv:q.v,ksv:q.e,m:q.m,wPix:q.m,w:q.w,along:q.along,noise:q.noise,t:q.t,kfit:q.pv,kres:q.pv&&q.pv.map((v,i)=>q.v[i]-v),fit:q.fit,fitFail:q.fitFail||undefined,notes:q.notes}); }
 /* Spots (QUDI_SPEC Q.5, beyond ImageJ): ImageJ's Find Maxima (ijMaxima) gives the seeds; each spot is fitted by a
    two-dimensional Gaussian, round (A, x0, y0, w) or elliptical and turned (A, x0, y0, w1, w2, θ in degrees; w1 along the
    turned axis, as gauss2d), on a flat background B, over the cells within R of its seed (R in X's unit: 1.5 times the median
@@ -27605,10 +27654,10 @@ const ANA_FORMS={
         <label for="aPLx1" class="tipd" title="The line's other end, in the matrix's X and Y">To X, Y</label><span class="anarows"><input id="aPLx1" type="text" class="num" value="${v(p.x1)}">, <input id="aPLy1" type="text" class="num" aria-label="To Y" value="${v(p.y1)}"></span>
         <span></span><label class="chk tipd" title="Every value rounded to single precision first, as ImageJ's 32-bit image holds them"><input type="checkbox" id="aPLs"${p.single?" checked":""}> Values as ImageJ holds them</label>
         <span class="lab" style="grid-column:1/-1">Beyond ImageJ</span>
-        <label for="aPLw" class="tipd" title="Each sample the mean of the values a pixel apart across the line over this width; empty for one pixel, ImageJ's own samples">Width${(()=>{ const s=matOf(sid); return s&&s.xunit?` (${esc(s.xunit)})`:""; })()}</label><input id="aPLw" type="text" class="num" placeholder="A pixel" value="${v(p.w)}">
+        <label for="aPLw" class="tipd" title="Each sample the mean of the values across the line over this width; empty for the cells on the line alone">Width${(()=>{ const s=matOf(sid); return s&&s.xunit?` (${esc(s.xunit)})`:""; })()}</label><input id="aPLw" type="text" class="num" placeholder="A cell" value="${v(p.w)}">
         <label for="aPLn" class="tipd" title="Each sample's error: from the cells' shot noise, √N, when the values are counts or count rates whose pixel time is known; else the spread across the line">Noise</label><select id="aPLn">${SPOT_NOISE.map(([k,t])=>`<option value="${k}"${k===(p.noise||"scatter")?" selected":""}>${t==="From the scatter"?"From the spread across":t}</option>`).join("")}</select>
         <label for="aPLt" class="tipd" title="How long each cell counted, in seconds: from the scan's header when it says">Pixel time (s)</label><span class="anarows"><input id="aPLt" type="text" class="num" value="${v(p.t)}"></span>
-        <label for="aPLf" class="tipd" title="A Gaussian peak gives its FWHM, an error-function edge its 10–90 % width, each with its standard error">Fit</label><select id="aPLf">${PROF_FITS.map(([k,t])=>`<option value="${k}"${k===(p.fit||"none")?" selected":""}>${t}</option>`).join("")}</select></div>
+        <label for="aPLf" class="tipd" title="A spot's or a ridge's FWHM, or an edge's 10–90 % width, with its standard error; the reading between cells is taken into account, so it does not widen them">Fit</label><select id="aPLf">${SCAN_FITS.map(([k,t])=>`<option value="${k}"${k===(p.fit||"none")?" selected":""}>${t}</option>`).join("")}</select></div>
         <p class="note" id="aPLmsg" aria-live="polite"></p>`; },
     wire(box){ const F=ANA_FORMS.ijprofile, vals=()=>{ const r={}; box.querySelectorAll("input,select,textarea").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
       const show=()=>{ const b=$("#aPLk").value!=="line", hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e) (e.closest(".anarows")||e).hidden=h; if(l) l.hidden=h; };
@@ -27618,11 +27667,11 @@ const ANA_FORMS={
       box.addEventListener("input",msg); box.addEventListener("change",e=>{ if(e.target.id==="aPLn"||e.target.id==="aPLk") show(); msg(); }); show(); msg(); },
     read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; };
       if(v.aPLk==="pline"||v.aPLk==="fline") return {mat:v.aPLm||null,line:v.aPLk,pts:ijParsePts(v.aPLp),single:!!v.aPLs,noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:"none"};   // a width and a fit are a straight line's
-      return {mat:v.aPLm||null,x0:n(v.aPLx0),y0:n(v.aPLy0),x1:n(v.aPLx1),y1:n(v.aPLy1),single:!!v.aPLs,w:n(v.aPLw),noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:PROF_FITS.some(e=>e[0]===v.aPLf)?v.aPLf:"none"}; },
+      return {mat:v.aPLm||null,x0:n(v.aPLx0),y0:n(v.aPLy0),x1:n(v.aPLx1),y1:n(v.aPLy1),single:!!v.aPLs,w:n(v.aPLw),noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:SCAN_FITS.some(e=>e[0]===v.aPLf)?v.aPLf:"none"}; },
     why(r){ const o=ANA_FORMS.ijprofile.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix.";
       if(o.line){ if(o.pts.bad) return `"${o.pts.bad}" is not a point: write x and y, one point a line.`; if(o.pts.length<2) return "The line needs two points at least."; if(o.noise==="rate"&&!(o.t>0)) return "The shot noise of a count rate needs its pixel time, above 0 s."; return ijLineProfile(s,o).fail||""; }
       if([o.x0,o.y0,o.x1,o.y1].some(v=>v==null)) return "Give the line's two ends in X and Y.";
-      if(String(r.aPLw||"").trim()&&!(o.w>0)) return "The width is a distance above 0, or empty for a pixel.";
+      if(String(r.aPLw||"").trim()&&!(o.w>0)) return "The width is a distance above 0, or empty for a cell.";
       if(o.noise==="rate"&&!(o.t>0)) return "The shot noise of a count rate needs its pixel time, above 0 s.";
       const x=ijProfile(s,o); return x.fail||""; },
     valid(r){ return !ANA_FORMS.ijprofile.why(r); },
@@ -31639,7 +31688,7 @@ function ijxShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; c
 function ijLineProfile(s,o){ return o.line==="pline"||o.line==="fline"?ijBentProfile(s,{pts:o.pts,free:o.line==="fline",single:!!o.single}):ijProfile(s,o); }
 function ijpPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const v=p.cols.find(c=>c.ana===id&&c.ak==="v"); if(!v){ toast("There is no profile: Recalculate first."); return; }
   // Beyond ImageJ's: the samples (the mean across) with their errors as symbols, and the fit as a line
-  const kv=p.cols.find(c=>c.ana===id&&c.ak==="kv"), kf=p.cols.find(c=>c.ana===id&&c.ak==="kfit");
+  const kv=p.cols.find(c=>c.ana===id&&c.ak==="kv"), kf=p.cols.find(c=>c.ana===id&&c.ak==="kcv");
   if(kv&&kf){ plotCols([kv.id,kf.id],{type:"scatter",series:{[kf.id]:{type:"line"}},undo:"plotting the profile and its fit",say:`the profile of ${a.name} and its fit`}); return; }
   const wide=kv&&a.p&&+a.p.w>0;   // a pixel wide and no fit: ImageJ's profile, as ImageJ draws it
   plotCols([(wide?kv:v).id],{type:wide?"linesym":"line",undo:"plotting the profile",say:`the profile of ${a.name}`}); }
@@ -40343,7 +40392,7 @@ ${DL([["Transpose","Rows become columns, and X becomes Y."],["Flip","Left to rig
 <p>${MP("Analyze › Image › Find maxima…")} (or the window's Process › Find maxima…) gives ImageJ's Process › Find Maxima: every local maximum that stands out by more than the <em>prominence</em> from what joins it to a higher one (a tenth of the values' range, to begin with; the dialog counts them as it is set), as ImageJ finds them: from the highest down, a flat top at the point nearest its middle, <em>Strict</em> and <em>Exclude edge maxima</em> as ImageJ's own, and <em>Light background</em> for the minima, dark spots on a light background. A row a maximum in ImageJ's order, with its X and Y (the cell's position), its value and its pixel in ImageJ's image; the method gives the command that finds the same in ImageJ. Empty cells are never maxima (ImageJ lists a NaN pixel as one). Its report rings each maximum on the matrix's map.</p>
 <p>${MP("Analyze › Image › Profile…")} (or the window's Analyze › Plot profile, and Profile across a width…) gives ImageJ's Analyze › Plot Profile of a straight line whose ends are given in X and Y, or of a segmented or freehand line by its points, (the cells selected in the window, corner to corner, or the middle row, to begin with): the values a pixel apart along it, each bilinear between the four cells about it, as ImageJ's own, against the distance in the matrix's units; along a row or a column of cells the samples are the cells' values. The dialog says how many samples, and the <code>makeLine</code> that draws the same line in ImageJ. Its report plots the profile and draws the line on the matrix's map. Both follow their matrix, and both have <em>Values as ImageJ holds them</em>, single precision as ImageJ's image.</p>
 <h2 id="profwidth">A profile across a width, fitted</h2>
-<p>Profile… has a part <em>Beyond ImageJ</em>, in columns beside ImageJ's values. A <em>width</em> makes each sample the mean of the values a pixel apart across the line, each interpolated as ImageJ does (empty, ImageJ's own samples). Each sample has a standard error: from the cells' shot noise, √N, when the scan's header gives the pixel time (or the values are counts), carried through the interpolation, since a sample is a sum of cells; else the spread across the line. A <em>fit</em> of the samples gives a Gaussian peak's FWHM, or an error-function edge's 10–90 % width (and the FWHM of the line spread it implies), each with its error, the centre's X and Y, and the reduced χ². Neighbouring samples read some of the same cells, so their errors go together; the fit takes that into account (left out, a FWHM's error would come out about a fifth too small). Its report plots the samples with their error bars and the fit. A sample between cells is interpolated, which widens a narrow peak a little (about a sixth of a pixel squared in variance): along a row or a column of cells there is no interpolation, and Spots… fits the cells themselves.</p>
+<p>Profile… has a part <em>Beyond ImageJ</em>, in columns beside ImageJ's values. A <em>width</em> makes each sample the mean of the values across the line over it (empty, the cells on the line alone). Along a row or up a column the samples are the cells themselves, at their own places; a turned line is read by a cubic spline through every cell, not ImageJ's bilinear interpolation, which blurs a narrow spot. Each sample has a standard error: from the cells' shot noise, √N, when the scan's header gives the pixel time (or the values are counts), carried through the reading, since a sample is a sum of cells; else the spread across the line. A <em>fit</em> of the samples gives a spot's FWHM (a Gaussian's, an Airy pattern's or a Lorentzian's), a ridge's, or an edge's 10–90 % width (and the FWHM of the line spread it implies), each with its error, the centre's X and Y, and the reduced χ². Neighbouring samples read some of the same cells, so their errors go together; the fit takes that into account (left out, a FWHM's error would come out about a fifth too small). The model is worked out at every cell and read as the samples are, so reading between cells does not widen a spot; a spot is taken to be round with its centre on the line (a ridge is not). Its report plots the samples with their error bars and the fit.</p>
 <h2>Plotting one</h2>
 <p>${MP("Plot › Plot a matrix")} (or the window's Plot) makes a graph of its own: an image (each cell its colour, with no smoothing), filled contours, contour lines with their values along them, or the image with lines. The colour bar is titled by Z; the Map menu on the graph sets the levels and the colour map and opens the matrix again. Pointing at the map, the status bar gives the cell's X, Y, value, row and column. It keeps the scan's shape: its cells are drawn square (in proportion to the X and Y steps when X and Y share a unit), the map takes the largest area of that shape the window holds, and a zoom fills the window at that scale over the cells there are, so a larger window shows more of the scan, never stretched cells. It zooms and pans as any graph: the wheel both ways, a box drawn with the Zoom tool, a click with it zooming in a step about the cell and Alt+click out, + and − on the keys, 0 (or a double click) showing it all again, never zoomed out past the scan. It is exported, copied and reported as any graph.</p>`},
 {id:"condfmt", g:"Data", t:"Conditional formatting", kw:"conditional formatting colour color scale heat map highlight cells fill rule rules duplicates unique top bottom greater less between text manage order",

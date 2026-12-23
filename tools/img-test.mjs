@@ -11,6 +11,14 @@ import { loadKurve } from "./ref/run.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const get = loadKurve(process.argv[2] || join(here, "..", "kurve.html"));
 const spotFit = get("spotFit"), mul = get("mulberry32"), pois = get("poissonRand"), matAxis = get("matAxis");
+// the sections, each in a process of its own and four at once (ONLY="A line" runs those so named, here)
+const SECTIONS = ["Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands"];
+if (!process.env.ONLY) { const { spawn } = await import("node:child_process"); const out = [], left = SECTIONS.map((n, i) => [n, i]); let bad = 0, good = 0;
+  const one = ([n, i]) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { env: { ...process.env, ONLY: n } }); let t = ""; p.stdout.on("data", (d) => t += d); p.stderr.on("data", (d) => t += d);
+    p.on("close", (code) => { const m = /(\d+) passed, (\d+) failed/.exec(t); if (m) { good += +m[1]; bad += +m[2]; } else { bad++; t += `\n  FAIL the section stopped (code ${code})\n`; } out[i] = t.replace(/\n*\d+ passed, \d+ failed\s*$/, "\n"); done(); }); });
+  await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) await one(left.shift()); }));
+  console.log(out.join("") + `\n${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0); }
+const want = (n) => n === process.env.ONLY || n.toLowerCase().includes(process.env.ONLY.toLowerCase());
 let pass = 0, fail = 0;
 const check = (name, cond, detail) => { if (cond) { pass++; console.log("  ok   " + name); } else { fail++; console.log("  FAIL " + name + (detail == null ? "" : "  — " + String(detail).slice(0, 400))); } };
 const L16 = 4 * Math.LN2;
@@ -25,7 +33,7 @@ function scan(X, Y, bg, spots, t, rnd) { const z = [];
 const stat = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return { m, sd: Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)) }; };
 const fit = (X, Y, z, o) => spotFit({ nx: X.length, ny: Y.length, xs: X, ys: Y, z }, o);
 
-console.log("Spots: honest errors");
+if (want("Spots: honest errors")) { console.log("Spots: honest errors");
 { const X = grid(24, 0, 0.1), Y = grid(24, 0, 0.1), t = 0.01, s0 = { x: 1.125, y: 1.175, A: 20000, w: 0.35 }, rnd = mul(101), pl = { x: [], y: [], w: [], A: [], B: [] }, chi = [], bias = [];
   let n = 0, extra = 0;
   for (let k = 0; k < 300; k++) { const r = fit(X, Y, scan(X, Y, 2000, [s0], t, rnd), { prom: 8000, noise: "rate", t, R: 0.5 }); const ok = r.spots.filter((q) => q.x != null);
@@ -36,8 +44,9 @@ console.log("Spots: honest errors");
   check(`the reduced χ² of shot noise near 1 (mean ${c.m.toFixed(3)})`, Math.abs(c.m - 1) < 0.05, JSON.stringify(c));
   check(`a quarter of a cell off the centres, the position unbiased to a hundredth of a cell (${b.m.toExponential(1)} cells)`, Math.abs(b.m) < 0.01, JSON.stringify(b));
   check(`a lone spot split or lost in at most 1 % of the repeats (${extra} of 300)`, extra <= 3, extra); }
+}
 
-console.log("Spots: splitting");
+if (want("Spots: splitting")) { console.log("Spots: splitting");
 { const X = grid(32, 0, 0.1), Y = grid(32, 0, 0.1), t = 0.01, rnd = mul(202);
   let el = 0; for (let k = 0; k < 100; k++) { const r = fit(X, Y, scan(X, Y, 1500, [{ x: 1.55, y: 1.6, A: 30000, w1: 0.38, w2: 0.33, th: 30 }], t, rnd), { prom: 8000, noise: "rate", t, shape: "round" }); if (r.spots.filter((q) => q.x != null).length > 1) el++; }
   check(`an elliptical spot (axes 1.15 : 1) fitted round is not split, beaten by one elliptical spot (split in ${el} of 100)`, el <= 5, el);
@@ -49,8 +58,9 @@ console.log("Spots: splitting");
     if (one.length === 1 && Math.abs(one[0].x - 1.4) > 5 * one[0].sx && Math.abs(one[0].x - 1.68) > 5 * one[0].sx) far++; }
   check(`two spots 0.8 of their FWHM apart, one maximum: found as two in ${two} of ${n}, each within 4 errors of its truth in ${near}`, two >= 90 && near >= 0.9 * two, JSON.stringify({ two, near }));
   check(`fitted as one spot they are a spot between them, more than 5 errors from either (in ${far} of ${n})`, far >= 95, far); }
+}
 
-console.log("Spots: the axes");
+if (want("Spots: the axes")) { console.log("Spots: the axes");
 { const X = grid(30, 0, 0.1), Y = grid(30, 0, 0.1), t = 0.01, z = scan(X, Y, 1500, [{ x: 1.03, y: 1.57, A: 30000, w: 0.36 }, { x: 2.2, y: 0.8, A: 20000, w: 0.36 }], t, mul(303)), o = { prom: 8000, noise: "rate", t };
   const r0 = fit(X, Y, z, o), r1 = fit(X.map((v) => v + 1000), Y.map((v) => v - 250), z, o), r2 = fit(X.map((v) => v * 1000), Y.map((v) => v * 1000), z, o);
   let e1 = 0, e2 = 0;
@@ -59,8 +69,9 @@ console.log("Spots: the axes");
     e2 = Math.max(e2, Math.abs(b.x / 1000 - s.x) / s.sx, Math.abs(b.w / 1000 - s.w) / s.sw, Math.abs(b.A - s.A) / s.sA, Math.abs(b.I / 1e6 - s.I) / s.sI, Math.abs(b.sx / 1000 - s.sx) / s.sx); });
   check(`the axes moved by 1000 and −250: every position moved by as much, the rest the same (within ${e1.toExponential(1)} of the errors)`, r1.spots.length === r0.spots.length && e1 < 1e-5, e1);
   check(`the axes in nm, not µm: positions and widths a thousand times, the volume a million, the peak the same (within ${e2.toExponential(1)})`, r2.spots.length === r0.spots.length && e2 < 1e-5, e2); }
+}
 
-console.log("Spots: the NV scan");
+if (want("Spots: the NV scan")) { console.log("Spots: the NV scan");
 { const F = JSON.parse(readFileSync(join(here, "ref", "fixtures", "spots.json"), "utf8")), m = F.scan, tr = m.truth;
   const s0 = F.cases[0].m, X = matAxis(s0.x, s0.nx), Y = matAxis(s0.y, s0.ny);
   let T = performance.now(); const r = fit(X, Y, s0.z, { prom: 7500, noise: "rate", t: F.scan.t }); T = performance.now() - T;
@@ -69,8 +80,9 @@ console.log("Spots: the NV scan");
     if (best == null) { worst = Infinity; continue; } used.add(best); const s = ok[best]; worst = Math.max(worst, Math.abs(s.x - q.x) / s.sx, Math.abs(s.y - q.y) / s.sy); }
   check(`the NV scan's 13 emitters (a pair 0.30 µm apart among them) found, ${ok.length} spots, each within ${worst.toFixed(1)} errors of its truth`, ok.length === tr.length && worst < 5, JSON.stringify({ n: ok.length, worst }));
   check(`…in ${T.toFixed(0)} ms (under 4 s)`, T < 4000, T); }
+}
 
-console.log("Spots: refusals");
+if (want("Spots: refusals")) { console.log("Spots: refusals");
 { const X = grid(10, 0, 0.1), z = scan(X, X, 100, [{ x: 0.5, y: 0.5, A: 1000, w: 0.3 }], 1, null), ms = (o, zz, XX) => fit(XX || X, XX || X, zz || z, o).fail || "";
   check("the shot noise of a count rate with no pixel time: refused in words", /needs the pixel time/.test(ms({ prom: 10, noise: "rate" })));
   check("shot noise of counts below zero: refused, the scatter said instead", /below zero/.test(ms({ prom: 10, noise: "counts" }, z.map((v, i) => i === 3 ? -5 : v))));
@@ -78,8 +90,9 @@ console.log("Spots: refusals");
   check("a window's radius below a cell: refused", /below a cell's size/.test(ms({ prom: 10, R: 0.05 })));
   const none = fit(X, X, X.flatMap(() => X.map(() => 100)), { prom: 10 });
   check("a flat matrix: no spot, said", none.spots.length === 0 && /No maximum stands out/.test(none.notes.join(" ")), JSON.stringify(none.notes)); }
+}
 
-console.log("Intensities with their noise");
+if (want("Intensities with their noise")) { console.log("Intensities with their noise");
 { const kMeasure = get("kMeasure"), X = grid(24, 0, 0.1), Y = grid(24, 0, 0.1), t = 0.01, s0 = { x: 1.15, y: 1.2, A: 20000, w: 0.35 }, reg = { kind: "oval", x0: 0.75, x1: 1.55, y0: 0.8, y1: 1.6 };
   const mu = scan(X, Y, 2000, [s0], t, null), K0 = kMeasure({ nx: 24, ny: 24, xs: X, ys: Y, x: { a: 0, b: 2.3 }, y: { a: 0, b: 2.3 }, z: mu }, reg, { noise: "rate", t, ring: 0.3 });
   // what the method gives on the noise-free scan (the spot's tails in the ring raise its background: that is the measurement, and
@@ -97,43 +110,58 @@ console.log("Intensities with their noise");
   const none = kMeasure({ nx: 24, ny: 24, xs: X, ys: Y, x: { a: 0, b: 2.3 }, y: { a: 0, b: 2.3 }, z: mu }, reg, { noise: "scatter" });
   check("no ring and no shot noise: the sums and no errors, said by how", none.ssum == null && none.net == null && none.how === "none" && Math.abs(none.sum - K0.sum) < 1e-9 * K0.sum, JSON.stringify({ ssum: none.ssum, how: none.how }));
   check("a ring too narrow to hold a cell: refused in words", /holds no cell/.test(kMeasure({ nx: 24, ny: 24, xs: X, ys: Y, x: { a: 0, b: 2.3 }, y: { a: 0, b: 2.3 }, z: mu }, { kind: "all" }, { ring: 0.05 }).fail || "")); }
+}
 
-console.log("Profiles across a width, fitted");
-{ const kProfile = get("kProfile"), ijProfile = get("ijProfile"), lmFit = get("lmFit"), X = grid(40, 0, 0.1), Y = grid(40, 0, 0.1), t = 0.01, M = (z) => ({ nx: 40, ny: 40, xs: X, ys: Y, x: { a: 0, b: 3.9 }, y: { a: 0, b: 3.9 }, z });
-  // the estimator's own target: the same fit of the scan's expected values (each sample is linear in the cells, so its mean is the
-  // sample of the mean scan), each repeat's value against it over its error
-  const pulls = (mk, o, reps, seed) => { const z0 = mk(null), T = kProfile(M(z0), Object.assign({}, o, { noise: "scatter" })).fit.p, rnd = mul(seed), pl = { d0: [], A: [], B: [], w: [] }, naive = [];
-    let bad = 0; for (let k = 0; k < reps; k++) { const r = kProfile(M(mk(rnd)), o); if (!r.fit || !r.fit.conv) { bad++; continue; }
-      for (const q of ["d0", "A", "B", "w"]) pl[q].push((r.fit.p[q] - T[q]) / r.fit.e[q]);
-      // the same fit with each sample's error alone, as if the samples did not share cells
-      const K = [...r.kv.keys()].filter((i) => Number.isFinite(r.kv[i]) && r.ksv[i] > 0), f = o.fit === "peak" ? (x, p) => p[2] + p[1] * Math.exp(-L16 * (x - p[0]) ** 2 / (p[3] * p[3])) : null;
-      if (f) { const nf = lmFit(f, K.map((i) => r.d[i]), K.map((i) => r.kv[i]), K.map((i) => 1 / r.ksv[i]), [r.fit.p.d0, r.fit.p.A, r.fit.p.B, r.fit.p.w], [false, false, false, false], { scale: false, tol: 1e-15 }); if (!nf.error) naive.push((nf.params[3] - T.w) / nf.errors[3]); } }
-    return { T, pl, bad, naive }; };
-  const spot = (rnd) => scan(X, Y, 2000, [{ x: 2.03, y: 1.96, A: 20000, w: 0.4 }], t, rnd);
-  { const P = pulls(spot, { x0: 1.1, y0: 1.0, x1: 2.9, y1: 3.0, w: 0.3, noise: "rate", t, fit: "peak" }, 300, 61);
-    for (const k of ["d0", "A", "B", "w"]) { const s = stat(P.pl[k]); check(`a peak across a diagonal 0.3 wide, its ${k === "w" ? "FWHM" : k === "d0" ? "centre" : k === "A" ? "height" : "background"} over ${P.pl[k].length} Poisson repeats: the spread of its value its error (pull SD ${s.sd.toFixed(3)}), no bias (mean ${s.m.toFixed(3)})`, s.sd > 0.9 && s.sd < 1.1 && Math.abs(s.m) < 0.2, JSON.stringify(s)); }
-    const nv = stat(P.naive); console.log(`       (fitted as if the samples shared no cells, the FWHM's pull SD would be ${nv.sd.toFixed(2)}: its error ${((1 - 1 / nv.sd) * 100).toFixed(0)} % too small)`);
-    check("every repeat's fit settled", P.bad === 0, P.bad); }
-  { const E = (rnd) => { const z = []; for (const y of Y) for (const x of X) { const u = (x - 2 - 0.2 * (y - 2)) / 0.12, m = 50 + 400 * 0.5 * get("erfcFn")(-u * Math.SQRT1_2); z.push(rnd ? pois(m, rnd) : m); } return z; };
-    const P = pulls(E, { x0: 0.8, y0: 1.3, x1: 3.2, y1: 2.6, w: 0.5, noise: "counts", fit: "edge" }, 300, 62);
-    for (const k of ["d0", "A", "B", "w"]) { const s = stat(P.pl[k]); check(`an edge in counts across an oblique line 0.5 wide, its ${k === "w" ? "10–90 % width" : k === "d0" ? "centre" : k === "A" ? "step" : "level before"} over ${P.pl[k].length} repeats: pull SD ${s.sd.toFixed(3)}, mean ${s.m.toFixed(3)}`, s.sd > 0.9 && s.sd < 1.1 && Math.abs(s.m) < 0.2, JSON.stringify(s)); } }
-  { const rnd0 = mul(63), G = (rnd) => scan(X, Y, 2000, [{ x: 1.97, y: 2.02, A: 20000, w: 0.4 }], 1, null).map((v) => rnd ? v + 400 * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()) : v);
-    const P = pulls(G, { x0: 1.0, y0: 2.9, x1: 3.0, y1: 1.1, w: 0.4, noise: "scatter", fit: "peak" }, 300, 64);
-    for (const k of ["d0", "w"]) { const s = stat(P.pl[k]); check(`from the scatter (Gaussian noise added), its ${k === "w" ? "FWHM" : "centre"} over ${P.pl[k].length} repeats: pull SD ${s.sd.toFixed(3)} (a t of about 20 degrees of freedom), mean ${s.m.toFixed(3)}`, s.sd > 0.9 && s.sd < 1.15 && Math.abs(s.m) < 0.2, JSON.stringify(s)); } }
-  { const z = spot(mul(65)), a = ijProfile(M(z), { x0: 1.1, y0: 1.0, x1: 2.9, y1: 3.0 }), b = kProfile(M(z), { x0: 1.1, y0: 1.0, x1: 2.9, y1: 3.0, noise: "rate", t });
-    check("a width of a pixel: ImageJ's samples themselves", b.m === 1 && a.v.every((v, i) => v === b.kv[i]));
-    const c = kProfile(M(z), { x0: 0.0, y0: 2.0, x1: 3.9, y1: 2.0, noise: "rate", t }), i0 = 20;
-    check("along a row of cells' centres, a pixel wide: each sample one cell, its error √(v t)/t", Math.abs(c.ksv[i0] - Math.sqrt(c.kv[i0] * t) / t) < 1e-12 * c.ksv[i0]); }
-  { const z = spot(mul(66)), o = { x0: 1.1, y0: 1.0, x1: 2.9, y1: 3.0 };
-    check("a width of 0 refused in words", /width is a distance above 0/.test(kProfile(M(z), Object.assign({ w: 0 }, o)).fail || ""));
-    check("a rate without its pixel time refused", /pixel time/.test(kProfile(M(z), Object.assign({ noise: "rate" }, o)).fail || ""));
-    check("a count below zero with shot noise refused", /below zero/.test(kProfile(M(z.map((v, i) => i === 5 ? -1 : v)), Object.assign({ noise: "counts" }, o)).fail || ""));
-    check("a fit of fewer than six samples refused in words", /six samples/.test(kProfile(M(z), { x0: 1.0, y0: 1.0, x1: 1.4, y1: 1.0, noise: "rate", t, fit: "peak" }).fitFail || ""));
-    check("a band past the matrix's edge: those samples empty, said", (() => { const r = kProfile(M(z), { x0: 0.0, y0: 0.05, x1: 3.9, y1: 0.05, w: 0.5, noise: "rate", t }); return r.notes.some((n) => /past the matrix/.test(n)) && r.kv.every((v) => Number.isNaN(v)); })());
-    const t0 = performance.now(); for (let k = 0; k < 50; k++) kProfile(M(z), Object.assign({ w: 0.5, noise: "rate", t, fit: "peak" }, o)); const ms = (performance.now() - t0) / 50;
-    check(`a fit of a profile 0.5 wide in ${ms.toFixed(1)} ms (under 50)`, ms < 50, ms); } }
+if (want("A line read across a scan, fitted")) { console.log("A line read across a scan, fitted");
+{ const lineScan = get("lineScan"), kProfile = get("kProfile"), ijProfile = get("ijProfile"), lmFit = get("lmFit"), airy = get("airyPat"), X = grid(40, 0, 0.1), Y = grid(40, 0, 0.1), t = 0.01, M = (z) => ({ nx: 40, ny: 40, xs: X, ys: Y, x: { a: 0, b: 3.9 }, y: { a: 0, b: 3.9 }, z });
+  const shape = { peak: (r, w) => Math.exp(-L16 * r * r / w / w), airy: (r, w) => airy(2 * 1.6163399561827614 * r / w), lor: (r, w) => 1 / (1 + 4 * r * r / w / w) }, R = mul(60);
+  // no noise: the width is the spot's own at any angle and any place between the cells (ImageJ's bilinear reading made it 11 % too wide at 2.4 cells)
+  for (const [k, lim] of [["peak", 1e-6], ["airy", 1e-6], ["lor", 1e-6]]) { let worst = 0, at = "", bi = 0;
+    for (let q = 0; q < 40; q++) { const w = 0.2 + 0.4 * R(), x = 1.9 + 0.1 * R(), y = 1.9 + 0.1 * R(), ang = 3 + 84 * R(), z = []; for (const yy of Y) for (const xx of X) z.push(200 + 5000 * shape[k](Math.hypot(xx - x, yy - y), w));
+      const r = lineScan(M(z), { x, y, ang, a: -1, b: 1, w: R() < 0.5 ? null : 0.3, noise: "counts", fit: k, mid: true }), d = r.fit ? Math.abs(r.fit.fwhm / w - 1) : Infinity; if (d > worst) { worst = d; at = `FWHM ${w.toFixed(3)} at ${ang.toFixed(0)}°`; } }
+    check(`${{ peak: "a Gaussian", airy: "an Airy", lor: "a Lorentzian" }[k]} spot between the cells, a turned line through its centre, no noise: the FWHM its own over 40 places, angles and sizes from 2 cells (worst ${worst.toExponential(1)})`, worst < lim, at); }
+  { let worst = 0; for (let q = 0; q < 40; q++) { const w = 0.15 + 0.4 * R(), x = 1.9 + 0.1 * R(), y = 1.9 + 0.1 * R(), z = []; for (const yy of Y) for (const xx of X) z.push(200 + 5000 * shape.peak(Math.hypot(xx - x, yy - y), w));
+      const up = R() < 0.5, r = lineScan(M(z), { x: x + 0.1 * (R() - 0.5), y: y + 0.1 * (R() - 0.5), ang: up ? 90 : 0, a: -1, b: 1, w: R() < 0.5 ? null : 0.35, noise: "counts", fit: "peak" }); worst = Math.max(worst, Math.abs(r.fit.fwhm / w - 1)); }
+    check(`along the rows and up the columns, half a cell off the spot's centre: a Gaussian's FWHM its own (worst ${worst.toExponential(1)})`, worst < 1e-6, worst); }
+  { let s = 0, w1 = 0; for (let q = 0; q < 60; q++) { const w = 0.24, x = 1.9 + 0.1 * R(), y = 1.9 + 0.1 * R(), ang = 3 + 84 * R(), a = ang * Math.PI / 180, e = 0.1 * (R() - 0.5), z = []; for (const yy of Y) for (const xx of X) z.push(200 + 5000 * shape.peak(Math.hypot(xx - x, yy - y), w));
+      const r = lineScan(M(z), { x: x - e * Math.sin(a), y: y + e * Math.cos(a), ang, a: -1, b: 1, noise: "counts", fit: "peak" }), d = r.fit.fwhm / w - 1; s += d / 60; w1 = Math.max(w1, Math.abs(d)); }
+    check(`a turned line up to half a cell off the centre of a spot of 2.4 cells: ${(100 * s).toFixed(2)} % on average, ${(100 * w1).toFixed(1)} % at worst`, Math.abs(s) < 0.005 && w1 < 0.03, [s, w1]); }
+  // Poisson repeats: each value against the truth of the scan over its own error
+  const pulls = (mk, o, reps, seed, T) => { const rnd = mul(seed), pl = { d0: [], A: [], B: [], w: [] }, naive = []; let bad = 0;
+    for (let k = 0; k < reps; k++) { const r = lineScan(M(mk(rnd)), o); if (!r.fit || !r.fit.conv) { bad++; continue; }
+      for (const q of Object.keys(T)) pl[q].push((r.fit.p[q] - T[q]) / r.fit.e[q]);
+      if (o.fit === "peak" && o.noise !== "scatter") { const f = (x, p) => p[2] + p[1] * Math.exp(-L16 * (x - p[0]) ** 2 / (p[3] * p[3])), nf = lmFit(f, Array.from(r.d), Array.from(r.v), Array.from(r.e, (s) => 1 / s), [r.fit.p.d0, r.fit.p.A, r.fit.p.B, r.fit.p.w], [false, false, false, false], { scale: false, tol: 1e-15 }); if (!nf.error) naive.push(nf.errors[3] / r.fit.e.w); } }
+    return { pl, bad, naive }; };
+  const name = { d0: "centre", A: "height", B: "background", w: "FWHM" }, ok = (s) => s.sd > 0.9 && s.sd < 1.1 && Math.abs(s.m) < 0.2;
+  const spot = (rnd) => scan(X, Y, 2000, [{ x: 2.03, y: 1.96, A: 20000, w: 0.4 }], t, rnd), line = { x: 2.03, y: 1.96, a: -1.2, b: 1.2, noise: "rate", t, fit: "peak" };
+  for (const [ang, w, tag] of [[48, null, "a turned line a cell wide"], [48, 0.3, "a turned line 0.3 wide"], [0, 0.3, "along the rows, 0.3 wide"]]) {
+    const P = pulls(spot, { ...line, ang, w }, 300, 61, ang ? (w ? { d0: 0, B: 2000, w: 0.4 } : { d0: 0, A: 20000, B: 2000, w: 0.4 }) : { d0: 0, B: 2000, w: 0.4 });
+    for (const k of Object.keys(P.pl)) if (P.pl[k].length) { const s = stat(P.pl[k]); check(`${tag}, the ${name[k]} over ${P.pl[k].length} Poisson repeats against the scan's truth: pull SD ${s.sd.toFixed(3)}, mean ${s.m.toFixed(3)}`, ok(s), JSON.stringify(s)); }
+    check("…every repeat settled", P.bad === 0, P.bad); if (ang && !w) { const q = P.naive.reduce((a, b) => a + b, 0) / P.naive.length; console.log(`       (fitted as if its samples shared no cells, the FWHM's error would be ${q.toFixed(2)} of what it is)`); } }
+  { const E = (rnd) => { const z = []; for (const y of Y) for (const x of X) { const u = ((x - 2) * Math.cos(0.45) + (y - 2) * Math.sin(0.45)) / 0.12, m = 50 + 400 * 0.5 * get("erfcFn")(-u * Math.SQRT1_2); z.push(rnd ? pois(m, rnd) : m); } return z; };
+    const P = pulls(E, { x: 2, y: 2, ang: 0.45 * 180 / Math.PI, a: -1.3, b: 1.3, w: 0.5, noise: "counts", fit: "edge" }, 300, 62, { d0: 0, A: 400, B: 50, w: 2 * 1.2815515655446004 * 0.12 });
+    for (const k of ["d0", "A", "B", "w"]) { const s = stat(P.pl[k]); check(`an edge in counts, a line square to it, 0.5 wide, its ${k === "w" ? "10–90 % width" : k === "A" ? "step" : k === "B" ? "level before" : "centre"} over ${P.pl[k].length} repeats against the truth: pull SD ${s.sd.toFixed(3)}, mean ${s.m.toFixed(3)}`, ok(s), JSON.stringify(s)); } }
+  { const G = (rnd) => scan(X, Y, 2000, [{ x: 1.97, y: 2.02, A: 20000, w: 0.4 }], 1, null).map((v) => v + 400 * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()));
+    const P = pulls(G, { x: 1.97, y: 2.02, ang: -42, a: -1.3, b: 1.3, w: 0.4, noise: "scatter", fit: "peak" }, 300, 64, { d0: 0, w: 0.4 });
+    for (const k of ["d0", "w"]) { const s = stat(P.pl[k]); check(`from the scatter (Gaussian noise added), its ${name[k]} over ${P.pl[k].length} repeats against the truth: pull SD ${s.sd.toFixed(3)} (a t of about 20 degrees of freedom), mean ${s.m.toFixed(3)}`, s.sd > 0.9 && s.sd < 1.15 && Math.abs(s.m) < 0.2, JSON.stringify(s)); } }
+  // Profile's own columns are the same reading of the line between its ends
+  { const z = spot(mul(65)), P0 = { x0: 1.1, y0: 1.0, x1: 2.9, y1: 3.0 }, o = { w: 0.3, noise: "rate", t, fit: "peak" }, a = ijProfile(M(z), P0), b = kProfile(M(z), { ...P0, ...o }), len = Math.hypot(1.8, 2), q = lineScan(M(z), { x: 1.1, y: 1.0, u: [1.8 / len, 2 / len], a: 0, b: len, ...o });
+    check("Profile: ImageJ's samples as they were, and Kurve's columns lineScan's of the same line", a.v.every((v, i) => v === b.v[i]) && b.kv.length === q.n && b.kv.every((v, i) => v === q.v[i]) && b.ksv.every((v, i) => v === q.e[i]) && b.fit.p.w === q.fit.p.w);
+    const c = lineScan(M(z), { x: 2.0, y: 2.04, ang: 180, a: -1, b: 1, noise: "rate", t }), row = c.v.map((v, i) => z[20 * 40 + (30 - i)]);
+    check("a line running back along the rows: the cells of the row it is on, each at its own place, its error √(v t)/t", c.n === 21 && c.v.every((v, i) => v === row[i]) && Math.abs(c.d[0] + 1) < 1e-9 && Math.abs(c.e[10] - Math.sqrt(c.v[10] * t) / t) < 1e-12 * c.e[10]); }
+  { const z = spot(mul(66)), o = { x: 2, y: 2, ang: 48, a: -1.2, b: 1.2 };
+    check("a width of 0 refused in words", /width is a distance above 0/.test(lineScan(M(z), { ...o, w: 0 }).fail || ""));
+    check("a rate without its pixel time refused", /pixel time/.test(lineScan(M(z), { ...o, noise: "rate" }).fail || ""));
+    check("a count below zero on the line with shot noise refused", /below zero/.test(lineScan(M(z.map((v, i) => i === 20 * 40 + 20 ? -1 : v)), { ...o, noise: "counts" }).fail || ""));
+    check("a fit of fewer than six samples refused in words", /six samples/.test(lineScan(M(z), { ...o, a: -0.15, b: 0.15, noise: "rate", t, fit: "peak" }).fitFail || ""));
+    check("a line outside the scan refused in words, one partly outside read as far as it goes and said", /outside the scan/.test(lineScan(M(z), { x: 9, y: 9, ang: 0, a: -1, b: 1 }).fail || "") && /does not cross/.test(lineScan(M(z), { x: 9, y: 9, ang: 30, a: -1, b: 1 }).fail || "") && (() => { const r = lineScan(M(z), { x: 0.5, y: 0.5, ang: 45, a: -2, b: 1 }); return r.out > 0 && r.notes.some((n) => /past the scan's edge/.test(n)); })());
+    { const h = z.slice(); h[20 * 40 + 20] = null; const r = lineScan(M(h), o), s = lineScan(M(h), { ...o, ang: 0, y: 2.0 }); check("an empty cell on the line: the samples beside it empty, the rest read, said", r.gap > 0 && r.v.some((v) => v !== v) && r.v.some((v) => v === v) && s.gap === 1 && /beside an empty cell/.test(r.notes.join()), JSON.stringify([r.gap, s.gap])); }
+    check("X values not evenly spaced refused in words, ImageJ not named", (() => { const x2 = X.slice(); x2[10] += 0.03; const r = lineScan({ nx: 40, ny: 40, xs: x2, ys: Y, z }, o); return /evenly spaced positions/.test(r.fail || "") && !/ImageJ/.test(r.fail); })());
+    const t0 = performance.now(); for (let k = 0; k < 30; k++) lineScan(M(z), { ...o, w: 0.5, noise: "rate", t, fit: "peak" }); const ms = (performance.now() - t0) / 30;
+    check(`a turned line 0.5 wide read and fitted in ${ms.toFixed(1)} ms (under 50)`, ms < 50, ms); } }
+}
 
-console.log("The shift between two scans");
+if (want("The shift between two scans")) { console.log("The shift between two scans");
 { const regShift = get("regShift"), shiftFit = get("shiftFit"), shiftMat = get("shiftMat"), anaRunKind = get("anaRunKind");
   const field = (nx, ny, k) => { const r = mul(k), out = []; for (let i = 0; i < 10; i++) out.push({ x: 5 + r() * (nx - 10), y: 5 + r() * (ny - 10), A: 5000 + 20000 * r(), w: 2.5 + r() }); return out; };
   const F = field(48, 36, 5), img = (s, t, rnd, nx = 48, ny = 36, fs = F, noise) => { const z = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { let m = 2000;
@@ -172,8 +200,9 @@ console.log("The shift between two scans");
     check("matrices of different sizes refused", /not the same size/.test(regShift(img([0, 0]), img([0, 0], 0, null, 40, 36)).fail || ""));
     check("a flat matrix refused", /same value everywhere/.test(regShift({ nx: 8, ny: 8, z: Array(64).fill(3) }, { nx: 8, ny: 8, z: Array(64).fill(5) }).fail || ""));
     check("a rate's shot noise without the pixel time refused", /pixel time/.test(shiftFit(img([0, 0]), img([1, 0]), { noise: "rate" }).fail || "")); } }
+}
 
-console.log("Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles");
+if (want("Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles")) { console.log("Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles");
 { const matClimb = get("matClimb"), matCut = get("matCut");
   // two hills on 9 × 7 cells, X descending, Y rising; a cell empty between them
   const nx = 9, ny = 7, X = grid(nx, 8, -1), Y = grid(ny, 0, 0.5), z = [];
@@ -205,8 +234,9 @@ console.log("Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines'
   check("a row: its positions rising, the values with them (X ran down)", row.u.join() === grid(nx, 0, 1).join() && row.v[8 - 4] === null && row.v[8 - 2] === z[3 * nx + 2] && row.t[0] === 8, row.u.join());
   check("a column: Y rising as stored, the empty cell kept as none", col.u.join() === Y.join() && col.v[3] === null && col.v[0] === z[4], col.v.join());
   check("no such row or column: none", matCut(m, "row", 7) === null && matCut(m, "col", -1) === null); }
+}
 
-console.log("Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands");
+if (want("Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands")) { console.log("Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands");
 { const S = get("ijSelect"), Geom = get("ijGeom"), Region = get("ijRegion"), Ax = get("matAxis"), H = get("ijHull"), H2 = get("ijHull2"), R = mul(20261223), I = (a, b) => a + Math.floor(R() * (b - a + 1));
   const ops = ["circle", "ellipse", "rectfit", "hull", "spline", "interp", "inverse", "box", "enlarge", "band", "scale", "rotate", "translate", "toarea", "toline", "add", "cut", "specify"], made = {}, wrong = [], pick = a => a[I(0, a.length - 1)], t0 = Date.now(); let n = 0, words = 0;
   for (let k = 0; k < 4000; k++) { const nx = I(1, 40), ny = I(1, 40), dx = pick([0.1269841, 1, 0.25, 1e-7, 1e5]), dy = R() < 0.6 ? dx : dx * 0.7, sx = R() < 0.3 ? -1 : 1, sy = R() < 0.3 ? -1 : 1;
@@ -227,6 +257,7 @@ console.log("Edit › Selection (FIJI_SPEC F.6): random selections through rando
   check("the hull by sorting is ImageJ's walk round 3000 random clouds, corner for corner", bad === 0, bad);
   const far = { nx: 30, ny: 20, x: { a: 0, b: 29 }, y: { a: 0, b: 19 }, z: Array(600).fill(1) }, huge = { kind: "poly", pts: [[-9e6, -9e6], [9e6, -9e6], [9e6, 9.7], [-9e6, 9.7]] }, inv = S(far, huge, "inverse", {});
   check("an outline far past the image still holds the cells it covers: its inverse is the rows it leaves", !inv.fail && inv.roi.kind === "rect" && Math.min(inv.roi.y0, inv.roi.y1) === 10 && Math.max(inv.roi.y0, inv.roi.y1) === 19, JSON.stringify(inv)); }
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
