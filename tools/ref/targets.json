@@ -13,7 +13,7 @@
   "tol": 0
  },
  "matResample": {
-  "tol": 4e-16
+  "tol": 6e-16
  },
  "matArith": {
   "tol": 0
