@@ -272,7 +272,8 @@ while (Date.now() - t0 < MIN * 60000) {
 await sample();
 // The end of the day: every project as it is, then a reload and the same again.
 await page.setViewportSize({ width: 1440, height: 900 }); await key("Escape", 4); await page.waitForTimeout(1500);
-const sig = () => ev(() => S.projects.map(p => p.name + ":" + (p.cols || []).length + ":" + (p.cols || []).reduce((s, c) => s + (c.data || []).filter(v => v != null).length, 0)).sort());
+// (from the store: only the open project has its values in memory)
+const sig = () => ev(async () => (await S.store.storedAll()).map(p => p.name + ":" + (p.cols || []).length + ":" + (p.cols || []).reduce((s, c) => s + (c.data || []).filter(v => v != null).length, 0)).sort());
 const before = await sig();
 await page.reload(); await page.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj, null, { timeout: 60000 }).catch(() => issue("reload", "no project after a reload")); await page.waitForTimeout(1500);
 const after = await sig();

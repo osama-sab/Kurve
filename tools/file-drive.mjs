@@ -177,7 +177,7 @@ await page(async p => {
   const r = await p.evaluate(async () => {
     const mk = async (nm) => { const X = makeCol("x", "X", "", [1, 2, 3]), Y = makeCol("y", nm, "", [3, 1, 2]); const n0 = S.projects.length; await createProject(Object.assign(blankProject(nm), { cols: [X, Y], activeY: Y.id }), "t"); await __wait(() => S.projects.length > n0); };
     await mk("Alpha"); await mk("Beta"); await mk("Gamma");
-    const docs = S.projects.filter(q => ["Alpha", "Beta", "Gamma"].includes(q.name)).map(q => pfDoc(q.id));
+    const docs = []; for (const q of S.projects.filter(q => ["Alpha", "Beta", "Gamma"].includes(q.name))) docs.push(await pfDocOf(q.id));
     const blob = await pfGzip(JSON.stringify({ format: "kurve-backup", fv: 1, saved: "", projects: docs }));
     const n0 = S.projects.length; openProjectFile(new File([blob], "backup.kurve"));
     await __wait(() => !document.querySelector("#formModal").hidden);

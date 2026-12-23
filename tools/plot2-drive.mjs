@@ -1112,7 +1112,7 @@ if (section("7.8")) {
       return { img: svg.includes("data-d3img"), surf: svg.includes("data-d3surf"), note: d3Note(), pdf: t.slice(0, 5), image: /\/Subtype\s*\/Image/.test(t), miss: (v.miss || []).length, nums: (svg.match(/data-d3num=/g) || []).length }; });
     check("a 205 × 205 surface exported: past 40 000 polygons, an image inside the SVG and the PDF, said in the export's message, the numbers still text", r.img && !r.surf && /went in as an image \(past 40000\)/.test(r.note) && r.pdf === "%PDF-" && r.image && !r.miss && r.nums >= 6, JSON.stringify(r));
     const fr = await p.evaluate(() => { S.d3drag = { g: GID(), x0: 0, y0: 0, az0: -60, el0: 30, az: -40, el: 35, moved: true, w: 600, h: 400 }; const t = performance.now(); renderPlot(); const ms = performance.now() - t, n = S.geo.d3.sc.cells.n, c = S.geo.d3.coarse; S.d3drag = null; renderPlot(); return { ms, n, c, full: S.geo.d3.sc.cells.n }; });
-    check("…turned, drawn from every second row and column (under 20 000 cells), whole again when let go", fr.c && fr.n <= 20000 && fr.full >= 41616 - 1, JSON.stringify(fr));
+    check("…turned, every one of its cells drawn (straight into pixels, no polygon kept), whole when let go", !fr.c && fr.n === 41616 && fr.full === 41616 && fr.ms < 60, JSON.stringify(fr));
     // A picture of a 3D graph not in front: an image of its surface.
     await p.evaluate(sid => { const g = P().graphs.find(q => q.plot && q.plot.mat === sid), o = P().graphs.find(q => q.plot && q.plot.mat !== sid && q.plot.layout === "3d"); openWin(g.id, { render: true }); activateGraph(o.id); scheduleSnaps(0); }, sid); await p.waitForTimeout(1500);
     r = await p.evaluate(sid => { const g = P().graphs.find(q => q.plot && q.plot.mat === sid), w = document.querySelector(`#w-${g.id} .gsnap`); return { img: !!(w && w.querySelector("[data-d3img]")), cv: !!(w && w.querySelector("canvas")) }; }, sid);
@@ -1187,13 +1187,13 @@ if (section("7.8b")) {
       await createProject(Object.assign(blankProject("Cooling"), { cols: [X, ...Ys], activeY: Ys[0].id }), "test"); await new Promise(r => setTimeout(r, 100)); renderAll();
       plotCols(Ys.map(c => c.id), { type: "line", layout: "3d" }); return Ys.map(c => c.id); });
     await p.waitForTimeout(600);
-    const tr = () => p.evaluate(() => { const G = S.geo.d3, F = G.F, sc = G.sc, out = []; sc.items.forEach(it => { if (it.k !== "trace") return; const q = it.P[10], d = finalOf(it.c), j = d.idx.indexOf(q[3].i);
-        out.push({ name: it.c.name, n: it.P.length, fill: !!it.base, e: Math.hypot(...[0, 1].map(k => q[k] - d3Fwd(F, d.x[j], null, d.y[j])[k] * 0)) }); });
+    const tr = () => p.evaluate(() => { const G = S.geo.d3, F = G.F, sc = G.sc, out = []; sc.items.forEach(it => { if (it.k !== "trace") return; const q = [it.px[10], it.py[10]], d = finalOf(it.c), j = d.idx.indexOf(it.pts[it.at[10]].i);
+        out.push({ name: it.c.name, n: it.px.length, fill: !!it.base, e: Math.hypot(...[0, 1].map(k => q[k] - d3Fwd(F, d.x[j], null, d.y[j])[k] * 0)) }); });
       return { out, y: [...document.querySelectorAll('#plot [data-d3num^="y:"]')].map(e => e.textContent), title: G.autos.y, rg: G.F.rg[1] }; });
     let r = await tr();
     check("five spectra in 3D: five traces of 120 points, Y their names in order, from −0.5 to 4.5", r.out.length === 5 && r.out.every(t => t.n === 120) && r.y[0] === "20 K" && r.rg[0] === -0.5 && r.rg[1] === 4.5, JSON.stringify(r).slice(0, 300));
     r = await p.evaluate(() => { pushUndo("t"); save({ series: Object.assign(seriesOf(), { mode: "name" }) }); savePlot({ mapY: "series", d3: { fill: true } }, "t");
-      const G = S.geo.d3, F = G.F; let e = 0; G.sc.items.forEach(it => { if (it.k !== "trace") return; const v = numsInName(it.c.name)[0], q = it.P[7], d = finalOf(it.c), j = d.idx.indexOf(q[3].i), w = d3Fwd(F, d.x[j], v, d.y[j]); e = Math.max(e, Math.hypot(q[0] - w[0], q[1] - w[1])); });
+      const G = S.geo.d3, F = G.F; let e = 0; G.sc.items.forEach(it => { if (it.k !== "trace") return; const v = numsInName(it.c.name)[0], q = [it.px[7], it.py[7]], d = finalOf(it.c), j = d.idx.indexOf(it.pts[it.at[7]].i), w = d3Fwd(F, d.x[j], v, d.y[j]); e = Math.max(e, Math.hypot(q[0] - w[0], q[1] - w[1])); });
       return { e, rg: F.rg[1], fill: G.sc.items.filter(i => i.k === "trace" && i.base).length, title: G.autos.y }; });
     check("at the series variable (the numbers in their names): each trace's points where d3Fwd puts them at 20 to 320 K, filled to the floor", r.e < 1e-9 && r.rg[0] === 20 && r.rg[1] === 320 && r.fill === 5 && /name/.test(r.title), JSON.stringify(r));
     r = await p.evaluate(() => { const svg = buildPlot(800, 600, EXPORT_PAL, true); return { tr: (svg.match(/data-d3trace=/g) || []).length, cu: (svg.match(/data-d3curtain=/g) || []).length, leg: (svg.match(/data-legd3=/g) || []).length }; });

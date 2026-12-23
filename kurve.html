@@ -15030,20 +15030,100 @@ function d3Edges(F){ const h=F.hs, e=F.B.e, sg=v=>v>=0?1:-1;
    on the screen (P, up to 4 pairs), how many (nv), its depth (the corners' mean), its value (the corners' mean Z), the
    cell's first and last row and column (ri, ci, ri1, ci1), and tri: 0 a quadrilateral, 1 or 2 the first or second
    triangle of a folded cell. */
+const d3Every=(n,step)=>{ const a=[]; for(let i=0;i<n;i+=step) a.push(i); if(n&&a[a.length-1]!==n-1) a.push(n-1); return a; };
+const d3In=(g,v)=>v>=g[0]-1e-9*(g[1]-g[0])&&v<=g[1]+1e-9*(g[1]-g[0]);
 function d3Cells(F,X,Y,Z,nx,ny,step){ step=Math.max(1,step|0);
-  const cs=[], rs=[]; for(let c=0;c<nx;c+=step) cs.push(c); if(cs[cs.length-1]!==nx-1) cs.push(nx-1); for(let r=0;r<ny;r+=step) rs.push(r); if(rs[rs.length-1]!==ny-1) rs.push(ny-1);
-  const g=F.rg, inR=(v,k)=>v>=g[k][0]-1e-9*(g[k][1]-g[k][0])&&v<=g[k][1]+1e-9*(g[k][1]-g[k][0]);
+  const cs=d3Every(nx,step), rs=d3Every(ny,step), g=F.rg;
   const m=cs.length, q=rs.length, VX=new Float64Array(m*q), VY=new Float64Array(m*q), VD=new Float64Array(m*q), VZ=new Float64Array(m*q), ok=new Uint8Array(m*q);
   for(let a=0;a<q;a++) for(let b=0;b<m;b++){ const r=rs[a], c=cs[b], z=Z[r*nx+c], i=a*m+b, x=X[c], y=Y[r];
-    if(z==null||!Number.isFinite(z)||!inR(x,0)||!inR(y,1)||!inR(z,2)) continue; const p=d3Fwd(F,x,y,z); VX[i]=p[0]; VY[i]=p[1]; VD[i]=p[2]; VZ[i]=z; ok[i]=1; }
-  const nc=Math.max(0,(m-1)*(q-1)), P=new Float64Array(nc*2*8), nv=new Uint8Array(nc*2), dep=new Float64Array(nc*2), val=new Float64Array(nc*2), ri=new Int32Array(nc*2), ci=new Int32Array(nc*2), ri1=new Int32Array(nc*2), ci1=new Int32Array(nc*2), tri=new Uint8Array(nc*2);
-  let n=0; const cr=(i,j,k)=>(VX[j]-VX[i])*(VY[k]-VY[j])-(VY[j]-VY[i])*(VX[k]-VX[j]);
-  const put=(ids,a,b,t)=>{ const o=n*8; let d=0, z=0; ids.forEach((i,t)=>{ P[o+2*t]=VX[i]; P[o+2*t+1]=VY[i]; d+=VD[i]; z+=VZ[i]; }); nv[n]=ids.length; dep[n]=d/ids.length; val[n]=z/ids.length; ri[n]=rs[a]; ci[n]=cs[b]; ri1[n]=rs[a+1]; ci1[n]=cs[b+1]; tri[n]=t; n++; };
-  for(let a=0;a+1<q;a++) for(let b=0;b+1<m;b++){ const i0=a*m+b, i1=i0+1, i2=i1+m, i3=i0+m;
-    if(!ok[i0]||!ok[i1]||!ok[i2]||!ok[i3]) continue;
-    const s=[cr(i0,i1,i2),cr(i1,i2,i3),cr(i2,i3,i0),cr(i3,i0,i1)], tol=1e-12*(F.k*F.k+1), pos=s.some(v=>v>tol), neg=s.some(v=>v<-tol);
-    if(pos&&neg){ put([i0,i1,i2],a,b,1); put([i0,i2,i3],a,b,2); } else put([i0,i1,i2,i3],a,b,0); }
-  return {n, P:P.subarray(0,n*8), nv:nv.subarray(0,n), dep:dep.subarray(0,n), val:val.subarray(0,n), ri:ri.subarray(0,n), ci:ci.subarray(0,n), ri1:ri1.subarray(0,n), ci1:ci1.subarray(0,n), tri:tri.subarray(0,n), rows:rs, cols:cs}; }
+    if(z==null||!Number.isFinite(z)||!d3In(g[0],x)||!d3In(g[1],y)||!d3In(g[2],z)) continue; const p=d3Fwd(F,x,y,z); VX[i]=p[0]; VY[i]=p[1]; VD[i]=p[2]; VZ[i]=z; ok[i]=1; }
+  // Which cells are drawn, and which fold: counted first, so the arrays kept are no longer than the polygons there are.
+  const nc=Math.max(0,(m-1)*(q-1)), kind=new Uint8Array(nc), cr=(i,j,k)=>(VX[j]-VX[i])*(VY[k]-VY[j])-(VY[j]-VY[i])*(VX[k]-VX[j]), tol=1e-12*(F.k*F.k+1); let n=0;
+  for(let a=0,j=0;a+1<q;a++) for(let b=0;b+1<m;b++,j++){ const i0=a*m+b, i1=i0+1, i2=i1+m, i3=i0+m; if(!ok[i0]||!ok[i1]||!ok[i2]||!ok[i3]) continue;
+    const s0=cr(i0,i1,i2), s1=cr(i1,i2,i3), s2=cr(i2,i3,i0), s3=cr(i3,i0,i1), pos=s0>tol||s1>tol||s2>tol||s3>tol, neg=s0<-tol||s1<-tol||s2<-tol||s3<-tol;
+    kind[j]=pos&&neg?2:1; n+=kind[j]; }
+  const P=new Float64Array(n*8), nv=new Uint8Array(n), dep=new Float64Array(n), val=new Float64Array(n), ri=new Int32Array(n), ci=new Int32Array(n), ri1=new Int32Array(n), ci1=new Int32Array(n), tri=new Uint8Array(n);
+  let k=0; const put=(ids,a,b,t)=>{ const o=k*8; let d=0, z=0; ids.forEach((i,t)=>{ P[o+2*t]=VX[i]; P[o+2*t+1]=VY[i]; d+=VD[i]; z+=VZ[i]; }); nv[k]=ids.length; dep[k]=d/ids.length; val[k]=z/ids.length; ri[k]=rs[a]; ci[k]=cs[b]; ri1[k]=rs[a+1]; ci1[k]=cs[b+1]; tri[k]=t; k++; };
+  for(let a=0,j=0;a+1<q;a++) for(let b=0;b+1<m;b++,j++){ if(!kind[j]) continue; const i0=a*m+b, i1=i0+1, i2=i1+m, i3=i0+m;
+    if(kind[j]===2){ put([i0,i1,i2],a,b,1); put([i0,i2,i3],a,b,2); } else put([i0,i1,i2,i3],a,b,0); }
+  return {n, P, nv, dep, val, ri, ci, ri1, ci1, tri, rows:rs, cols:cs}; }
+/* Many points' places on the screen at once: x, y, z arrays (y one number for a trace of a waterfall), as d3Fwd gives each;
+   {x, y, d (the depth), at (which of them, those with numbers and within the ranges), n}; with step, every step-th of them. */
+function d3Places(F,x,y,z,n,step){ step=step||1; const N=Math.ceil(n/step), px=new Float64Array(N), py=new Float64Array(N), pd=new Float64Array(N), at=new Int32Array(N), g=F.rg, h=F.hs, B=F.B, one=typeof y==="number"; let m=0;
+  for(let i=0;i<n;i+=step){ const a=x[i], b=one?y:y[i], c=z[i]; if(!d3In(g[0],a)||!d3In(g[1],b)||!d3In(g[2],c)) continue;
+    const u=h[0]*(2*(a-g[0][0])/(g[0][1]-g[0][0])-1), v=h[1]*(2*(b-g[1][0])/(g[1][1]-g[1][0])-1), w=h[2]*(2*(c-g[2][0])/(g[2][1]-g[2][0])-1), d=u*B.e[0]+v*B.e[1]+w*B.e[2], s=F.persp?F.D/(F.D-d):1;
+    px[m]=F.cx+F.k*(u*B.r[0]+v*B.r[1]+w*B.r[2])*s; py[m]=F.cy-F.k*(u*B.u[0]+v*B.u[1]+w*B.u[2])*s; pd[m]=d; at[m]=i; m++; }
+  return m===N?{x:px,y:py,d:pd,at,n:m}:{x:px.slice(0,m),y:py.slice(0,m),d:pd.slice(0,m),at:at.slice(0,m),n:m}; }
+// How many of a matrix's cells would be drawn (every corner there and within the ranges), without making them.
+function d3Count(F,X,Y,Z,nx,ny){ const g=F.rg, inX=new Uint8Array(nx); for(let c=0;c<nx;c++) inX[c]=d3In(g[0],X[c])?1:0;
+  let n=0, prev=new Uint8Array(nx), cur=new Uint8Array(nx); const e=1e-9*(g[2][1]-g[2][0]), z0=g[2][0]-e, z1=g[2][1]+e;
+  for(let r=0;r<ny;r++){ const iy=d3In(g[1],Y[r]), o=r*nx; for(let c=0;c<nx;c++){ const z=Z[o+c]; cur[c]=iy&&inX[c]&&z!=null&&z>=z0&&z<=z1?1:0; }
+    if(r) for(let c=0;c+1<nx;c++) if(cur[c]&cur[c+1]&prev[c]&prev[c+1]) n++;
+    const s=prev; prev=cur; cur=s; }
+  return n; }
+/* A surface drawn straight into pixels, for one of more cells than polygons can be kept for (D3_SPEC, Large surfaces): the
+   cells are taken two rows of vertices at a time, and a pixel keeps the nearest to the viewer (a depth a pixel), so nothing is
+   kept a cell. A cell four pixels wide or more is two triangles, filled over the pixels whose centres they hold. A narrower
+   one is filled column by column of pixels, from its lowest to its highest place on the column's middle, a pixel at least, so a
+   feature one cell wide is not lost between the centres. The cells come from the nearest to the furthest: in each column of
+   pixels the stretch already covered is remembered (top, bot), and what falls behind it is not looked at again, which is what
+   makes a scan of millions of noisy cells quick (each hidden thousands of times over).
+   o {x0, y0, w, h, s: the area's top left in the graph's units, its size in pixels and the pixels a unit; step: every step-th row
+   and column, the last kept; col: 1024 colours as 32-bit pixels over lo … hi, or one for every cell, or null for none; floor: the
+   cells' colours on the floor first; buf: an object that keeps the pixels' arrays from one drawing to the next}. {col (32-bit
+   pixels, 0 where nothing is), id (the cell in front: 1 + its first corner's place in the matrix, 0 for none), zb (its depth,
+   larger nearer: d, or 1/(D − d) in perspective), n (cells taken)}. */
+function d3Pixels(F,X,Y,Z,nx,ny,o){ const w=o.w, h=o.h, s=o.s, N=w*h, cs=d3Every(nx,Math.max(1,o.step|0)), rs=d3Every(ny,Math.max(1,o.step|0)), m=cs.length, R=rs.length;
+  const buf=o.buf, had=(name,T)=>{ if(!buf) return new T(N); if(!buf[name]||buf[name].length<N) buf[name]=new T(N); return buf[name].subarray(0,N).fill(0); };
+  const zb=had("zb",Float32Array).fill(-Infinity), id=had("id",Uint32Array), col=o.col!=null?had("col",Uint32Array):null, one=typeof o.col==="number", lut=one||!col?null:o.col;
+  const lo=o.lo, sp=1023/((o.hi-o.lo)||1), B=F.B, g=F.rg, hs=F.hs, k=F.k*s, ox=(F.cx-o.x0)*s, oy=(F.cy-o.y0)*s, persp=F.persp, D=F.D;
+  const r0=B.r[0], r1=B.r[1], u0=B.u[0], u1=B.u[1], u2=B.u[2], e0=B.e[0], e1=B.e[1], e2=B.e[2];
+  // From the nearest: the rows and columns turned round when they run away from the viewer. In perspective that order holds only with the eye outside the grid on both axes.
+  if(e0*(X[nx-1]-X[0])>0) cs.reverse(); if(e1*(Y[ny-1]-Y[0])>0) rs.reverse(); const inOrder=!persp||(D*Math.abs(e0)>=hs[0]&&D*Math.abs(e1)>=hs[1]);
+  const top=new Int32Array(w).fill(1), bot=new Int32Array(w);   // covered from top to bot; top past bot: nothing yet
+  const U=new Float64Array(m), inX=new Uint8Array(m); for(let b=0;b<m;b++){ const x=X[cs[b]]; U[b]=hs[0]*(2*(x-g[0][0])/(g[0][1]-g[0][0])-1); inX[b]=d3In(g[0],x)?1:0; }
+  const ez=1e-9*(g[2][1]-g[2][0]), z0=g[2][0]-ez, z1=g[2][1]+ez, wz=2*hs[2]/(g[2][1]-g[2][0]);
+  let ax=new Float64Array(m), ay=new Float64Array(m), ad=new Float64Array(m), az=new Float64Array(m), ak=new Uint8Array(m), bx=new Float64Array(m), by=new Float64Array(m), bd=new Float64Array(m), bz=new Float64Array(m), bk=new Uint8Array(m);
+  let C=0, I=0, n=0;   // the colour and the cell being filled
+  const tri=(over,x0,y0,d0,x1,y1,d1,x2,y2,d2)=>{ let lx=x0<x1?x0:x1; if(x2<lx) lx=x2; let hx=x0>x1?x0:x1; if(x2>hx) hx=x2; let ly=y0<y1?y0:y1; if(y2<ly) ly=y2; let hy=y0>y1?y0:y1; if(y2>hy) hy=y2;
+    let i0=Math.ceil(lx-0.5), i1=Math.floor(hx-0.5), j0=Math.ceil(ly-0.5), j1=Math.floor(hy-0.5); if(i0<0) i0=0; if(j0<0) j0=0; if(i1>=w) i1=w-1; if(j1>=h) j1=h-1; if(i0>i1||j0>j1) return;
+    const A=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0); if(A<1e-12&&A>-1e-12) return; const q=1/A, dx1=(y2-y0)*q, dx2=-(y1-y0)*q, dy1=-(x2-x0)*q, dy2=(x1-x0)*q, dd1=d1-d0, dd2=d2-d0;
+    for(let j=j0;j<=j1;j++){ const py=j+0.5-y0; let a=(i0+0.5-x0)*dx1+py*dy1, b=(i0+0.5-x0)*dx2+py*dy2, p=j*w+i0;
+      for(let i=i0;i<=i1;i++,p++,a+=dx1,b+=dx2) if(a>=-1e-9&&b>=-1e-9&&a+b<=1+1e-9){ if(over){ col[p]=C; continue; } const d=d0+a*dd1+b*dd2; if(d>zb[p]){ zb[p]=d; id[p]=I; if(col) col[p]=C; } } } };
+  // One column of pixels, i, from ya down to yb, the depth from da to db: a pixel at least; what is covered already left alone.
+  const run=(over,i,ya,yb,da,db)=>{ let j0=Math.ceil(ya-0.5), j1=Math.floor(yb-0.5); if(j0>j1) j0=j1=Math.floor((ya+yb)/2); if(j0<0) j0=0; if(j1>=h) j1=h-1; if(j0>j1) return;
+    if(over){ for(let p=j0*w+i, j=j0;j<=j1;j++,p+=w) col[p]=C; return; }
+    const t=top[i], b=bot[i], has=inOrder&&t<=b; if(has&&j0>=t&&j1<=b) return; const f=yb>ya?(db-da)/(yb-ya):0;
+    for(let j=j0;j<=j1;j++){ if(has&&j===t){ j=b; continue; } if(has&&j>t&&j<=b){ j=b; continue; } const p=j*w+i, y=j+0.5, d=y<=ya?da:y>=yb?db:da+f*(y-ya); if(d>zb[p]){ zb[p]=d; id[p]=I; if(col) col[p]=C; } }
+    if(!inOrder) return; if(t>b){ top[i]=j0; bot[i]=j1; } else if(j0<=b+1&&j1>=t-1){ if(j0<t) top[i]=j0; if(j1>b) bot[i]=j1; } };
+  const px=new Float64Array(4), py=new Float64Array(4), pd=new Float64Array(4);
+  const narrow=(over,lx,hx,ly,hy)=>{ let i0=Math.ceil(lx-0.5), i1=Math.floor(hx-0.5), a=0, b=0; for(let q=1;q<4;q++){ if(py[q]<py[a]) a=q; if(py[q]>py[b]) b=q; }
+    const da=pd[a], db=pd[b]; if(i0>i1){ const i=Math.floor((lx+hx)/2); if(i>=0&&i<w) run(over,i,ly,hy,da,db); return; }
+    if(i0<0) i0=0; if(i1>=w) i1=w-1; const f=hy>ly?(db-da)/(hy-ly):0;
+    for(let i=i0;i<=i1;i++){ const x=i+0.5; let u=Infinity, v=-Infinity; for(let q=0,p=3;q<4;p=q++){ const xa=px[p], xb=px[q]; if((xa<=x&&xb>x)||(xb<=x&&xa>x)){ const y=py[p]+(py[q]-py[p])*(x-xa)/(xb-xa); if(y<u) u=y; if(y>v) v=y; } }
+      if(u<=v) run(over,i,u,v,da+f*(u-ly),da+f*(v-ly)); } };
+  const pass=over=>{ let first=true;
+    for(let a=0;a<R;a++){ const r=rs[a], y=Y[r], V=hs[1]*(2*(y-g[1][0])/(g[1][1]-g[1][0])-1), iy=d3In(g[1],y), at=r*nx, xv=r1*V, yv=u1*V, dv=e1*V;
+      for(let b=0;b<m;b++){ const z=Z[at+cs[b]]; if(!iy||!inX[b]||z==null||!(z>=z0&&z<=z1)){ bk[b]=0; continue; }
+        const W=over?-hs[2]:wz*(z-g[2][0])-hs[2], u=U[b]; let qx=r0*u+xv, qy=u0*u+yv+u2*W, d=e0*u+dv+e2*W; if(persp){ const f=D/(D-d); qx*=f; qy*=f; d=1/(D-d); }
+        bx[b]=ox+k*qx; by[b]=oy-k*qy; bd[b]=d; bz[b]=z; bk[b]=1; }
+      if(!first) for(let b=0;b+1<m;b++){ if(!(ak[b]&ak[b+1]&bk[b]&bk[b+1])) continue; if(!over) n++;
+        const xa=ax[b], ya=ay[b], xb=ax[b+1], yb=ay[b+1], xc=bx[b+1], yc=by[b+1], xd=bx[b], yd=by[b];
+        let lx=xa<xb?xa:xb, hx=xa<xb?xb:xa, ly=ya<yb?ya:yb, hy=ya<yb?yb:ya; if(xc<lx) lx=xc; if(xc>hx) hx=xc; if(xd<lx) lx=xd; if(xd>hx) hx=xd; if(yc<ly) ly=yc; if(yc>hy) hy=yc; if(yd<ly) ly=yd; if(yd>hy) hy=yd;
+        if(hx<0||hy<0||lx>=w||ly>=h) continue;
+        if(col) if(one) C=o.col; else { let t=((az[b]+az[b+1]+bz[b+1]+bz[b])/4-lo)*sp; t=t<0?0:t>1023?1023:t; C=lut[(t+0.5)|0]; }
+        I=Math.min(rs[a-1],r)*nx+Math.min(cs[b],cs[b+1])+1;
+        if(hx-lx<4){ px[0]=xa; px[1]=xb; px[2]=xc; px[3]=xd; py[0]=ya; py[1]=yb; py[2]=yc; py[3]=yd; pd[0]=ad[b]; pd[1]=ad[b+1]; pd[2]=bd[b+1]; pd[3]=bd[b]; narrow(over,lx,hx,ly,hy); }
+        else { tri(over,xa,ya,ad[b],xb,yb,ad[b+1],xc,yc,bd[b+1]); tri(over,xa,ya,ad[b],xc,yc,bd[b+1],xd,yd,bd[b]); } }
+      first=false; let q=ax; ax=bx; bx=q; q=ay; ay=by; by=q; q=ad; ad=bd; bd=q; q=az; az=bz; bz=q; q=ak; ak=bk; bk=q; } };
+  if(o.floor&&col) pass(true);
+  pass(false);
+  return {w,h,col,id,zb,n}; }
+/* Pixels made k times finer brought down to one each: the colours' mean (each pixel full or empty, so its opacity is the share of
+   it covered), into out (a canvas's bytes, w/k wide) from its row at; id the cell in front of the first of them that has one. */
+function d3Down(R,k,out,at,ids){ const w=R.w/k|0, h=R.h/k|0, A=R.col, I=R.id, kk=k*k;
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++){ let r=0, g=0, b=0, n=0, q=0; for(let v=0;v<k;v++){ let p=(j*k+v)*R.w+i*k; for(let u=0;u<k;u++,p++){ if(A){ const c=A[p]; if(c){ r+=c&255; g+=c>>>8&255; b+=c>>>16&255; n++; } } if(!q) q=I[p]; } }
+      const o=(at+j)*w+i; if(n){ out[4*o]=r/n; out[4*o+1]=g/n; out[4*o+2]=b/n; out[4*o+3]=255*n/kk; } if(ids) ids[o]=q; } }
 /* Fitting a drawing into an area by its scale and centre: each item a box [x0, x1] × [y0, y1] hanging from a point ap that is
    c + k·a (a the point's place at scale 1 about the centre c), its box's offsets from that point fixed. The largest k, no more
    than kmax, at which some centre puts every box inside [B0, B1] (on each axis, k(a_i − a_j) ≤ (B1 − B0) − (off1_i − off0_j) for
@@ -15053,8 +15133,45 @@ function d3Fit(items,k,c,kmax,c0,B0,B1){ let kk=kmax; const P=items.map(q=>({a:[
   kk=Math.max(kmax*0.25,kk); const cc=[0,1].map(d=>{ let lo=-Infinity, hi=Infinity; P.forEach(q=>{ lo=Math.max(lo,B0[d]-kk*q.a[d]-q.o0[d]); hi=Math.min(hi,B1[d]-kk*q.a[d]-q.o1[d]); });
     return lo<=hi?Math.max(lo,Math.min(hi,c0[d])):(lo+hi)/2; });
   return {k:kk,c:cc}; }
-// The painter's order: indices by depth, back (the smallest) first, ties in their order.
-function d3Order(dep){ const n=dep.length, ix=new Uint32Array(n); for(let i=0;i<n;i++) ix[i]=i; ix.sort((a,b)=>(dep[a]-dep[b])||(a-b)); return ix; }
+/* The painter's order: indices by depth, back (the smallest) first, ties in their order. A few by comparing; many by their bits, a
+   double's 64 read as a whole number that rises with it, eleven at a time from the last (a stable sort each, so ties keep their
+   order): the same order, at a cost that grows with their number alone. */
+function d3Order(dep){ const n=dep.length, ix=new Uint32Array(n); for(let i=0;i<n;i++) ix[i]=i; if(n<4096){ ix.sort((a,b)=>(dep[a]-dep[b])||(a-b)); return ix; }
+  const f=new Float64Array(n); for(let i=0;i<n;i++) f[i]=dep[i]+0; const u=new Uint32Array(f.buffer), hi=new Uint8Array(new Uint32Array([1]).buffer)[0]===1?1:0, lo=1-hi;
+  // A negative number's bits turned round, a positive one's sign set.
+  for(let i=0;i<n;i++){ const a=u[2*i+hi]; if(a&0x80000000){ u[2*i+hi]=~a; u[2*i+lo]=~u[2*i+lo]; } else u[2*i+hi]=a|0x80000000; }
+  let A=ix, B=new Uint32Array(n); const cnt=new Uint32Array(2048);
+  for(let pass=0;pass<6;pass++){ const sh=11*pass, key=sh+11<=32?i=>u[2*i+lo]>>>sh&2047:sh<32?i=>(u[2*i+lo]>>>sh|u[2*i+hi]<<32-sh)&2047:i=>u[2*i+hi]>>>sh-32&2047;
+    cnt.fill(0); for(let i=0;i<n;i++) cnt[key(i)]++; if(cnt[key(0)]===n) continue; let s=0; for(let j=0;j<2048;j++){ const c=cnt[j]; cnt[j]=s; s+=c; }
+    for(let i=0;i<n;i++){ const j=A[i]; B[cnt[key(j)]++]=j; } const t=A; A=B; B=t; }
+  return A; }
+/* What a screen shows of a long line: per column of w pixels its first, lowest, highest and last point in their order (m4's
+   choice, over places in two arrays), as their indices; a line through them covers the same pixels, whichever way it runs. */
+function d3Thin(x,y,n,w){ const out=new Int32Array(n); let m=0, i=0; while(i<n){ const c=Math.floor(x[i]/w); let j=i, lo=i, hi=i; while(j+1<n&&Math.floor(x[j+1]/w)===c){ j++; if(y[j]<y[lo]) lo=j; if(y[j]>y[hi]) hi=j; }
+    const a=lo<hi?lo:hi, b=lo<hi?hi:lo; out[m++]=i; if(a!==i&&a!==j) out[m++]=a; if(b!==i&&b!==j&&b!==a) out[m++]=b; if(j!==i) out[m++]=j; i=j+1; }
+  return out.slice(0,m); }
+/* Of many opaque symbols, those that can be seen: from the front to the back (ord back to front), one is left out when every place
+   it touches, on a grid of fine places a pixel each way, is under one drawn over it, so no more than a sliver narrower than a
+   place is lost. x, y the centres; for the i-th, cover(i) the radius of a disc it fills (0 when it is open) and reach(i) one that
+   holds all of it. The indices of those seen, back to front as ord. */
+function d3Seen(x,y,ord,cover,reach,W,H,fine){ W=Math.ceil(W*fine); H=Math.ceil(H*fine); const m=new Uint8Array(W*H), n=ord.length, out=new Uint32Array(n); let at=n;
+  for(let k=n-1;k>=0;k--){ const i=ord[k], cx=x[i]*fine, cy=y[i]*fine, R=reach(i)*fine, ci=Math.floor(cx), cj=Math.floor(cy); if(cx<-R||cy<-R||cx>W+R||cy>H+R) continue; const inside=ci>=0&&cj>=0&&ci<W&&cj<H;
+    const j0=Math.max(0,Math.ceil(cy-R-0.5)), j1=Math.min(H-1,Math.floor(cy+R-0.5)); let seen=!inside||!m[cj*W+ci];
+    for(let j=j0;j<=j1&&!seen;j++){ const dy=j+0.5-cy, dx=Math.sqrt(Math.max(0,R*R-dy*dy)), i1=Math.min(W-1,Math.floor(cx+dx-0.5)); for(let p=j*W+Math.max(0,Math.ceil(cx-dx-0.5)), e=j*W+i1;p<=e;p++) if(!m[p]){ seen=true; break; } }
+    if(!seen) continue; out[--at]=i; const r=cover(i)*fine; if(!(r>0)) continue; if(inside) m[cj*W+ci]=1;
+    for(let j=Math.max(0,Math.ceil(cy-r-0.5)), e=Math.min(H-1,Math.floor(cy+r-0.5));j<=e;j++){ const dy=j+0.5-cy, dx=Math.sqrt(Math.max(0,r*r-dy*dy)), a=Math.max(0,Math.ceil(cx-dx-0.5)), b=Math.min(W-1,Math.floor(cx+dx-0.5)); if(b>=a) m.fill(1,j*W+a,j*W+b+1); } }
+  return out.slice(at); }
+/* Small pictures laid over one another in order, into colours multiplied by their opacity: out a canvas's bytes, w × h; n of them,
+   each at (x, y) in pixels with the masks of its kind, of[i] in pics: {s (their side), m: sixteen of them, one for each quarter
+   of a pixel across and down, each s × s pairs (how much of the pixel its colour covers, how much its edge does, 0 to 255), and
+   row: each mask's first pixel with anything in it and the one past its last, a row at a time}; their colours ink (24-bit, red
+   first) and the edge's. */
+function d3Lay(out,w,h,n,x,y,of,pics,ink,edge){ const er=edge>>16&255, eg=edge>>8&255, eb=edge&255;
+  for(let i=0;i<n;i++){ const p=pics[of[i]], s=p.s, x4=Math.round((x[i]-s/2)*4), y4=Math.round((y[i]-s/2)*4), i0=x4>>2, j0=y4>>2, v=(y4&3)*4+(x4&3), M=p.m[v], row=p.row[v], c=ink[i], r=c>>16&255, g=c>>8&255, b=c&255;
+    if(i0>=w||j0>=h||i0+s<=0||j0+s<=0) continue;
+    for(let j=j0<0?-j0:0, je=j0+s>h?h-j0:s;j<je;j++){ let k=row[2*j], ke=row[2*j+1]; if(i0+k<0) k=-i0; if(i0+ke>w) ke=w-i0;
+      for(let q=2*(j*s+k), o=4*((j0+j)*w+i0+k);k<ke;k++,q+=2,o+=4){ const f=M[q]; if(f===255){ out[o]=r; out[o+1]=g; out[o+2]=b; out[o+3]=255; continue; } const e=M[q+1], a=f+e; if(!a) continue; const u=255-a;
+        out[o]=((r*f+er*e+out[o]*u)*257+32896)>>>16; out[o+1]=((g*f+eg*e+out[o+1]*u)*257+32896)>>>16; out[o+2]=((b*f+eb*e+out[o+2]*u)*257+32896)>>>16; out[o+3]=a+((out[o+3]*u*257+32896)>>>16); } } } }
 /* The point (s, t) of a quadrilateral's bilinear patch P(s, t) = (1−s)(1−t)p0 + s(1−t)p1 + st p2 + (1−s)t p3 at a screen
    point, by Newton's method from its middle; null when it does not settle inside. */
 function d3InvBilin(P,o,x,y){ let s=0.5, t=0.5; const X=i=>P[o+2*i], Y=i=>P[o+2*i+1];
@@ -16974,6 +17091,8 @@ function pipeOf(c){
     if(prev&&prev.input===input&&prev.sig===sig) return prev;
     const r=runPipe(input,steps,pipeCtx,prev&&prev.input===input?prev:null);
     r.sig=sig; r.inputBase=base; PIPE_CACHE.set(c.id,r);
+    // Columns taken away (or worked out again under new ids) leave their results here: let go now and then.
+    if(PIPE_CACHE.size>64&&PIPE_CACHE.size>2*allCols().length){ const have=new Set(allCols().map(o=>o.id)); [PIPE_CACHE,RAWSER].forEach(m=>m.forEach((_,k)=>{ if(!have.has(k)) m.delete(k); })); }
     return r;
   } finally { pipeGuard.delete(c.id); }
 }
@@ -17127,12 +17246,18 @@ function cloneCols(cols){ return Array.isArray(cols)?cols.map(c=>{ if(!c||typeof
 const cloneKey=(k,v)=>k==="cols"?cloneCols(v):k==="mats"?cloneMats(v):clone(v);
 function snapshot(){ const p=P(); if(!p) return null; const o={pid:S.pid}; UNDO_KEYS.forEach(k=>{ o[k]=cloneKey(k,p[k]); });
   o.pdraft=S.pdraft?clone(S.pdraft):null; o.draft=S.draft?clone(S.draft):null; return o; }
+/* Forty steps, or fewer when the values only they hold come to more than UNDO_BYTES: each value typed into a matrix of four
+   million cells keeps the 32 MB it was before, and forty of those filled the memory of a small computer. The oldest go first,
+   the last three never. */
+const UNDO_BYTES=256e6;
+function undoTrim(){ const seen=new Set(); let held=0; projArrs(S.proj,a=>seen.add(a)); const add=a=>{ if(Array.isArray(a)&&a.length>255&&!seen.has(a)){ seen.add(a); held+=8*a.length; } };
+  for(let i=undoStack.length-1;i>=0;i--){ const s=undoStack[i]; projArrs(s,add); if(s.after) projArrs({cols:s.after,mats:s.afterK&&s.afterK.mats},add); if(held>UNDO_BYTES&&i<undoStack.length-3){ undoStack.splice(0,i+1); return; } } }
 function pushUndo(label){
   if(S.undoHold) return;   // inside undoGroup: one step for the whole
   if(S.plotPreview&&!S.pdCommitting) pdCommit();
   const s=snapshot(); if(!s) return;
   s.label=label||"that change"; s.t=Date.now(); undoAfter(undoStack);
-  undoStack.push(s); if(undoStack.length>UNDO_MAX) undoStack.shift();
+  undoStack.push(s); if(undoStack.length>UNDO_MAX) undoStack.shift(); undoTrim();
   redoStack.length=0; renderUndo();
 }
 // Several commands as one undo step (the Explorer's selection, 25.11): one step taken first, the commands' own held meanwhile.
@@ -17344,6 +17469,19 @@ function idbUnpack(a){ if(Array.isArray(a)) return a; if(!(a instanceof Float64A
 const matsMapZ=(mats,f)=>Array.isArray(mats)?mats.map(b=>b&&Array.isArray(b.sheets)?Object.assign({},b,{sheets:b.sheets.map(s=>s&&s.z!=null?Object.assign({},s,{z:f(s.z)}):s)}):b):mats;
 // Every large array of a project: its columns' values and its matrices'.
 function projArrs(p,f){ ((p&&p.cols)||[]).forEach(c=>{ if(c&&c.data) f(c.data); }); ((p&&Array.isArray(p.mats)&&p.mats)||[]).forEach(b=>((b&&Array.isArray(b.sheets)&&b.sheets)||[]).forEach(s=>{ if(s&&s.z) f(s.z); })); }
+/* Only the project on the desk has its values in memory (DESIGN.md, Memory). The others are “cold”: whole but for their large
+   arrays, each of which is the name it is stored under, {$a: key, n: how many, e: 1 when none is a value}, the same object for
+   the same key wherever it stands, so two versions of a cold project are compared and merged as they are. warm(pid) reads a
+   project's values, cool(pid) lets them go once they are stored. An array still held elsewhere (an undo step's) is taken from
+   there rather than read again (LIVEARR), so it stays the same array. */
+const IDB_STUB=new Map(), LIVEARR=new Map();
+const idbStub=s=>{ let o=IDB_STUB.get(s.$a); if(!o||(s.n!=null&&o.n==null)){ o={$a:s.$a}; if(s.n!=null) o.n=s.n; if(s.e) o.e=1; IDB_STUB.set(s.$a,o); } return o; };
+const isStub=a=>!!(a&&!Array.isArray(a)&&typeof a==="object"&&typeof a.$a==="string");
+// Every large array of a project through f (its columns' and its matrices'), the project otherwise shared.
+const mapArrs=(p,f)=>{ const o=Object.assign({},p); if(Array.isArray(p.cols)) o.cols=p.cols.map(c=>{ if(!c||!c.data) return c; const d=f(c.data); return d===c.data?c:Object.assign({},c,{data:d}); }); if(Array.isArray(p.mats)) o.mats=matsMapZ(p.mats,f); return o; };
+// How many values a project has in memory; whether a column has any, its values here or not.
+const projHeld=p=>{ let n=0; projArrs(p,a=>{ if(Array.isArray(a)) n+=a.length; }); return n; };
+const colHas=c=>!!(c&&c.data&&(isStub(c.data)?!c.data.e:anyVal(c.data)));
 const IdbStore={
   mode:"local", db:null, data:null, dirty:{}, rev:{}, base:{}, have:new Set(), q:{}, busy:{}, pend:{}, txs:{}, subs:{projects:[],comments:{}}, chan:null, failNext:null,
   tab:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
@@ -17361,10 +17499,31 @@ const IdbStore={
   // A column's values under a key of its own, per project (an array two projects share is stored for each).
   akey(pid,arr){ let m=AKEY.get(arr); if(!m){ m={}; AKEY.set(arr,m); } return m[pid]||(m[pid]=pid+":"+Date.now().toString(36)+(++akeySeq).toString(36)+Math.random().toString(36).slice(2,5)); },
   toRec(pid,p,out){ const rec=Object.assign({},p); delete rec.id;
-    rec.cols=(p.cols||[]).map(c=>{ if(!c||!Array.isArray(c.data)||c.data.length<IDB_INLINE) return c; const k=this.akey(pid,c.data); if(!this.have.has(k)) out.set(k,idbPack(c.data)); return Object.assign({},c,{data:{$a:k}}); });
-    if(Array.isArray(p.mats)) rec.mats=matsMapZ(p.mats,z=>{ if(!Array.isArray(z)||z.length<IDB_INLINE) return z; const k=this.akey(pid,z); if(!this.have.has(k)) out.set(k,idbPack(z)); return {$a:k}; });
+    rec.cols=(p.cols||[]).map(c=>{ if(!c||!Array.isArray(c.data)||c.data.length<IDB_INLINE) return c; const k=this.akey(pid,c.data); if(!this.have.has(k)) out.set(k,idbPack(c.data)); return Object.assign({},c,{data:this.stubOf(k,c.data)}); });
+    if(Array.isArray(p.mats)) rec.mats=matsMapZ(p.mats,z=>{ if(!Array.isArray(z)||z.length<IDB_INLINE) return z; const k=this.akey(pid,z); if(!this.have.has(k)) out.set(k,idbPack(z)); return this.stubOf(k,z); });
     return rec; },
-  recKeys(rec){ const s=new Set(); projArrs(rec,a=>{ if(a&&a.$a) s.add(a.$a); }); return s; },
+  stubOf(k,a){ if(typeof WeakRef==="function"){ const r=LIVEARR.get(k); if(!r||r.deref()!==a) LIVEARR.set(k,new WeakRef(a)); if(LIVEARR.size>8192) LIVEARR.forEach((r,q)=>{ if(!r.deref()){ LIVEARR.delete(q); if(!this.have.has(q)) IDB_STUB.delete(q); } }); } return idbStub(anyVal(a)?{$a:k,n:a.length}:{$a:k,n:a.length,e:1}); },
+  // A record as a project without its values.
+  coldRec(rec){ const p=mapArrs(rec,a=>isStub(a)?idbStub(a):a), rv=p._rev||0; delete p._rev; if(!Array.isArray(p.cols)) p.cols=[]; projArrs(p,a=>{ if(isStub(a)) this.have.add(a.$a); }); return [p,rv]; },
+  isCold(pid){ let c=false; const p=this.data&&this.data.projects[pid]; if(p) projArrs(p,a=>{ if(isStub(a)) c=true; }); return c; },
+  /* A project's values read into memory. Another tab may have written it meanwhile (its new values under new names, the old ones
+     gone): the record and the arrays are read together, and its version taken when this tab has nothing unsaved in it. */
+  async warm(pid){ for(let t=0;t<50;t++){ if(!this.data.projects[pid]||!this.isCold(pid)) return; await (this.q[pid]||Promise.resolve()).catch(()=>{});
+      const p0=this.data.projects[pid], b0=this.base[pid]; if(!p0) return; const tx=this.db.transaction(["projects","arrays"],"readonly"), as=tx.objectStore("arrays"), stored=await idbReq(tx.objectStore("projects").get(pid));
+      if(this.data.projects[pid]!==p0||this.busy[pid]) continue;
+      if(stored&&(stored._rev||0)!==(this.rev[pid]||0)&&!this.pend[pid]&&!this.dirty[pid]){ const [p,rv]=this.coldRec(stored); this.data.projects[pid]=p; this.rev[pid]=rv; this.base[pid]=Object.assign({},p); continue; }
+      const m=new Map(), want=[]; const see=a=>{ if(!isStub(a)||m.has(a.$a)) return; const r=LIVEARR.get(a.$a), v=r&&r.deref(); m.set(a.$a,v||null); if(!v) want.push(a); }; projArrs(p0,see); if(b0) projArrs(b0,see);
+      // A few at a time, about two million values: all at once, a large project needed its size several times over.
+      for(let i=0;i<want.length;){ const some=[]; let n=0; do{ some.push(want[i]); n+=want[i].n||2e5; i++; }while(i<want.length&&n<2e6&&some.length<256); await Promise.all(some.map(s=>idbReq(as.get(s.$a)).then(a=>{ m.set(s.$a,idbUnpack(a)); }))); }
+      if(this.data.projects[pid]!==p0||this.busy[pid]) continue;
+      const got=a=>{ if(!isStub(a)) return a; const v=m.get(a.$a); if(!v) return []; let k=AKEY.get(v); if(!k){ k={}; AKEY.set(v,k); } k[pid]=a.$a; this.stubOf(a.$a,v); return v; };
+      this.data.projects[pid]=mapArrs(p0,got); if(b0) this.base[pid]=mapArrs(b0,got); return; }
+    throw new Error("The project kept changing while it was read."); },
+  // Its values let go, once every one of them is stored and nothing waits to be written; false when they cannot be yet.
+  cool(pid){ const p=this.data.projects[pid]; if(!p||this.dirty[pid]||this.pend[pid]||this.busy[pid]) return false; let ok=true; const key=a=>{ const k=AKEY.get(a); return k&&k[pid]; };
+    projArrs(p,a=>{ if(Array.isArray(a)&&a.length>=IDB_INLINE&&!this.have.has(key(a))) ok=false; }); if(!ok) return false;
+    const go=a=>Array.isArray(a)&&a.length>=IDB_INLINE&&this.have.has(key(a))?this.stubOf(key(a),a):a; this.data.projects[pid]=mapArrs(p,go); if(this.base[pid]) this.base[pid]=mapArrs(this.base[pid],go); return true; },
+  recKeys(rec){ const s=new Set(); if(rec) projArrs(rec,a=>{ if(isStub(a)) s.add(a.$a); }); return s; },
   fromRec(pid,rec,arrs){ const p=Object.assign({},rec); const rv=p._rev||0; delete p._rev;
     p.cols=(rec.cols||[]).map(c=>{ if(!c||!c.data||!c.data.$a) return c; const a=arrs.get(c.data.$a)||[]; let m=AKEY.get(a); if(!m){ m={}; AKEY.set(a,m); } m[pid]=c.data.$a; this.have.add(c.data.$a); return Object.assign({},c,{data:a}); });
     if(Array.isArray(rec.mats)) p.mats=matsMapZ(rec.mats,z=>{ if(!z||!z.$a) return z; const a=arrs.get(z.$a)||[]; let m=AKEY.get(a); if(!m){ m={}; AKEY.set(a,m); } m[pid]=z.$a; this.have.add(z.$a); return a; });
@@ -17373,16 +17532,16 @@ const IdbStore={
   known(pid){ const m=new Map(); [this.data.projects[pid],this.base[pid]].forEach(x=>projArrs(x,a=>{ const k=Array.isArray(a)&&AKEY.get(a); if(k&&k[pid]) m.set(k[pid],a); })); return m; },
   async fetchArrs(store,keys,m){ await Promise.all([...keys].filter(k=>!m.has(k)).map(k=>idbReq(store.get(k)).then(a=>{ m.set(k,idbUnpack(a)); }))); return m; },
   async load(){
-    const tx=this.db.transaction(["projects","arrays","comments"],"readonly"), ps=tx.objectStore("projects"), as=tx.objectStore("arrays"), cs=tx.objectStore("comments");
+    const tx=this.db.transaction(["projects","comments"],"readonly"), ps=tx.objectStore("projects"), cs=tx.objectStore("comments");
     const [pk,pv,ck,cv]=await Promise.all([idbReq(ps.getAllKeys()),idbReq(ps.getAll()),idbReq(cs.getAllKeys()),idbReq(cs.getAll())]);
-    const need=new Set(); pv.forEach(r=>this.recKeys(r).forEach(k=>need.add(k)));
-    const arrs=await this.fetchArrs(as,need,new Map());
     const d={projects:{},comments:{}};
-    pk.forEach((id,i)=>{ const r=pv[i]; if(!r||typeof r!=="object") return; const [p,rv]=this.fromRec(id,r,arrs); d.projects[id]=p; this.rev[id]=rv; this.base[id]=Object.assign({},p); });
+    pk.forEach((id,i)=>{ const r=pv[i]; if(!r||typeof r!=="object") return; const [p,rv]=this.coldRec(r); d.projects[id]=p; this.rev[id]=rv; this.base[id]=Object.assign({},p); });
     ck.forEach((id,i)=>{ if(cv[i]&&typeof cv[i]==="object") d.comments[id]=cv[i]; });
     this.data=d;
     await this.adopt();
-    try{ const ak=await idbReq(this.db.transaction("arrays","readonly").objectStore("arrays").getAllKeys()), used=new Set(); pv.forEach(r=>this.recKeys(r).forEach(k=>used.add(k))); Object.keys(this.data.projects).forEach(id=>projArrs(this.data.projects[id],a=>{ const m=Array.isArray(a)&&AKEY.get(a); if(m&&m[id]) used.add(m[id]); }));
+    // The project that will open (onProjects': the one last open, else the last changed) with its values; the rest without.
+    { let last=null; try{ last=localStorage.getItem("kurve.last"); }catch(e){} const ids=Object.keys(d.projects), id=d.projects[last]?last:ids.sort((a,b)=>(d.projects[b].updated||0)-(d.projects[a].updated||0))[0]; ids.forEach(i=>{ if(i!==id) this.cool(i); }); if(id) await this.warm(id); }
+    try{ const ak=await idbReq(this.db.transaction("arrays","readonly").objectStore("arrays").getAllKeys()), used=new Set(); pv.forEach(r=>this.recKeys(r).forEach(k=>used.add(k))); Object.keys(this.data.projects).forEach(id=>projArrs(this.data.projects[id],a=>{ if(isStub(a)){ used.add(a.$a); return; } const m=Array.isArray(a)&&AKEY.get(a); if(m&&m[id]) used.add(m[id]); }));
       const old=ak.filter(k=>!used.has(k)); if(old.length){ const tx=this.db.transaction("arrays","readwrite"), as=tx.objectStore("arrays"); old.forEach(k=>as.delete(k)); await idbDone(tx); } }catch(e){}
   },
   // What earlier versions kept in localStorage comes in, and leaves localStorage once it is stored here.
@@ -17436,8 +17595,7 @@ const IdbStore={
         let mine=p;
         if(stored&&(stored._rev||0)!==(this.rev[pid]||0)){
           // Another tab wrote since this one last read: theirs and ours together.
-          const arrs=await this.fetchArrs(as,this.recKeys(stored),this.known(pid));
-          const [theirs]=this.fromRec(pid,stored,arrs); mine=merged=mergeProj(this.base[pid]||{},p,theirs);
+          const [theirs]=this.isCold(pid)?this.coldRec(stored):this.fromRec(pid,stored,await this.fetchArrs(as,this.recKeys(stored),this.known(pid))); mine=merged=mergeProj(this.base[pid]||{},p,theirs);
         }
         rv=Math.max(stored?stored._rev||0:0,this.rev[pid]||0)+1; seq=this.pend[pid];
         const out=new Map(), rec=this.toRec(pid,mine,out); rec._rev=rv;
@@ -17487,9 +17645,10 @@ const IdbStore={
     if(m.k==="c"){ try{ const v=await idbReq(this.db.transaction("comments","readonly").objectStore("comments").get(id)); if(v&&typeof v==="object") this.data.comments[id]=v; else delete this.data.comments[id]; this.emitComments(id); }catch(e){} return; }
     if(m.k!=="p"||(this.rev[id]||0)>=m.rev||this.busy[id]) return;
     try{ const tx=this.db.transaction(["projects","arrays"],"readonly"), stored=await idbReq(tx.objectStore("projects").get(id)); if(!stored||this.busy[id]) return;
-      const arrs=await this.fetchArrs(tx.objectStore("arrays"),this.recKeys(stored),this.data.projects[id]?this.known(id):new Map());
+      // A project whose values are not here stays without them.
+      const cold=!this.data.projects[id]||this.isCold(id), arrs=cold?null:await this.fetchArrs(tx.objectStore("arrays"),this.recKeys(stored),this.known(id));
       if(this.busy[id]||(this.rev[id]||0)>=(stored._rev||0)) return;
-      const [p,rv]=this.fromRec(id,stored,arrs); this.data.projects[id]=p; this.rev[id]=rv; this.base[id]=Object.assign({},p); delete this.dirty[id]; this.emitProjects(); }catch(e){} },
+      const [p,rv]=cold?this.coldRec(stored):this.fromRec(id,stored,arrs); this.data.projects[id]=p; this.rev[id]=rv; this.base[id]=Object.assign({},p); delete this.dirty[id]; this.emitProjects(); }catch(e){} },
   // Comments: read, changed and written in one transaction, so two tabs' comments both stay.
   async editComments(pid,fn){ const tx=this.db.transaction("comments","readwrite"), cs=tx.objectStore("comments");
     const cur=(await idbReq(cs.get(pid)))||{}; fn(cur); if(Object.keys(cur).length) cs.put(cur,pid); else cs.delete(pid);
@@ -17502,7 +17661,7 @@ const IdbStore={
   // What is stored, as the page would read it (for the tests, and for a look from the console).
   async stored(pid){ const tx=this.db.transaction(["projects","arrays"],"readonly"), r=await idbReq(tx.objectStore("projects").get(pid)); if(!r) return null;
     const arrs=new Map(); await Promise.all([...this.recKeys(r)].map(k=>idbReq(tx.objectStore("arrays").get(k)).then(a=>arrs.set(k,idbUnpack(a)))));
-    const o=Object.assign({},r); o.cols=(r.cols||[]).map(c=>c&&c.data&&c.data.$a?Object.assign({},c,{data:arrs.get(c.data.$a)||null}):c); return o; },
+    return mapArrs(Object.assign({cols:[]},r),a=>isStub(a)?arrs.get(a.$a)||null:a); },
   async storedAll(){ const ks=await idbReq(this.db.transaction("projects","readonly").objectStore("projects").getAllKeys()); return Promise.all(ks.map(k=>this.stored(k).then(o=>Object.assign({id:k},o)))); }
 };
 // The localStorage store answers the same questions.
@@ -20452,13 +20611,16 @@ function radarSvg(o){ const {W,H,pal,colEx,cfg,TS,forExport}=o, f1=v=>(+v).toFix
    The layout "3d": a box with three axes seen from two angles (cfg.d3.az, el), and in it a matrix's surface (7.8a).
    Every polygon is drawn back to front (d3Order). On screen into a canvas inside the graph's SVG (d3PaintLive after
    renderPlot), in a picture of another graph as an image, in an export as polygons up to D3_BUDGET and past it as an
-   image inside the vector file. A drag turns it (d3drag), saved when let go; while turned past D3_LIVE cells the
-   surface is drawn from every k-th row and column. */
+   image inside the vector file. A surface of more cells than that keeps none of them: it is drawn straight into pixels
+   (d3Pixels, sc.dense), and what is kept is the cell in front at each pixel, for the readout. A drag turns it (d3drag),
+   saved when let go; while turned past D3_LIVE cells it is drawn into pixels too, from every k-th row and column past
+   D3_TURN (and every k-th point past D3_TURNP). The scene last drawn on screen is kept (D3KEEP) with its canvas (D3CV), so a redraw that changes nothing of it
+   (a save, a comment, another window) works nothing out again. */
 const D3_SURF=[["map","Coloured by its values"],["mapmesh","Coloured, with a mesh"],["mesh","A mesh, hidden lines taken away"],["lines","A mesh, see-through"]];
 const D3_PROJ=[["none","Nothing"],["lines","The contour lines"],["map","The colour map"]];
 const D3_BOX=[["full","The whole box"],["back","The back walls"],["none","No box"]];
 const D3_VIEWS=[["Front",-90,0],["Side",0,0],["From above",-90,90],["Turned (the default)",D3_AZ,D3_EL]];
-const D3_BUDGET=40000, D3_LIVE=20000;
+const D3_BUDGET=40000, D3_LIVE=20000, D3_TURN=160000, D3_TURNP=60000;
 // An angle in degrees within [−180°, 180°): left as it is when it already is, so a value saved comes back to the last bit.
 const d3Wrap=a=>a>=-180&&a<180?a:((((a+180)%360)+360)%360)-180;
 // A graph's 3D settings, what does not read taken as the default.
@@ -20478,11 +20640,17 @@ const d3ColOf=(C,v,lo,hi)=>{ let t=(v-lo)/((hi-lo)||1); t=t<0?0:t>1?1:t; return 
 function d3Draw(ctx,sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor;
   ctx.lineJoin="round";
   if(fl&&fl.cells){ const P=fl.cells.P; for(let i=0;i<fl.cells.n;i++){ const o=i*8, c=d3ColOf(C,fl.cells.val[i],lo,hi); ctx.beginPath(); ctx.moveTo(P[o],P[o+1]); for(let j=1;j<4;j++) ctx.lineTo(P[o+2*j],P[o+2*j+1]); ctx.closePath(); ctx.fillStyle=c; ctx.strokeStyle=c; ctx.lineWidth=0.5; ctx.fill(); ctx.stroke(); } }
-  if(fl&&fl.lines){ ctx.lineWidth=1; fl.lines.forEach(l=>{ ctx.strokeStyle=l.col; ctx.beginPath(); l.pts.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.stroke(); }); }
+  if(fl&&fl.lines){ ctx.lineWidth=1; fl.lines.forEach(l=>{ const p=l.pts; ctx.strokeStyle=l.col; ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let j=2;j<p.length;j+=2) ctx.lineTo(p[j],p[j+1]); ctx.stroke(); }); }
+  if(sc.dense){ d3DrawDense(ctx,sc); return; }
   const cs=sc.cells, nc=sc.nc||0, P=cs?cs.P:null, ord=sc.order, mode=sc.surf;
   // While turned, round symbols one after another in one colour are one path, filled once (20 000 points at 30 frames a second).
   let run=null; const flush=()=>{ if(run!=null){ ctx.fill(); run=null; } };
+  if(sc.many&&!nc&&!sc.items.length){ d3DrawMany(ctx,sc); return; }
+  const M=sc.many, ni=sc.ni||0, mc=M&&M.L.map(q=>({col:q.st.color,round:!q.st.sym||q.st.sym==="circle"})), at={};
   for(let k=0;k<ord.length;k++){ const i=ord[k];
+    if(M&&i>=ni){ const j=i-ni, c=M.of[j], L=M.L[c], col=L.z?d3ColOf(C,L.z[M.at[j]],lo,hi):mc[c].col, x=M.x[j], y=M.y[j];
+      if(sc.fast&&mc[c].round){ if(run!==col){ flush(); run=col; ctx.beginPath(); ctx.fillStyle=col; } ctx.moveTo(x+L.r,y); ctx.arc(x,y,L.r,0,6.283185307179586); continue; }
+      flush(); at.k="sym"; at.x=x; at.y=y; at.r=L.r; at.sym=L.st.sym; at.col=col; d3DrawItem(ctx,at,sc); continue; }
     if(i>=nc){ const it=sc.items[i-nc];
       if(sc.fast&&it.k==="sym"&&(!it.sym||it.sym==="circle")){ if(run!==it.col){ flush(); run=it.col; ctx.beginPath(); ctx.fillStyle=it.col; } ctx.moveTo(it.x+it.r,it.y); ctx.arc(it.x,it.y,it.r,0,6.283185307179586); continue; }
       flush(); d3DrawItem(ctx,it,sc); continue; }
@@ -20495,74 +20663,165 @@ function d3Draw(ctx,sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor;
 function d3SvgOf(sc){ const C=sc.C, lo=sc.lo, hi=sc.hi, fl=sc.floor, f2=v=>(+v).toFixed(2); let s="";
   const poly=(P,o,nv)=>{ let d="M"+f2(P[o])+","+f2(P[o+1]); for(let j=1;j<nv;j++) d+="L"+f2(P[o+2*j])+","+f2(P[o+2*j+1]); return d+"Z"; };
   if(fl&&fl.cells) for(let i=0;i<fl.cells.n;i++){ const c=d3ColOf(C,fl.cells.val[i],lo,hi); s+=`<path data-d3floor="1" d="${poly(fl.cells.P,i*8,4)}" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
-  if(fl&&fl.lines) fl.lines.forEach(l=>{ s+=`<path data-d3floor="1" d="${l.pts.map((q,j)=>(j?"L":"M")+f2(q[0])+","+f2(q[1])).join("")}" fill="none" stroke="${l.col}" stroke-width="1"/>`; });
+  if(fl&&fl.lines) fl.lines.forEach(l=>{ let d=""; for(let j=0;j<l.pts.length;j+=2) d+=(j?"L":"M")+f2(l.pts[j])+","+f2(l.pts[j+1]); s+=`<path data-d3floor="1" d="${d}" fill="none" stroke="${l.col}" stroke-width="1"/>`; });
   const cs=sc.cells, nc=sc.nc||0, ord=sc.order, mode=sc.surf;
   for(let k=0;k<ord.length;k++){ const i=ord[k]; if(i>=nc){ s+=d3SvgItem(sc.items[i-nc],sc); continue; } const d=poly(cs.P,i*8,cs.nv[i]);
     if(mode==="map"){ const c=d3ColOf(C,cs.val[i],lo,hi); s+=`<path d="${d}" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
     else if(mode==="mapmesh") s+=`<path d="${d}" fill="${d3ColOf(C,cs.val[i],lo,hi)}" stroke="${sc.mesh}" stroke-width="0.5"/>`;
     else s+=`<path d="${d}" fill="${mode==="mesh"?sc.bg:"none"}" stroke="${sc.mesh}" stroke-width="0.7"/>`; }
   return s; }
-// The scene as an image: a canvas k times the graph's size, drawn and written as PNG.
-function d3Raster(sc,W,H,k){ try{ const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k)); const g=cv.getContext("2d"); g.setTransform(k,0,0,k,0,0); d3Draw(g,sc); return cv.toDataURL("image/png"); }catch(e){ return ""; } }
-// On screen: the canvas the SVG holds, at the screen's pixels, drawn after the SVG is in place.
-function d3PaintLive(){ const g=S.geo, sc=g&&g.d3&&g.d3.sc, cv=document.querySelector("#plot [data-d3cv] canvas"); if(!sc||!cv) return;
-  const k=window.devicePixelRatio||1, W=g.W, H=g.H; cv.width=Math.round(W*k); cv.height=Math.round(H*k); cv.style.width=W+"px"; cv.style.height=H+"px";
+/* A dense surface on a canvas's context (D3_SPEC, Large surfaces): the part of the graph its box covers worked out in pixels
+   (d3Pixels), twice finer than the canvas's and brought down to them unless they are fine already or it is being turned, in
+   bands of at most 4 million so an export of a large figure needs no more memory than a small one; then its mesh, every k-th
+   row and column so the lines stand 5 px apart or more, each hidden where the surface is nearer. Kept: the cell in front at
+   each of the canvas's pixels (sc.hit), for the readout. While it turns the arrays and the canvas are the last frame's (D3BUF). */
+let D3BUF=null;
+function d3DrawDense(ctx,sc){ const q=sc.dense, F=q.F, k=ctx.getTransform().a||1, mode=sc.surf, mesh=mode!=="map", ss=sc.fast||k>=2?1:2;
+  let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity; for(const a of [-1,1]) for(const b of [-1,1]) for(const c of [-1,1]){ const p=d3Proj(F,a*F.hs[0],b*F.hs[1],c*F.hs[2]); x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }
+  const i0=Math.max(0,Math.floor(x0*k)-1), i1=Math.min(Math.round(sc.W*k),Math.ceil(x1*k)+1), j0=Math.max(0,Math.floor(y0*k)-1), j1=Math.min(Math.round(sc.H*k),Math.ceil(y1*k)+1), w=i1-i0, h=j1-j0; if(w<1||h<1) return;
+  if(!sc.fast) D3BUF=null; else if(!D3BUF) D3BUF={}; const buf=D3BUF, band=Math.max(1,Math.floor(4e6/(w*ss*ss)));
+  let col=null; if(mode==="map"||mode==="mapmesh"){ const L=cmapLut(sc.cm); col=new Uint32Array(1024); for(let i=0;i<1024;i++) col[i]=(0xff000000|L[3*i+2]<<16|L[3*i+1]<<8|L[3*i])>>>0; } else if(mode==="mesh"){ const c=((vecColor(sc.bg)||{}).c||[1,1,1]).map(v=>Math.round(v*255)); col=(0xff000000|c[2]<<16|c[1]<<8|c[0])>>>0; }
+  const cv=buf&&buf.cv||document.createElement("canvas"); if(cv.width!==w||cv.height<Math.min(h,band)) { cv.width=w; cv.height=Math.min(h,band); } if(buf) buf.cv=cv; const g=cv.getContext("2d");
+  const ids=sc.live&&!sc.fast?new Uint32Array(w*h):null, zb=mode==="mesh"||mode==="mapmesh"?new Float32Array(w*h):null; let n=0;
+  for(let j=0;j<h;j+=band){ const bh=Math.min(band,h-j), R=d3Pixels(F,q.X,q.Y,q.Z,q.nx,q.ny,{x0:i0/k,y0:(j0+j)/k,w:w*ss,h:bh*ss,s:k*ss,step:q.step,col,lo:sc.lo,hi:sc.hi,floor:q.floor,buf}); n=R.n;
+    const im=g.createImageData(w,bh); d3Down(R,ss,im.data,0,ids?ids.subarray(j*w):null); if(zb) for(let y=0;y<bh;y++) for(let x=0;x<w;x++){ let d=-Infinity; for(let v=0;v<ss;v++) for(let u=0;u<ss;u++) d=Math.max(d,R.zb[(y*ss+v)*w*ss+x*ss+u]); zb[(j+y)*w+x]=d; }
+    if(col!=null){ g.putImageData(im,0,0); ctx.drawImage(cv,0,0,w,bh,i0/k,(j0+j)/k,w/k,bh/k); } }
+  if(!buf) cv.width=cv.height=0;
+  sc.hit=ids?{id:ids,w,h,i0,j0,k}:null; q.n=n;
+  if(mesh) d3DrawMesh(ctx,sc,zb,w,h,i0,j0,k); }
+/* The mesh of a dense surface: every k-th row and column as a line through all of its vertices, thinned to what a half pixel
+   shows; with zb, drawn only where the line is as near as the surface at that pixel or one beside it (within a hundredth of the
+   box). On a mesh with no colours an outline is drawn too where the surface stands in front of what is behind it, so a peak
+   between two of the lines is seen. */
+function d3DrawMesh(ctx,sc,zb,w,h,i0,j0,k){ const q=sc.dense, F=q.F, {X,Y,Z,nx,ny}=q, B=F.B;
+  const gap=(t,n)=>Math.max(1,Math.ceil(5/Math.max(1e-6,F.k*Math.hypot(B.r[t],B.u[t])*2*F.hs[t]/(n-1)))), kr=gap(1,ny), kc=gap(0,nx), zz=new Float64Array(Math.max(nx,ny)), xx=new Float64Array(Math.max(nx,ny)), yy=new Float64Array(Math.max(nx,ny));
+  ctx.strokeStyle=sc.mesh; ctx.lineWidth=sc.surf==="mapmesh"?0.5:0.7; ctx.lineJoin="round";
+  const dep=v=>v===-Infinity?v:F.persp?F.D-1/v:v;
+  const near=(x,y,d)=>{ if(!zb) return true; const i=Math.floor(x*k)-i0, j=Math.floor(y*k)-j0; if(i<1||j<1||i>=w-1||j>=h-1) return true; const p=j*w+i; if(d>=dep(zb[p])-0.012) return true;
+    for(const q of [p-1,p+1,p-w,p+w,p-w-1,p-w+1,p+w-1,p+w+1]) if(d>=dep(zb[q])-0.012) return true; return false; };
+  if(zb&&sc.surf==="mesh"){ const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const g=cv.getContext("2d"), im=g.createImageData(w,h), D=im.data, c=d3Rgb(sc.mesh); for(let j=1;j+1<h;j++) for(let i=1;i+1<w;i++){ const p=j*w+i, v=zb[p]; if(v===-Infinity) continue; const d=dep(v)-0.06; if(dep(zb[p-1])<d||dep(zb[p+1])<d||dep(zb[p-w])<d||dep(zb[p+w])<d){ D[4*p]=c>>16&255; D[4*p+1]=c>>8&255; D[4*p+2]=c&255; D[4*p+3]=190; } }
+    g.putImageData(im,0,0); ctx.drawImage(cv,0,0,w,h,i0/k,j0/k,w/k,h/k); cv.width=cv.height=0; }
+  const line=(n,of)=>{ for(let i=0;i<n;i++) of(i); let s=0; ctx.beginPath();
+    // Each stretch with values on its own: a missing one breaks the line.
+    while(s<n){ while(s<n&&!Number.isFinite(zz[s])) s++; let e=s; while(e<n&&Number.isFinite(zz[e])) e++; if(e-s>1){ const p=d3Places(F,xx.subarray(s,e),yy.subarray(s,e),zz.subarray(s,e),e-s), th=d3Thin(p.x,p.y,p.n,0.5/Math.max(1,k/2)); let up=true;
+        for(let m=0;m<th.length;m++){ const i=th[m]; if(!near(p.x[i],p.y[i],p.d[i])){ up=true; continue; } if(up) ctx.moveTo(p.x[i],p.y[i]); else ctx.lineTo(p.x[i],p.y[i]); up=false; } } s=e; }
+    ctx.stroke(); }, num=v=>v==null?NaN:v;
+  d3Every(ny,kr).forEach(r=>line(nx,c=>{ xx[c]=X[c]; yy[c]=Y[r]; zz[c]=num(Z[r*nx+c]); })); d3Every(nx,kc).forEach(c=>line(ny,r=>{ xx[r]=X[c]; yy[r]=Y[r]; zz[r]=num(Z[r*nx+c]); })); }
+// The scene as an image: a canvas k times the graph's size, drawn and written as PNG; the canvas's memory let go at once.
+function d3Raster(sc,W,H,k){ try{ const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k)); const g=cv.getContext("2d"); g.setTransform(k,0,0,k,0,0); d3Draw(g,sc); const u=cv.toDataURL("image/png"); cv.width=cv.height=0; return u; }catch(e){ return ""; } }
+/* On screen: one canvas (D3CV), put in place of the one the SVG was written with, at the screen's pixels, drawn after the SVG is
+   in place; left as it is when the scene on it is the one to draw. */
+let D3KEEP=null, D3CV=null;
+function d3LetGo(){ D3KEEP=null; D3BUF=null; if(D3CV){ D3CV.width=D3CV.height=0; D3CV=null; } }
+function d3PaintLive(){ const g=S.geo, sc=g&&g.d3&&g.d3.sc, at=document.querySelector("#plot [data-d3cv] canvas"); if(!sc||!at){ if(!sc) d3LetGo(); return; }
+  const k=window.devicePixelRatio||1, W=g.W, H=g.H, w=Math.round(W*k), h=Math.round(H*k), cv=D3CV||(D3CV=document.createElement("canvas")); if(at!==cv) at.replaceWith(cv);
+  if(cv._sc===sc&&cv.width===w&&cv.height===h) return; if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } cv.style.cssText=`display:block;width:${W}px;height:${H}px`; cv._sc=sc;
   const ctx=cv.getContext("2d"); ctx.setTransform(k,0,0,k,0,0); ctx.clearRect(0,0,W,H); d3Draw(ctx,sc); }
 /* The thing under a point of the screen, the frontmost: a cell of the surface, with its X, Y and Z at that point
    (bilinear from its corners at the point found by inverting the cell's projection; in a folded cell's triangle, by its
    barycentric coordinates), or null. */
 function d3Hit(G,x,y){ const sc=G&&G.sc; if(!sc) return null; const cs=sc.cells, nc=sc.nc||0, ord=sc.order;
-  const m=G.mat?matOf(G.mat):null, mx=m?matXYOf(m):null, X=mx&&mx.X, Y=mx&&mx.Y, Z=m&&m.z, nx=m&&m.nx, P=cs&&cs.P;
-  for(let k=ord.length-1;k>=0;k--){ const i=ord[k];
-    if(i>=nc){ const it=sc.items[i-nc];
-      if(it.k==="sym"&&Math.hypot(it.x-x,it.y-y)<=it.r+3) return {c:it.c,x:it.q.x,y:it.q.y,z:it.q.z,row:it.q.i};
-      if(it.k==="trace"){ const q=it.P.find(p=>Math.hypot(p[0]-x,p[1]-y)<=6); if(q) return {c:it.c,trace:true,x:q[3].x,z:q[3].y,row:q[3].i}; }
-      continue; }
-    if(!cs||!m) continue; const o=i*8, nv=cs.nv[i]; if(!d3Inside(P,o,nv,x,y)) continue;
-    const r0=cs.ri[i], c0=cs.ci[i], r1=cs.ri1[i], c1=cs.ci1[i], z=(r,c)=>Z[r*nx+c];
-    const corners=[[X[c0],Y[r0],z(r0,c0),r0,c0],[X[c1],Y[r0],z(r0,c1),r0,c1],[X[c1],Y[r1],z(r1,c1),r1,c1],[X[c0],Y[r1],z(r1,c0),r1,c0]];
+  const m=G.mat?matOf(G.mat):null, mx=m?matXYOf(m):null, X=mx&&mx.X, Y=mx&&mx.Y, Z=m&&m.z, nx=m&&m.nx, ny=m&&m.ny;
+  // The value at a place in a cell: its corners weighed by where the place is in it.
+  const cell=(P,o,nv,tri,r0,c0,r1,c1)=>{ const z=(r,c)=>Z[r*nx+c], corners=[[X[c0],Y[r0],z(r0,c0),r0,c0],[X[c1],Y[r0],z(r0,c1),r0,c1],[X[c1],Y[r1],z(r1,c1),r1,c1],[X[c0],Y[r1],z(r1,c0),r1,c0]];
     let w=null;
     if(nv===4){ const st=d3InvBilin(P,o,x,y); if(st){ const [s,t]=st; w=[(1-s)*(1-t),s*(1-t),s*t,(1-s)*t]; } }
-    else { const ids=cs.tri[i]===1?[0,1,2]:[0,2,3], a=[P[o],P[o+1]], b=[P[o+2],P[o+3]], c=[P[o+4],P[o+5]], det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+    else { const ids=tri===1?[0,1,2]:[0,2,3], a=[P[o],P[o+1]], b=[P[o+2],P[o+3]], c=[P[o+4],P[o+5]], det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
       if(Math.abs(det)>1e-12){ const l0=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/det, l1=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/det; w=[0,0,0,0]; w[ids[0]]=l0; w[ids[1]]=l1; w[ids[2]]=1-l0-l1; } }
     if(!w) w=[0.25,0.25,0.25,0.25];
     const at=j=>corners.reduce((s,q,n)=>s+w[n]*q[j],0), near=corners.reduce((b,q,n)=>w[n]>w[b]?n:b,0);
-    return {x:at(0),y:at(1),z:at(2),row:corners[near][3],col:corners[near][4],v:corners[near][2]}; }
+    return {x:at(0),y:at(1),z:at(2),row:corners[near][3],col:corners[near][4],v:corners[near][2]}; };
+  /* A dense surface: the cell in front at that pixel is kept, so only its four corners are placed again; at a place outside its
+     outline (a cell is often smaller than a pixel) the corner nearest. */
+  if(sc.dense){ const H=sc.hit; if(!H||!m) return null; const i=Math.floor(x*H.k)-H.i0, j=Math.floor(y*H.k)-H.j0; if(i<0||j<0||i>=H.w||j>=H.h) return null; const id=H.id[j*H.w+i]; if(!id) return null;
+    const r0=Math.floor((id-1)/nx), c0=(id-1)%nx, r1=Math.min(ny-1,r0+1), c1=Math.min(nx-1,c0+1), P=[], F=G.F, C=[[r0,c0],[r0,c1],[r1,c1],[r1,c0]]; C.forEach(([r,c])=>{ const p=d3Fwd(F,X[c],Y[r],Z[r*nx+c]); P.push(p[0],p[1]); });
+    if(d3Inside(P,0,4,x,y)&&d3InvBilin(P,0,x,y)) return cell(P,0,4,0,r0,c0,r1,c1);
+    let b=0, bd=Infinity; for(let q=0;q<4;q++){ const d=Math.hypot(P[2*q]-x,P[2*q+1]-y); if(d<bd){ bd=d; b=q; } } const [r,c]=C[b]; return {x:X[c],y:Y[r],z:Z[r*nx+c],row:r,col:c,v:Z[r*nx+c]}; }
+  const M=sc.many, ni=sc.ni||0;
+  for(let k=ord.length-1;k>=0;k--){ const i=ord[k];
+    if(M&&i>=ni){ const j=i-ni, L=M.L[M.of[j]], dx=M.x[j]-x, dy=M.y[j]-y, R=L.r+3; if(dx*dx+dy*dy>R*R) continue; const A=L.Q.A, a=M.at[j]; return {c:L.Q.c,x:A.x[a],y:A.y[a],z:A.z[a],row:L.Q.pts[A.at[a]].i}; }
+    if(i>=nc){ const it=sc.items[i-nc];
+      if(it.k==="sym"&&Math.hypot(it.x-x,it.y-y)<=it.r+3) return {c:it.c,x:it.q.x,y:it.q.y,z:it.q.z,row:it.q.i};
+      if(it.k==="trace") for(let j=0;j<it.px.length;j++) if(Math.hypot(it.px[j]-x,it.py[j]-y)<=6){ const q=it.pts[it.at[j]]; return {c:it.c,trace:true,x:q.x,z:q.y,row:q.i}; }
+      continue; }
+    if(!cs||!m) continue; const o=i*8, nv=cs.nv[i]; if(!d3Inside(cs.P,o,nv,x,y)) continue;
+    return cell(cs.P,o,nv,cs.tri[i],cs.ri[i],cs.ci[i],cs.ri1[i],cs.ci1[i]); }
   return null; }
 /* 7.8b: the curves in 3D. Each curve with a third column (series' zcol, Plot setup's Z) its points in the box: as symbols, a
    line through them in the order its line would join them in 2D, or for a tmap curve the surface through them (Delaunay's
    triangles, as its map); each curve without one a trace of the series' waterfall at its place along Y (mapRows: its order or the
    series variable), its line and, with d3.fill, a curtain down to the floor. Each piece an item {k, d, …}, drawn back to front
    with the matrix's cells (d3Draw). */
-function d3Curves(o,dv,cfg,pal,forExport){ const out={pts:[],traces:[],tri:[],sty:[],rows:null,x:[Infinity,-Infinity],y:[Infinity,-Infinity],z:[Infinity,-Infinity],zc:[Infinity,-Infinity]};
+/* A curve's points with its third column's values, as arrays (those with numbers in all three): their places in the box are worked
+   out from these. Kept for the points and the column they came from, so a turn or a redraw does not read them again; a trace's
+   X and values the same way (z null). {x, y, z, i (the row), n, rx, ry, rz (their ranges)}. */
+const D3PTS=new WeakMap();
+function d3Pts(pts,zd){ const h=D3PTS.get(pts); if(h&&h.zd===zd) return h.r; const n=pts.length, x=new Float64Array(n), y=new Float64Array(n), z=zd?new Float64Array(n):null, at=new Int32Array(n), rx=[Infinity,-Infinity], ry=[Infinity,-Infinity], rz=[Infinity,-Infinity]; let m=0;
   const grow=(r,v)=>{ if(v<r[0]) r[0]=v; if(v>r[1]) r[1]=v; };
+  for(let k=0;k<n;k++){ const q=pts[k]; if(!Number.isFinite(q.x)||!Number.isFinite(q.y)) continue; if(zd){ const v=zd[q.i]; if(v==null||!Number.isFinite(+v)) continue; z[m]=+v; grow(rz,+v); } x[m]=q.x; y[m]=q.y; at[m]=k; grow(rx,q.x); grow(ry,q.y); m++; }
+  const cut=a=>a&&(m===n?a:a.slice(0,m)), r={x:cut(x),y:cut(y),z:cut(z),at:cut(at),n:m,rx,ry,rz}; D3PTS.set(pts,{zd,r}); return r; }
+function d3Curves(o,dv,cfg,pal,forExport){ const out={pts:[],traces:[],tri:[],sty:[],rows:null,x:[Infinity,-Infinity],y:[Infinity,-Infinity],z:[Infinity,-Infinity],zc:[Infinity,-Infinity],key:[]};
+  const grow=(r,v)=>{ if(v[0]<r[0]) r[0]=v[0]; if(v[1]>r[1]) r[1]=v[1]; };
   const tr=[];
   o.curves.forEach(z=>{ const st=serStyle(z.c.id,z.act,pal,forExport,cfg), zid=((cfg.series||{})[z.c.id]||{}).zcol, zc=zid&&zid!==z.c.id?colById(zid):null;
-    out.sty.push({c:z.c,st,name:curveName(z.c),zc});
-    if(zc&&Array.isArray(zc.data)){ out.anyZ=true; const P=[]; z.pts.forEach(q=>{ const v=zc.data[q.i]; if(v==null||!Number.isFinite(+v)||!Number.isFinite(q.x)||!Number.isFinite(q.y)) return; P.push({x:q.x,y:q.y,z:+v,i:q.i}); grow(out.x,q.x); grow(out.y,q.y); grow(out.z,+v); grow(out.zc,+v); });
-      if(st.type==="tmap"){ const m=triMapOf(z.pts,zc); if(!m.fail) out.tri.push({c:z.c,st,m}); else out.pts.push({c:z.c,st,P,why:m.fail}); }
-      else out.pts.push({c:z.c,st,P}); }
+    out.sty.push({c:z.c,st,name:curveName(z.c),zc}); out.key.push(z.c.id,objId(z.pts),zc?objId(zc.data):0,JSON.stringify(st));
+    if(zc&&Array.isArray(zc.data)){ out.anyZ=true; const A=d3Pts(z.pts,zc.data); grow(out.x,A.rx); grow(out.y,A.ry); grow(out.z,A.rz); grow(out.zc,A.rz);
+      if(st.type==="tmap"){ const m=triMapOf(z.pts,zc); if(!m.fail) out.tri.push({c:z.c,st,m}); else out.pts.push({c:z.c,st,A,pts:z.pts,why:m.fail}); }
+      else out.pts.push({c:z.c,st,A,pts:z.pts}); }
     else tr.push({c:z.c,st,pts:z.pts}); });
   if(out.anyZ) out.left=tr.map(r=>specName(r.c));
-  else if(tr.length){ const mr=mapRows(cfg,tr); out.rows=mr; mr.rows.forEach(r=>{ r.pts.forEach(q=>{ if(Number.isFinite(q.x)&&Number.isFinite(q.y)){ grow(out.x,q.x); grow(out.z,q.y); } }); out.traces.push(r); });
+  else if(tr.length){ const mr=mapRows(cfg,tr); out.rows=mr; mr.rows.forEach(r=>{ r.A=d3Pts(r.pts,null); grow(out.x,r.A.rx); grow(out.z,r.A.ry); out.traces.push(r); out.key.push(r.v); });
     out.y=[mr.lo,mr.hi]; }
   return out; }
-/* The items of the curves for a frame: symbols, segments, drop lines, triangles and curtains, each with its depth on the screen. */
-function d3Items(F,K,dv,nrm,pj,sc){ const items=[], fz=nrm(2,F.rg[2][0]), g=F.rg, inR=(v,k)=>v>=g[k][0]-1e-9*(g[k][1]-g[k][0])&&v<=g[k][1]+1e-9*(g[k][1]-g[k][0]);
-  const at=(x,y,z)=>pj(nrm(0,x),nrm(1,y),nrm(2,z)), C=sc.C;
-  K.tri.forEach(T=>{ const {tri,X,Y,Z}=T.m; for(let t=0;t+2<tri.length;t+=3){ const a=tri[t], b=tri[t+1], c=tri[t+2];
-      if(![a,b,c].every(i=>inR(X[i],0)&&inR(Y[i],1)&&inR(Z[i],2))) continue; const pa=at(X[a],Y[a],Z[a]), pb=at(X[b],Y[b],Z[b]), pc=at(X[c],Y[c],Z[c]);
+/* The items of the curves for a frame: symbols, segments, drop lines, triangles and curtains, each with its depth on the screen.
+   Past “many” points only what can be seen is kept: a symbol under others in front of it is left out (d3Seen), a line or a
+   trace keeps per half pixel what shows (d3Thin), and one drop line, the longest, stands at each place on the floor; what is
+   kept grows with the screen, not the data. The symbols are then no items but arrays (sc.many {n, x, y, d, of (the curve in L),
+   at (the point in its arrays), L}), after the items in the painter's order. sc.all counts what there was. */
+function d3Items(F,K,dv,sc,many){ const items=[], fz=F.rg[2][0], C=sc.C, W=sc.W, H=sc.H;
+  const np=K.pts.reduce((a,Q)=>a+Q.A.n,0), nt=K.traces.reduce((a,T)=>a+T.A.n,0), cull=np>many, thin=np+nt>many, step=sc.fast&&np>D3_TURNP?Math.ceil(np/D3_TURNP):1; sc.all=np+K.traces.length; sc.coarse=step>1;
+  K.tri.forEach(T=>{ const {tri,X,Y,Z}=T.m, g=F.rg, ok=i=>d3In(g[0],X[i])&&d3In(g[1],Y[i])&&d3In(g[2],Z[i]); sc.all+=tri.length/3; for(let t=0;t+2<tri.length;t+=3){ const a=tri[t], b=tri[t+1], c=tri[t+2];
+      if(!ok(a)||!ok(b)||!ok(c)) continue; const pa=d3Fwd(F,X[a],Y[a],Z[a]), pb=d3Fwd(F,X[b],Y[b],Z[b]), pc=d3Fwd(F,X[c],Y[c],Z[c]);
       items.push({k:"poly",P:[pa[0],pa[1],pb[0],pb[1],pc[0],pc[1]],d:(pa[2]+pb[2]+pc[2])/3,v:(Z[a]+Z[b]+Z[c])/3,c:T.c}); } });
-  K.pts.forEach(Q=>{ const st=Q.st, line=["line","linesym","step","area","spline"].includes(st.type), sym=!line||st.type==="linesym", r=st.ss!=null?st.ss:3.2;
-    const S2=Q.P.filter(q=>inR(q.x,0)&&inR(q.y,1)&&inR(q.z,2)).map(q=>{ const p=at(q.x,q.y,q.z); return {q,p}; });
-    if(line) for(let j=1;j<S2.length;j++){ const a=S2[j-1].p, b=S2[j].p; items.push({k:"seg",a,b,d:(a[2]+b[2])/2,col:st.color,lw:st.lw,dash:DASHES[st.dash]||""}); }
-    S2.forEach(({q,p})=>{ if(dv.drop){ const f=at(q.x,q.y,F.rg[2][0]); items.push({k:"seg",a:p,b:f,d:(p[2]+f[2])/2-1e-9,col:st.color,lw:0.6,op:0.55}); }
-      if(sym) items.push({k:"sym",x:p[0],y:p[1],d:p[2],r,sym:st.sym,col:dv.zcolor?d3ColOf(C,q.z,sc.lo,sc.hi):st.color,q,c:Q.c}); }); });
-  if(K.rows) K.traces.forEach(T=>{ const st=T.st, y=T.v; if(!inR(y,1)) return; const P=[]; T.pts.forEach(q=>{ if(Number.isFinite(q.x)&&Number.isFinite(q.y)&&inR(q.x,0)&&inR(q.y,2)){ const p=at(q.x,y,q.y); P.push([p[0],p[1],p[2],q]); } });
-    if(P.length<2) return; let d=0; P.forEach(p=>{ d+=p[2]; }); d/=P.length;
-    const base=dv.fill?[at(T.pts.length?P[P.length-1][3].x:0,y,F.rg[2][0]),at(P[0][3].x,y,F.rg[2][0])]:null;
-    items.push({k:"trace",P,base,d,col:st.color,lw:st.lw,dash:DASHES[st.dash]||"",c:T.c}); });
+  const L=K.pts.map(Q=>{ const st=Q.st, line=["line","linesym","step","area","spline"].includes(st.type); return {Q,st,line,sym:!line||st.type==="linesym",r:st.ss!=null?st.ss:3.2,p:d3Places(F,Q.A.x,Q.A.y,Q.A.z,Q.A.n,line?1:step)}; });
+  // The symbols that show, of many: every curve's together, from the front.
+  sc.many=null; if(cull){ const S2=L.filter(q=>q.sym), n=S2.reduce((a,q)=>a+q.p.n,0), x=new Float64Array(n), y=new Float64Array(n), d=new Float64Array(n), of=new Uint16Array(n); let m=0; S2.forEach((q,j)=>{ x.set(q.p.x,m); y.set(q.p.y,m); d.set(q.p.d,m); of.fill(j,m,m+q.p.n); q.at=m; m+=q.p.n; });
+    const cov=S2.map(q=>{ const t=q.st.sym||"circle"; return t==="circle"||t==="square"?q.r:0; }), rea=S2.map(q=>{ const t=q.st.sym||"circle"; return t==="circle"?q.r+0.3:t==="square"?q.r*1.415+0.4:q.r*1.5+1; }); const see=d3Seen(x,y,d3Order(d),i=>cov[of[i]],i=>rea[of[i]],W,H,sc.fast?1:2), N=see.length, pick=(a,T)=>{ const o=new T(N); for(let j=0;j<N;j++) o[j]=a[see[j]]; return o; };
+    const o=pick(of,Uint16Array), at=new Int32Array(N); for(let j=0;j<N;j++){ const q=S2[o[j]]; at[j]=q.p.at[see[j]-q.at]; } if(N) sc.many={n:N,x:pick(x,Float32Array),y:pick(y,Float32Array),d:pick(d,Float64Array),of:o,at,L:S2.map(q=>({Q:q.Q,st:q.st,r:q.r,z:dv.zcolor?q.Q.A.z:null}))}; }
+  L.forEach(({Q,st,line,sym,r,p})=>{ const A=Q.A, dash=DASHES[st.dash]||"", pt=j=>[p.x[j],p.y[j],p.d[j]];
+    if(line){ const th=thin?d3Thin(p.x,p.y,p.n,0.5):null, n=th?th.length:p.n; let a=n?pt(th?th[0]:0):null; for(let j=1;j<n;j++){ const b=pt(th?th[j]:j); items.push({k:"seg",a,b,d:(a[2]+b[2])/2,col:st.color,lw:st.lw,dash}); a=b; } }
+    if(dv.drop){ const foot=cull?new Map():null; for(let j=0;j<p.n;j++){ const i=p.at[j], f=d3Fwd(F,A.x[i],A.y[i],fz); if(foot){ const key=Math.round(2*f[0])*65536+Math.round(2*f[1]), h=foot.get(key); if(h){ if(Math.abs(p.y[j]-f[1])>Math.abs(h.a[1]-h.b[1])){ h.a=pt(j); h.b=f; h.d=(p.d[j]+f[2])/2-1e-9; } continue; } const it={k:"seg",a:pt(j),b:f,d:(p.d[j]+f[2])/2-1e-9,col:st.color,lw:0.6,op:0.55}; foot.set(key,it); items.push(it); continue; }
+      items.push({k:"seg",a:pt(j),b:f,d:(p.d[j]+f[2])/2-1e-9,col:st.color,lw:0.6,op:0.55}); } }
+    if(sym&&!cull) for(let j=0;j<p.n;j++){ const i=p.at[j]; items.push({k:"sym",x:p.x[j],y:p.y[j],d:p.d[j],r,sym:st.sym,col:dv.zcolor?d3ColOf(C,A.z[i],sc.lo,sc.hi):st.color,q:{x:A.x[i],y:A.y[i],z:A.z[i],i:Q.pts[A.at[i]].i},c:Q.c}); } });
+  if(K.rows) K.traces.forEach(T=>{ const st=T.st, y=T.v, A=T.A; if(!d3In(F.rg[1],y)) return; const p=d3Places(F,A.x,y,A.y,A.n); if(p.n<2) return; let d=0; for(let j=0;j<p.n;j++) d+=p.d[j]; d/=p.n;
+    const th=thin?d3Thin(p.x,p.y,p.n,0.5):null, m=th?th.length:p.n, px=th?new Float64Array(m):p.x, py=th?new Float64Array(m):p.y, at=new Int32Array(m); for(let j=0;j<m;j++){ const i=th?th[j]:j; if(th){ px[j]=p.x[i]; py[j]=p.y[i]; } at[j]=A.at[p.at[i]]; }
+    const base=dv.fill?[d3Fwd(F,A.x[p.at[p.n-1]],y,fz),d3Fwd(F,A.x[p.at[0]],y,fz)]:null;
+    items.push({k:"trace",px,py,at,pts:T.pts,base,d,col:st.color,lw:st.lw,dash:DASHES[st.dash]||"",c:T.c}); });
   return items; }
+/* The contour lines of a matrix for the floor, in its own X and Y (each line x, y, x, y…), kept for its values: turning the graph
+   only places them again. A matrix of more than 400 rows or columns is read at every k-th, as many as the floor has pixels. */
+const D3FLOOR=new WeakMap();
+function d3FloorLines(Z,nx,ny,X,Y,levs){ const key=JSON.stringify([nx,ny,X[0],X[nx-1],Y[0],Y[ny-1],levs]), h=D3FLOOR.get(Z); if(h&&h.key===key) return h.r;
+  const cs=d3Every(nx,Math.ceil(nx/400)), rs=d3Every(ny,Math.ceil(ny/400)), f=rs.map(r=>cs.map(c=>{ const v=Z[r*nx+c]; return v==null||!Number.isFinite(v)?null:v; })), at=(A,ix,t)=>{ const i=Math.floor(t); return A[ix[i]]; }, r=[];
+  levs.forEach(lev=>contourLines(f,lev,c=>at(X,cs,c),q=>at(Y,rs,q)).forEach(pl=>{ if(pl.length<2) return; const p=new Float64Array(2*pl.length); pl.forEach((q,j)=>{ p[2*j]=q[0]; p[2*j+1]=q[1]; }); r.push({lev,p}); })); D3FLOOR.set(Z,{key,r}); return r; }
+/* Many symbols and nothing between them: laid straight into pixels (d3Lay), a tenth of the time a canvas takes a shape at a time.
+   Each kind and size's masks are drawn once by the canvas itself (its fill in red, its edge in blue), at sixteen places within a
+   pixel; while it is turned, no edge round them. */
+const D3MASK=new Map();
+function d3Mask(sym,r,k,edge){ const key=[sym,r,k,edge].join("|"); let p=D3MASK.get(key); if(p) return p; const round=sym==="circle"||sym==="ocircle", s=2*Math.ceil(((round?r:1.5*r)+(symOpen(sym)?0.7:0.4))*k)+2, cv=document.createElement("canvas"); cv.width=cv.height=s; const g=cv.getContext("2d",{willReadFrequently:true}), P=new Path2D(symD(sym,0,0,r)), open=symOpen(sym), m=[], row=[];
+  for(let v=0;v<4;v++) for(let u=0;u<4;u++){ g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,s,s); g.setTransform(k,0,0,k,s/2+u/4,s/2+v/4); g.lineJoin="round"; if(open){ g.strokeStyle="#f00"; g.lineWidth=1.2; g.stroke(P); } else { g.fillStyle="#f00"; g.fill(P); if(edge){ g.strokeStyle="#00f"; g.lineWidth=0.6; g.stroke(P); } }
+    const d=g.getImageData(0,0,s,s).data, a=new Uint8Array(2*s*s); for(let i=0;i<s*s;i++){ const A=d[4*i+3], f=Math.min(A,Math.round(d[4*i]*A/255)); a[2*i]=f; a[2*i+1]=A-f; } m.push(a);
+    const e=new Uint8Array(2*s); for(let j=0;j<s;j++){ let q=0; while(q<s&&!d[4*(j*s+q)+3]) q++; let z=s; while(z>q&&!d[4*(j*s+z-1)+3]) z--; e[2*j]=q; e[2*j+1]=z; } row.push(e); }
+  p={s,m,row}; if(D3MASK.size>32) D3MASK.clear(); D3MASK.set(key,p); return p; }
+const d3Rgb=c=>{ const v=((vecColor(c)||{}).c||[0,0,0]).map(q=>Math.round(q*255)); return v[0]<<16|v[1]<<8|v[2]; };
+function d3DrawMany(ctx,sc){ const M=sc.many, k=ctx.getTransform().a||1, w=Math.round(sc.W*k), h=Math.round(sc.H*k), L=cmapLut(sc.cm), kinds=M.L.map(q=>d3Mask(q.st.sym||"circle",q.r,k,!sc.fast)), cols=M.L.map(q=>d3Rgb(q.st.color)), sp=1023/((sc.hi-sc.lo)||1);
+  if(!sc.fast) D3BUF=null; else if(!D3BUF) D3BUF={}; const buf=D3BUF, cv=buf&&buf.cv||document.createElement("canvas"), band=Math.min(h,Math.max(64,Math.floor(4e6/w))); if(cv.width!==w||cv.height!==band){ cv.width=w; cv.height=band; } if(buf) buf.cv=cv; const g=cv.getContext("2d"), X=k===1?M.x:M.x.map(v=>v*k), Y=k===1?M.y:M.y.map(v=>v*k);
+  const ink=new Uint32Array(M.n); for(let i=0;i<M.n;i++){ const c=M.of[i], z=M.L[c].z; if(!z){ ink[i]=cols[c]; continue; } let t=(z[M.at[i]]-sc.lo)*sp; t=3*Math.round(t<0?0:t>1023?1023:t); ink[i]=L[t]<<16|L[t+1]<<8|L[t+2]; }
+  // In bands of 4 million pixels, as a surface's (a large export's image needs no more memory than the screen's).
+  for(let y0=0;y0<h;y0+=band){ const im=g.createImageData(w,band), D=im.data; d3Lay(D,w,band,M.n,X,y0?Y.map(v=>v-y0):Y,M.of,kinds,ink,d3Rgb(sc.edge));
+    for(let o=0;o<D.length;o+=4){ const a=D[o+3]; if(a&&a<255){ D[o]=D[o]*255/a; D[o+1]=D[o+1]*255/a; D[o+2]=D[o+2]*255/a; } }
+    g.putImageData(im,0,0); const n=Math.min(band,h-y0); ctx.drawImage(cv,0,0,w,n,0,y0/k,w/k,n/k); }
+  if(!buf) cv.width=cv.height=0; }
 // An item of the curves drawn on a canvas (d3Draw's), in its place in the painter's order.
 const D3SYM=new Map();
 function d3DrawItem(ctx,it,sc){
@@ -20573,15 +20832,15 @@ function d3DrawItem(ctx,it,sc){
     const open=symOpen(it.sym); ctx.translate(it.x,it.y);
     if(open){ ctx.strokeStyle=it.col; ctx.lineWidth=1.2; ctx.stroke(p); } else { ctx.fillStyle=it.col; ctx.fill(p); if(!sc.fast){ ctx.strokeStyle=sc.edge; ctx.lineWidth=0.6; ctx.stroke(p); } }
     ctx.translate(-it.x,-it.y); return; }
-  if(it.k==="trace"){ const P=it.P; if(it.base){ ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]); for(let j=1;j<P.length;j++) ctx.lineTo(P[j][0],P[j][1]); ctx.lineTo(it.base[0][0],it.base[0][1]); ctx.lineTo(it.base[1][0],it.base[1][1]); ctx.closePath();
+  if(it.k==="trace"){ const X=it.px, Y=it.py, n=X.length, way=()=>{ ctx.beginPath(); ctx.moveTo(X[0],Y[0]); for(let j=1;j<n;j++) ctx.lineTo(X[j],Y[j]); }; if(it.base){ way(); ctx.lineTo(it.base[0][0],it.base[0][1]); ctx.lineTo(it.base[1][0],it.base[1][1]); ctx.closePath();
       ctx.fillStyle=sc.bg; ctx.fill(); ctx.fillStyle=it.col; ctx.globalAlpha=0.16; ctx.fill(); ctx.globalAlpha=1; }
-    ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]); for(let j=1;j<P.length;j++) ctx.lineTo(P[j][0],P[j][1]); ctx.strokeStyle=it.col; ctx.lineWidth=it.lw; if(it.dash) ctx.setLineDash(it.dash.split(/[ ,]+/).map(Number)); ctx.lineJoin="round"; ctx.stroke(); ctx.setLineDash([]); } }
+    way(); ctx.strokeStyle=it.col; ctx.lineWidth=it.lw; if(it.dash) ctx.setLineDash(it.dash.split(/[ ,]+/).map(Number)); ctx.lineJoin="round"; ctx.stroke(); ctx.setLineDash([]); } }
 // The same as SVG.
 function d3SvgItem(it,sc){ const f2=v=>(+v).toFixed(2);
   if(it.k==="poly"){ const c=d3ColOf(sc.C,it.v,sc.lo,sc.hi), P=it.P; return `<path d="M${f2(P[0])},${f2(P[1])}L${f2(P[2])},${f2(P[3])}L${f2(P[4])},${f2(P[5])}Z" fill="${c}" stroke="${c}" stroke-width="0.35"/>`; }
   if(it.k==="seg") return `<path d="M${f2(it.a[0])},${f2(it.a[1])}L${f2(it.b[0])},${f2(it.b[1])}" stroke="${it.col}" stroke-width="${it.lw}"${it.op?` stroke-opacity="${it.op}"`:""}${it.dash?` stroke-dasharray="${it.dash}"`:""} fill="none"/>`;
   if(it.k==="sym"){ const open=symOpen(it.sym); return `<path data-d3sym="1" d="${symD(it.sym||"circle",it.x,it.y,it.r)}" fill="${open?"none":it.col}" stroke="${open?it.col:sc.edge}" stroke-width="${open?1.2:0.6}"/>`; }
-  if(it.k==="trace"){ const P=it.P, d="M"+P.map(q=>f2(q[0])+","+f2(q[1])).join("L"); let s="";
+  if(it.k==="trace"){ const d="M"+Array.from(it.px,(x,j)=>f2(x)+","+f2(it.py[j])).join("L"); let s="";
     if(it.base){ const cd=`${d}L${f2(it.base[0][0])},${f2(it.base[0][1])}L${f2(it.base[1][0])},${f2(it.base[1][1])}Z`; s+=`<path data-d3curtain="1" d="${cd}" fill="${sc.bg}" stroke="none"/><path d="${cd}" fill="${it.col}" fill-opacity="0.16" stroke="none"/>`; }
     return s+`<path data-d3trace="1" d="${d}" fill="none" stroke="${it.col}" stroke-width="${it.lw}" stroke-linejoin="round"${it.dash?` stroke-dasharray="${it.dash}"`:""}/>`; }
   return ""; }
@@ -20667,24 +20926,32 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
       TX[2].forEach(v=>{ const q=nrm(2,v); L2.push([[b.x,-hs[1],q],[b.x,hs[1],q]],[[-hs[0],b.y,q],[hs[0],b.y,q]]); });
       s+=`<path data-d3grid="1" d="${pathOf(L2)}" fill="none" stroke="${gcol}" stroke-width="${glw}"/>`; }
     s+=`<path data-d3rear="1" d="${pathOf(E.rear)}" fill="none" stroke="${gcol}" stroke-width="${glw}"/>`; }
-  // The scene: the floor seen from above, the surface's cells in the painter's order.
-  const cm=cfg.cmap||"viridis", lo=cfg.matRng?cfg.matRng[0]:zr.lo, hi=cfg.matRng?cfg.matRng[1]:zr.hi, sc={C:d3Cols(cm),lo,hi,surf:dv.surf,mesh:dv.surf==="mapmesh"?"rgba(20,24,32,0.45)":ink,bg:esc(cfg.plotBg||pal.bg),floor:null,cells:null,order:[]};
-  if(MAT&&nx>1&&ny>1){ const ncell=(nx-1)*(ny-1), step=dr&&ncell>D3_LIVE?Math.ceil(Math.sqrt(ncell/D3_LIVE)):1; geo.d3.coarse=step>1;
-    sc.cells=d3Cells(F,X,Y,Z,nx,ny,step); sc.order=d3Order(sc.cells.dep);
+  /* The scene: the floor seen from above, the surface's cells in the painter's order. Live, the one last drawn when nothing it is
+     made of has changed (its key: the values, the frame, the look). A surface of more cells than the budget (or being turned,
+     than D3_LIVE) keeps none: d3DrawDense works it out in pixels. */
+  const cm=cfg.cmap||"viridis", lo=cfg.matRng?cfg.matRng[0]:zr.lo, hi=cfg.matRng?cfg.matRng[1]:zr.hi, meshc=dv.surf==="mapmesh"?"rgba(20,24,32,0.45)":ink, sbg=esc(cfg.plotBg||pal.bg);
+  const key=live?JSON.stringify([W,H,F.k,F.cx,F.cy,F.az,F.el,F.persp,F.hs,F.rg,dv.surf,dv.proj,dv.drop,dv.zcolor,dv.fill,cm,lo,hi,kbar&&zcr,meshc,sbg,pal.bg,numOr(cfg.mapLevels,8),!!dr,window.devicePixelRatio||1,MAT?[objId(Z),nx,ny,MAT.x,MAT.y]:K.key]):null;
+  let sc=live&&D3KEEP&&D3KEEP.key===key?D3KEEP.sc:null;
+  if(!sc){ sc={C:d3Cols(cm),cm,lo,hi,surf:dv.surf,mesh:meshc,bg:sbg,floor:null,cells:null,order:[],W,H,live,fast:!!dr,edge:esc(pal.bg),all:0};
+  if(MAT&&nx>1&&ny>1){ const ncell=(nx-1)*(ny-1), many=dr?D3_LIVE:D3_BUDGET, ndraw=ncell>many?d3Count(F,X,Y,Z,nx,ny):0, flat=dv.proj!=="none"&&dv.el>=0;
+    if(ndraw>many){ const step=dr&&ndraw>D3_TURN?Math.ceil(Math.sqrt(ndraw/D3_TURN)):1; sc.coarse=step>1; sc.dense={F,X,Y,Z,nx,ny,step,floor:flat&&dv.proj==="map",n:ndraw}; sc.cells={n:ndraw,dense:true,dep:[],val:[]}; if(flat&&dv.proj==="map") sc.floor={}; sc.all=ndraw*(sc.floor?2:1); }
+    else { sc.cells=d3Cells(F,X,Y,Z,nx,ny,1); sc.order=d3Order(sc.cells.dep); sc.all=sc.cells.n; }
     const inX=v=>v>=rx[0]-1e-9*(rx[1]-rx[0])&&v<=rx[1]+1e-9*(rx[1]-rx[0]), inY=v=>v>=ry[0]-1e-9*(ry[1]-ry[0])&&v<=ry[1]+1e-9*(ry[1]-ry[0]);
-    if(dv.proj!=="none"&&dv.el>=0){ const fz=nrm(2,rz[0]);
-      if(dv.proj==="lines"){ const f=[]; for(let r=0;r<ny;r++){ const row=[]; for(let c=0;c<nx;c++){ const v=Z[r*nx+c]; row.push(v==null||!Number.isFinite(v)?null:v); } f.push(row); }
-        const lines=[]; mapLevels(lo,hi,numOr(cfg.mapLevels,8)).forEach(lev=>{ contourLines(f,lev,c=>X[c],r=>Y[r]).forEach(pl=>{ const pts=pl.filter(q=>inX(q[0])&&inY(q[1])).map(q=>pj(nrm(0,q[0]),nrm(1,q[1]),fz)); if(pts.length>1) lines.push({col:d3ColOf(sc.C,lev,lo,hi),pts,lev}); }); });
+    if(flat){ const fz=nrm(2,rz[0]);
+      if(dv.proj==="lines"){ const lines=[]; d3FloorLines(Z,nx,ny,X,Y,mapLevels(lo,hi,numOr(cfg.mapLevels,8))).forEach(({lev,p})=>{ const pts=[]; for(let j=0;j<p.length;j+=2) if(inX(p[j])&&inY(p[j+1])){ const q=pj(nrm(0,p[j]),nrm(1,p[j+1]),fz); pts.push(q[0],q[1]); } if(pts.length>2) lines.push({col:d3ColOf(sc.C,lev,lo,hi),pts:Float64Array.from(pts),lev}); });
         sc.floor={lines}; }
-      else { const cs=sc.cells, n=cs.n, P=new Float64Array(n*8), val=new Float64Array(n); let m=0, seen=new Set();
+      else if(!sc.dense){ const cs=sc.cells, n=cs.n, P=new Float64Array(n*8), val=new Float64Array(n); let m=0, seen=new Set();
         for(let i=0;i<n;i++){ const key=cs.ri[i]*nx+cs.ci[i]; if(seen.has(key)) continue; seen.add(key); const rr=[cs.ri[i],cs.ri[i],cs.ri1[i],cs.ri1[i]], cc=[cs.ci[i],cs.ci1[i],cs.ci1[i],cs.ci[i]];
           let ok=true, z=0; for(let j=0;j<4;j++){ const v=Z[rr[j]*nx+cc[j]], p=pj(nrm(0,X[cc[j]]),nrm(1,Y[rr[j]]),fz); P[m*8+2*j]=p[0]; P[m*8+2*j+1]=p[1]; if(v==null) ok=false; else z+=v; } if(!ok) continue; val[m]=z/4; m++; }
-        sc.floor={cells:{n:m,P,val}}; } } }
+        sc.floor={cells:{n:m,P,val}}; sc.all+=m; } } }
   // The curves' pieces, back to front with the cells (one order over both: the cells first, then the items).
-  sc.edge=esc(pal.bg); sc.nc=sc.cells?sc.cells.n:0; sc.items=K?d3Items(F,K,dv,nrm,pj,Object.assign(sc,kbar&&!cfg.matRng?{lo:zcr[0],hi:zcr[1]}:{})):[];
-  if(sc.items.length){ const dep=new Float64Array(sc.nc+sc.items.length); if(sc.cells) dep.set(sc.cells.dep); sc.items.forEach((it,j)=>{ dep[sc.nc+j]=it.d; }); sc.order=d3Order(dep); }
-  sc.fast=!!dr; geo.d3.curves=!!K; geo.d3.sc=sc;
-  const nprim=(sc.cells?sc.cells.n:0)+(sc.floor&&sc.floor.cells?sc.floor.cells.n:0)+sc.items.length;
+  sc.nc=sc.cells&&!sc.dense?sc.cells.n:0; if(K&&kbar&&!cfg.matRng){ sc.lo=zcr[0]; sc.hi=zcr[1]; } sc.items=K?d3Items(F,K,dv,sc,colEx?D3_BUDGET:D3_LIVE):[];
+  sc.ni=sc.nc+sc.items.length; const mn=sc.many?sc.many.n:0;
+  if(sc.items.length){ const dep=new Float64Array(sc.ni+mn); if(sc.nc) dep.set(sc.cells.dep); sc.items.forEach((it,j)=>{ dep[sc.nc+j]=it.d; }); if(mn) dep.set(sc.many.d,sc.ni); sc.order=d3Order(dep); sc.all=Math.max(sc.all,dep.length); }
+  else if(mn){ sc.order=new Uint32Array(mn); for(let j=0;j<mn;j++) sc.order[j]=sc.ni+j; } if(sc.many) sc.many.d=null; }
+  if(live) D3KEEP={key,sc};
+  geo.d3.coarse=!!sc.coarse; geo.d3.curves=!!K; geo.d3.sc=sc;
+  const nprim=sc.all;
   if(live) s+=`<foreignObject data-d3cv="1" x="0" y="0" width="${W}" height="${H}" style="pointer-events:none"><canvas width="${W}" height="${H}" style="display:block;width:${W}px;height:${H}px"></canvas></foreignObject>`;
   else if(colEx&&nprim<=D3_BUDGET) s+=`<g data-d3surf="1">${d3SvgOf(sc)}</g>`;
   else if(nprim){ const k=colEx?Math.max(1,Math.min(3,Math.sqrt(2.4e7/(W*H)))):Math.min(2,window.devicePixelRatio||1), url=d3Raster(sc,W,H,k); geo.d3.raster=!!colEx;
@@ -20706,7 +20973,7 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
     s+=`<rect data-d3bar="1" x="${f1(bx)}" y="${f1(by)}" width="${CB.w}" height="${f1(bh)}" fill="none" stroke="${pal.ink}" stroke-width="0.8"/>`;
     niceTicks(lo,hi,5).ticks.forEach(v=>{ const yy=by+bh*(hi-v)/((hi-lo)||1); if(yy<by-0.5||yy>by+bh+0.5) return; s+=`<line x1="${f1(bx+CB.w)}" x2="${f1(bx+CB.w+4)}" y1="${f1(yy)}" y2="${f1(yy)}" stroke="${pal.ink}" stroke-width="0.8"/><text x="${f1(bx+CB.w+6)}" y="${f1(yy+TKs.size*0.35)}"${tAt(TKs,pal.ink)}>${esc(fmt(v,4))}</text>`; }); }
   if(K&&K.left&&K.left.length) s+=`<text data-d3left="1" x="${f1(L)}" y="${f1(H-5)}"${tAt(TS.ticks,pal.muted)}>${esc("Without a Z column, left out: "+K.left.slice(0,4).join(", ")+(K.left.length>4?` and ${K.left.length-4} more`:""))}</text>`;
-  if(!MAT&&!sc.items.length) s+=`<text x="${f1(F.cx)}" y="${f1(F.cy)}" text-anchor="middle"${tAt(TS.labels,pal.muted)}>${K&&K.pts.some(q=>q.why)?esc(K.pts.find(q=>q.why).why):"No values to place in 3D"}</text>`;
+  if(!MAT&&!sc.items.length&&!sc.many) s+=`<text x="${f1(F.cx)}" y="${f1(F.cy)}" text-anchor="middle"${tAt(TS.labels,pal.muted)}>${K&&K.pts.some(q=>q.why)?esc(K.pts.find(q=>q.why).why):"No values to place in 3D"}</text>`;
   if(legOn){ let bx=W-R+(CB?0:4)+6, by=T+12; if(CB) bx=W-legW-8-(CB.w+CB.lw+12); if(!forExport) geo.legend={x:bx,y:by,w:legW,h:legH};
     s+=`<g class="legend"${forExport?"":` data-legbox="1"`}>`;
     if(cfg.legendFrame!==false) s+=`<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(legW)}" height="${f1(legH)}" fill="${esc(cfg.legendFill||pal.bg)}" fill-opacity="${numOr(cfg.legendOp,0.85)}" stroke="${esc(cfg.legendBd||pal.grid)}" stroke-width="${numOr(cfg.legendLw,0.8)}" rx="${numOr(cfg.legendR,3)}"/>`;
@@ -20763,7 +21030,7 @@ async function d3BoxDlg(){ const cfg=plotCfg(), o=d3Opts(cfg), ax=cfg.ax||{}, v=
   const asp=["d3Pa","d3Pb","d3Pc"].map(id=>parseNum(r[id])), same=asp.every((q,i)=>Math.abs(q-D3_ASP[i])<1e-12), d=Object.assign({},gp.d3||{}); if(same) delete d.asp; else d.asp=asp;
   pushUndo("changing the 3D box"); savePlot({ax:axn,d3:d},`set the 3D box's proportions to ${asp.map(q=>fmt(q,4)).join(" : ")}`); renderPlot(); }
 // An export's word on a surface too large for polygons (D3_SPEC 4), said once.
-function d3Note(){ const n=S.d3Rasterised; S.d3Rasterised=0; return n?` The surface's ${n} polygons went in as an image (past ${D3_BUDGET}).`:""; }
+function d3Note(){ const n=S.d3Rasterised; S.d3Rasterised=0; return n?` The 3D graph's ${n} pieces went in as an image (past ${D3_BUDGET}).`:""; }
 // A graph draws its own curves (the user's report of 08.12): when the active column is not one of them, it is drawn about its own lead.
 function buildPlot(W,H,pal,colEx,opt){ return asDrawn(()=>buildPlot0(W,H,pal,colEx,opt)); }
 function buildPlot0(W,H,pal,colEx,opt){
@@ -21785,13 +22052,13 @@ function renderPlot1(){
   // Something to draw: a column on this graph, with points.
   const p=P(), mg=p&&matGraph(GID()); const has=p&&(!!mg||allCols().some(c=>c.role==="y"&&inGraph(c))&&(pointsAll().length>0||plotState().d.x.length>0));
   $("#empty").hidden=!!has;
-  if(!p){ svg.innerHTML=""; S.geo=null; renderRdCard(); $("#emptyTitle").textContent=S.store?"Import data":"Opening workspace…"; return; }
+  if(!p){ svg.innerHTML=""; S.geo=null; d3LetGo(); renderRdCard(); $("#emptyTitle").textContent=S.store?"Import data":"Opening workspace…"; return; }
   // Columns in the worksheet and nothing on this graph: the graph offers Plot.
   const cols=!has&&allCols().some(c=>(c.role==="y"||c.role==="ignore")&&!c.src&&(c.data||[]).some(v=>v!=null));
   $("#emptyTitle").textContent=cols?"Nothing plotted yet":"Import data";
   $("#emptyText").textContent=cols?"Select columns in the worksheet and press Plot, or choose them here.":"Drop a file or paste columns.";
   { const ep=$("#emptyPlot"), ei=$("#emptyImport"), ex=document.querySelector("#empty .ex"); if(ep) ep.hidden=!cols; if(ei) ei.hidden=cols; if(ex) ex.hidden=cols; }
-  if(!has){ svg.innerHTML=""; S.geo=null; renderRdCard(); return; }
+  if(!has){ svg.innerHTML=""; S.geo=null; d3LetGo(); renderRdCard(); return; }
   const W=fig.clientWidth, H=fig.clientHeight; if(W<10||H<10) return;
   if(S.view&&S.view.xu===undefined) S.view.xu=mg?mg.xunit||"":plotState().d.xu||"";
   const str=buildPlot(W,H,readPalette(),false);
@@ -28969,25 +29236,33 @@ function matClean(p){ if(p.mats==null) return; if(!Array.isArray(p.mats)){ delet
     return o; }).filter(b=>b.sheets.length);
   if(!p.mats.length) delete p.mats; }
 /* ---- The check code of a recorded sheet: SHA-256 of matText, at once up to MAT_FP_SYNC cells,
-   else a row at a time between whatever the page does, put into the record once known. ---- */
-const MATFP=new Map();
+   else a row at a time between whatever the page does, put into the record once known. One matrix at a time, the oldest first;
+   a state still waiting when the next one comes keeps only the cells that differ from it (from, at, was), so forty values
+   typed into four million cells wait as forty numbers, not as forty matrices. ---- */
+const MATFP=new Map(); let matFpRun=null;   /* by the values' objId, in the order they came */
 function matFp(s){ if(s.nx*s.ny<=MAT_FP_SYNC) return sha256(matText(s)); matFpLater(s); return ""; }
-function matFpLater(s){ const z=s.z; if(MATFP.has(z)) return; const job={s:shaNew(),enc:new TextEncoder(),r:0,nx:s.nx,ny:s.ny,z,sid:s.id,pid:S.pid}; MATFP.set(z,job);
-  const sv=v=>v==null?"":String(v);
-  const step=()=>{ if(!MATFP.has(z)) return; const t=performance.now();
-    while(job.r<job.ny&&performance.now()-t<12){ const o=job.r*job.nx; let l=sv(z[o]); for(let c=1;c<job.nx;c++) l+=","+sv(z[o+c]); const b=job.enc.encode(l+"\n"); shaUpdate(job.s,b,b.length); job.r++; }
-    if(job.r<job.ny){ setTimeout(step,0); return; }
-    MATFP.delete(z); const fp=shaDigest(job.s), p=P(); if(!p||S.pid!==job.pid) return;
+function matFpLater(s){ const z=s.z, oid=objId(z); if(MATFP.has(oid)) return; const job={oid,nx:s.nx,ny:s.ny,z,sid:s.id,pid:S.pid};
+  const prev=[...MATFP.values()].filter(j=>j.sid===s.id&&j.z&&j!==matFpRun).pop();
+  if(prev&&prev.z.length===z.length){ const at=[], a=prev.z; for(let i=0;i<z.length&&at.length<=4096;i++) if(a[i]!==z[i]) at.push(i); if(at.length<=4096){ prev.at=at; prev.was=at.map(i=>a[i]); prev.from=job; prev.z=null; } }
+  MATFP.set(oid,job); if(!matFpRun) setTimeout(matFpNext,0); }
+function matFpNext(){ if(matFpRun) return; const job=MATFP.values().next().value; if(!job) return; if(job.pid!==S.pid){ MATFP.delete(job.oid); setTimeout(matFpNext,0); return; }
+  // Its values: its own, or those of the state after it (and the one after that) with the cells changed since put back.
+  let z=job.z; if(!z){ const path=[job]; let q=job; while(!q.z){ q=q.from; path.push(q); } z=q.z.slice(); path.pop(); path.reverse().forEach(j=>j.at.forEach((i,k)=>{ z[i]=j.was[k]; })); }
+  matFpRun=job; const h=shaNew(), enc=new TextEncoder(), sv=v=>v==null?"":String(v); let r=0;
+  const step=()=>{ const t=performance.now();
+    while(r<job.ny&&performance.now()-t<12){ const o=r*job.nx; let l=sv(z[o]); for(let c=1;c<job.nx;c++) l+=","+sv(z[o+c]); const b=enc.encode(l+"\n"); shaUpdate(h,b,b.length); r++; }
+    if(r<job.ny){ setTimeout(step,0); return; }
+    MATFP.delete(job.oid); matFpRun=null; if(MATFP.size) setTimeout(matFpNext,0); const fp=shaDigest(h), p=P(); if(!p||S.pid!==job.pid) return;
     // The entry made for these values takes the code, whether or not they are still the matrix's; the record's
     // own code, and its last entry when one was left waiting (a reload, an undo), only while they are.
-    const cur=matOf(job.sid); if(!cur||!cur.raw) return; const oid=objId(z), now=cur.z===z, H=cur.raw.hist, last=H[H.length-1];
+    const cur=matOf(job.sid); if(!cur||!cur.raw) return; const oid=job.oid, now=objId(cur.z)===oid, H=cur.raw.hist, last=H[H.length-1];
     let ch=false; const hist=H.map(e=>{ if(e.fpw===oid||(now&&e===last&&!e.fp)){ ch=true; const q=Object.assign({},e,{fp}); delete q.fpw; return q; } return e; });
     for(let i=1;i<hist.length;i++) if(!hist[i].prev&&hist[i-1].fp){ hist[i]=Object.assign({},hist[i],{prev:hist[i-1].fp}); ch=true; }
     const raw={fp:now?fp:cur.raw.fp,hist}; if(!ch&&raw.fp===cur.raw.fp) return;
     save({mats:matsWith(job.sid,s2=>Object.assign({},s2,{raw}))},null); };
   setTimeout(step,0); }
 // A recorded sheet whose code was left waiting (the page closed, an undo) has it worked out for its values as they are.
-function matFpEnsure(){ if(S.readOnly) return; matAll().forEach(({s})=>{ if(!s.fx&&s.raw&&!s.raw.fp&&!MATFP.has(s.z)) matFpLater(s); }); }
+function matFpEnsure(){ if(S.readOnly) return; matAll().forEach(({s})=>{ if(!s.fx&&s.raw&&!s.raw.fp&&!MATFP.has(objId(s.z))) matFpLater(s); }); }
 // A record entry for a recorded sheet's values as they now are.
 function matRecord(s,text){ const r=s.raw||{fp:"",hist:[]}, fp=matFp(s);
   if(!histOn()) return {fp,hist:(r.hist||[]).slice()};
@@ -35639,11 +35914,34 @@ async function createProject(pr,logText){
   // the flag would keep the project on the desk after it was deleted.
   try{ const id=await S.store.create(pr); S.pendingOpen=S.projects.some(q=>q.id===id)?null:id; openProject(id); }catch(e){ writeErr(e); }
 }
+/* The projects not on the desk let go of their values (DESIGN.md, Memory), but for the ones left last while they come to
+   WARM_MAX values in all, so going back and forth between small projects reads nothing. A moment after leaving one, and again
+   while one still has something to write. */
+const WARM_MAX=1e6; let coolT=0;
+function projRefresh(id){ const p=S.store&&S.store.data&&S.store.data.projects[id], i=S.projects.findIndex(q=>q.id===id); if(p&&i>=0) S.projects[i]=Object.assign({id},p); }
+function coolSoon(ms){ if(coolT||!(S.store&&S.store.cool)) return; coolT=setTimeout(()=>{ coolT=0; coolOthers(); },ms==null?3000:ms); }
+function coolOthers(){ const st=S.store; if(!st||!st.cool||!st.data) return; const at=S.leftAt||{}; let room=WARM_MAX, again=false;
+  Object.keys(st.data.projects).filter(id=>id!==S.pid&&id!==S.opening).map(id=>[id,projHeld(st.data.projects[id])]).filter(q=>q[1]>0).sort((a,b)=>(at[b[0]]||0)-(at[a[0]]||0)).forEach(([id,n])=>{ if(n<=room){ room-=n; return; } if(st.cool(id)) projRefresh(id); else again=true; });
+  if(again) coolSoon(5000); }
+const isColdProj=id=>!!(S.store&&S.store.isCold&&S.store.isCold(id));
+// Values of a project wanted while it is not the one open (copied from, backed up): read, then used through this list's entry.
+async function warmProj(id){ if(isColdProj(id)){ await S.store.warm(id); projRefresh(id); } coolSoon(); return S.projects.find(q=>q.id===id)||null; }
+// A project whose values are not in memory: read first, the project on the desk staying until they are here.
+let openP=null;
+function openWhenRead(id){ if(S.opening===id&&openP) return openP; S.opening=id; const nm=projName(S.projects.find(q=>q.id===id)); setStatus(`Opening “${nm}”…`);
+  return openP=S.store.warm(id).then(()=>{ projRefresh(id); if(S.opening!==id) return; S.opening=null; if(S.gone.has(id)||!S.projects.some(q=>q.id===id)) return; if(isColdProj(id)) throw new Error("its values are not there"); openProject(id); })
+    .catch(e=>{ if(S.opening===id) S.opening=null; setStatus("Saved",false); noteError(`“${nm}” could not be opened: ${e&&e.message||e}`,"storage"); toast(`“${nm}” could not be read from this browser's storage (${e&&e.message||e}).`); }); }
+// What a project left behind in the caches kept by column or by matrix.
+function dropCaches(){ d3LetGo(); PIPE_CACHE.clear(); RAWSER.clear(); HEATM.clear(); MXCOMP.clear(); FPM.length=0; }
+// Opens a project; what comes back is a promise when its values have to be read first (openProject(id) then, once it is on the desk).
 function openProject(id){
-  if(S.pid===id&&S.proj) return;
+  if(S.pid===id&&S.proj){ S.opening=null; return; }
+  if(isColdProj(id)) return openWhenRead(id);
+  S.opening=null;
   if(S.ws&&S.ws.edit) wsCommit(0,0,true);
   if(Object.keys(wsPatch).length&&wsPid===S.pid&&S.pid){ clearTimeout(wsTimer); const pp=wsPatch, l=wsLog; wsPatch={}; wsLog=null; save(pp,l); }
   pdCommit(); saveGraphLayout(); awayLeave();
+  if(S.pid&&S.pid!==id) (S.leftAt=S.leftAt||{})[S.pid]=Date.now(); dropCaches(); coolSoon();
   S.pid=id; setTimeout(()=>{ if(S.pid===id) awayOffer(); },900);
   if(S.store&&S.store.mode==="local"){ const nd=!!(S.store.dirty&&S.store.dirty[id]); setStatus(nd?"Not saved":"Saved",nd); } S.view=null; S.sel=null; S.anchor=null; S.draft=null; S.fitError=""; S.comments=[]; S.cReply=null; S.cEdit=null;
   S.ws={r:0,c:0,ar:0,ac:0,extra:0}; S.editing=false; S.wsSort=null; S.wsFind=null; { const fb=document.getElementById("wsFind"); if(fb) fb.hidden=true; }
@@ -35690,8 +35988,8 @@ function onProjects(list){ CM=null;
     else if(S.pendingOpen!==S.pid){ lost=S.proj&&!S.gone.has(S.pid)?projName(S.proj):null; leaveProject(S.pid); }
   }
   if(S.pendingOpen&&list.find(p=>p.id===S.pendingOpen)){ S.pendingOpen=null; const q=list.find(p=>p.id===S.pid); if(q){ S.proj=cloneProj(q); S.projSrc=q; } }
-  if(!S.pid&&list.length){ let last=null; try{ last=localStorage.getItem("kurve.last"); }catch(e){} openProject(list.find(p=>p.id===last)?last:list[0].id);
-    if(lost) toast(`“${lost}” was deleted elsewhere. This is “${projName(P())}”.`); return; }
+  if(!S.pid&&list.length){ let last=null; try{ last=localStorage.getItem("kurve.last"); }catch(e){} const id=S.opening&&list.some(p=>p.id===S.opening)?S.opening:list.find(p=>p.id===last)?last:list[0].id;
+    Promise.resolve(openProject(id)).then(()=>{ if(lost&&S.pid===id) toast(`“${lost}” was deleted elsewhere. This is “${projName(P())}”.`); }); return; }
   // With no project at all there is no worksheet to paste into, and the empty
   // state's own advice could not be followed. In this browser, make one.
   if(!S.pid&&!list.length&&S.store&&S.store.mode==="local"&&!S.readOnly&&!S.creating){
@@ -35825,8 +36123,11 @@ function pfUnpackCol(c,k){ if(!c||typeof c!=="object"||Array.isArray(c)) return 
 function pfComments(pid){ if(pid===S.pid) return (S.comments||[]).map(c=>clone(c));
   const m=S.store&&S.store.data&&S.store.data.comments&&S.store.data.comments[pid]; return m?Object.entries(m).map(([id,c])=>Object.assign({id},clone(c))):[]; }
 function pfDoc(pid){ const q=pid===S.pid?P():(S.projects||[]).find(x=>x.id===pid); if(!q) return null;
+  if(pid!==S.pid&&isColdProj(pid)) throw new Error("the project's values are not in memory");
   const pr=Object.assign({},q); delete pr.id; pr.cols=(q.cols||[]).map(pfPackCol); if(Array.isArray(q.mats)) pr.mats=matsMapZ(q.mats,z=>pfPackCol({data:z}).data);
   return {format:"kurve-project",fv:PF_FV,v:q.v||null,saved:new Date().toISOString(),by:who(),fp:(q.raw&&q.raw.fp)||"",project:pr,comments:pfComments(pid),extra:{}}; }
+// Any project's, its values read first when they are not in memory.
+async function pfDocOf(pid){ if(pid!==S.pid) await warmProj(pid); return pfDoc(pid); }
 async function pfGzip(text){ const s=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")); return new Response(s).blob(); }
 function pfCanWrite(){ return typeof CompressionStream!=="undefined"; }
 const PF_TYPES=[{description:"Kurve project",accept:{"application/x-kurve-project":[".kurve"]}}];
@@ -35851,9 +36152,13 @@ function pfMark(pid,name){ if(pid!==S.pid||S.readOnly) return; save({file:{name:
 // File › Back up every project…: one file with every project of this browser.
 async function backupProjects(){ if(!pfCanWrite()){ toast("This browser cannot write a project file (it has no CompressionStream)."); return; }
   flushEdits(); fpSettle();
-  const docs=(S.projects||[]).filter(q=>!S.gone.has(q.id)).map(q=>pfDoc(q.id)).filter(Boolean);
-  if(!docs.length){ toast("There is no project to back up."); return; }
-  const blob=await pfGzip(JSON.stringify({format:"kurve-backup",fv:PF_FV,saved:new Date().toISOString(),projects:docs}));
+  const ids=(S.projects||[]).filter(q=>!S.gone.has(q.id)).map(q=>q.id), docs=[];
+  if(!ids.length){ toast("There is no project to back up."); return; }
+  // A project at a time, compressed as it goes, so a backup needs the memory of the largest, not of all of them.
+  const cs=new CompressionStream("gzip"), out=new Response(cs.readable).blob(), w=cs.writable.getWriter(), enc=new TextEncoder(), put=t=>w.write(enc.encode(t));
+  await put(`{"format":"kurve-backup","fv":${PF_FV},"saved":${JSON.stringify(new Date().toISOString())},"projects":[`);
+  for(const id of ids){ let d=null; try{ const cold=isColdProj(id); d=await pfDocOf(id); if(d) await put((docs.length?",":"")+JSON.stringify(d)); if(d) docs.push(id); d=null; if(cold&&id!==S.pid&&S.store.cool(id)) projRefresh(id); }catch(e){ noteError(`A project was left out of the backup: ${e&&e.message||e}`,"storage"); } }
+  await put("]}"); await w.close(); const blob=await out;
   const d=new Date(), name=`Kurve backup ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.kurve`;
   if(await saveFile(name,blob,"application/gzip")) toast(`${docs.length} project${docs.length===1?"":"s"} backed up in ${name}.`); }
 // A file read and checked, nothing made: {doc} or {docs} (a backup), or {fail} in words.
@@ -39326,12 +39631,13 @@ ${DL([["Import, Export","Bring a file in; save the graph, data or a report."],["
 <h2>Saving</h2>
 <p>Every change is saved at once; the status bar says so. Used on its own, Kurve keeps projects in this browser and uploads nothing: to keep a copy elsewhere, or take it to another computer, ${DA("projects#files","save it to a file")}. In a shared workspace, everyone sees each change as it is made, and each person's name goes with their comments.</p>
 <p>Kurve open in two tabs of the same browser is one set of projects: a change in one tab shows in the other, and two tabs working on one project keep each other's changes. Projects are kept in the browser's own database, which can hold files of millions of rows (a share of the disk). If the browser ever refuses to store a change (the disk is full), the status bar says <em>Not saved</em> whenever that project is shown, a message says why, and leaving the page asks first; delete an old project or export this one, and the next change that is stored saves everything since. A browser without that database keeps projects in a few megabytes of its storage, as earlier versions did.</p>
+<p>Only the open project's values are in the computer's memory (and those of small projects you just left), so having many large projects costs nothing until one is opened; a large one takes a moment to read, and the status bar says <em>Opening…</em>.</p>
 <h2 id="files">Project files</h2>
 <p>${MP("File › Save to a file…")} (${K("Ctrl","S")}) writes the whole project as one <em>.kurve</em> file: its columns and their values, every step, peak set, band, fit, graph, label and style, the record of its original data with their check code, and its discussion. The first save asks where; for the rest of the session ${K("Ctrl","S")} writes the same file again, and the project's name in the title bar says (on hovering) which file and when. ${MP("File › Save a copy to a file…")} (${K("Ctrl","Shift","S")}) always asks. A browser that cannot ask where (Firefox, Safari) puts the file in your downloads each time.</p>
 <p>${MP("File › Open a project file…")} opens one, always as a new project beside those you have, under a name of its own: nothing already here is changed, and there is nothing to undo. A <em>.kurve</em> file chosen in the import dialog or dropped on the window opens the same way. The file is checked before anything is made: one that is not a Kurve project, is cut short or damaged, or was made by a newer Kurve is refused in words. Once it is open, its values' check code is worked out again and compared with the one the file names: the message says whether the values are as they were saved.</p>
 <p>${MP("File › Back up every project…")} writes every project of this browser into one file. Opened, it lists them; the ones ticked are restored, each as a new project.</p>
 <h2>Undo</h2>
-<p>${K("Ctrl","Z")} undoes and ${K("Ctrl","Shift","Z")} (or ${K("Ctrl","Y")}) redoes: steps, masks, peaks, bands, fits, labels, styles, worksheet edits. The Edit menu names what will be undone. <em>Edit › Undo list…</em>, or a right-click on the Undo or Redo button, lists every change that can be undone, the newest first with when it was made, and below them what can be redone: choose one to undo it and every change after it (or redo it and every change before it). Undo rewinds your own changes in this session; it never takes back a colleague's work or a comment. In the worksheet this holds cell by cell: what a colleague, or this project open in another tab, changed after your change stays when yours is undone.</p>
+<p>${K("Ctrl","Z")} undoes and ${K("Ctrl","Shift","Z")} (or ${K("Ctrl","Y")}) redoes: steps, masks, peaks, bands, fits, labels, styles, worksheet edits. The Edit menu names what will be undone. <em>Edit › Undo list…</em>, or a right-click on the Undo or Redo button, lists every change that can be undone (the last forty, or fewer when the values they replaced come to more than 256 MB), the newest first with when it was made, and below them what can be redone: choose one to undo it and every change after it (or redo it and every change before it). Undo rewinds your own changes in this session; it never takes back a colleague's work or a comment. In the worksheet this holds cell by cell: what a colleague, or this project open in another tab, changed after your change stays when yours is undone.</p>
 <h2>The log</h2>
 <p>The History window's <em>Log</em> tab lists every change with who made it and when. The report ends with it.</p>`},
 {id:"explorer", g:"Basics", t:"The Project Explorer", kw:"project explorer tree folder subfolder files workbook workbooks book sheets worksheet graphs hidden closed organise organize move drag rename delete filter origin alt+1 sidebar several many multiple select selection ctrl shift batch",
@@ -39769,13 +40075,13 @@ ${DL([["Coordinates","X is the angle and Y the radius (the usual), or X the radi
 <h2 id="waterfall">A series in depth</h2>
 <p>Select several curves and choose <em>3D waterfall</em> under <em>3D</em> in <em>Plot setup…</em>, or in ${MP("Plot › Plot the selected columns")}: each curve stands in its own row along Y, in their order and named by their columns, or with ${MP("3D › Up the side")} › <em>The series variable, at real spacing</em> at its value of the series (a number in their names, a header field, or values you type). A legend names them.</p>
 <h2 id="turn">Turning it</h2>
-<p>Drag on the graph to turn it: across turns it about the vertical axis (the azimuth), up and down tilts it (the elevation); Shift holds the angles to steps of 15°. The arrow keys turn it 5° a press (Shift 15°), as a drag would; a double-click or 0 puts back the first view, an azimuth of −60° and an elevation of 30°. Each turn is one step to undo, and a run of key presses one step. ${MP("3D › View")} in the graph's right-click menu has a few views and <em>Angles…</em> to type them. A large surface is drawn from every second or third row and column while it turns, and whole when let go.</p>
+<p>Drag on the graph to turn it: across turns it about the vertical axis (the azimuth), up and down tilts it (the elevation); Shift holds the angles to steps of 15°. The arrow keys turn it 5° a press (Shift 15°), as a drag would; a double-click or 0 puts back the first view, an azimuth of −60° and an elevation of 30°. Each turn is one step to undo, and a run of key presses one step. ${MP("3D › View")} in the graph's right-click menu has a few views and <em>Angles…</em> to type them. A very large surface is drawn from every second or third row and column while it turns (and more than 60 000 points from some of them), and whole when let go; the status bar says so.</p>
 <h2 id="set">Its settings</h2>
 <p>In the graph's right-click menu under <em>3D</em>, and in the Format pane's Layout page:</p>
-${DL([["Perspective","Nearer things larger, as a camera sees them; off, every part at one scale, so lengths along an axis can be compared."],["Surface","Coloured by its values; coloured with a mesh over it; a mesh with the hidden lines taken away; or a see-through mesh."],["On the floor","The surface's contour lines (at the map's levels, in their colours) or its colour map, drawn on the floor under it. The floor then goes half the values' height below them, so it shows; seen from below, it is left out."],["Box","The whole box, its back walls only, or no box (the three axes' edges then)."],["Grid on the walls","Lines on the back walls at the axes' numbers."],["Proportions and ranges…","The box's width, depth and height (1 : 1 : 0.75 at first), and each axis's range: a piece with a corner outside a range typed is left out, not cut."],["Drop lines","For points: a line from each point straight down to the floor, so its place over X and Y can be read."],["Colour by Z","For points: each in the colour map's colour of its height, with a colour bar."],["Filled to the floor","For a waterfall: each trace a curtain down to the floor, hiding the traces behind it."]])}
+${DL([["Perspective","Nearer things larger, as a camera sees them; off, every part at one scale, so lengths along an axis can be compared."],["Surface","Coloured by its values; coloured with a mesh over it; a mesh with the hidden lines taken away; or a see-through mesh. Past 40 000 pieces a mesh of every row and column would be solid ink, so its lines are every few rows and columns, 5 pixels apart or more, with an outline round each peak where the lines are hidden."],["On the floor","The surface's contour lines (at the map's levels, in their colours) or its colour map, drawn on the floor under it. The floor then goes half the values' height below them, so it shows; seen from below, it is left out."],["Box","The whole box, its back walls only, or no box (the three axes' edges then)."],["Grid on the walls","Lines on the back walls at the axes' numbers."],["Proportions and ranges…","The box's width, depth and height (1 : 1 : 0.75 at first), and each axis's range: a piece with a corner outside a range typed is left out, not cut."],["Drop lines","For points: a line from each point straight down to the floor, so its place over X and Y can be read."],["Colour by Z","For points: each in the colour map's colour of its height, with a colour bar."],["Filled to the floor","For a waterfall: each trace a curtain down to the floor, hiding the traces behind it."]])}
 <p>The axes' numbers go along the floor's edges nearest you and up the edge furthest left, as many as each edge has room for; their titles go beyond them (double-click one to type another). The status bar says the X, Y and value under the pointer, and the cell's row and column; over a point or a trace, its column, its values and its row.</p>
 <h2 id="export">Exporting</h2>
-<p>An export draws the surface as polygons, back to front, up to 40 000 of them; a larger surface goes into the SVG, PDF or EPS as an image, and the export says so. The box, the axes and the text are lines and letters either way.</p>`},
+<p>An export draws the surface as polygons, back to front, up to 40 000 of them; a larger surface goes into the SVG, PDF or EPS as an image, every piece of it drawn, and the export says so. The box, the axes and the text are lines and letters either way.</p>`},
 {id:"ternary", g:"Graph", t:"Ternary graphs", kw:"ternary triangle triangular three parts composition compositions mixture mixtures phase diagram gibbs triangle barycentric fractions percentages sum to one sum to 100 soil texture sand silt clay alloy three components de finetti",
  lead:"Three columns as the parts of a whole: each row divided by its sum and drawn as a point in a triangle, each corner one part.",
  body:`<h2>Making one</h2>
@@ -43649,7 +43955,7 @@ function combineDlg(into){
    source, and a step that reads another spectrum brings that one too. Every id
    is new, so nothing points back; the raw-data record, the log and the History
    name the project they came from. */
-function projSpectra(q){ return (q.cols||[]).filter(c=>c.role==="y"&&(c.src||(c.data||[]).some(v=>v!=null))); }
+function projSpectra(q){ return (q.cols||[]).filter(c=>c.role==="y"&&(c.src||colHas(c))); }
 function otherProjects(){ return S.projects.filter(q=>q.id!==S.pid&&!S.gone.has(q.id)&&projSpectra(q).length); }
 function stepReads(s){ const op=PIPE_OPS[s.op]; try{ return op&&op.deps?op.deps(s.p||{}).map(d=>d[0]):[]; }catch(e){ return []; } }
 function copySpectra(q,cids){
@@ -43675,6 +43981,8 @@ function copySpectra(q,cids){
 }
 function bringIn(groups,onto,gid){
   const p=P(); if(!p||S.readOnly) return;
+  // Their values may not be in memory (only the open project's are): read first.
+  if(groups.some(g=>isColdProj(g.q.id))){ const pid=S.pid; return Promise.all(groups.map(async g=>Object.assign({},g,{q:await warmProj(g.q.id)}))).then(gs=>{ if(S.pid===pid&&gs.every(g=>g.q&&!isColdProj(g.q.id))) bringIn(gs,onto,gid); },e=>writeErr(e)); }
   const empty=!allCols().some(c=>c.role!=="x"&&(c.data||[]).some(v=>v!=null));
   let cols=empty?[]:p.cols.slice(); const shown=[], brought=[], names=[], from=[], styles={};
   const own=!empty&&sheetCols().some(c=>c.role!=="x"&&c.data.some(v=>v!=null)), sid=own?newSheetId():empty?SHEET0.id:curSheet();
@@ -43733,7 +44041,8 @@ function bringInDlg(gid){
     if(groups.length) bringIn(groups,r.biOn,gid); });
 }
 // Opening a project from the list says what is in it.
-function switchProject(id){ if(id===S.pid) return; openProject(id); const p=P(); if(!p) return;
+function switchProject(id){ if(id===S.pid) return; const w=openProject(id); if(w) w.then(()=>{ if(S.pid===id) sayProject(); }); else sayProject(); }
+function sayProject(){ const p=P(); if(!p) return;
   const ns=yCols().filter(c=>c.src||(c.data||[]).some(v=>v!=null)).length, ng=graphIds().length;
   toast(`“${projName(p)}”: ${ns?`${ns} Y column${ns===1?"":"s"}`:"no data yet"}${ng>1?` on ${ng} graphs`:ns&&!ng?", nothing plotted yet":""}.`); }
 
@@ -44133,7 +44442,7 @@ async function deleteProject(){
   S.gone.add(pid); if(S.pendingOpen===pid) S.pendingOpen=null;
   try{ await S.store.remove(pid); }catch(e){ S.gone.delete(pid); writeErr(e); return; }
   if(S.pid===pid){ leaveProject(pid); const next=S.projects.find(q=>q.id!==pid&&!S.gone.has(q.id));
-    if(next) openProject(next.id); else if(S.store.mode==="local") onProjects(S.projects.slice()); else renderAll(); }
+    if(next) await openProject(next.id); else if(S.store.mode==="local") onProjects(S.projects.slice()); else renderAll(); }
   const q=P(); toast(q&&S.pid!==pid?`Deleted “${nm}”. This is “${projName(q)}”.`:`Deleted “${nm}”.`);
 }
 /* Off a project that has gone: its waiting edits are dropped, its layout

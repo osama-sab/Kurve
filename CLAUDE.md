@@ -1905,7 +1905,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   patch of matrices alone included, `snapshot`, `undoAfter`, `applySnapshot` through `cloneKey`), `matsEq`/`matsEq1`
   (the values compared as arrays: `undoMergeKey`, `mergeById(…, eq, cp)`, `mergeProj`, which also puts two tabs'
   books together book by book). The check code of a sheet of original data: `matFp` (at once up to `MAT_FP_SYNC`,
-  250 000 cells, else `matFpLater`, a row at a time in 12 ms slices, `MATFP`, each state's entry (`fpw`) filled when
+  250 000 cells, else `matFpLater`, a row at a time in 12 ms slices, one matrix at a time (`matFpNext`), `MATFP` the states waiting, each but the last as the cells that
+  differ from the next, each state's entry (`fpw`) filled when
   known, the record's own while the values are still the sheet's; `matFpEnsure` after a reload). Formulas:
   `matCompile` (compileExpr with the cell's `y` read as `y__`, as the grammar keeps y for a result), `matFxParse(src,
   self)` (`refs`: `y`, `i`, `j`, `m:<sheet id>`, `k:<constant id>`; another matrix of the same size, no circle,
@@ -2415,23 +2416,25 @@ graph first, with the taskbar kept at the bottom of the screen.
   numbered along the floor's edges nearer the viewer, Z up the vertical edge furthest left on the screen, each with `out`, the unit vector
   away from the box's middle; the back walls `back {x, y, z}`; the edges on two back walls `rear`, the rest `front`), `d3Cells(F, X, Y, Z,
   nx, ny, step)` (the vertices at the cells' centres, every step-th row and column; a cell with a corner missing or outside the ranges left
-  out; one whose projection is not convex split along its first diagonal; `{n, P (4 pairs a polygon), nv, dep, val, ri, ci, ri1, ci1, tri}`),
+  out; one whose projection is not convex split along its first diagonal; `{n, P (4 pairs a polygon), nv, dep, val, ri, ci, ri1, ci1, tri}`,
+  counted first so the arrays are no longer than the polygons), `d3Count` (how many cells would be drawn), `d3Places(F, x, y, z, n, step)`
+  (many points as `d3Fwd` places each, in arrays, `at` which of them),
   `d3Fit(items, k, c, kmax, c0, B0, B1)` (the largest scale, at most kmax, and the centre nearest c0 at which every box hanging from a
-  point c + k·a is inside the area), `d3Order(dep)` (the painter's order, ties in their order), `d3InvBilin`, `d3Inside`, `d3Flat` (the
+  point c + k·a is inside the area), `d3Order(dep)` (the painter's order, ties in their order; past 4096 by radix on the doubles' bits), `d3InvBilin`, `d3Inside`, `d3Flat` (the
   bench's). The page (before `buildPlot`): `D3_SURF` (map, mapmesh, mesh, lines), `D3_PROJ` (none, lines, map), `D3_BOX` (full, back, none),
-  `D3_VIEWS`, `D3_BUDGET` (40 000), `D3_LIVE` (20 000), `d3Wrap` (an angle into [−180°, 180°), left alone when it is), `d3Opts(cfg)` (the
+  `D3_VIEWS`, `D3_BUDGET` (40 000), `D3_LIVE` (20 000), `D3_TURN` (160 000), `D3_TURNP` (60 000), `d3Wrap` (an angle into [−180°, 180°), left alone when it is), `d3Opts(cfg)` (the
   graph's `d3` `{az, el, persp, box, surf, proj, grid, asp}`, junk read as the defaults or held to its range), `d3Cols`/`d3ColOf` (the colour
   map's colours as strings), `d3Svg(o)` (from `buildPlot` for the layout `3d` with a matrix: the title, the colour bar (its room its
   numbers' widest), the frame, each axis's numbers as many as its edge has room for (`ticksOf`) and its title along its edge (`labsOf`),
   fitted with the box by `d3Fit` (the fit of a drag's start kept while it lasts, `S.d3drag.fit`); the back walls `[data-d3wall]` and their
   grid `[data-d3grid]`, `[data-d3rear]`; the scene `sc` (the floor's contour lines or colour map when `proj` and seen from above, the floor
-  then half the values' height below them unless Z is typed; the cells from `d3Cells`, every k-th row and column while turned past
-  `D3_LIVE`, `geo.d3.coarse`; their order) drawn live into a canvas in a `foreignObject[data-d3cv]`, in a picture (another graph's, the
+  then half the values' height below them unless Z is typed; the cells from `d3Cells`; their order) drawn live into a canvas in a `foreignObject[data-d3cv]`, in a picture (another graph's, the
   away window's: `S.gctx`) as `image[data-d3img]` by `d3Raster`, in an export as `g[data-d3surf]` of paths up to `D3_BUDGET` and past it an
   image (`S.d3Rasterised`, `d3Note()` in the export's message); the front edges `[data-d3front]` (or the axes' `[data-d3axes]`), the ticks
   `[data-d3ticks]`, the numbers `text[data-d3num="k:v"]`, the titles `[data-axtitle="x|y|z"]`, the bar `[data-d3bar]`; `geo.d3 {F, dv, rx,
   ry, rz, mat, autos, coarse, sc}` with `heat` and `dist`), `d3Draw(ctx, sc)` (each cell stroked in its own colour against seams, not while
-  turned: `sc.fast`), `d3SvgOf`, `d3PaintLive` (after `renderPlot`'s innerHTML), `d3Hit(G, x, y)` (the frontmost cell under a point, its X,
+  turned: `sc.fast`), `d3SvgOf`, `d3PaintLive` (after `renderPlot`'s innerHTML: one canvas for good, `D3CV`, put in the new SVG and left as it is when the
+  scene on it is the one to draw), `d3Hit(G, x, y)` (the frontmost cell under a point, its X,
   Y and Z bilinear from its corners, or barycentric in a folded cell's triangle; the readout), `d3SetView(az, el, how, burst)` (one undo
   step, a burst of keys one, a log line), `setD3Key`, `d3DragTo` (the angles follow the pointer a frame at a time, Shift to 15°),
   `d3MenuItems` (the graph menu's *3D*: View with `D3_VIEWS` and *Angles…* `d3AnglesDlg` (`#d3Az`, `#d3El`), Perspective, Surface, On the
@@ -2443,16 +2446,28 @@ graph first, with the taskbar kept at the bottom of the screen.
   `#pdD3f`, `#pdD3c`, `#pdD3b`, `#pdD3g`, `#pdD3p`; `pdSet`'s `d3.` paths), the layout list offering 3D for any graph (7.8b); `d3` in
   `FMT_KEYS`, `z` in `AX_ALL` (`ax.z` its title and typed range), `AXN`, `helpFor` (`d3`). `graphDrawable()` (a matrix or points) is what the
   exports, *Copy the graph as a picture* and a graph's ⋯ menu ask (they asked the active column's points, so a matrix's graph could not be
-  exported from a project with no column). `tools/ref/plot2_d3.py` → `fixtures/plot2-d3.json`; ref-test's `d3Proj`, `d3Depth`, `d3Cells`,
+  exported from a project with no column). **Large surfaces** (23.12, D3_SPEC): more cells than `D3_BUDGET` (`D3_LIVE` while turned) are
+  no polygons: `sc.dense {F, X, Y, Z, nx, ny, step, floor}`, `sc.cells {n, dense: true}`, drawn by `d3DrawDense(ctx, sc)` through the pure
+  `d3Pixels(F, X, Y, Z, nx, ny, {x0, y0, w, h, s, step, col, lo, hi, floor, buf})` (`{col, id, zb, n}`: two rows of vertices at a time from
+  the nearest, a depth a pixel, a cell under 4 px wide filled a column of pixels at a time, a pixel at least, and in each column the
+  stretch already covered skipped) and `d3Down` (brought down from twice as fine), in bands of 4 million pixels; the mesh by `d3DrawMesh`
+  (every k-th row and column, 5 px apart or more, hidden by `zb`; an outline on `mesh`); `sc.hit` the cell in front at each pixel, which
+  `d3Hit` reads. While turned, every k-th row and column past `D3_TURN` (`sc.coarse`, `geo.d3.coarse`), the arrays reused (`D3BUF`). The
+  live scene is kept (`D3KEEP {key, sc}`, the key everything it is made of) so a redraw that changes nothing of it takes 4 ms; `d3LetGo()`
+  drops all of it (no 3D graph in front, another project). `d3FloorLines` keeps a matrix's contour lines (`D3FLOOR`, by its values).
+  `tools/ref/plot2_d3.py` → `fixtures/plot2-d3.json`; ref-test's `d3Proj`, `d3Depth`, `d3Cells`,
   `d3CellVal`, `d3Order`; the fuzzer's `d3Flat`. **Points and traces** (7.8b; before `d3Svg`): `d3Curves(o, dv, cfg, pal, forExport)` (the
   curves `buildPlot` hands over, `o.curves` `[{c, act, pts}]` (the active curve and those drawn with it): each with a Z column (its series'
-  `zcol`) its points `{x, y, z, i}` (`pts`), or for a `tmap` curve `triMapOf`'s triangles (`tri`); with none on any curve each a trace
+  `zcol`) its points as arrays (`pts`, `A` from `d3Pts(pts, zd)`, kept by the points, `D3PTS`), or for a `tmap` curve `triMapOf`'s triangles (`tri`); with none on any curve each a trace
   of the waterfall at `mapRows`' place (its order, or the series variable at real spacing, `rows`); one rule: a graph with a Z column on any
   curve is a graph of points, and a curve without one is left out (`left`, said under the graph `[data-d3left]`); `anyZ`, `sty` each
-  curve's style and name, the ranges `x`, `y`, `z`, `zc`), `d3Items(F, K, dv, nrm, pj, sc)` (each piece with its depth: `poly` a
+  curve's style and name, the ranges `x`, `y`, `z`, `zc`), `d3Items(F, K, dv, sc, many)` (each piece with its depth: `poly` a
   triangle coloured by its corners' mean Z, `seg` a segment of a line (joining the points in the order the curve's line joins them in 2D)
-  or a drop line to the floor (`dv.drop`), `sym` a symbol in the curve's colour or by Z (`dv.zcolor`), `trace` a waterfall's line with
-  its curtain to the floor (`dv.fill`, `base`)), `D3SYM` (a symbol's path per kind and size), `d3DrawItem`/`d3SvgItem` (`path[data-d3sym]`,
+  or a drop line to the floor (`dv.drop`), `sym` a symbol in the curve's colour or by Z (`dv.zcolor`), `trace` a waterfall's line (`px`, `py`, `at` the points in `pts`) with
+  its curtain to the floor (`dv.fill`, `base`); past `many` points (`D3_LIVE`, an export `D3_BUDGET`) the symbols are `sc.many`, arrays of
+  those not hidden under others (`d3Seen`), after the items in the order (`sc.ni`), laid into pixels when nothing lies between them
+  (`d3DrawMany`: `d3Mask`'s masks through the pure `d3Lay`), lines and traces what shows per half pixel (`d3Thin`), one drop line a
+  place on the floor), `D3SYM` (a symbol's path per kind and size), `d3DrawItem`/`d3SvgItem` (`path[data-d3sym]`,
   `[data-d3trace]`, `[data-d3curtain]`). `d3Opts` reads `drop`, `zcolor`, `fill` (true only). `d3Svg` takes `curves`: the cells and the
   items in one painter's order (`sc.nc` cells first, then `sc.items`), the axes' titles from the curve's X and Y and its Z column's name,
   or for a waterfall the series (`seriesLabel`) or *Column* up the side, its Y numbered by the columns' names in their order
@@ -3572,7 +3587,8 @@ graph first, with the taskbar kept at the bottom of the screen.
 - **Saving**: `save(patch, log)` writes at once; `saveSoon` (typing in the worksheet, column
   widths) waits 0.7 s, and any `save` before then carries the waiting patch with it, first
   (`wsPatch`, `wsPid`), as does a project switch.
-- **Undo**: `pushUndo(label)` before any mutation (the step keeps its `label` and time `t`, kept
+- **Undo**: at most `UNDO_MAX` (40) steps, fewer when the arrays only they hold pass `UNDO_BYTES` (256 MB; `undoTrim`, the last three
+  always kept). `pushUndo(label)` before any mutation (the step keeps its `label` and time `t`, kept
   when it moves to the redo stack and back), `undo`/`redo`; **the undo list** (roadmap 6, slice 1):
   `undoListItems()` (this project's run at the top of each stack, `undoRun`, newest first with
   how long ago, then Redo), `undoMany(k, re)` (k steps, each as Ctrl+Z, one message with *Redo
@@ -3608,8 +3624,16 @@ graph first, with the taskbar kept at the bottom of the screen.
   of 256 or more, under a key of their own, `akey(pid, arr)` through the `AKEY` WeakMap; the
   record holds `{$a: key}`, `toRec`/`fromRec`, `recKeys`; stored as a `Float64Array` with NaN for a
   missing value by `idbPack` when every value is a finite number or null, read back by `idbUnpack`
-  on every path) and `comments`. Memory has every project
-  and is what the page reads: `save(pid, patch)` puts `cloneProj(patch)` into memory and emits at
+  on every path) and `comments`. **Only the open project's values are in memory** (23.12, DESIGN.md): every other project is *cold*,
+  whole but for its large arrays, each the name it is stored under (`idbStub`: `{$a, n, e}`, `e` when none is a value, one object a key;
+  `isStub`, `isCold(pid)`, `coldRec`, `mapArrs(p, f)`). `load` makes all cold and warms the one that will open; `warm(pid)` reads a
+  project's values (the record and its arrays together, another tab's version taken; about two million values at a time; an array still
+  alive elsewhere, an undo step's, reused through `LIVEARR`'s WeakRefs, so it stays the same array), `cool(pid)` lets them go once all
+  are stored and nothing waits to be written. `openProject(id)` of a cold one is `openWhenRead(id)` (a promise; the status says
+  *Opening…*, the project on the desk stays till then; `S.opening`); `coolSoon()`/`coolOthers()` cool the others 3 s after one is left,
+  the last left kept while they come to `WARM_MAX` (10⁶) values. **Whatever reads another project's values asks `await warmProj(id)`
+  first** (`bringIn`, `pfDocOf`; `pfDoc` throws on a cold one) and takes it again from `S.projects`; whether a column has values is
+  `colHas(c)`. `dropCaches()` empties what is kept by column or matrix when another project opens. Memory is what the page reads: `save(pid, patch)` puts `cloneProj(patch)` into memory and emits at
   once (synchronously, as before), then queues a write (`queue`, per project, coalescing): one
   transaction reads the record and writes it, only the arrays not yet stored (`have`), and drops
   the arrays the project no longer names. When the stored `_rev` is not the one this tab last read
@@ -4713,6 +4737,11 @@ files alone, so a newer NumPy does not rewrite the rest) and `tools/ref/diff-fuz
 [n]` (`FUZZDUMP=file` writes every failing case in full) throws random cases at the same functions (`xlsxBytes`: random sheets
 written by Kurve, every cell read back by openpyxl and pandas; both need Python 3.13 and the packages in `$PYREF`,
 see the README; `tools/ref/run.mjs` is the pure blocks under node, any function by name).
+`node tools/mem-test.mjs [path]` (Playwright; `ONLY="Projects"` runs the sections so named; half a minute) measures what large projects
+hold after a garbage collection against budgets (a 3D surface of 4 million cells, twelve 3D graphs, 300 000 points, five projects
+stored, forty values typed into a large matrix) and checks what holding less could break: a surface drawn into pixels against the
+polygons, the readout, two tabs with a project whose values are not in memory, undo after leaving one, copying from one and a backup,
+the check codes of values typed quickly. Run it after touching the 3D drawing, storage, undo or a cache.
 `node tools/perf.mjs [path]` measures what a person waits for (boot; a million rows: save, a value
 typed, draw, zoomed draw, worksheet, saved to a project file and opened from one; one-way ANOVA of a million
 values and Tukey's 45 pairs; rank tests of a million values; 2000 columns:
@@ -5990,6 +6019,16 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 - **Two notions of "what I am working on" disagree.** The worksheet's selection and the active column were different things, and
   a command took the one the person could not see. What is selected is what is worked on.
 - **A name shown must name one thing.** "Intensity" three times in a list is no choice at all.
+- **A picture keeps what it was made from unless told not to.** A 3D graph kept a polygon of 200 bytes for each of 4 million cells
+  after drawing them, and a save drew them all again. What is kept after a drawing is what the next question needs: the cell under each
+  pixel, not the cells. And a redraw first asks whether anything it draws has changed.
+- **Fewer cells is not the same picture.** Drawing every fourth cell of a scan would have been the easy saving, and would have lost an
+  emitter one cell wide. All cells are looked at; only what is hidden or under a pixel is left out.
+- **What is in memory and what is stored are two sizes.** The page's start read every project whole, because the list of projects was
+  the projects. A list needs names and counts; the values are read when a project is opened. Anything that reads another project's
+  values must say so (`warmProj`), and what cannot run without them fails loudly rather than writing a stub.
+- **A count is not a limit on memory.** Forty undo steps are nothing for text and 1.3 GB for a large matrix. A list that keeps values is
+  held to their size.
 - **Bash reads a script as it runs it.** `tools/suite.sh` was edited while a run of it was under way, and the run read the new
   lines from the old offsets and ended in a syntax error, its summary lost. Run the suite on a snapshot (`--snap`) when its
   files may change meanwhile, or leave them alone until it ends.
@@ -6907,7 +6946,19 @@ scale, border, ImageJ's fill from the display or empty, the labels drawn over th
 whole matrix, or along a line, flipped, turned, stretched by the slices' spacing; a stack of its own) and Images to Stack's Scale
 (smallest) and Scale (largest); every cell ImageJ 1.54f's (a second port in Python). F.5 is done. Next F.6, the tools and selections.
 
+Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
+Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
+scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
+only the open project's values in memory (eight projects of 21 MB: 165 MB to 25, the start's peak 1.1 GB to 440 MB); undo held to
+256 MB. `tools/mem-test.mjs` holds each to a budget; D3_SPEC's *Large surfaces* has the figures. Next, as before: F.6 or the objective
+test, the user's choice.
+
 ## Known gaps
+
+- Memory: the open project is in memory whole, so one project larger than the browser gives a page (about 4 GB in Chrome, less on a
+  small computer) cannot be opened, and two tabs each hold their own; a matrix's values take 8 bytes a cell, or about 16 once one cell is
+  empty; an analysis, a fit or an export works on copies of its columns while it runs. With no IndexedDB (localStorage) or in a shared
+  workspace every project's values are still in memory
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
   at once by the Explorer's selection); the second folder's graph still minimises the first (DESKTOP_SPEC D.5); files dropped on
@@ -7268,7 +7319,8 @@ whole matrix, or along a line, flipped, turned, stretched by the slices' spacing
   (as in an overlay); no lighting or shading, no transparency, no 3D bars or pies, no symbols sized by a column in 3D, projections on the
   floor only (not the walls), linear axes only, no error bars in 3D (a Z error column is kept and not drawn);
   the ranges are typed, not zoomed by the pointer; the painter's algorithm is exact for one surface seen from one side, so a surface
-  that folds over itself can draw a far piece over a near one where their depths cross; a picture of a 3D graph not in front, and the
+  that folds over itself can draw a far piece over a near one where their depths cross (not past 40 000 cells, where each pixel keeps
+  the nearest); a mesh past 40 000 cells is every few rows and columns; a picture of a 3D graph not in front, and the
   window of its own on another display, draw it as an image; the readout names the cell, not a point between the cells' centres
 - Templates: a curve is matched by its column's name, else its place (not by unit or by a pattern); the columns a curve reads
   beside its Y are found by name on its sheet only; a template keeps no annotations, titles, typed ranges or breaks (a template
@@ -7360,8 +7412,7 @@ whole matrix, or along a line, flipped, turned, stretched by the slices' spacing
   exports draw every point. A fit, the peak finder and the processing use every point, so a fit
   of 200 000 points takes seconds, run on the page
 - Storage in this browser is IndexedDB, as large as the browser lets a page be (a share of the
-  disk); every project is in memory while the page is open, so many projects of millions of rows
-  need that much memory. Two tabs changing the same cell keep the later value, and other parts
+  disk). Two tabs changing the same cell keep the later value, and other parts
   of a project (a graph's settings, the annotations) are put together whole, the later tab's
   winning; in a shared workspace (claude.ai) two colleagues' changes to the columns at the same
   moment still keep the later list. A browser with no IndexedDB keeps projects in localStorage,

@@ -139,7 +139,7 @@ const cur3 = p => read(p, () => { const g = graphOf(S.gid), G = S.geo && S.geo.d
     leg: [...document.querySelectorAll("#plot [data-legd3]")].map(e => e.textContent), y: [...document.querySelectorAll('#plot [data-d3num^="y:"]')].map(e => e.textContent), undo: undoStack.length }; });
 // A place on the plot away from every point and trace, where a right-click gives the graph's own menu.
 const blank = p => read(p, () => { const r = document.getElementById("plot").getBoundingClientRect(), it = S.geo.d3.sc.items || [], pts = [];
-  it.forEach(i => { if (i.k === "sym") pts.push([i.x, i.y]); if (i.k === "trace") i.P.forEach(q => pts.push([q[0], q[1]])); if (i.k === "poly") pts.push([i.P[0], i.P[1]]); });
+  it.forEach(i => { if (i.k === "sym") pts.push([i.x, i.y]); if (i.k === "trace") i.px.forEach((x, j) => pts.push([x, i.py[j]])); if (i.k === "poly") pts.push([i.P[0], i.P[1]]); });
   let best = null, bd = -1; for (let x = 30; x < r.width - 30; x += 25) for (let y = 40; y < r.height - 30; y += 25) { let d = Infinity; pts.forEach(q => { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y)); }); if (d > bd) { bd = d; best = [x, y]; } }
   return { x: r.left + best[0], y: r.top + best[1] }; });
 async function menu3(p, ...path) {
@@ -204,7 +204,7 @@ await page("Points and traces in depth", async p => {
   check("3D › Up the side: the series variable, a number in their names: the traces at 20 to 300 K, Y numbered so", Math.min(...yv) >= 0 && Math.max(...yv) >= 250 && /name/.test(s.autos.y), JSON.stringify([yv, s.autos.y]));
   await menu3(p, "3D", "Filled to the floor"); s = await cur3(p);
   check("3D › Filled to the floor: each trace a curtain down to the floor", s.fill === 5 && s.d.fill === true, JSON.stringify([s.fill, s.d]));
-  const tp = await read(p, () => { const r = document.getElementById("plot").getBoundingClientRect(), sc = S.geo.d3.sc; for (let k = sc.order.length - 1; k >= 0; k--) { const i = sc.order[k]; if (i >= sc.nc && sc.items[i - sc.nc].k === "trace") { const q = sc.items[i - sc.nc].P[60]; return { x: r.left + q[0], y: r.top + q[1] }; } } return null; });
+  const tp = await read(p, () => { const r = document.getElementById("plot").getBoundingClientRect(), sc = S.geo.d3.sc; for (let k = sc.order.length - 1; k >= 0; k--) { const i = sc.order[k]; if (i >= sc.nc && sc.items[i - sc.nc].k === "trace") { const it = sc.items[i - sc.nc]; return { x: r.left + it.px[60], y: r.top + it.py[60] }; } } return null; });
   await p.mouse.move(tp.x, tp.y); await W(p, 300); ro = (await p.locator("#readout").textContent()).trim();
   check("the status bar reads a trace's point: its column, the wavenumber, the value", /^\d+ K\s+Wavenumber [\d.]+ cm/.test(ro) && /\(row \d+\)$/.test(ro), ro);
 

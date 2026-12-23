@@ -48,8 +48,9 @@ points to check in Origin marked *(to confirm)*: [3D graphs](https://www.originl
 5. **Turned by the pointer and the keys.** A drag on a 3D graph turns it (in the Zoom and Pan tools: a 3D graph has no box
    zoom or pan), Shift holding it to steps of 15°; the arrow keys turn it by 5° (Shift 15°), 0 or a double click goes back
    to the default view; the angles are typed in the Format pane and the graph's 3D menu. A turn is one undo step, saved when
-   the pointer is let go; while it is held only the drawing changes. Past 20 000 primitives a surface is drawn from every
-   k-th row and column while it is turned (k the least that keeps it under), whole when let go, said in the status bar.
+   the pointer is let go; while it is held only the drawing changes. Past 160 000 cells (20 000 until 23.12, *Large surfaces*) a
+   surface is drawn from every k-th row and column while it is turned (k the least that keeps it about there), whole when let go,
+   said in the status bar.
 6. **The axes are read where they are seen.** Numbers on the floor's two edges nearest the viewer (X and Y) and on the
    vertical edge furthest left on the screen (Z), each a round step (`niceTicks`) of its range, as many as the edge has room
    for on the screen, its title beyond them set along the edge, upright (as built: titles first set level took the width a
@@ -145,3 +146,34 @@ flow found Plot setup marking a column ticked as Z for a 3D kind as a colour: wh
 A surface of 200 × 200 cells drawn on screen in under 120 ms; turned at 30 frames a second (under 33 ms a frame, coarser while
 turned past 20 000 cells); a 3D scatter of 20 000 points turned at 30 frames a second. `perf.mjs` gains each (7.8a: 84 ms drawn, a
 frame turned 20 ms).
+
+## Large surfaces
+
+Added 23.12, from the user's report of memory running out. Past 40 000 cells (decision 4's budget; 20 000 while turned) no polygon is
+made or kept:
+
+- **`d3Pixels`** fills the cells straight into 32-bit pixels, two rows of vertices at a time. A pixel keeps the nearest depth, so the
+  order of drawing no longer matters to what is seen, and a surface that folds in front of itself is right where the painter's order
+  (decision 3) was only close. A cell is coloured by the mean of its corners, as before.
+- **Narrow cells** (under four pixels wide) are filled a column of pixels at a time from the lowest to the highest place there, one pixel
+  at least, so a peak one cell wide is not lost between the pixels' centres.
+- **From the nearest to the farthest**, each column of pixels remembers the stretch already covered and skips what falls behind it. A
+  noisy 2000 × 2000 scan took 7 s without this and 0.7 s with it. In perspective the order holds only with the eye outside the grid on
+  both axes; elsewhere the depth alone decides.
+- **On screen** it is worked out twice as fine and brought down (`d3Down`), so edges are smooth; in an export in bands of 4 million
+  pixels, so a large figure needs no more memory than a small one.
+- **The readout** reads which cell is in front at the pixel (`sc.hit`) and places its four corners again, where it searched every cell.
+- **The mesh** is every k-th row and column, 5 px apart or more, each line hidden where the surface is nearer by more than a hundredth
+  of the box, with an outline on the mesh that has no colours.
+
+Many points (past 20 000): those hidden under others are left out (`d3Seen`), the rest kept as arrays, not objects, and laid into
+pixels from masks of their shape (`d3Lay`). A line or a waterfall's trace keeps per half pixel what shows (`d3Thin`).
+
+Checked: against the same surface drawn by polygons, from four sides, in `tools/mem-test.mjs` (inside its outline under 1 % of the
+pixels off by more than a quarter of the scale; the readout's cell the same or beside it at 95 % of places). Measured, before and after:
+
+| | memory beyond the data | drawn | a frame turned |
+|---|---|---|---|
+| 2000 × 2000 cells | 770 → 1 MB | 15 400 → 700 ms | 21 → 70 ms (eight times the cells) |
+| twelve graphs of 512 × 512 | 108 → 2 MB | 860 → 60 ms each | 20 → 12 ms |
+| 300 000 points | 66 → 28 MB | 1020 → 330 ms | 790 → 100 ms |

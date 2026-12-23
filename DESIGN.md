@@ -3072,3 +3072,29 @@ a class, and what is still a guess is said.
   at its exact edge. Kurve says which and asks for fewer slices or a smaller spacing rather than make cells of nothing.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
+
+### 2026-12-23: memory, and large 3D graphs
+
+The user reported memory problems in large projects with 3D graphs. Measured first: a 3D graph of a 2000 × 2000 matrix held 1.1 GB
+and took 15 s to draw, again on every save; the page's start read every project's values, so eight projects of 21 MB each needed
+1.1 GB for a moment and kept 165. Decided:
+
+- **A surface of millions of cells is a picture, not a list of polygons.** Past 40 000 cells it is worked out pixel by pixel, from the
+  nearest cell to the farthest, and nothing is kept a cell. Every cell is still looked at: drawing only some of them would lose an
+  emitter one cell wide, which is the thing a scan is made to find, so a cell thinner than a pixel still takes one. The alternatives
+  were fewer cells (loses such peaks) and WebGL (a second renderer, unavailable where the browser has no graphics card for it, and not
+  what an export could use). 2000 × 2000 now holds 1 MB beyond the matrix and draws in 0.7 s.
+- **What did not change is not drawn again.** A save, a comment or another window redraws the graph; the scene and its canvas are kept
+  while everything they are made of is the same (4 ms).
+- **A dense mesh has its lines spread out.** Every row and column of 300 × 300 cells drawn as lines was solid ink. The lines are now 5
+  pixels apart or more, and a mesh without colours has an outline where the surface stands in front of what is behind it, so a peak
+  between two lines is still seen.
+- **Symbols nobody can see are not drawn.** Of 300 000 points most lie under others. They are left out from the front to the back; the
+  picture is the same but for slivers under half a pixel. Exports of up to 40 000 points still draw each one.
+- **Only the open project is in memory.** The others keep everything but their values, which are read when one is opened, copied from
+  or backed up. Projects just left stay while they are small (a million values in all), so going back and forth between two is instant.
+  The project on the desk stays until the next one has been read, rather than an empty desk; the status bar says *Opening…*.
+- **Undo is held to a size as well as a count.** Each value typed into a matrix of four million cells keeps the 32 MB it was before;
+  forty steps of that are more than a gigabyte. The oldest steps go past 256 MB, never the last three.
+- **Held by a test.** `tools/mem-test.mjs` measures what each of these holds after a garbage collection, so a change that brings it back
+  is seen the day it is made.
