@@ -44,7 +44,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 23.12
 
-- **Bug fixed: large projects with 3D graphs ran out of memory.** A surface of more than 40 000 cells is drawn straight into pixels and keeps no polygons (a 2000 × 2000 scan: 1.1 GB to 240 MB, 15 s to 0.7 s), a graph that has not changed is not drawn again, only the open project's values are in memory, and undo is held to 256 MB. [Read](ux/spec/D3_SPEC.md#large-surfaces) · [Read (the reasons)](DESIGN.md#2026-12-23-memory-and-large-3d-graphs)
+- **Bug fixed: large projects with 3D graphs ran out of memory.** A surface of more than 40 000 cells is drawn straight into pixels and keeps no polygons (a 2000 × 2000 scan: 1.1 GB to 240 MB, 15 s to 0.7 s), a graph that has not changed is not drawn again, only the open project's values are in memory, and undo is held to 256 MB. [Read](ux/spec/D3_SPEC.md#large-surfaces) · [Read (the reasons)](DESIGN.md#2026-12-23-memory-and-large-3d-graphs) · [Diff](https://github.com/osama-sab/Kurve/commit/d5476921a88dc5dc7ad98b2d13834a42f2387e84#diff-36009c88cdc4d432684e277c23c089d5d7b5c5cf9a54b2a1a503ebce5e14977e)
 
 ### 22.12
 
