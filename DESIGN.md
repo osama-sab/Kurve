@@ -3098,3 +3098,22 @@ and took 15 s to draw, again on every save; the page's start read every project'
   forty steps of that are more than a gigabyte. The oldest steps go past 256 MB, never the last three.
 - **Held by a test.** `tools/mem-test.mjs` measures what each of these holds after a garbage collection, so a change that brings it back
   is seen the day it is made.
+
+### 2026-12-23: Fiji's tools on the image (FIJI_SPEC F.6, its first half)
+
+- **One button for three lines, as ImageJ has it.** Fiji users know the small corner on the line tool; a right-click opens it there. A
+  second press does the same here, since a touch screen has no right-click and nobody finds a hidden menu by trying one.
+- **The Wand says why it took one cell.** ImageJ's Wand starts with a tolerance of 0, which on a mask is right and on a scan always
+  outlines the one cell clicked. A default tolerance would be a number Kurve made up; instead the message says what happened, with the
+  setting as its button, and the dialog says how much the values scatter.
+- **The Wand follows the threshold only while it is shown.** ImageJ uses a threshold whenever the image has one. Kurve keeps a matrix's
+  threshold with it after its red is switched off; an outline drawn by something not on the screen would look like a fault.
+- **What is drawn by hand is a polygon.** A freehand area and the Wand's outline are kept as corners with a word for how they were made.
+  Everything that already took a polygon (Measure, the histogram, FFT's regions, a stack's profile) takes them, with no second kind of
+  area to forget somewhere.
+- **The selection's numbers are in the foot, and are the selection's.** An oval's foot had said the numbers of the rectangle round it. It
+  now says those of the cells inside, as Measure would.
+- **A dialog that changes what is on the screen stands beside it.** The Wand's settings redraw the outline as they are typed, and a dialog in
+  the middle of the window covered it, over a dimmed image. It opens next to the outline with nothing dimmed.
+- **A narrow window keeps one row.** Four more tools made two rows at 1024 px. Below 820 px of window the tools stand closer together and
+  Plot is its picture.

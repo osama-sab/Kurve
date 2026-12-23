@@ -12,7 +12,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 - **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
-  and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; next F.6, the tools and selections. A scan's axes and colour bar shown at once (fixed 17.12). Then testing a confocal objective ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)).
+  and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6's tools (Freehand, segmented and freehand lines, Angle, the Wand, the Magnifying glass) done 23.12; next F.6's second half, Edit › Selection's commands. A scan's axes and colour bar shown at once (fixed 17.12). Then testing a confocal objective ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)).
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
@@ -44,6 +44,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 23.12
 
+- **F.6's first half done: Fiji's tools.** Freehand, segmented and freehand lines, Angle, the Wand (by a tolerance or the threshold, ImageJ's three modes) and the Magnifying glass on the image, each measured, profiled and kept; Restore selection; every outline, sample and length ImageJ 1.54f's. [Read](ux/spec/FIJI_SPEC.md#f6a-done)
 - **Bug fixed: large projects with 3D graphs ran out of memory.** A surface of more than 40 000 cells is drawn straight into pixels and keeps no polygons (a 2000 × 2000 scan: 1.1 GB to 240 MB, 15 s to 0.7 s), a graph that has not changed is not drawn again, only the open project's values are in memory, and undo is held to 256 MB. [Read](ux/spec/D3_SPEC.md#large-surfaces) · [Read (the reasons)](DESIGN.md#2026-12-23-memory-and-large-3d-graphs) · [Diff](https://github.com/osama-sab/Kurve/commit/d5476921a88dc5dc7ad98b2d13834a42f2387e84#diff-36009c88cdc4d432684e277c23c089d5d7b5c5cf9a54b2a1a503ebce5e14977e)
 
 ### 22.12

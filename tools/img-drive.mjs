@@ -258,7 +258,7 @@ await page(async p => {
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 8)); await p.waitForTimeout(100);
   const tools = await p.evaluate(s => [...document.querySelectorAll(s + " [data-mxt]")].map(b => [b.dataset.mxt, b.getAttribute("aria-checked")]), W);
-  check(`ImageJ's six tools on the image's bar in Fiji's order (FIJI_SPEC F.1), then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "rect,oval,poly,line,point,hand,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
+  check(`ImageJ's tools on the image's bar in Fiji's order (FIJI_SPEC F.1, F.6), then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "rect,oval,poly,free,line,angle,point,wand,zoom,hand,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
   const st = () => p.evaluate(() => { const s = mxSt(mxBid(matWinIds()[0])); return { r: s.r, c: s.c, er: s.er, ec: s.ec, roi: s.roi, draft: s.draft, roiId: s.roiId, tool: s.tool }; });
   const drag = async (a, b, steps = 8) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps }); await p.mouse.up(); await p.waitForTimeout(80); };
   // a rectangle dragged over cells
@@ -317,7 +317,7 @@ await page(async p => {
   check(`Show all draws the other selections in ImageJ's cyan (the polygon's corners: ${cy} of 4)`, cy >= 3, cy);
   // the Results follow the matrix
   const before = await p.evaluate(() => { const a = anaList().find(x => x.kind === "ijrois"); return P().cols.find(c => c.ana === a.id && c.ak === "max").data[0]; });
-  await p.evaluate(() => { const st = mxSt(mxBid(matWinIds()[0])), q = mxSel(st); mxWrite(st.sid, [[q.r0, q.c0, 999999]], "typed into a cell"); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const st = mxSt(mxBid(matWinIds()[0])), s = matOf(st.sid), r = matBooks()[0].rois[0], { X, Y } = matXYOf(s); mxWrite(st.sid, [[matCellAt(Y, r.y0), matCellAt(X, r.x0), 999999]], "typed into a cell"); }); await p.waitForTimeout(500);
   const after = await p.evaluate(() => { const a = anaList().find(x => x.kind === "ijrois"); return P().cols.find(c => c.ana === a.id && c.ak === "max").data[0]; });
   check(`the Results follow the matrix: a value typed into the rectangle and its Max is ${after}`, before !== 999999 && after === 999999, JSON.stringify([before, after]));
   // results on the image: Find maxima's crosses in cyan, switched off

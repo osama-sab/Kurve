@@ -2186,6 +2186,28 @@ graph first, with the taskbar kept at the bottom of the screen.
   *Rotate, translate, bin*. `tools/ref/ij_transform.py` (the same classes again in Python, cos and sin by mpmath) →
   `fixtures/ij-transform.json`; ref-test's `ijTrans.rotate`, `.translate`, `.bin`, `.binMedian`, `.binMedian2`, `.canvas` (every cell, size
   and position, exact) and `ijTrans.scipy` (SciPy's ndimage.rotate and shift, order 1, and NumPy's block means, a cell inside the edges).
+  **Fiji's tools** (FIJI_SPEC F.6, its first half): in MAT (before kProfile) ImageJ 1.54f's `Wand.autoOutline` as `ijWandTrace(v, W, H, x0,
+  y0, {lo, hi, four, legacy, thr})` (the outline's corners on the pixels' edges; legacy: by sides, by corners too with a threshold or along
+  a line a pixel wide, the first edge met taken; else holes and neighbours passed over by java.awt.Polygon.contains) and `ijWandSel(M, {c,
+  r, mode "legacy"|"4"|"8", tol, thr {lo, hi}})` → `{pts, xs, ys, macro}` or `{fail}`; `ijLinePts(G, pts)` (PolygonRoi's floats: a whole
+  number a pixel's centre, less their least), `ijLineLen(G, pts, free)` (getLength; free getFloatSmoothedLineLength), `ijAngleAt(G, pts)`,
+  `ijBentProfile(M, {pts, free, single})` (ProfilePlot.getIrregularProfile: `d` i·pw, `s` the distance along the line, `late` a line that
+  starts within a pixel of the image's first, as ImageJ counts from it), `kBentProfile` (its shot-noise errors), `ijPtsBad`; `ijRegion`'s
+  polygons by the edges of each row (as fast for 20 000 corners). **A selection's kinds** (`IJ_ROI_KINDS`): `rect`, `oval`, `poly` (`sub`
+  "free" by hand, "traced" the wand's: a polygon to every reader), `line`, `pline` (`pts`; `sub` "free" a freehand line), `angle` (three
+  `pts`), `point`; `ijRoiName(r)` its name (roiWord). In ANA `ijPtsText`, `ANA_KINDS.ijprofile`'s `p.line` "line"|"pline"|"fline" with
+  `p.pts` (column `s`; a width and a fit are a straight line's), `IJ_ZREGIONS`' `pline`, `ijrois` rows for a bent line (`len`) and an angle
+  (`ang` alone). The page: `MX_TOOLS` in Fiji's order (rect, oval, poly, free, line, angle, point, wand, zoom, hand, reader, cross),
+  `MX_LINES` (`line`, `pline`, `fline` under one button, `st.lt` the last), `mxToolKey`, `mxSetTool`, `mxToolMore(id, b)` (a second press, a
+  right-click, ↓: the lines' menu, the wand's dialog; `[data-more]`), `st.draft` `{kind, sub, pts, cur}` ended by `mxPolyEnd`, `ROI_PTS`
+  (20 000 points a selection), `mxRoiBox(st, s)` (the cells round an area, what Crop and Copy take), `mxRoiKeepLast`/`mxSelectRestore`
+  (`st.lastSel`, Shift+E), `mxWand()`/`mxWandSet` (`kurve.wand` {mode, tol}), `mxWandThr` (the threshold while shown), `mxWandAt(id, cell,
+  quiet)`, `mxWandDlg(id)` (`#wdT`, `#wdM`, `#wdMsg`; live, put back on Cancel; beside the outline and nothing dimmed: `formDlg`'s `o.clear` {x, y, w, h},
+  `dlgBeside`, `mxRoiOnScreen`), `wandScatter`, `mxSelSay(st, s)` (the foot's words for a
+  selection that is no rectangle), `mxGeomOf(s)` (ijGeom kept per sheet), `mxIsLine`, `ijLineProfile(s, o)`; `ANA_FORMS.ijprofile`'s `#aPLk`,
+  `#aPLp`; the bar one row down to a window of 700 px by the container `mxb`. `tools/ref/ij_tools.py` → `fixtures/ij-tools.json`; ref-test's
+  `ijWand.legacy`, `.4`, `.8`, `ijBentProfile.samples`, `ijLineLen` (exact), `ijAngleAt`, and outside ImageJ `ijWand.scipy`,
+  `ijBentProfile.scipy`.
   **Image › Stacks** (FIJI_SPEC F.5, its first half): a stack is a book's matrices of one size, its slices in the book's order (`mxChans`; channels instead while the composite is on). In MAT `IJ_ZP` (`[key, ImageJ's name, prefix]`: avg, max, min, sum, sd, median), `ijFCmp` (Java's Float.compare: −0 before 0, NaN last), `ijZMedian`, `ijZProject(Zs, n, {method, start, stop, skip})` (ImageJ 1.54f's ZProjector on 32-bit slices: Average the double sum of the values with one over their count made float (doAverageFloatProjection); Max and Min from ∓Float.MAX_VALUE; Sum the float running sum; SD (n·Σv² − (Σv)²)/n from double sums, its root over n − 1 made float, 0 where not above 0; Median Arrays.sort's order, the two middle ones' float sum halved; where a slice is empty Sum, SD and Median leave the cell empty (ImageJ's NaN, 0, biased median), `skip` works them out over the slices with a value; `{z, empty, none, lost (cells whose SD sums cancel past nine digits), a, b, k, method}` or `{fail}`; the cells in any one order) and `ijZProfile(Ms, reg, {at})` (ZAxisProfiler: each slice's mean over `ijRegion`'s cells on slice `at`'s positions, FloatStatistics' double sum over the count made float; a straight line's (`kind` line) mean of `ijProfile`'s samples made float; `{mean, n, cells, region, geom}`). In ANA `IJ_ZP_CMD`, `IJ_ZP_SN`, `IJ_ZP_LAB`, `IJ_ZP_HOW`, `stackIns(ins)` (the slices, `which` "s", by `k`), `IJ_ZREGIONS` (`IJ_REGIONS` and line), `ijZRegOf`, `ijZRegText`, `ANA_KINDS.ijzproject` (`typed`, `typedWhat` "a stack", `mat`, `opensMat`, `baseOf` (*Max projection*); `p.mat` a slice, `method`, `start`, `stop`, `skip`; rows of what was done; its matrix `<PREFIX>_<book>`, the first slice's axes and lookup table; the method `run("Z Project...", …)`; notes for the empty cells and the cancelling sums) and `ANA_KINDS.ijzprofile` (`p.mat`, `region` and its edges, `pts` or a line's ends, `noise`, `t`; columns `sl`, `nm` (text), `z` (an X: the slices' positions, else `sl` is), `mean` (a Y), `sm` (its error, kMeasure's shot noise, not for a line), `n`; `report.ijz {mat, region}`). An analysis reads a stack by `a.in.stack` `{b (a book), nx, ny}` (`anaStackOf(a, p)`: the book's sheets of that size as they are now, so a slice added is read; `runAna` pushes each as `{which: "s", k, zv, zn, zu, book, mat}`, the worker job carries them; `anaSig`, `anaStale`, `anaClean`, `matFromAna` know it). The page (after `mxCompOn`): a book's `zpos` (`ZPOS_BY`: n, step with `z0` and `d` (ImageJ's voxel depth), key a header field; `name`, `unit`; `zposClean` in `matClean`), `zposKeyVal`, `zposKeyUnit`, `zposKeyName`, `zposKeys(ch)` (the fields every slice has as a differing number), `stackOf(b, s)` (`{ch, k, n, z, name, unit, by, key, auto, even, lost}`: with no `zpos` a field naming a z position taken by itself, metres in µm when X is; else the numbers), `stackLabel`, `mxStackOn(b, s)`; the strip `.mxstk` under the image (`mxStkDraw(id)` from `renderMatWin`: `[data-mxz]` prev, the slider `sl` (`.mxzsl`), next, play, `.mxzlab`), `mxStkGo(id, k)`, `mxStkStep(id, d)`, `MX_ANIM` (fps 7, bounce), `mxPlay(id, on)` (`st.play`), `mxAnimDlg` (`#anF`, `#anB`), `mxSetSliceDlg` (`#ssN`), `matAddSlice(bid)` (an empty matrix after the one shown), `ITS_METHODS`, `matOnto(s, W, H, how, empty)` (a matrix copied onto a larger size as ImageJ's Copy (center) or (top-left) places it, X and Y carried on), `matImagesToStackDlg(sid)` (`#itsN`, `#itsF` Title contains, `#itsM`, `#itsE`, `#itsK` Keep source images, ticks `[data-its]` (`itsS_<i>`), `#itsMsg`), `matImagesToStack(ids, {name, how, empty, keep})` (of one size moved into a new book, or copied with Keep or when an analysis made it; of different sizes copied; one undo step), `matStackToImages(bid)`, `matDispAll(sid)` (B&C's `[data-bca="all"]`, *All slices*), `mxStackItems(id)` (Image › Stacks in ImageJ's order, also Data › Matrix › Stacks), `ZP_KEY` (`kurve.zproj`, the last method), `stackChoices`, `stackOptsHtml`, `stackInp`, `ijzStart`, `ijzpStart` (the window's selection), `mxZProfile(id)` (Plot Z-axis profile at once), `ijzPlot`, `ijzShow`; `ANA_FORMS.ijzproject` (`#aZPm`, `#aZPa`, `#aZPb`, `#aZPo`, `#aZPk`, `#aZPmsg`) and `ANA_FORMS.ijzprofile` (`#aZFm`, `#aZFr`, `#aZFx0`…, `#aZFp`, `#aZFa`/`#aZFa2`, `#aZFb`/`#aZFb2` a line's ends, `#aZFn`, `#aZFt`, `#aZFmsg`); `matDimsDlg`'s *Slices at* (`.mdstk`: `#mdKb`, `#mdK0`, `#mdKd`, `#mdKk`, `#mdKn`, `#mdKu`, the book's `zpos` set in the same undo step); `mxDimText` begins *3/5;*; keys > or . and < or , (Alt ten) and \\ in `wireMxImg`. `tools/ref/ij_stacks.py` → `fixtures/ij-stacks.json`; ref-test's `ijZProject.<method>`, `.<method>Skip`, `ijZProfile.<region>` (exact).
   **Make Montage, Reslice and Images to Stack's scaling** (FIJI_SPEC F.5, its second half): in MAT ImageJ 1.54f's resize on 32-bit images
   (v top row first) in Java's float arithmetic: `ijResize(v, W, H, W2, H2, interp)` (FloatProcessor.resize of a whole image: the
@@ -4632,7 +4654,11 @@ Size's and Duplicate's (FIJI_SPEC F.4b: the NV scan's Image › Transform, Adjus
 enlarged to 87 × 87 with an angle refused, Translate… by 2.5 and −1 bilinear, Bin… 4 × 3 by ImageJ's median and the middle value with the
 row left over said and a factor refused, Canvas size… larger at the top left with the new cells empty and smaller in the middle, Duplicate…
 of a rectangle drawn on the image with a name taken and one a formula cannot read refused, and of the whole scan, Data › Matrix's Bin…,
-undo, a cell typed over followed by every result but the duplicates, a reload; the dialogs at 1024 and 390 px). `stacks.mjs` Image › Stacks' (FIJI_SPEC F.5a: five qudi scans of the NV sample at z 1.5 to 3.5 µm
+undo, a cell typed over followed by every result but the duplicates, a reload; the dialogs at 1024 and 390 px). `seltools.mjs` Fiji's
+tools' (FIJI_SPEC F.6a: an emitter of the NV scan outlined by the Wand at no tolerance, with one, and by the threshold, drawn round by
+hand, both measured by M, a segmented line across it with a corner added and taken out and its profile plotted by K, a freehand line, an
+angle, the magnifying glass, Restore selection, the manager's names, a reload; the profile's dialog with a segmented line; the bar at 1440,
+1024 and 390 px). `stacks.mjs` Image › Stacks' (FIJI_SPEC F.5a: five qudi scans of the NV sample at z 1.5 to 3.5 µm
 imported and gathered by Images to stack… into one book, moved; Image › Stacks in ImageJ's order after Color; the slider, the keys > . < , and
 Alt, ◀, the animation; Z project…'s Max, Average and the SD of slices 2 to 4 each the kind's, an SD of one slice refused; a cell cleared leaving
 the sum's cell empty and said, Leave empty cells out; Plot Z-axis profile of a rectangle plotted against z in µm from the headers, the means
@@ -6944,14 +6970,18 @@ second port in Python), a cell where a slice is empty left empty where ImageJ's 
 the story. F.5's second half done 22.12: ImageJ's resize (nearest, bilinear, bicubic, and with averaging when smaller), Make Montage (tiles,
 scale, border, ImageJ's fill from the display or empty, the labels drawn over the image), Reslice (from an edge of a rectangle or the
 whole matrix, or along a line, flipped, turned, stretched by the slices' spacing; a stack of its own) and Images to Stack's Scale
-(smallest) and Scale (largest); every cell ImageJ 1.54f's (a second port in Python). F.5 is done. Next F.6, the tools and selections.
+(smallest) and Scale (largest); every cell ImageJ 1.54f's (a second port in Python). F.5 is done.
+F.6's first half done 23.12: Fiji's tools on the image (Freehand, the segmented and freehand lines, Angle, the Wand by a tolerance or the
+threshold, the Magnifying glass), each measured, profiled and kept with the book, Restore selection; every outline, sample and length
+ImageJ 1.54f's (a second port in Python, and SciPy's labelled areas and interpolation beside). `tools/flows/seltools.mjs` the story. Next
+F.6's second half, Edit › Selection's commands.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
 only the open project's values in memory (eight projects of 21 MB: 165 MB to 25, the start's peak 1.1 GB to 440 MB); undo held to
-256 MB. `tools/mem-test.mjs` holds each to a budget; D3_SPEC's *Large surfaces* has the figures. Next, as before: F.6 or the objective
-test, the user's choice.
+256 MB. `tools/mem-test.mjs` holds each to a budget; D3_SPEC's *Large surfaces* has the figures. Then F.6, the
+user's choice; the objective test after FIJI_SPEC.
 
 ## Known gaps
 
@@ -7462,8 +7492,8 @@ test, the user's choice.
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
 - Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
   Image no Type, Canvas Size, Duplicate, Show Info, Stacks or Overlay; Analyze no Summarize, Set Measurements or Calibrate (F.3 to F.7);
-  Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's six and Kurve's two
-  (no Freehand, Angle, Wand, Text or Magnifying glass: F.6)
+  Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's ten and Kurve's two
+  (no Text, elliptical or rotated rectangle selection, selection brush or arrow; no Shift or Alt to add to a selection or cut from it)
 - Process › Binary (F.3): on a mask, a matrix of 0 and 255 only (ImageJ's 8-bit binary image; Make binary or Convert to mask makes
   one); Outline draws its line inside the objects, as ImageJ's documentation says (ImageJ's source read as written, with Black
   background, would draw it outside: not checked by running ImageJ); Make binary needs a threshold set on the matrix, else it opens
@@ -7488,7 +7518,7 @@ test, the user's choice.
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
 - qudi and ImageJ: qudi's classic and qudi-iqo-modules files are read (not qudi's HDF5 or NPY storage, a 3D scan, or a
   scan's pulsed or ODMR data); ImageJ's Measure, Find Maxima (its list of maxima: not the segmented image, the point selection
-  or the count alone) and Plot Profile of a straight line (no segmented or freehand line, no line wider than a pixel, no column
+  or the count alone) and Plot Profile of a line, straight, segmented or freehand (no bent line wider than a pixel, no column
   average of a rectangle) on a matrix, not Analyze Particles, thresholds or filters; checked against ImageJ 1.54f's arithmetic
   written out from its source and Pillow's reading, as ImageJ itself (its jar) was not run here (`tools/ref/ij/IJRef.java` is
   ready for it). Spots: a Gaussian on a flat background (no Airy pattern, no measured PSF, no sloping background in a window), seeds

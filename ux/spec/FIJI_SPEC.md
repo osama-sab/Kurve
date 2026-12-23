@@ -119,7 +119,7 @@ Kurve's noise is Java's random numbers from that seed, the same cells as ImageJ'
 **F.5 Stacks** (done 22.12: the slider, the slices' positions, Images to Stack, Z Project and Plot Z-axis Profile [first half](#f5a-done); ImageJ's resize, Make Montage, Reslice and Images to Stack's scaling [second half](#f5b-done)). <a id="f5"></a> Decision 5: the slider, Z Project (average, max, min, sum, SD, median), Plot Z-axis Profile,
 Make Montage, Reslice, Images to Stack.
 
-**F.6 Tools and selections.** <a id="f6"></a> Freehand, Angle, Wand (legacy and 8-connected, a tolerance), Text, Magnifying
+**F.6 Tools and selections** (the tools done 23.12: [first half](#f6a-done); Edit › Selection's commands and Text to come). <a id="f6"></a> Freehand, Angle, Wand (legacy and 8-connected, a tolerance), Text, Magnifying
 glass, segmented line; Edit › Selection's Fit Circle, Fit Ellipse, Fit Spline, Convex Hull, Make Inverse, Enlarge, Specify,
 Rotate, Scale, To Bounding Box, Create Mask, Line to Area.
 
@@ -133,6 +133,22 @@ Label, Save XY Coordinates.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.6, its first half, 23.12** <a id="f6a-done"></a>: Fiji's **tools** on the image, in Fiji's order: Freehand after Polygon, one
+button for the straight, segmented and freehand lines (as ImageJ's: a second press or a right-click lists them), Angle, Point, the
+**Wand** and the Magnifying glass before the Hand. The Wand is ImageJ 1.54f's `Wand.autoOutline` (`ijWandTrace`, `ijWandSel` in the MAT
+block): by a tolerance about the cell clicked or by the threshold shown, in its Legacy, 4-connected and 8-connected modes; its settings
+(a second press, or Edit › Options › Wand tool…) redraw the outline as they change. A segmented or freehand line is profiled as
+`ProfilePlot.getIrregularProfile` (`ijBentProfile`: steps of a hundredth of a cell, a sample a cell from the last), its length
+`PolygonRoi.getLength`'s, a freehand one's smoothed; the Angle tool's degrees `getAngleAsString`'s with the calibration. All are measured
+by M and the ROI Manager, profiled by K, kept with the book, and drawn as ImageJ draws them; Shift+drag adds a corner, Alt+click takes
+one out; **Restore selection** (Shift+E). The foot says an area's numbers, a line's length and an angle while they are drawn. Beyond
+ImageJ: a bent profile's distance along the line and its samples' shot-noise errors, and the Wand's one-cell outline explained. Checked
+against a second port in Python (`tools/ref/ij_tools.py`): 804 outlines' corners, 45 lines' samples and lengths exactly, 48 angles to
+8e-17 of 180°; outside ImageJ, the cells inside every 4- and 8-connected outline are SciPy's labelled area with its holes filled, and the
+samples `map_coordinates`' to 1.2e-16. Not done: the elliptical and rotated rectangle selections, the selection brush, arrows, wide
+bent lines (Straighten), Shift and Alt to add to or cut from a selection (with F.6's second half). The flow is
+`tools/flows/seltools.mjs`.
 
 **F.5, its second half, 22.12** <a id="f5b-done"></a>: ImageJ's **resize** in Java's float arithmetic (FloatProcessor.resize of a
 whole image, nearest, bilinear and bicubic, the quarter-pixel shift of its centre; resizeLinearly for one pixel wide or high; resize with

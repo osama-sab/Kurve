@@ -701,6 +701,30 @@ if (fixtures["ij-montage"]) {
     note("ijReslice." + lab, n, `${what}${at ? ", " + at : ""}`); }
 }
 
+/* ---- ImageJ's Wand, its profile along a segmented or freehand line, those lines' lengths and the Angle tool (FIJI_SPEC F.6): every
+   outline's corners, every sample, length and angle against tools/ref/ij_tools.py's port of ImageJ 1.54f (the count that differ, so 0
+   is every one equal; an angle as its share of 180°); outside ImageJ, the cells inside an outline against SciPy's label and
+   binary_fill_holes, and a profile's samples against map_coordinates ---- */
+if (fixtures["ij-tools"]) {
+  for (const c of fixtures["ij-tools"].cases) {
+    const { nx, ny, pw, ph } = c, z = new Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) z[(ny - 1 - j) * nx + (c.flipx ? nx - 1 - i : i)] = c.v[j * nx + i];
+    const ax = Array.from({ length: nx }, (_, i) => (c.flipx ? nx - 1 - i : i) * pw), ay = Array.from({ length: ny }, (_, j) => j * ph), M = { nx, ny, xs: ax, ys: ay, z };
+    const at = ([x, y]) => [x * pw, (ny - 1 - y) * ph], G = get("ijImage")(M, true).G;
+    for (const w of c.wand) { const what = `${c.name} from (${w.x}, ${w.y}), ${w.thr ? "threshold " + w.thr.join(" to ") : "tolerance " + w.tol}`;
+      const r = get("ijWandSel")(M, { c: c.flipx ? nx - 1 - w.x : w.x, r: ny - 1 - w.y, mode: w.mode, tol: w.tol, thr: w.thr && { lo: w.thr[0], hi: w.thr[1] } });
+      if (!w.xs) { note("ijWand." + w.mode, r.fail ? 0 : 1, what + ": none"); continue; }
+      note("ijWand." + w.mode, !r.fail && JSON.stringify([r.xs, r.ys]) === JSON.stringify([w.xs, w.ys]) ? 0 : 1, what + (r.fail ? ": " + r.fail : ""));
+      if (w.cells && !r.fail) { const g = get("ijRegion")(G, ax, ay, { kind: "poly", sub: "traced", pts: r.pts }), k = []; if (!g.fail) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (g.mask[y * g.w + x]) k.push((g.y0 + y) * nx + g.x0 + x);
+        note("ijWand.scipy", JSON.stringify(k) === JSON.stringify(w.cells) ? 0 : 1, `${what}, ${w.mode}-connected: ${g.fail || k.length + " cells against " + w.cells.length}`); } }
+    for (const l of c.lines) { const pts = l.pts.map(at), what = `${c.name}, ${l.pts.length} points from (${l.pts[0].map((q) => q.toFixed(2)).join(", ")})`, r = get("ijBentProfile")(M, { pts, single: true });
+      let bad = 0, why = ""; if (r.fail) { bad = l.v.length; why = r.fail; } else if (r.n !== l.v.length) { bad = l.v.length; why = `${r.n} samples against ${l.v.length}`; }
+      else l.v.forEach((q, i) => { if (!(r.v[i] === q || q == null && Number.isNaN(r.v[i])) || r.rx[i] !== l.at[i][0] || r.ry[i] !== l.at[i][1]) { bad++; if (!why) why = `sample ${i + 1}: ${r.v[i]} against ${q}`; } });
+      note("ijBentProfile.samples", bad, what + (why ? ": " + why : ""));
+      note("ijLineLen", (get("ijLineLen")(G, pts, false) === l.len ? 0 : 1) + (get("ijLineLen")(G, pts, true) === l.flen ? 0 : 1), what);
+      if (!r.fail) { let e = 0; l.inn.forEach((i, k) => { const q = l.scipy[k]; if (q != null && !Number.isNaN(r.v[i])) e = Math.max(e, Math.abs(r.v[i] - q) / 500); }); note("ijBentProfile.scipy", e, what); } }
+    c.angles.forEach((p, i) => note("ijAngleAt", Math.abs(get("ijAngleAt")(G, p.map(at)) - c.deg[i]) / 180, `${c.name}, ${p.map((q) => q.map((v) => v.toFixed(2)).join(", ")).join("; ")}`)); }
+}
+
 /* ---- ImageJ's Image › Stacks › Z Project and Plot Z-axis Profile (FIJI_SPEC F.5): every cell of each projection and every slice's mean
    against tools/ref/ij_stacks.py's port of ImageJ 1.54f (ZProjector's six methods, start and stop, Kurve's empty cells and Leave empty
    cells out; ZAxisProfiler's FloatStatistics means and a line's samples); the count of cells and means that differ, so 0 is every one equal ---- */

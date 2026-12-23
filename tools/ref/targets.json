@@ -381,6 +381,30 @@
  "ijResizeAvg.bicubic": {
   "tol": 0
  },
+ "ijWand.legacy": {
+  "tol": 0
+ },
+ "ijWand.4": {
+  "tol": 0
+ },
+ "ijWand.8": {
+  "tol": 0
+ },
+ "ijWand.scipy": {
+  "tol": 0
+ },
+ "ijBentProfile.samples": {
+  "tol": 0
+ },
+ "ijBentProfile.scipy": {
+  "tol": 1e-15
+ },
+ "ijLineLen": {
+  "tol": 0
+ },
+ "ijAngleAt": {
+  "tol": 2e-16
+ },
  "ijMontage.cells": {
   "tol": 0
  },

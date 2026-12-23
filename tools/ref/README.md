@@ -166,6 +166,11 @@ Six images (a field with empty cells, spots, 3 × 5, a column, a row, 2 × 2): 2
 kept as one Kurve must refuse, into `fixtures/ij-montage.json`; ref-test compares every cell exactly. Usage: `PYREF=$SC/pyref python3.13 -I
 tools/ref/ij_montage.py` (needs NumPy and mpmath, for ij_transform).
 
+`tools/ref/ij_tools.py` (FIJI_SPEC F.6) is ImageJ 1.54f's Wand (its three modes, a tolerance or a threshold), Plot Profile's samples along a
+segmented or freehand line, PolygonRoi's lengths and the Angle tool's degrees, on four images (noise with empty cells, few levels, a ring
+with an island and a line a cell wide, 3 × 2), into `fixtures/ij-tools.json`; SciPy's label, binary_fill_holes and map_coordinates beside.
+Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_tools.py`.
+
 `tools/ref/plot2_fixtures.py` (PLOT2_SPEC 7.1) is the charts of categories' numbers: each category's mean against exact rationals, its
 SD and SE, the t interval by SciPy, the median and quartiles (NumPy's linear) and the median's interval from the order statistics as
 the sign test gives it; the pies' shares and slices' ends from exact sums. `fixtures/plot2-cats.json`; ref-test's `catSummary.values`,
