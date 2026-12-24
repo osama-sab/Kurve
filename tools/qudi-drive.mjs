@@ -103,7 +103,7 @@ await page(async p => {
   await p.click(".mxwin [data-mxm=\"analyze\"]"); await p.waitForTimeout(200);
   const subs = await p.evaluate(() => [...[...document.querySelectorAll(".menu")].pop().querySelectorAll("[role^=menuitem]")].map(e => (e.querySelector(".mlab") || e).textContent.trim()));
   await p.keyboard.press("Escape"); await p.waitForTimeout(150);
-  check("the matrix window's Analyze: Measure, Analyze particles…, Set scale…, Histogram, Plot profile, Surface plot, Tools, as Fiji's, and Kurve's Spots… among the rest", subs.slice(0, 7).join("|") === "Measure|Analyze particles…|Set scale…|Histogram|Plot profile|Surface plot|Tools" && subs.includes("Spots…"), subs.join("|"));
+  check("the matrix window's Analyze: Measure, Analyze particles…, Summarize to Set measurements…, Set scale…, Calibrate…, Histogram, Plot profile, Surface plot, Gels, Tools, as Fiji's, and Kurve's Spots… among the rest", subs.slice(0, 14).join("|") === "Measure|Analyze particles…|Summarize|Distribution…|Label|Clear results|Set measurements…|Set scale…|Calibrate…|Histogram|Plot profile|Surface plot|Gels|Tools" && subs.includes("Spots…"), subs.join("|"));
   await p.click(".mxwin [data-mxm=\"file\"]"); await p.waitForTimeout(200); await mxItem(p, "Save as").hover(); await p.waitForTimeout(400);
   const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }), mxItem(p, "TIFF (.tif)").click()]);
   const bytes = readFileSync(await dl.path()), name = dl.suggestedFilename();

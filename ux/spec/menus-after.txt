@@ -248,6 +248,13 @@ Data
       Find maxima…  ## Q.4: a tenth of the values' range as the prominence to begin with
       Profile…  ## Q.4: the cells selected corner to corner, else across the middle row
       Histogram…  ## new (IMAGE_SPEC I.7): ImageJ's Analyze › Histogram of the selection or the whole (H on the image)
+      Summarize  ## new (FIJI_SPEC F.7)
+      Distribution…  ## new (FIJI_SPEC F.7)
+      Label  ## new (FIJI_SPEC F.7)
+      Clear results  ## new (FIJI_SPEC F.7)
+      Set measurements…  ## new (FIJI_SPEC F.7)
+      Set scale…  ## new (FIJI_SPEC F.7)
+      Calibrate…  ## new (FIJI_SPEC F.7)
       Save as a TIFF (.tif)  ## Q.2: a 32-bit TIFF with ImageJ's calibration
     Delete this matrix…  ## ↓
   Columns  ## ~ "Spectra"
@@ -497,7 +504,7 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
     Profile…  ## ImageJ's Analyze › Plot Profile of a straight line
     Objective test…  ## OBJECTIVE_SPEC: a shape by its size on a scan, the counts along lines through it, their widths beside theory
     Histogram…  ## new (IMAGE_SPEC I.7): ImageJ's Analyze › Histogram of the matrix in front, with its numbers
-    Tools  ## new (FIJI_SPEC F.7): as in Data › Matrix
+    Tools  ## ↓; new (FIJI_SPEC F.7): as in Data › Matrix
       Save XY coordinates…
       Fractal box count…
       Analyze line graph…
@@ -508,7 +515,7 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
       Synchronize windows
       Grid…
       Remove the scale bar
-    Gels  ## new (FIJI_SPEC F.7)
+    Gels  ## ↓; new (FIJI_SPEC F.7)
       Select first lane
       Select next lane
       Plot lanes
@@ -516,6 +523,14 @@ Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one
       Label peaks…
       Gel analyzer options…
     Analyze particles…  ## new (IMAGE_SPEC I.6): ImageJ's Analyze Particles
+    Results  ## ↓; new (FIJI_SPEC F.7): what is done with the ImageJ results, as the window's Analyze menu
+      Summarize
+      Distribution…
+      Label
+      Clear results
+      Set measurements…
+    Set scale…  ## ↓; new (FIJI_SPEC F.7): ImageJ's Analyze › Set Scale
+    Calibrate…  ## ↓; new (FIJI_SPEC F.7): ImageJ's Analyze › Calibrate
     Spots…  ## new (QUDI_SPEC Q.5): beyond ImageJ, each spot a fitted Gaussian with its errors
     Shift between scans…  ## new (QUDI_SPEC Q.8): beyond ImageJ, the drift or a back scan's lag with its error
   Statistics  ## ← the Statistics menu (DS2)
