@@ -756,6 +756,31 @@ if (fixtures["ij-select"]) {
     for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) if (inn(x, y) !== m[y * c.w + x]) bad++; note("ijSelFrom.cells", bad, what); });
 }
 
+/* ---- ImageJ's Analyze menu (FIJI_SPEC F.7): every measurement of 21 selections (the whole image, rectangles, ovals, polygons, freehand,
+   traced and composite areas, fitted ellipses) at square and oblong pixels, inside a threshold, with a threshold set and read from a second
+   image, a rectangle's profiles, distributions, the calibration's functions and optical densities, against tools/ref/ij_analyze.py's port of
+   ImageJ 1.54f; the calibration's fits by their sum of squares against SciPy's least from many starts ---- */
+if (fixtures["ij-analyze"]) {
+  const Q = fixtures["ij-analyze"], { W, H } = Q, flip = (v) => { const z = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) z.push(v[(H - 1 - r) * W + c]); return z; };
+  const Mo = (z, pw, ph) => ({ nx: W, ny: H, xs: Array.from({ length: W }, (_, i) => i * pw), ys: Array.from({ length: H }, (_, j) => j * ph), z }), z1 = flip(Q.z), zf = flip(Q.full), z2 = flip(Q.z2), thr = { lo: Q.thr[0], hi: Q.thr[1] };
+  const roi = (s, pw, ph) => { if (s.t === "all") return { kind: "all" }; if (s.b) { const [x, y, w, h] = s.b; return { kind: s.t, x0: x * pw, x1: (x + w - 1) * pw, y0: (H - 1 - y) * ph, y1: (H - y - h) * ph }; }
+    const at = (xs, ys) => xs.map((v, i) => [(v - 0.5) * pw, (H - 1 - (ys[i] - 0.5)) * ph]); if (s.t === "comp") { const pts = [], br = []; s.rings.forEach((r, i) => { if (i) br.push(pts.length); pts.push(...at(r[0], r[1])); }); return { kind: "poly", sub: "comp", pts, br }; }
+    return Object.assign({ kind: "poly", pts: at(s.xs, s.ys) }, s.t === "poly" ? {} : { sub: s.t }); };
+  const WAYS = [["sq", 0.25, 0.25, z1, {}], ["ob", 0.25, 0.5, z1, {}], ["lim", 0.25, 0.25, zf, { lim: thr, thr }], ["thr", 0.25, 0.25, z1, { thr }], ["red", 0.25, 0.25, z1, { z2 }]];
+  const NAME = { n: "values", area: "values", mean: "values", sd: "values", min: "values", max: "values", perim: "perimeter", circ: "shape", ar: "shape", round: "shape", solidity: "shape", major: "ellipse", minor: "ellipse", ang: "ellipse", feret: "feret", feretangle: "feret", minferet: "feret", feretx: "feret", ferety: "feret", pct: "fraction" };
+  Q.sels.forEach((s, k) => { for (const [way, pw, ph, z, o] of WAYS) { const w = s.want[way], g = get("ijMeasureSel")(Mo(z, pw, ph), roi(s, pw, ph), o), what = `selection ${k + 1} (${s.t}), ${way}`;
+    if (!w.n) { note("ijMeasureSel.values", g.fail ? 0 : 1, what + ": no cell"); continue; } if (g.fail) { note("ijMeasureSel.values", 1, what + ": " + g.fail); continue; }
+    for (const [key, v] of Object.entries(w)) note("ijMeasureSel." + NAME[key], v == null ? (g[key] == null || !Number.isFinite(g[key]) ? 0 : 1) : relErr(g[key], v, key === "ang" || key === "feretangle" ? 1e-12 : 0), `${what}, ${key}: ${g[key]} against ${v}`); } });
+  Q.rects.forEach((c) => { const [x, y, w, h] = c.b, g = get("ijRectProfile")(Mo(z1, 0.25, 0.5), { x0: x * 0.25, x1: (x + w - 1) * 0.25, y0: (H - 1 - y) * 0.5, y1: (H - y - h) * 0.5, vert: c.vert, single: true }), what = `rectangle ${c.b}${c.vert ? ", its rows" : ""}`;
+    if (g.fail || g.v.length !== c.v.length) { note("ijRectProfile.means", 1e9, what + ": " + (g.fail || g.v.length)); return; } note("ijRectProfile.means", c.v.filter((v, i) => !(v === g.v[i] || v == null && Number.isNaN(g.v[i]))).length + (g.d.every((d, i) => d === i * (c.vert ? 0.5 : 0.25)) ? 0 : 1), what); });
+  Q.dists.forEach((c) => { const g = get("ijDistribution")(c.v, c.o), w = c.want, what = `${c.name}, ${JSON.stringify(c.o)}`; if (g.fail) { note("ijDistribution.bins", 1e9, what + ": " + g.fail); return; }
+    note("ijDistribution.bins", ["n", "nin", "bins", "start", "size", "min", "max"].filter((q) => g[q] !== w[q]).length + (g.counts.join() === w.counts.join() ? 0 : 1), `${what}: ${[g.bins, g.start, g.size]} against ${[w.bins, w.start, w.size]}`); note("ijDistribution.stats", Math.max(relErr(g.mean, w.mean, Math.abs(w.max) * 1e-16), relErr(g.sd, w.sd, 1e-15)), what); });
+  Q.cal.forEach((c) => { c.x.forEach((x, i) => { if (c.f[i] != null) note("ijCalF", relErr(get("ijCalF")(c.fn, c.p, x), c.f[i], 1e-14), `${c.fn} at ${x}`); });
+    const e = get("ijCalFit")(c.X, c.Y, c.fn), n = get("ijCalFit")(c.X, c.N, c.fn), sp = Math.max(...c.Y) - Math.min(...c.Y); note("ijCalFit.exact", e.fail ? 1 : Math.sqrt(e.sse / c.X.length) / sp, `${c.fn}, values on the curve${e.fail ? ": " + e.fail : ""}`);
+    note("ijCalFit.least", n.fail ? 1 : Math.max(0, n.sse / c.sse - 1), `${c.fn}, scattered by 2 %: ${n.fail || n.sse} against ${c.sse}`); });
+  Q.od.forEach((v, i) => note("ijOD", relErr(get("ijOD")(i), v, 1e-16), "value " + i));
+}
+
 /* ---- ImageJ's Image › Stacks › Z Project and Plot Z-axis Profile (FIJI_SPEC F.5): every cell of each projection and every slice's mean
    against tools/ref/ij_stacks.py's port of ImageJ 1.54f (ZProjector's six methods, start and stop, Kurve's empty cells and Leave empty
    cells out; ZAxisProfiler's FloatStatistics means and a line's samples); the count of cells and means that differ, so 0 is every one equal ---- */

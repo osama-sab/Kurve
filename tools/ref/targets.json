@@ -417,6 +417,45 @@
  "ijAngleAt": {
   "tol": 2e-16
  },
+ "ijMeasureSel.values": {
+  "tol": 4e-16
+ },
+ "ijMeasureSel.perimeter": {
+  "tol": 0
+ },
+ "ijMeasureSel.shape": {
+  "tol": 3e-14
+ },
+ "ijMeasureSel.ellipse": {
+  "tol": 2e-14
+ },
+ "ijMeasureSel.feret": {
+  "tol": 2e-07
+ },
+ "ijMeasureSel.fraction": {
+  "tol": 0
+ },
+ "ijRectProfile.means": {
+  "tol": 0
+ },
+ "ijDistribution.bins": {
+  "tol": 0
+ },
+ "ijDistribution.stats": {
+  "tol": 4e-16
+ },
+ "ijCalF": {
+  "tol": 4e-16
+ },
+ "ijCalFit.exact": {
+  "tol": 1e-13
+ },
+ "ijCalFit.least": {
+  "tol": 1e-09
+ },
+ "ijOD": {
+  "tol": 4e-16
+ },
  "ijSelect.circle": {
   "tol": 0
  },

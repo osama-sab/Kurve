@@ -13211,19 +13211,26 @@ function ijParticles(M,o){ o=o||{}; const I=ijImage(M,true); if(I.fail) return I
    the axes 0 where the cells are not square to 1 %), feret, feretx, ferety (the end furthest left, in ImageJ's pixels), feretangle,
    minferet}. The whole matrix's perimeter is in X's unit (ImageJ leaves it in pixels). */
 function ijRingLen(G,R,sub){ const f=Math.fround, w=G.pw, h=G.ph, n=R.xs.length; if(n<3) return 0;
-  if(sub==="traced"&&R.xs.every(Number.isInteger)&&R.ys.every(Number.isInteger)&&R.xs.every((x,i)=>{ const j=i+1===n?0:i+1; return (x===R.xs[j])!==(R.ys[i]===R.ys[j]); })) return ijTracedPerim(R.xs,R.ys,w,h);
-  const X=R.xs.map(f), Y=R.ys.map(f), bx=ijLo(X), by=ijLo(Y), x=X.map(q=>f(q-bx)), y=Y.map(q=>f(q-by)), w2=w*w, h2=h*h, H=(a,b)=>Math.sqrt(a*a*w2+b*b*h2); let s=0;
+  const X=R.xs.map(f), Y=R.ys.map(f), bx=sub==="ellipse"?Math.floor(ijLo(X)):ijLo(X), by=sub==="ellipse"?Math.floor(ijLo(Y)):ijLo(Y), x=X.map(q=>f(q-bx)), y=Y.map(q=>f(q-by)), w2=w*w, h2=h*h, H=(a,b)=>Math.sqrt(a*a*w2+b*b*h2); let s=0;
+  // a traced outline, and a polygon whose sides all run along the cells' edges, a whole number of them each (PolygonRoi.isTraced)
+  if((!sub||sub==="traced")&&x.every(Number.isInteger)&&y.every(Number.isInteger)&&x.every((v,i)=>{ const j=i+1===n?0:i+1; return v===x[j]||y[i]===y[j]; })) return ijTracedPerim(x,y,w,h);
   if(sub==="free"){ const m3=(a,b,c)=>f(f(a+b)+c)/3; s+=H(m3(x[0],x[1],x[2])-x[0],m3(y[0],y[1],y[2])-y[0]); for(let i=1;i<n-2;i++) s+=H(f(x[i+2]-x[i-1])/3,f(y[i+2]-y[i-1])/3);
     s+=H(x[n-1]-m3(x[n-3],x[n-2],x[n-1]),y[n-1]-m3(y[n-3],y[n-2],y[n-1])); return s+H(f(x[n-1]-x[0]),f(y[n-1]-y[0])); }
   if(sub==="ellipse"){ for(let i=0;i<n;i++){ const j=i+1===n?0:i+1; s+=H(f(x[j]-x[i]),f(y[j]-y[i])); } return s; }
   for(let i=0;i<n;i++){ const j=i+1===n?0:i+1, a=f(x[j]-x[i])*w, b=f(y[j]-y[i])*h; s+=Math.sqrt(a*a+b*b); } return s; }
 function ijPerim(G,q){ if(q.k==="rect") return 2*q.w*G.pw+2*q.h*G.ph; if(q.k==="oval"){ const a=0.5*q.w*G.pw, b=0.5*q.h*G.ph; return Math.PI*(3*(a+b)-Math.sqrt((3*a+b)*(a+3*b))); }
   return q.k==="comp"?q.rings.reduce((s,R)=>s+ijRingLen(G,R,"traced"),0):ijRingLen(G,q,q.sub); }
+// Feret's diameters: from the convex hull, but an oval's its two axes (OvalRoi.getFeretValues; FeretX and FeretY in pixels as every other
+// selection's, where ImageJ gives an oval's alone in the unit), and a fitted ellipse's, its corners 0 and 36 the long axis's ends (EllipseRoi).
+function ijCaliper(q,P,hull,G){ if(q.k==="oval"){ const up=G.ph*q.h>G.pw*q.w; return {feret:up?q.h*G.ph:q.w*G.pw,angle:up?90:0,min:up?q.w*G.pw:q.h*G.ph,fx:q.x+(up?0.5*q.w:0),fy:q.y+(up?q.h:0.5*q.h)}; }
+  const F=ijFeret(hull.xs,hull.ys,G.pw,G.ph)||{}, x=P.xs, y=P.ys; if(q.k!=="poly"||q.sub!=="ellipse"||x.length!==72||G.pw!==G.ph) return F;
+  const ax=x[0]-x[36], ay=y[0]-y[36], bx=x[18]-x[54], by=y[18]-y[54], A=Math.sqrt(ax*ax+ay*ay), B=Math.sqrt(bx*bx+by*by); if(!(A>=B*(1-1e-6))||!(Math.abs(ax*bx+ay*by)<=1e-5*A*B)) return F;   // stretched since: no longer its axes
+  return Object.assign(F,{feret:A*G.pw,min:B*G.pw}); }
 function ijShape(M,r,o){ const G=o.G, R=o.R, xs=M.xs||matAxis(M.x,M.nx), ys=M.ys||matAxis(M.y,M.ny), q=ijSelQ(G,xs,ys,r&&r.kind?r:{kind:"all"}); if(q.fail) return q;
-  const f=Math.fround, perim=ijPerim(G,q), P=ijFloatPoly(q); if(q.k==="poly"){ const bx=ijLo(P.xs), by=ijLo(P.ys); P.xs=P.xs.map(v=>f(f(v-bx)+bx)); P.ys=P.ys.map(v=>f(f(v-by)+by)); }
-  let mask=R.mask; if(o.lim){ const z=o.z2||M.z; mask=new Uint8Array(R.w*R.h); for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ if(R.mask&&!R.mask[y*R.w+x]) continue; const v=z[G.row(R.y0+y)*M.nx+G.col(R.x0+x)]; if(v!=null&&v>=o.lim.lo&&v<=o.lim.hi) mask[y*R.w+x]=1; } }
+  const f=Math.fround, perim=ijPerim(G,q), P=ijFloatPoly(q); if(q.k==="poly"){ const el=q.sub==="ellipse", bx=el?Math.floor(ijLo(P.xs)):ijLo(P.xs), by=el?Math.floor(ijLo(P.ys)):ijLo(P.ys); P.xs=P.xs.map(v=>f(f(v-bx)+bx)); P.ys=P.ys.map(v=>f(f(v-by)+by)); }
+  let mask=R.mask; if(o.lim){ const z=o.z2||M.z; mask=new Uint8Array(R.w*R.h); for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ if(R.mask&&!R.mask[y*R.w+x]) continue; const v=z[G.row(R.y0+y)*M.nx+G.col(R.x0+x)]; if(!(v!=null&&(v<o.lim.lo||v>o.lim.hi))) mask[y*R.w+x]=1; } }   // an empty cell is neither below nor above it, and stays, as ImageJ's NaN
   const ef=ijEllipseFit(mask,R.w,R.h,R.x0,R.y0), ps=Math.abs(G.pw-G.ph)/G.pw<0.01?G.pw:0, major=ef.major*ps, minor=ef.minor*ps, all=!r||!r.kind||r.kind==="all";
-  const hull=ijHull(P.xs,P.ys), F=ijFeret(hull.xs,hull.ys,G.pw,G.ph)||{}, ca=all?o.n:ijHullArea(hull.xs,hull.ys), fin=v=>Number.isFinite(v)?v:null; let circ=perim===0?0:4*Math.PI*(o.area/(perim*perim)); if(circ>1) circ=1;
+  const hull=ijHull(P.xs,P.ys), F=ijCaliper(q,P,hull,G), ca=all?o.n:ijHullArea(hull.xs,hull.ys), fin=v=>Number.isFinite(v)?v:null; let circ=perim===0?0:4*Math.PI*(o.area/(perim*perim)); if(circ>1) circ=1;
   return {perim,circ,ar:fin(major/minor),round:fin(4*o.area/(Math.PI*major*major)),solidity:fin(o.n/ca),major,minor,ang:ef.angle,feret:fin(F.feret),feretx:fin(F.fx),ferety:fin(F.fy),feretangle:fin(F.angle),minferet:fin(F.min)}; }
 /* Set Measurements' %Area (FloatStatistics.calculateAreaFraction): the share of a region's cells in the threshold's range, or, with no
    threshold, of those that are not 0. An empty cell is one that is not (ImageJ, with no threshold, counts its NaN as one that is). */
