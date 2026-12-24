@@ -12678,10 +12678,13 @@ function spotFit(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z, X=M.xs||matAxis(M
       return Object.assign(r,{p0,W,rounds,dev,aic}); };
     let st=g.map(i=>{ const s=seeds[i]; return Object.assign(sp(s.x,s.y,s.v-B0),{x0:s.x,y0:s.y,seed:i},K===6?mom(s.x,s.y):{},o.group&&o.group.st[i]); });
     let res=run(st,B0), adds=0; const gone=[];
+    // (cut) how many errors high a spot is by its own light, everything else of the fit held: its height's error in the fit counts what it
+    // shares with a spot it overlaps too, and is large for both of a bright pair
+    const own=(r,j)=>{ const b=1+j*6, p=[0,1].concat(r.params.slice(b+1,b+6)); let q=0; for(let i=0;i<n;i++){ const g=fc(i,p)*r.W[i]; q+=g*g; } return r.params[b]*Math.sqrt(q/(noise==="scatter"?r.stats.redChi2||1:1)); };
     // (cut) what does not stand up beside the others in one fit (under five errors high, or at a limit: a bright spot's own ring, a noisy
     // cell) is let go, the weakest first, and the rest fitted again
-    if(cut&&!o.group) for(let k=0;st.length>1&&k<60;k++){ let jw=-1, tw=5; if(res.error) st.forEach((q,j)=>{ if(jw<0||q.A<st[jw].A) jw=j; }); else st.forEach((q,j)=>{ const b=1+j*K, at=[0,1,2,3,4,5].some(i=>res.atBound&&res.atBound[b+i]), t=!at&&res.errors[b]>0?res.params[b]/res.errors[b]:-1; if(t<tw){ tw=t; jw=j; } });
-      if(jw<0||!res.error&&st.every((q,j)=>!(res.errors[1+j*K]>0&&res.params[1+j*K]>=5*res.errors[1+j*K]))) break; const P=res.params, w=st[jw]; gone.push({x:w.x0,y:w.y0,weak:1,A:res.error?null:P[1+jw*K],seed:w.seed});
+    if(cut&&!o.group) for(let k=0;st.length>1&&k<60;k++){ let jw=-1, tw=5; if(res.error) st.forEach((q,j)=>{ if(jw<0||q.A<st[jw].A) jw=j; }); else st.forEach((q,j)=>{ const b=1+j*K, at=[0,1,2,3,4,5].some(i=>res.atBound&&res.atBound[b+i]), t=!at&&res.errors[b]>0?own(res,j):-1; if(t<tw){ tw=t; jw=j; } });
+      if(jw<0||!res.error&&st.every((q,j)=>!(own(res,j)>=5))) break; const P=res.params, w=st[jw]; gone.push({x:w.x0,y:w.y0,weak:1,A:res.error?null:P[1+jw*K],seed:w.seed});
       st=st.map((q,j)=>{ const b=1+j*K; return res.error?q:Object.assign({},q,{A:Math.max(P[b],q.A*0.05),x:P[b+1],y:P[b+2]}); }).filter((q,j)=>j!==jw); res=run(st,res.error?B0:P[0]); }
     const G={seeds:g.slice(),cells:n,R,chi2r:null,conv:false,iter:0,dof:null,fail:null,split:0};
     // a spot the maxima did not separate (QUDI_SPEC Q.5): a spot added where the weighted residual is largest, kept when the
@@ -12720,7 +12723,7 @@ function spotFit(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z, X=M.xs||matAxis(M
     if(cut){ st.forEach((q,j)=>{ const b=1+j*K, s=lab(q,j), ax=spotAxes(P[b+3],P[b+4],P[b+5],(a,c)=>cv(b+3+a,b+3+c)), any=[b,b+1,b+2,b+3,b+4,b+5].some(i=>res.atBound&&res.atBound[i]);
         const sr=P[0]>0&&E[b]!=null&&E[0]!=null?P[b]/P[0]*Math.sqrt(Math.max(0,(E[b]/P[b])**2+(E[0]/P[0])**2-2*cv(b,0)/(P[b]*P[0]))):null;
         spots.push(Object.assign({x:P[b+1],sx:E[b+1],y:P[b+2],sy:E[b+2],wx:P[b+3],swx:E[b+3],wy:P[b+4],swy:E[b+4],rho:P[b+5],srho:E[b+5],A:P[b],sA:E[b],B:P[0],sB:E[0],sb:P[0]>0?P[b]/P[0]:null,ssb:Number.isFinite(sr)?sr:null},ax,
-          {g:gi+1,gk:st.length,chi2r:res.stats.redChi2,conv:res.stats.converged&&!any?1:0,add:q.seed<0?1:0,edge:(P[b+1]-R<xlo||P[b+1]+R>xhi||P[b+2]-R/ky<ylo||P[b+2]+R/ky>yhi)?1:0,n,c:s.c,r:s.r,v:s.v})); }); return; }
+          {own:own(res,j),g:gi+1,gk:st.length,chi2r:res.stats.redChi2,conv:res.stats.converged&&!any?1:0,add:q.seed<0?1:0,edge:(P[b+1]-R<xlo||P[b+1]+R>xhi||P[b+2]-R/ky<ylo||P[b+2]+R/ky>yhi)?1:0,n,c:s.c,r:s.r,v:s.v})); }); return; }
     st.forEach((q,j)=>{ const b=1+j*K, s=lab(q,j);
       let w1=P[b+3], w2=K===6?P[b+4]:P[b+3], th=K===6?P[b+5]:null, e1=E[b+3], e2=K===6?E[b+4]:E[b+3], i1=b+3, i2=K===6?b+4:b+3;
       if(K===6){ if(w2>w1){ [w1,w2]=[w2,w1]; [e1,e2]=[e2,e1]; [i1,i2]=[i2,i1]; th+=90; } th=((th+90)%180+180)%180-90; }
@@ -12749,7 +12752,7 @@ function spotFit(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z, X=M.xs||matAxis(M
    depends), and a maximum counts when it stands out by o.snr (5) of the noise left. The windows reach 1.5 FWHM along either axis.
    Each emitter from the brightest: {x, y, wx, wy (along X and Y), w1, w2, th (its long and short axis, the long one's angle), A, B, sb (A/B),
    nn (the nearest other emitter in FWHMs), each with its error s…, chi2r, c, r, why}: why it is left out of the averages, or "": "fit" (it did
-   not settle, or a value is at its limit), "faint" (under five of its errors high), "cell" (narrower than a cell: one bright cell is no
+   not settle, or a value is at its limit), "faint" (under five errors high by its own light), "cell" (narrower than a cell: one bright cell is no
    emitter), "edge" (the scan cuts its window), "pair" (one of two
    closer than their own widths can be told), "near" (another at least a tenth as bright within o.apart (2) FWHMs). The first three are no emitters to the others'
    nearest. → {rows, R, w0x, w0y, seeds, noise, t, pat, kernel, notes} or {fail}. emitterStats(rows, key) their mean and scatter. */
@@ -12783,14 +12786,14 @@ function emitterFit(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z, X=M.xs||matAxi
   const F=spotFit({nx,ny,xs:X,ys:Y,z},{shape:"cut",pat:o.pat,deep:o.deep,noise,t,seeds,w0:Math.max(w0x,dx),ky:Math.max(w0x,dx)/Math.max(w0y,dy),split:o.split!==false,trace:o.trace}); if(F.fail) return F;
   // Point emitters have one shape, the scan's: a spot longer than the usual that reads better (Akaike's criterion less by over 2; 17 000 lone emitters, none taken for two) as two of the
   // usual shape, with as many parameters, is a close pair, whose own widths cannot be told.
-  const med=k=>{ const a=lone.map(s=>s[k]).sort((x,y)=>x-y); return quantileSorted(a,0.5); }, lone=F.spots.filter(s=>s.x!=null&&s.conv&&s.swx!=null&&s.swy!=null&&s.sA>0&&s.A>=5*s.sA&&!s.edge); let typ=null;
+  const med=k=>{ const a=lone.map(s=>s[k]).sort((x,y)=>x-y); return quantileSorted(a,0.5); }, lone=F.spots.filter(s=>s.x!=null&&s.conv&&s.swx!=null&&s.swy!=null&&s.sA>0&&s.A>=5*s.sA&&s.own>=5&&!s.edge); let typ=null;
   if(lone.length>=3&&o.split!==false){ typ={wx:med("wx"),wy:med("wy"),rho:med("rho")}; const u=spotAxes(typ.wx,typ.wy*F.ky,typ.rho,()=>0);
     for(const s of lone){ const a=spotAxes(s.wx,s.wy*F.ky,s.rho,()=>0), ex2=a.w1*a.w1-u.w2*u.w2; if(!(a.w1>1.1*u.w1&&ex2>0)) continue; const g=F.groups[s.g-1], h=Math.sqrt(ex2/(8*Math.LN2)), th=(a.th||0)*Math.PI/180, dxh=h*Math.cos(th), dyh=h*Math.sin(th)/F.ky, at=(q,k)=>Object.assign({x:s.x+k*dxh,y:s.y+k*dyh,x0:s.x,y0:s.y,A:0.7*s.A,w1:typ.wx,w2:typ.wy,th:typ.rho,hold:true},q);
       const st=[at({},1),at({},-1)].concat(F.spots.filter(q=>q!==s&&q.g===s.g&&q.wx!=null&&!q.weak).map(q=>({x:q.x,y:q.y,x0:q.x,y0:q.y,A:q.A,w1:q.wx,w2:q.wy,th:q.rho,hold:!!q.pair}))), r=spotFit({nx,ny,xs:X,ys:Y,z},{shape:"cut",pat:o.pat,deep:o.deep,noise,t,w0:F.w0,ky:F.ky,split:false,seeds:[{c:0,r:0}],group:{cells:g.cellIdx,st}}), G=r.groups&&r.groups[0];
       if(o.trace) o.trace.push({pair2:[s.x,s.y],w1:a.w1/u.w1,one:g.aic,two:G&&G.aic,A:r.spots&&r.spots.slice(0,2).map(q=>[q.A,q.sA])}); if(!G||G.fail||!G.conv||!(G.aic+2<g.aic)||!r.spots.slice(0,2).every(q=>q.A>=SPLIT_A*s.A&&q.A>=3*q.sA)) continue;
       const two=r.spots.slice(0,2).map(q=>({x:q.x,sx:q.sx,y:q.y,sy:q.sy,A:q.A,sA:q.sA,B:q.B,sB:q.sB,sb:q.sb,ssb:q.ssb,g:s.g,gk:s.gk+1,chi2r:q.chi2r,conv:1,add:1,edge:s.edge,pair:1})); F.spots.splice(F.spots.indexOf(s),1,...two); } }
-  const rows=F.spots.map(s=>Object.assign({},s,{why:s.weak?"faint":s.pair?"pair":s.x==null||!s.conv||s.swx==null||s.swy==null||s.sA==null?"fit":s.A<5*s.sA?"faint":s.wx<dx*(1-1e-9)||s.wy<dy*(1-1e-9)?"cell":s.edge?"edge":""})), q0=F.R/1.5, ky=F.ky, real=rows.filter(s=>s.x!=null&&(!s.why||s.why==="edge"||s.why==="pair"));
-  rows.forEach(s=>{ if(s.x==null){ s.nn=null; return; } let d=Infinity; for(const u of real) if(u!==s&&!(u.A<SPLIT_A*s.A)){ const e=Math.hypot(u.x-s.x,(u.y-s.y)*ky)/q0; if(e<d) d=e; } s.nn=Number.isFinite(d)?d:null; if(!s.why&&s.nn!=null&&s.nn<apart) s.why="near"; });
+  const rows=F.spots.map(s=>Object.assign({},s,{why:s.weak?"faint":s.pair?"pair":s.x==null||!s.conv||s.swx==null||s.swy==null||s.sA==null?"fit":s.own<5?"faint":s.wx<dx*(1-1e-9)||s.wy<dy*(1-1e-9)?"cell":s.edge?"edge":""})), q0=F.R/1.5, ky=F.ky, real=rows.filter(s=>s.x!=null&&(!s.why||s.why==="edge"||s.why==="pair"));
+  rows.forEach(s=>{ if(s.x==null){ s.nn=null; return; } let d=Infinity; for(const u of real) if(u!==s&&!(u.A<SPLIT_A*s.A)){ const e=Math.hypot(u.x-s.x,(u.y-s.y)*ky)/q0; if(e<d) d=e; } s.nn=Number.isFinite(d)?d:null; if(!s.why&&s.nn!=null&&s.nn<apart) s.why="near"; if(!s.why&&s.A<5*s.sA) s.why="faint"; });
   rows.sort((a,b)=>(b.A==null?-Infinity:b.A)-(a.A==null?-Infinity:a.A)||0); return Object.assign(none,{rows,R:F.R,Ry:F.R/ky,w0x,w0y,typ,pix:[dx,dy],kernel:[kx,kyy],groups:F.groups.length}); }
 function emitterStats(rows,k){ const a=[], e=[]; rows.forEach(r=>{ if(Number.isFinite(r[k])){ a.push(r[k]); if(r["s"+k]!=null) e.push(r["s"+k]); } }); const n=a.length; if(!n) return {n:0}; const mean=a.reduce((s,v)=>s+v,0)/n, sd=n>1?Math.sqrt(a.reduce((s,v)=>s+(v-mean)**2,0)/(n-1)):null, s=a.slice().sort((x,y)=>x-y);
   return {n,mean,sd,se:sd==null?null:sd/Math.sqrt(n),med:quantileSorted(s,0.5),min:s[0],max:s[n-1],own:e.length?Math.sqrt(e.reduce((q,v)=>q+v*v,0)/e.length):null}; }

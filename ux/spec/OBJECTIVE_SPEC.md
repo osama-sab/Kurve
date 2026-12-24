@@ -183,7 +183,8 @@ The user's word of 24.12 ("A table of …", every emitter of a scan, each one's 
 - **One or two?** A spot is split where a second one stands out beside it, or along its length when it is long, at p below 10⁻⁴; and one longer than
   the scan's usual shape is taken as a close pair when two spots of the usual shape describe it better, since point emitters share one shape.
 - **The averages** of those ticked: the mean with its standard error, the SD between emitters, the theory. Left out to begin with, and said why: *near*
-  (another at least a tenth as bright within 2 FWHM), *a pair*, *at edge*, *faint*, *a cell*, *no fit*. A tick puts any with a width back, or takes one out.
+  (another at least a tenth as bright within 2 FWHM), *a pair*, *at edge*, *faint* (under five errors high), *a cell*, *no fit*. Two that overlap are both *near*, though each one's error is large for sharing its light with the other
+  (the first version called one faint and counted the other; the practice scan's pair 0.30 µm apart showed it). A tick puts any with a width back, or takes one out.
 - **On the image** a ring at each FWHM, numbered from the brightest; a click in it, or the arrows, chooses one; *Show its lines* puts the shape on it.
 - **On a depth scan** the widths across and along z, each beside its own theory.
 - ***Plot it*** is a fixed copy (answer 4): everything measured on a sheet, the averages, and a graph of the widths with the theory's line. The columns
