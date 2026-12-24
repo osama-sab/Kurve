@@ -154,7 +154,8 @@ is one line now whatever it says.
 **Otherwise than ImageJ**: a line graph's points are at their cells' middles (ImageJ's at the corners, half a cell less); the XY file has the
 matrix's own positions (ImageJ's count from the image's corner, Y down); a gel's bands are measured by Integrate, in the plot's units
 (ImageJ's Wand traces them on a picture of the plot, in its pixels); a lane selected but not yet marked is taken when the lanes are plotted,
-as ImageJ's; the calibration bar begins at a size that fits the image (ImageJ's, 148 pixels high, is larger than a 64 × 64 scan); Curve fitting
+as ImageJ's; the calibration bar begins at a size that fits the image (ImageJ's, 148 pixels high, is larger than a 64 × 64 scan), and below a zoom of 1 the gap before its
+labels shrinks with it (ImageJ's stays 5 pixels); Curve fitting
 opens the Fit window; Synchronize windows follows positions in X and Y, of images in the same units (ImageJ's pixels or its option). Not
 done: labels typed into the pixels (Image › Overlay › Flatten), Gels' own Label Peaks and Draw Lane Boundaries, arrows drawn on the image.
 

@@ -13358,10 +13358,11 @@ function ijGrid(o){ const {W,H,pw,ph}=o, ty=o.type, a=+o.area; if(!(a>0)) return
    by 12 times the zoom, a margin of 10, the labels from the display's least at the foot to its greatest. tw(text) a text's width. →
    {bg, bar, cols (a table entry a row of the bar, from the top), labels [{v, t, x, y (its middle)}], font} . */
 const IJ_CB_LOCS=[["ur","Upper right"],["lr","Lower right"],["ll","Lower left"],["ul","Upper left"],["sel","At selection"]];
-function ijCalBar(o){ const T=Math.trunc, z=+o.zoom, n=+o.n, px=o.font<9?9:T(o.font*z), len=128*z, thick=T(12*z), H=T(128*z)+2*T(10*z), pad=Math.max(4,T((o.W+o.H)/100)), L=[]; let mw=0;
-  for(let i=0;i<n;i++){ const g=o.min+(o.max-o.min)/(n-1)*i, t=ijD2s(g,o.dec)+(o.unit?" "+o.unit:""), w=o.tw(t); L.push({v:g,t,i}); if(w>mw) mw=w+5; } const ww=T(10*z)+5+thick+mw+T(5*z);
+function ijCalBar(o){ const T=Math.trunc, z=+o.zoom, g5=o.gap==null?5:o.gap,   // ImageJ's 5 pixels at any zoom; the page's shrink with a small bar
+   n=+o.n, px=o.font<9?9:T(o.font*z), len=128*z, thick=T(12*z), H=T(128*z)+2*T(10*z), pad=Math.max(4,T((o.W+o.H)/100)), L=[]; let mw=0;
+  for(let i=0;i<n;i++){ const g=o.min+(o.max-o.min)/(n-1)*i, t=ijD2s(g,o.dec)+(o.unit?" "+o.unit:""), w=o.tw(t); L.push({v:g,t,i}); if(w>mw) mw=w+g5; } const ww=T(10*z)+g5+thick+mw+T(5*z);
   const [x,y]={ur:[o.W-pad-ww,pad],lr:[o.W-ww-pad,o.H-H-pad],ll:[pad,o.H-H-T(pad*z)],ul:[pad,pad],sel:o.sel||[pad,pad]}[o.loc]||[o.W-pad-ww,pad], bx=T(10*z)+x, by=T(10*z)+y, st=n>2?len/(n-1):len, k=T(len), cols=[]; for(let i=0;i<k;i++) cols[k-1-i]=Math.min(255,Math.round(i*256/len));
-  L.forEach(l=>{ l.x=bx+thick+5; l.y=Math.round(by+len-l.i*st-1); delete l.i; }); return {bg:{x,y,w:ww,h:H},bar:{x:bx,y:by,w:thick,h:k},cols,labels:L,font:px}; }
+  L.forEach(l=>{ l.x=bx+thick+g5; l.y=Math.round(by+len-l.i*st-1); delete l.i; }); return {bg:{x,y,w:ww,h:H},bar:{x:bx,y:by,w:thick,h:k},cols,labels:L,font:px}; }
 /* Analyze › Gels (GelAnalyzer.plotLanes): each lane's profile, the mean across it at each place along it. o {vert, first [x, y, w, h] the first
    lane's rectangle in pixels, at (each lane's x, or y for horizontal ones), od (made 8-bit by the display's lo to hi, then an optical
    density), invert (dark bands as peaks: the values turned over between their least and greatest)} → {lanes [Float64Array], n} or {fail}. */
@@ -30465,16 +30466,16 @@ async function mxBcAct(id,a,sid){ sid=sid||mxSt(mxBid(id)).sid; const s=matOf(si
 async function mxSavePng(sid){ const s=matOf(sid); if(!s) return; const bk=matBookOf(sid), comp=mxCompOn(bk,s), d=matDispOf(s), im=comp?mxCompImage(bk,s):mxImage(s,d), ry=mxAspect(s), k=Math.max(1,Math.min(16,Math.round(800/Math.max(s.nx,s.ny*ry))));
   const w=s.nx*k, h=Math.max(1,Math.round(s.ny*k*ry)), lab=[fmt(d.hi,5),fmt(d.lo,5)], u=s.zunit||"", fs=13, font=`${fs}px ${getComputedStyle(document.body).fontFamily}`;
   const c0=document.createElement("canvas").getContext("2d"); c0.font=font; const tw=Math.ceil(Math.max(...lab.concat([u]).map(t=>c0.measureText(t).width)));
-  // A composite has no one table to show: the picture is the image alone (and its scale bar).
-  const bw=18, gap=12, W=comp?w:w+gap+bw+6+tw+4, H=comp?h:Math.max(h,120), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
+  // A composite has no one table to show, and an image with a calibration bar on it shows its own: the picture is the image alone.
+  const alone=comp||!!s.cbar, bw=18, gap=12, W=alone?w:w+gap+bw+6+tw+4, H=alone?h:Math.max(h,120), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
   g.imageSmoothingEnabled=false; g.drawImage(im.cv,0,Math.round((H-h)/2),w,h); { g.save(); g.beginPath(); g.rect(0,Math.round((H-h)/2),w,h); g.clip(); mxMarksDraw(g,s,k,0,Math.round((H-h)/2),Math.max(1,Math.round(k/4)),null); g.restore(); } if(s.sbar) sbarDraw(g,s,s.sbar,k,0,Math.round((H-h)/2));
   if(comp){ const blob=await new Promise(r=>cv.toBlob(r,"image/png")); if(!blob){ toast("The picture could not be made."); return; }
     const ok=await saveFile(safeName(bk.name+" composite",".png"),blob,"image/png"); if(ok===false) return;
     toast(`Saved the composite: ${s.nx} × ${s.ny} cells at ${k} pixel${k>1?"s":""} a cell, ${mxCompImage(bk,s).n} channels${s.sbar?", with its scale bar":""}.`); return; }
   const L=mxLut(d.lut,d.inv), bh=Math.min(h,256*Math.max(1,Math.floor(h/256)))||h, by=Math.round((H-bh)/2), bx=w+gap;
-  for(let i=0;i<256;i++){ g.fillStyle=`rgb(${L[3*i]},${L[3*i+1]},${L[3*i+2]})`; const y0=by+bh-(i+1)*bh/256; g.fillRect(bx,Math.floor(y0),bw,Math.ceil(bh/256)+1); }
+  if(!alone){ for(let i=0;i<256;i++){ g.fillStyle=`rgb(${L[3*i]},${L[3*i+1]},${L[3*i+2]})`; const y0=by+bh-(i+1)*bh/256; g.fillRect(bx,Math.floor(y0),bw,Math.ceil(bh/256)+1); }
   g.strokeStyle="#000"; g.lineWidth=1; g.strokeRect(bx+0.5,by+0.5,bw-1,bh-1); g.fillStyle="#000"; g.font=font; g.textBaseline="top"; g.fillText(lab[0],bx+bw+6,by); g.textBaseline="bottom"; g.fillText(lab[1],bx+bw+6,by+bh);
-  if(u){ g.textBaseline="middle"; g.fillText(u,bx+bw+6,by+bh/2); }
+  if(u){ g.textBaseline="middle"; g.fillText(u,bx+bw+6,by+bh/2); } }
   const blob=await new Promise(r=>cv.toBlob(r,"image/png")); if(!blob){ toast("The picture could not be made."); return; }
   const b=matBookOf(sid), ok=await saveFile(safeName(b&&b.sheets.length>1?`${b.name} ${s.name}`:(b?b.name:s.name),".png"),blob,"image/png"); if(ok===false) return;
   toast(`Saved the image: ${s.nx} × ${s.ny} cells at ${k} pixel${k>1?"s":""} a cell, in ${lutName(d.lut)}${d.inv?" inverted":""} from ${fmt(d.lo,5)} to ${fmt(d.hi,5)}${u?" "+u:""}, with ${s.sbar?"its scale bar and ":""}its calibration bar.`); }
@@ -32381,7 +32382,7 @@ function gridDraw(ctx,s,g,k,ox,oy,px){ const q=gridGeom(s,g), ry=mxAspect(s); if
   else if(g.type==="crosses") q.xs.forEach(x=>q.ys.forEach(y=>{ ctx.moveTo(X(x)-a,Y(y)); ctx.lineTo(X(x)+a,Y(y)); ctx.moveTo(X(x),Y(y)-a*ry); ctx.lineTo(X(x),Y(y)+a*ry); }));
   else q.xs.forEach(x=>q.ys.forEach(y=>{ ctx.moveTo(ox+k*(x+q.r),oy+k*ry*y); ctx.ellipse(ox+k*x,oy+k*ry*y,k*q.r,k*ry*q.r,0,0,2*Math.PI); }));
   ctx.strokeStyle=gridCol(g.color); ctx.lineWidth=lw; ctx.stroke(); ctx.restore(); }
-function cbarGeom(s,b){ const d=matDispOf(s), ry=mxAspect(s), c=mxCtx0(), z=b.zoom, px=b.font<9?9:Math.trunc(b.font*z)||1; c.font=`${b.bold?"bold ":""}${px}px sans-serif`; return ijCalBar({W:s.nx,H:Math.max(1,Math.round(s.ny*ry)),zoom:z,n:b.n,dec:b.dec,font:b.font,unit:b.unit?s.zunit||"":"",loc:b.loc,sel:b.sel,min:d.lo,max:d.hi,tw:t=>Math.ceil(c.measureText(t).width)}); }
+function cbarGeom(s,b){ const d=matDispOf(s), ry=mxAspect(s), c=mxCtx0(), z=b.zoom, px=b.font<9?9:Math.trunc(b.font*z)||1; c.font=`${b.bold?"bold ":""}${px}px sans-serif`; return ijCalBar({W:s.nx,H:Math.max(1,Math.round(s.ny*ry)),zoom:z,n:b.n,dec:b.dec,font:b.font,unit:b.unit?s.zunit||"":"",loc:b.loc,sel:b.sel,min:d.lo,max:d.hi,gap:z<1?Math.max(1,Math.round(5*z)):5,tw:t=>Math.ceil(c.measureText(t).width)}); }
 function cbarDraw(ctx,s,b,k,ox,oy){ const G=cbarGeom(s,b), d=matDispOf(s), L=mxLut(d.lut,d.inv); ctx.save(); ctx.setTransform(k,0,0,k,ox,oy); if(b.fill){ ctx.fillStyle=sbCol(b.fill); ctx.fillRect(G.bg.x,G.bg.y,G.bg.w,G.bg.h); }
   G.cols.forEach((c,i)=>{ ctx.fillStyle=`rgb(${L[3*c]},${L[3*c+1]},${L[3*c+2]})`; ctx.fillRect(G.bar.x,G.bar.y+i,G.bar.w,1+(i<G.cols.length-1?0.5:0)); });
   ctx.strokeStyle="#000"; ctx.lineWidth=Math.min(1,b.zoom); ctx.strokeRect(G.bar.x,G.bar.y,G.bar.w,G.bar.h); ctx.fillStyle=sbCol(b.color); ctx.font=`${b.bold?"bold ":""}${G.font}px sans-serif`; ctx.textBaseline="middle"; G.labels.forEach(l=>ctx.fillText(l.t,l.x,l.y)); ctx.restore(); }
