@@ -558,6 +558,9 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .wstabs{display:flex;align-items:stretch;gap:var(--sp-1);padding:0 var(--sp-3);min-height:28px;border-top:1px solid var(--rule);background:var(--panel-2);overflow-x:auto;flex:0 0 auto;scrollbar-width:thin}
 .wstabs[hidden]{display:none}
 .wstab.ana{display:inline-flex;align-items:center;gap:var(--sp-1)}.anacols{max-height:260px;max-width:none}.anarow{display:flex;align-items:center;gap:var(--sp-3)}.anarow .grow{flex:1}
+.ijclxy{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.ijclxy textarea{width:100%;min-width:0;box-sizing:border-box}
+.ijclxy[hidden]{display:none}
 .anastats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-1) var(--sp-4);margin-bottom:var(--sp-4)}
 .fish22{display:grid;grid-template-columns:auto 7em 7em;gap:var(--sp-2) var(--sp-3);align-items:center;margin:var(--sp-2) 0 var(--sp-4)}.fish22 input{width:100%}
 .anaacts{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) 0 var(--sp-4)}.anarows{display:flex;align-items:center;gap:var(--sp-3)}.anarows input{width:6em}
@@ -10923,6 +10926,31 @@ ANA_KINDS.between={label:"Area between two curves", base:"Between", pts:true,
       {k:"cx",name:"Crossing at",unit:a.xu||"",role:"ignore",vals:r.cross.map(anaNum)}];
     return {tables:[{cols}],report:{sections:[{title:`${a.name} less ${b.name}`,tables:[{head:["Signed area","Absolute area","From","To","Crossings","Points"],rows:[[anaNum(r.area),anaNum(r.abs),anaNum(r.x0),anaNum(r.x1),r.cross.length,r.n]]}]}],
       method:`Both columns read by straight lines at every X either has inside the range they share; ∫(a − b) and ∫|a − b| by the trapezoid, a piece where they cross split at the crossing.${au?` Areas in ${au}.`:""}`},notes}; }};
+/* Set Measurements (FIJI_SPEC F.7): ImageJ's eighteen ticks, in its dialog's order and words: [key, name, the columns]. An analysis of
+   selections or particles takes them as p.set (none, as before F.7: the columns Kurve gave then), with p.lim {lo, hi} (Limit to
+   threshold), p.thr (the threshold %Area reads), p.slice [k, n] and, as a second matrix, Redirect to. */
+const IJ_SETS=[["area","Area",["area"]],["mean","Mean gray value",["mean"]],["sd","Standard deviation",["sd"]],["mode","Modal gray value",["mode"]],["minmax","Min & max gray value",["min","max"]],["centroid","Centroid",["x","y"]],["com","Center of mass",["xm","ym"]],["perim","Perimeter",["perim"]],
+  ["rect","Bounding rectangle",["bx","by","w","h"]],["ellipse","Fit ellipse",["major","minor","ang","angle"]],["shape","Shape descriptors",["circ","ar","round","solidity"]],["feret","Feret's diameter",["feret","feretx","ferety","feretangle","minferet"]],["intden","Integrated density",["intden","raw"]],
+  ["median","Median",["median"]],["skew","Skewness",["skew"]],["kurt","Kurtosis",["kurt"]],["frac","Area fraction",["pct"]],["slice","Stack position",["slice"]]];
+const IJ_SET0=["area","mean","sd","mode","minmax","centroid","com","rect","intden","median","skew","kurt"], IJ_SET_FIJI=["area","mean","minmax"];
+const ijSetClean=a=>Array.isArray(a)?IJ_SETS.map(e=>e[0]).filter(k=>a.includes(k)):null;
+const ijLimOf=l=>l&&typeof l==="object"&&Number.isFinite(+l.lo)&&Number.isFinite(+l.hi)&&l.lo!=null&&l.hi!=null&&+l.lo<=+l.hi?{lo:+l.lo,hi:+l.hi}:null;
+// The columns of selections measured, under ImageJ's headings in its order; those of p.set, the threshold's ends with Limit to threshold.
+function ijSetSpec(p,xu,yu,zu){ const U=(n,u)=>u?`${n} (${u})`:n, au=xu&&yu?(xu===yu?xu+"²":xu+"·"+yu):"", iu=zu&&au?zu+"·"+au:"", du=xu===yu?xu:"";
+  const T=[["area",U("Area",au)],["mean",U("Mean",zu)],["sd",U("StdDev",zu)],["mode",U("Mode",zu)],["min",U("Min",zu)],["max",U("Max",zu)],["x",U("X",xu)],["y",U("Y",yu)],["xm",U("XM",xu)],["ym",U("YM",yu)],["perim",U("Perim.",du)],["bx",U("BX",xu)],["by",U("BY",yu)],["w",U("Width",xu)],["h",U("Height",yu)],
+    ["major",U("Major",du)],["minor",U("Minor",du)],["ang","Angle (°)"],["circ","Circ."],["feret",U("Feret",du)],["intden",U("IntDen",iu)],["median",U("Median",zu)],["skew","Skew"],["kurt","Kurt"],["pct","%Area"],["raw",U("RawIntDen",zu)],["slice","Slice"],["feretx","FeretX"],["ferety","FeretY"],["feretangle","FeretAngle (°)"],["minferet",U("MinFeret",du)],["ar","AR"],["round","Round"],["solidity","Solidity"]];
+  const on=new Set([].concat(...IJ_SETS.filter(e=>p.set.includes(e[0])).map(e=>e[2]))); return T.filter(q=>on.has(q[0])).concat(ijLimOf(p.lim)?[["thlo",U("MinThr",zu)],["thhi",U("MaxThr",zu)]]:[]); }
+// What the ticks took beside the plain measurement, for the method.
+function ijSetSay(p,to,zu){ const l=ijLimOf(p.lim), t=ijLimOf(p.thr)||l, r=q=>`${q.lo<=-1e30?"the least value":fmt(q.lo,6)} to ${q.hi>=1e30?"the greatest":fmt(q.hi,6)}${zu?" "+zu:""}`, has=k=>p.set.includes(k), S=[];
+  if(to) S.push(`the values read from ${to} under the same cells (Redirect to)`); if(l) S.push(`only the cells from ${r(l)} measured (Limit to threshold)`);
+  if(has("perim")||has("shape")) S.push("the perimeter as ImageJ takes each kind of outline's (a rectangle's sides, an oval's by Ramanujan's formula, a traced one's with 2 − √2 off each corner, a freehand one's of its points' running mean of three), the whole matrix's in X's unit where ImageJ leaves it in pixels");
+  if(has("ellipse")||has("shape")) S.push("the ellipse of the same area, orientation and second moments, its angle anticlockwise from X"); if(has("shape")) S.push("Circ. 4π·area over the perimeter squared, at most 1, AR the ellipse's axes, Round 4·area over π·Major², Solidity the cells over the convex hull's area");
+  if(has("feret")) S.push("Feret's diameter the greatest distance across the convex hull, FeretX and FeretY its left end in ImageJ's pixels, MinFeret the least caliper width"); if(has("frac")) S.push(t?`%Area the share of the cells from ${r(t)}`:"%Area the share of the cells that are not 0 (there is no threshold)");
+  return S.length?`; ${S.join("; ")}`:""; }
+/* A line's samples measured as ImageJ's measureLength does: the statistics of a row of them, their area their count of cells, their centroid
+   the line's middle, the perimeter its length. */
+function ijLineRow(M,G,v,mid,len,ang,single){ const V=Array.from(v,q=>Number.isFinite(q)?q:null), m=ijMeasure({nx:V.length,ny:1,xs:V.map((_,i)=>i),ys:[0],z:V},{kind:"all"},{single}); if(m.fail) return null;
+  return {n:m.n,area:m.n*G.pw*G.ph,mean:m.mean,sd:m.sd,mode:m.mode,min:m.min,max:m.max,median:m.median,x:mid[0],y:mid[1],perim:len,intden:m.n*G.pw*G.ph*m.mean,raw:m.n*m.mean,skew:m.skew,kurt:m.kurt,len,ang}; }
 /* ImageJ's Measure on a matrix (QUDI_SPEC Q.3): ijMeasure (the MAT block, ImageJ's definitions on ImageJ's image of the matrix)
    over the whole matrix, a rectangle, an oval or a polygon given in X and Y; ImageJ's columns in one row under ImageJ's names,
    and the region's histogram in ImageJ's 256 bins beside. */
@@ -10941,12 +10969,13 @@ function ijRegText(r){ const f=v=>fmt(+v,6);
 ANA_KINDS.ijmeasure={label:"Measure (ImageJ)", base:"Measure", typed:true, typedWhat:"a matrix",
   help:"ImageJ's Analyze › Measure on a matrix, over the whole of it, a rectangle, an oval or a polygon given in X and Y: Area, Mean, StdDev, Mode, Min, Max, the centroid X and Y, the centre of mass XM and YM, the bounding rectangle, IntDen, RawIntDen, Median, Skew and Kurt as ImageJ defines them, and the region's histogram in ImageJ's 256 bins",
   run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."};
-    const M=mq.mat, reg=ijRegOf(p), r=ijMeasure({nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z},reg,{single:!!p.single}); if(r.fail) return {fail:r.fail};
-    const xu=M.xunit||"", yu=M.yunit||"", zu=M.zunit||"", U=(n,u)=>u?`${n} (${u})`:n, au=xu&&yu?(xu===yu?xu+"²":xu+"·"+yu):"", iu=zu&&au?zu+"·"+au:"";
-    const row={n:r.n,area:r.area,mean:r.mean,sd:r.sd,mode:r.mode,min:r.min,max:r.max,x:r.x,y:r.y,xm:r.xm,ym:r.ym,bx:r.bx,by:r.by,w:r.w,h:r.h,intden:r.intden,raw:r.raw,median:r.median,skew:r.skew,kurt:r.kurt};
-    const spec=[["n","Cells"],["area",U("Area",au)],["mean",U("Mean",zu)],["sd",U("StdDev",zu)],["mode",U("Mode",zu)],["min",U("Min",zu)],["max",U("Max",zu)],["x",U("X",xu)],["y",U("Y",yu)],
+    const M=mq.mat, reg=ijRegOf(p), set=Array.isArray(p.set), mq2=set&&ins.find(q=>q.mat&&q.which===2); if(mq2&&(mq2.mat.nx!==M.nx||mq2.mat.ny!==M.ny)) return {fail:`${mq2.name} is not the size of ${mq.name}, so its values cannot be read under the same cells.`};
+    const MM={nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:mq2?mq2.mat.z:M.z}, r=(set?ijMeasureSel:ijMeasure)(MM,reg,{single:!!p.single,lim:set?ijLimOf(p.lim):null,thr:set?ijLimOf(p.thr):null}); if(r.fail) return {fail:r.fail};
+    const xu=M.xunit||"", yu=M.yunit||"", zu=(mq2?mq2.mat:M).zunit||"", U=(n,u)=>u?`${n} (${u})`:n, au=xu&&yu?(xu===yu?xu+"²":xu+"·"+yu):"", iu=zu&&au?zu+"·"+au:"";
+    const row=set?Object.assign({},r,{slice:p.slice?p.slice[0]:null,thlo:p.lim&&p.lim.lo,thhi:p.lim&&p.lim.hi}):{n:r.n,area:r.area,mean:r.mean,sd:r.sd,mode:r.mode,min:r.min,max:r.max,x:r.x,y:r.y,xm:r.xm,ym:r.ym,bx:r.bx,by:r.by,w:r.w,h:r.h,intden:r.intden,raw:r.raw,median:r.median,skew:r.skew,kurt:r.kurt};
+    const spec=set?[["n","Cells"]].concat(ijSetSpec(p,xu,yu,zu)):[["n","Cells"],["area",U("Area",au)],["mean",U("Mean",zu)],["sd",U("StdDev",zu)],["mode",U("Mode",zu)],["min",U("Min",zu)],["max",U("Max",zu)],["x",U("X",xu)],["y",U("Y",yu)],
       ["xm",U("XM",xu)],["ym",U("YM",yu)],["bx",U("BX",xu)],["by",U("BY",yu)],["w",U("Width",xu)],["h",U("Height",yu)],["intden",U("IntDen",iu)],["raw",U("RawIntDen",zu)],["median",U("Median",zu)],["skew","Skew"],["kurt","Kurt"]];
-    const cols=[], secs=[], notes=[], H=r.hist;
+    const cols=[], secs=[], notes=[], H=r.hist; if(r.out) notes.push(`${r.out} cell${r.out===1?"":"s"} of the region outside the threshold's range left out.`);
     anaTab("Measure",spec,[row],cols,secs);
     anaTab("",[["hc",U("Bin centre",zu)],["hs",U("Bin start",zu)],["hn","Count"]],H.counts.map((n,k)=>({hc:H.start+(k+0.5)*H.size,hs:H.start+k*H.size,hn:n})),cols,[]);
     { const c=cols.find(c=>c.k==="hc"); if(c) c.role="x"; }   // the bins' centres an X, so the counts are drawn against them
@@ -10954,13 +10983,13 @@ ANA_KINDS.ijmeasure={label:"Measure (ImageJ)", base:"Measure", typed:true, typed
     if(r.xm==null) notes.push("The values sum to 0: there is no centre of mass.");
     if(r.skew==null) notes.push("The values do not spread: there is no skewness or kurtosis.");
     // beyond ImageJ (Q.7): the sum and mean with their noise, the background from a ring, the sum less it, the signal to noise
-    let kmeth=""; if(p.noise||p.ring){ const K=kMeasure({nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z},reg,{noise:p.noise,t:p.t,ring:p.ring});
+    let kmeth=""; if(p.noise||p.ring){ const K=kMeasure(MM,reg,{noise:p.noise,t:p.t,ring:p.ring});
       if(K.fail) notes.push(K.fail); else {
         anaTab("Beyond ImageJ",[["sum",U("Sum",zu)],["ssum",U("SE of sum",zu)],["smean",U("SE of mean",zu)],["bg",U("Background per cell",zu)],["sbg",U("SE of background",zu)],["nb","Cells in the ring"],
           ["net",U("Sum less background",zu)],["snet",U("SE of it",zu)],["netI",U("Integrated less background",iu)],["snetI",U("SE of integrated",iu)],["snr","Signal to noise"]],[K],cols,secs,"k");
         kmeth=` Beyond ImageJ: the sum and the mean with their standard errors from ${K.how==="shot"?(p.noise==="rate"?`each cell's shot noise, √N over the pixel time ${fmt(+p.t,6)} s`:"each cell's shot noise, √N"):K.how==="ring"?"the ring's scatter (its SD for every cell)":"nothing (no ring, no shot noise: no errors)"}${K.nb?`; the background the mean of the ${K.nb} cells outside the region within ${fmt(+p.ring,4)}${xu?" "+xu:""} of it, taken off each of the ${K.n} cells`:""}.`;
         if(K.how==="none") notes.push("No errors beyond ImageJ: give the pixel time for the shot noise, or a background ring for the scatter."); } }
-    const G=r.geom, method=`ImageJ 1.54f's Analyze › Measure of ${mq.name} (${M.ny} × ${M.nx}) over ${ijRegText(reg)}: ${r.cells} cell${r.cells===1?"":"s"}, ${r.n} with a value, each a pixel of ${fmt(G.pw,6)}${xu?" "+xu:""} by ${fmt(G.ph,6)}${yu?" "+yu:""}; ImageJ's definitions (StdDev over n − 1, the mode the middle of the fullest of 256 bins from Min to Max, Skew and Kurt from the moments over n, Kurt less 3, X and Y the cells' mean position, XM and YM weighted by the values, BX and BY the bounding rectangle's left and upper edges), worked out in doubles${p.single?" on the values rounded to single precision, as ImageJ's 32-bit image holds them":""}; the same selection in ImageJ, on the TIFF Kurve writes for this matrix: ${r.region.macro}`;
+    const G=r.geom, method=`ImageJ 1.54f's Analyze › Measure of ${mq.name} (${M.ny} × ${M.nx}) over ${ijRegText(reg)}: ${r.cells} cell${r.cells===1?"":"s"}, ${r.n} with a value, each a pixel of ${fmt(G.pw,6)}${xu?" "+xu:""} by ${fmt(G.ph,6)}${yu?" "+yu:""}; ImageJ's definitions (StdDev over n − 1, the mode the middle of the fullest of 256 bins from Min to Max, Skew and Kurt from the moments over n, Kurt less 3, X and Y the cells' mean position, XM and YM weighted by the values, BX and BY the bounding rectangle's left and upper edges), worked out in doubles${p.single?" on the values rounded to single precision, as ImageJ's 32-bit image holds them":""}${set?ijSetSay(p,mq2&&mq2.name,zu):""}; the same selection in ImageJ, on the TIFF Kurve writes for this matrix: ${r.region.macro}`;
     return {tables:[{cols}],report:{sections:secs,method:method+kmeth,ijm:{mat:p.mat||null,region:reg,rect:[r.bx,r.by,r.w,r.h],macro:r.region.macro}},notes}; }};
 /* The ROI Manager's Measure (IMAGE_SPEC I.4): a row a selection kept with a matrix's book, ImageJ's columns over a rectangle's, an
    oval's or a polygon's cells (ijMeasure; a freehand area and what the wand traced are polygons); a straight line its length, its angle
@@ -10976,33 +11005,38 @@ ANA_KINDS.ijrois={label:"Measure the selections (ImageJ)", base:"Results", typed
   help:"ImageJ's ROI Manager › Measure on a matrix: a row a selection kept with its book (rectangles, ovals, polygons, freehand and traced areas, lines, angles and points), ImageJ's columns over its cells",
   run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; const M=mq.mat, rois=Array.isArray(p.rois)?p.rois:[];
     if(!rois.length) return {fail:"The book has no selections to measure: keep one with T (or Add) first."};
-    const xu=M.xunit||"", yu=M.yunit||"", zu=M.zunit||"", U=(n,u)=>u?`${n} (${u})`:n, au=xu&&yu?(xu===yu?xu+"²":xu+"·"+yu):"", iu=zu&&au?zu+"·"+au:"";
-    const MM={nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z}, rows=[], notes=[]; let G0=null; const geom=()=>G0||(G0=ijGeom({v:M.xs},{v:M.ys},M.nx,M.ny));
+    const set=Array.isArray(p.set), mq2=set&&ins.find(q=>q.mat&&q.which===2); if(mq2&&(mq2.mat.nx!==M.nx||mq2.mat.ny!==M.ny)) return {fail:`${mq2.name} is not the size of ${mq.name}, so its values cannot be read under the same cells.`};
+    const so={single:!!p.single,lim:set?ijLimOf(p.lim):null,thr:set?ijLimOf(p.thr):null}, xu=M.xunit||"", yu=M.yunit||"", zu=(mq2?mq2.mat:M).zunit||"", U=(n,u)=>u?`${n} (${u})`:n, au=xu&&yu?(xu===yu?xu+"²":xu+"·"+yu):"", iu=zu&&au?zu+"·"+au:"";
+    const MM={nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:mq2?mq2.mat.z:M.z}, rows=[], notes=[]; let G0=null; const geom=()=>G0||(G0=ijGeom({v:M.xs},{v:M.ys},M.nx,M.ny));
     const none={area:null,mean:null,sd:null,mode:null,min:null,max:null,x:null,y:null,xm:null,ym:null,bx:null,by:null,w:null,h:null,intden:null,raw:null,median:null,skew:null,kurt:null,len:null,ang:null};
     rois.forEach((r,i)=>{ const nm=String(r.name||i+1), reg=ijRoiReg(r);
-      if(reg){ const m=ijMeasure(MM,reg,{single:!!p.single}); if(m.fail){ notes.push(`${nm}: ${m.fail}`); return; }
+      if(reg){ const m=(set?ijMeasureSel:ijMeasure)(MM,reg,so); if(m.fail){ notes.push(`${nm}: ${m.fail}`); return; }
+        if(set){ rows.push(Object.assign({},m,{nm,kind:ijRoiName(r),len:null})); return; }
         rows.push({nm,kind:ijRoiName(r),n:m.n,area:m.area,mean:m.mean,sd:m.sd,mode:m.mode,min:m.min,max:m.max,x:m.x,y:m.y,xm:m.xm,ym:m.ym,bx:m.bx,by:m.by,w:m.w,h:m.h,intden:m.intden,raw:m.raw,median:m.median,skew:m.skew,kurt:m.kurt,len:null,ang:null}); return; }
       if(r.kind==="angle"){ const G=geom(); if(G.fail||ijPtsBad(r.pts,3)){ notes.push(`${nm}: ${G.fail||"an angle needs three points."}`); return; } rows.push(Object.assign({nm,kind:ijRoiName(r),n:null},none,{ang:ijAngleAt(G,r.pts)})); return; }
       if(r.kind==="pline"){ const q=ijBentProfile(MM,{pts:r.pts,free:r.sub==="free",single:!!p.single}); if(q.fail){ notes.push(`${nm}: ${q.fail}`); return; }
         const v=Array.from(q.v).filter(Number.isFinite), n=v.length; if(!n){ notes.push(`${nm}: every sample along it is empty.`); return; }
+        if(set){ const L=r.pts, bx=(ijLo(L.map(c=>+c[0]))+ijHi(L.map(c=>+c[0])))/2, by=(ijLo(L.map(c=>+c[1]))+ijHi(L.map(c=>+c[1])))/2; rows.push(Object.assign({nm,kind:ijRoiName(r)},ijLineRow(M,geom(),v,[bx,by],q.len,null,so.single))); return; }
         const mean=v.reduce((a,b)=>a+b,0)/n, sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(n-1)):0;
         rows.push(Object.assign({nm,kind:ijRoiName(r),n},none,{mean,sd,min:amin(v),max:amax(v),len:q.len})); return; }
       if(r.kind==="line"){ const q=ijProfile(MM,{x0:r.x0,y0:r.y0,x1:r.x1,y1:r.y1,single:!!p.single}); if(q.fail){ notes.push(`${nm}: ${q.fail}`); return; }
         const v=q.v.filter(Number.isFinite), n=v.length; if(!n){ notes.push(`${nm}: every sample along it is empty.`); return; }
+        if(set){ const dx=r.x1-r.x0, dy=r.y1-r.y0; rows.push(Object.assign({nm,kind:ijRoiName(r)},ijLineRow(M,geom(),v,[(r.x0+r.x1)/2,(r.y0+r.y1)/2],Math.hypot(dx,dy),Math.atan2(dy,dx)*180/Math.PI,so.single))); return; }
         const mean=v.reduce((a,b)=>a+b,0)/n, sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(n-1)):0, dx=r.x1-r.x0, dy=r.y1-r.y0;
         rows.push({nm,kind:ijRoiName(r),n,mean,sd,min:Math.min(...v),max:Math.max(...v),x:(r.x0+r.x1)/2,y:(r.y0+r.y1)/2,len:Math.hypot(dx,dy),ang:Math.atan2(dy,dx)*180/Math.PI,
           area:null,mode:null,xm:null,ym:null,bx:null,by:null,w:null,h:null,intden:null,raw:null,median:null,skew:null,kurt:null}); return; }
       if(r.kind==="point"){ const X=M.xs, Y=M.ys, near=(A,t)=>{ let b=0; for(let k=1;k<A.length;k++) if(Math.abs(A[k]-t)<Math.abs(A[b]-t)) b=k; return b; };
-        (r.pts||[]).forEach((pt,k)=>{ const c=near(X,pt[0]), rr=near(Y,pt[1]), v=M.z[rr*M.nx+c], f=v==null?null:p.single?Math.fround(v):v;
+        (r.pts||[]).forEach((pt,k)=>{ const c=near(X,pt[0]), rr=near(Y,pt[1]), v=MM.z[rr*M.nx+c], f=v==null?null:p.single?Math.fround(v):v;
           rows.push({nm:`${nm}:${k+1}`,kind:ijRoiName(r),n:f==null?0:1,mean:f,min:f,max:f,x:X[c],y:Y[rr],raw:f,median:f,area:null,sd:null,mode:null,xm:null,ym:null,bx:null,by:null,w:null,h:null,intden:null,skew:null,kurt:null,len:null,ang:null}); });
         return; }
       notes.push(`${nm}: a selection Kurve does not know.`); });
     if(!rows.length) return {fail:notes[0]||"Nothing could be measured."};
-    const spec=[["nm","Label"],["kind","Selection"],["n","Cells"],["area",U("Area",au)],["mean",U("Mean",zu)],["sd",U("StdDev",zu)],["mode",U("Mode",zu)],["min",U("Min",zu)],["max",U("Max",zu)],["x",U("X",xu)],["y",U("Y",yu)],
+    if(set) rows.forEach(q=>{ q.slice=p.slice?p.slice[0]:null; if(q.kind!=="Angle"){ q.thlo=p.lim&&p.lim.lo; q.thhi=p.lim&&p.lim.hi; } });
+    const has=k=>rows.some(q=>q[k]!=null), spec=set?[["nm","Label"],["kind","Selection"],["n","Cells"]].concat(ijSetSpec(p,xu,yu,zu),has("len")?[["len",U("Length",xu===yu?xu:"")]]:[],!p.set.includes("ellipse")&&rois.some(r=>r.kind==="line"||r.kind==="angle")?[["ang","Angle (°)"]]:[]):[["nm","Label"],["kind","Selection"],["n","Cells"],["area",U("Area",au)],["mean",U("Mean",zu)],["sd",U("StdDev",zu)],["mode",U("Mode",zu)],["min",U("Min",zu)],["max",U("Max",zu)],["x",U("X",xu)],["y",U("Y",yu)],
       ["xm",U("XM",xu)],["ym",U("YM",yu)],["bx",U("BX",xu)],["by",U("BY",yu)],["w",U("Width",xu)],["h",U("Height",yu)],["intden",U("IntDen",iu)],["raw",U("RawIntDen",zu)],["median",U("Median",zu)],["skew","Skew"],["kurt","Kurt"],
       ["len",U("Length",xu===yu?xu:"")],["ang","Angle (°)"]];
     const cols=[], secs=[]; anaTab("Results",spec,rows,cols,secs);
-    const method=`ImageJ 1.54f's ROI Manager › Measure of ${mq.name} (${M.ny} × ${M.nx}): ${rois.length} selection${rois.length===1?"":"s"} kept with its book, a rectangle's, an oval's or a polygon's cells as Analyze › Measure takes them (ImageJ's definitions), a line's samples as Plot Profile takes them (their mean, SD over n − 1, min and max) with its length (a freehand line's of its points' running mean of three, as ImageJ smooths it) and, straight, its angle, the Angle tool's the degrees at its corner, each point its cell's value${p.single?"; every value in single precision first, as ImageJ holds them":""}.`;
+    const method=`ImageJ 1.54f's ROI Manager › Measure of ${mq.name} (${M.ny} × ${M.nx}): ${rois.length} selection${rois.length===1?"":"s"} kept with its book, a rectangle's, an oval's or a polygon's cells as Analyze › Measure takes them (ImageJ's definitions), a line's samples as Plot Profile takes them (their mean, SD over n − 1, min and max) with its length (a freehand line's of its points' running mean of three, as ImageJ smooths it) and, straight, its angle, the Angle tool's the degrees at its corner, each point its cell's value${p.single?"; every value in single precision first, as ImageJ holds them":""}${set?ijSetSay(p,mq2&&mq2.name,zu):""}.`;
     return {tables:[{cols}],report:{sections:secs,method,ijr:{mat:p.mat||null,book:p.book||null,n:rois.length}},notes}; }};
 /* ImageJ's Find Maxima and Plot Profile on a matrix (QUDI_SPEC Q.4): ijMaxima and ijProfile (the MAT block); a row a maximum in
    ImageJ's order with its position, value and ImageJ's pixel, or the line's samples against the distance along it. */
@@ -11019,9 +11053,17 @@ ANA_KINDS.ijmaxima={label:"Find maxima (ImageJ)", base:"Maxima", typed:true, typ
     const opts=[`prominence=${prom}`].concat(o.strict?["strict"]:[],o.edges?["exclude"]:[],o.light?["light"]:[],["output=List"]).join(" ");
     const method=`ImageJ 1.54f's Process › Find Maxima of ${mq.name} (${M.ny} × ${M.nx}): ${o.light?"minima":"maxima"} standing out by more than ${fmt(prom,6)}${zu?" "+zu:""}${o.strict?", strict":""}${o.edges?", those at or reaching the edge left out":""}; ImageJ's algorithm (from the highest down, a flat top at the point nearest its middle), on the values ${o.single?"rounded to single precision, as ImageJ's 32-bit image holds them":"as they are"}; an empty cell is never a maximum. In ImageJ, on the TIFF Kurve writes for this matrix: run("Find Maxima...", "${opts}"); its List gives the pixels above`;
     return {tables:[{cols}],report:{sections:secs,method,ijx:{mat:p.mat||null,pts:r.pts.slice(0,2000).map(q=>[q.x,q.y]),pw:r.geom.pw,ph:r.geom.ph}},notes}; }};
+// Plot Profile of a rectangle: each column's mean (or each row's), with its error from the shot noise beside.
+function ijRectRun(p,mq){ const M=mq.mat, r=ijRectProfile({nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z},{x0:p.x0,x1:p.x1,y0:p.y0,y1:p.y1,vert:!!p.vert,single:!!p.single,noise:p.noise,t:p.t}); if(r.fail) return {fail:r.fail};
+  const xu=M.xunit||"", yu=M.yunit||"", zu=M.zunit||"", U=(n,u)=>u?`${n} (${u})`:n, cols=[], secs=[], notes=[], nn=v=>Number.isFinite(v)?v:null, V=r.vert, du=V?yu:xu;
+  anaTab("",[["d",U("Distance",du)],["v",U("Mean",zu)]].concat(r.e?[["sv",U("SE of mean",zu)]]:[],[["pos",U(V?"Y":"X",du)],["cnt","Cells"]]),r.d.map((d,i)=>({d,v:nn(r.v[i]),sv:r.e?nn(r.e[i]):null,pos:r.pos[i],cnt:r.cnt[i]})),cols,[]);
+  cols.forEach(c=>{ if(c.k==="d") c.role="x"; if(c.k==="v") c.role="y"; if(c.k==="sv"){ c.role="e"; c.of="v"; } });
+  anaTab("Profile",[["n","Samples"],["step",U("Step",du)],["k",V?"Columns averaged":"Rows averaged"]],[{n:r.n,step:r.step,k:r.k}],cols,secs,"s");
+  const gap=r.cnt.filter(q=>q<r.k).length; if(gap) notes.push(`${gap} mean${gap===1?"":"s"} over fewer cells, the empty ones left out.`); if(r.neg) notes.push("A count is below zero, so the shot noise means nothing: there are no errors.");
+  return {tables:[{cols}],report:{sections:secs,method:`ImageJ 1.54f's Analyze › Plot Profile of ${mq.name} over ${ijRegText({kind:"rect",x0:p.x0,x1:p.x1,y0:p.y0,y1:p.y1})}: the mean of ${V?`each of its ${r.n} rows from the top, over ${r.k} columns (Alt, or Vertical profile in its options)`:`each of its ${r.n} columns from the left, over ${r.k} rows`}, an empty cell left out, on the values ${p.single?"rounded to single precision, as ImageJ's 32-bit image holds them":"as they are"}. In ImageJ, on the TIFF Kurve writes for this matrix: ${r.macro}${r.e?` Beyond ImageJ: each mean's standard error √(Σσ²)/n from its cells' shot noise.`:""}`,ijp:{mat:p.mat||null,rect:[+p.x0,+p.y0,+p.x1,+p.y1],vert:V}},notes}; }
 ANA_KINDS.ijprofile={label:"Profile (ImageJ)", base:"Profile", typed:true, typedWhat:"a matrix",
-  help:"ImageJ's Analyze › Plot Profile of a straight line on a matrix, its ends given in X and Y, or of a segmented or freehand one: the values a pixel apart along it, interpolated between the cells about each, against the distance",
-  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."};
+  help:"ImageJ's Analyze › Plot Profile of a straight line on a matrix, its ends given in X and Y, or of a segmented or freehand one: the values a pixel apart along it, interpolated between the cells about each, against the distance; or of a rectangle, the mean of each of its columns, or of its rows",
+  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; if(p.line==="rect") return ijRectRun(p,mq);
     // Beyond ImageJ (QUDI_SPEC Q.6): a width, each sample's error and a fit, in columns of Kurve's own beside ImageJ's
     const kb=!!(p.noise||(p.w!=null&&p.w!=="")||(p.fit&&p.fit!=="none")), fk=SCAN_FITS.some(q=>q[0]===p.fit)?p.fit:"none";
     const M=mq.mat, mm={nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z}, po={x0:p.x0,y0:p.y0,x1:p.x1,y1:p.y1,single:!!p.single};
@@ -11423,11 +11465,13 @@ ANA_KINDS.ijparticles={label:"Analyze particles (ImageJ)", base:"Particles", typ
     const cu=G.pw*G.ph, num=v=>v==null||v===""?null:+v, sz=v=>v==null?null:p.units?v/cu:v, s0=num(p.min), s1=num(p.max), c0=num(p.cmin), c1=num(p.cmax);
     if(s0!=null&&!(s0>=0)||s1!=null&&!(s1>=(s0||0))) return {fail:"The sizes are from a number 0 or more to a larger one."};
     if(c0!=null&&!(c0>=0&&c0<=1)||c1!=null&&!(c1>=(c0||0))) return {fail:"The circularity is from 0 to 1, the lower first."};
-    const r=ijParticles(mm,{lo,hi,min:sz(s0),max:sz(s1),cmin:c0,cmax:c1,exclude:!!p.exclude,holes:!!p.holes}); if(r.fail) return {fail:r.fail};
-    const xu=M.xunit||"", yu=M.yunit||"", zu=M.zunit||"", au=xu&&xu===yu?sigSq(xu):xu&&yu?`${xu}·${yu}`:"", U=(n,u)=>u?`${n} (${u})`:n, cols=[], secs=[], notes=[];
+    const set=Array.isArray(p.set), mq2=set&&ins.find(q=>q.mat&&q.which===2); if(mq2&&(mq2.mat.nx!==M.nx||mq2.mat.ny!==M.ny)) return {fail:`${mq2.name} is not the size of ${mq.name}, so its values cannot be read under the same cells.`};
+    const r=ijParticles(mm,{lo,hi,min:sz(s0),max:sz(s1),cmin:c0,cmax:c1,exclude:!!p.exclude,holes:!!p.holes,z2:mq2?mq2.mat.z:null}); if(r.fail) return {fail:r.fail};
+    const xu=M.xunit||"", yu=M.yunit||"", zu=(mq2?mq2.mat:M).zunit||"", au=xu&&xu===yu?sigSq(xu):xu&&yu?`${xu}·${yu}`:"", U=(n,u)=>u?`${n} (${u})`:n, cols=[], secs=[], notes=[];
     const unit={area:au,mean:zu,sd:zu,mode:zu,min:zu,max:zu,x:xu,y:yu,xm:xu,ym:yu,perim:xu===yu?xu:"",bx:xu,by:yu,w:xu,h:yu,major:xu===yu?xu:"",minor:xu===yu?xu:"",feret:xu===yu?xu:"",minferet:xu===yu?xu:"",median:zu,angle:"°",feretangle:"°"};
-    const fin=v=>v==null||!Number.isFinite(v)?null:v, rows=r.rows.map(q=>{ const o={}; IJ_PA_COLS.forEach(([k])=>{ o[k]=fin(q[k]); }); return o; });
-    anaTab("",IJ_PA_COLS.map(([k,n])=>[k,U(n,unit[k]||"")]),rows,cols,[]);
+    const fin=v=>v==null||!Number.isFinite(v)?null:v, rows=r.rows.map(q=>{ const o={}; IJ_PA_COLS.forEach(([k])=>{ o[k]=fin(q[k]); }); if(set){ o.frac=fin(q.pct); o.slice=p.slice?p.slice[0]:null; } return o; });
+    const on=set?new Set(["n","cells"].concat(...IJ_SETS.filter(e=>p.set.includes(e[0])).map(e=>e[2]))):null, PC=on?IJ_PA_COLS.concat([["frac","%Area"],["slice","Slice"]]).filter(e=>on.has(e[0]==="frac"?"pct":e[0])):IJ_PA_COLS;   // frac: the summary's own % Area is pct
+    anaTab("",PC.map(([k,n])=>[k,U(n,unit[k]||"")]),rows,cols,[]);
     cols.forEach(c=>{ if(c.k==="x") c.role="x"; if(c.k==="y") c.role="y"; });
     const total=r.total, n=r.rows.length, mean=n?r.rows.reduce((t,q)=>t+q.mean,0)/n:null;
     anaTab("Summary",[["cnt","Count"],["tot",U("Total area",au)],["avg",U("Average size",au)],["pct","% Area"],["mmean",U("Mean",zu)]],[{cnt:n,tot:total,avg:n?total/n:null,pct:r.fraction,mmean:mean}],cols,secs);
@@ -11440,6 +11484,45 @@ ANA_KINDS.ijparticles={label:"Analyze particles (ImageJ)", base:"Particles", typ
     let mat=null; if(p.out==="mask"||p.out==="count"){ const z=Array.from(r.label,(l,i)=>M.z[i]==null&&p.out==="mask"?0:p.out==="mask"?(l?255:0):l);
       mat={nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z,xname:M.xname||"X",xunit:xu,yname:M.yname||"Y",yunit:yu,zname:p.out==="mask"?`Particles of ${M.zname||mq.name}`:`Particle number of ${M.zname||mq.name}`,zunit:"",sname:`${mq.name}_${p.out==="mask"?"particles":"count"}`,disp:{lut:p.out==="mask"?"ij:grays":"ij:spectrum"}}; }
     return {tables:[{cols}],report:{sections:secs,method:method_,ijpa:{mat:p.mat||null,polys:r.rows.slice(0,2000).map(q=>q.poly),labels:r.rows.slice(0,2000).map(q=>[q.x,q.y,q.n])}},notes,mat}; }};
+/* What an analysis of another's results reads (a.in.res): its table as an input {which: "r", name, kind, cols [{k, name, vals}]}; RES_MAIN
+   the columns of its rows (not its summary's, a histogram's or its settings'). */
+const RES_MAIN={ijrois:k=>k!=="nm"&&k!=="kind",ijparticles:k=>IJ_PA_COLS.some(e=>e[0]===k)&&k!=="n"||k==="frac"||k==="slice",ijmaxima:k=>["x","y","v"].includes(k),spots:k=>["x","y","w","w1","w2","th","A","B","I","tA","chi2r"].includes(k)};
+const resIn=ins=>ins.find(q=>q.which==="r");
+const resCols=R=>R?R.cols.filter(c=>(RES_MAIN[R.kind]||(()=>true))(c.k)&&c.vals.some(v=>typeof v==="number"&&Number.isFinite(v))):[];
+ANA_KINDS.ijsum={label:"Summary (ImageJ)", base:"Summary", typed:true, typedWhat:"a table of results",
+  help:"ImageJ's Analyze › Summarize: the mean, standard deviation, least and greatest of every column of the results, on a sheet of their own that follows them (ImageJ writes them under the results, where a graph of the results would take them for four more)",
+  run(ins,p){ const R=resIn(ins); if(!R) return {fail:"Its results have been deleted."}; const C=resCols(R); if(!C.length) return {fail:`${R.name} has no numbers to summarize.`};
+    const S=C.map(c=>{ const v=c.vals.filter(q=>typeof q==="number"&&Number.isFinite(q)), n=v.length, m=ijSum(n,i=>v[i])/n; return {n,mean:m,sd:n>1?Math.sqrt(ijSum(n,i=>(v[i]-m)*(v[i]-m))/(n-1)):null,min:ijLo(v),max:ijHi(v)}; });
+    if(S.every(s=>s.n<2)) return {fail:`${R.name} has one row: a summary needs two at least.`};
+    const rows=[["Mean","mean"],["SD","sd"],["Min","min"],["Max","max"],["N","n"]].map(([l,k])=>{ const o={st:l}; C.forEach((c,i)=>{ o["c_"+c.k]=S[i][k]; }); return o; }), cols=[], secs=[];
+    anaTab("Summary",[["st","Label"]].concat(C.map(c=>["c_"+c.k,c.name])),rows,cols,secs);
+    return {tables:[{cols}],report:{sections:secs,method:`ImageJ 1.54f's Analyze › Summarize of ${R.name}: each column's mean, standard deviation (over n − 1), least and greatest; N the values it has (an empty cell left out).`},notes:[]}; }};
+ANA_KINDS.ijdist={label:"Distribution (ImageJ)", base:"Distribution", typed:true, typedWhat:"a column of results",
+  help:"ImageJ's Analyze › Distribution: a column of the results as a histogram, its bins chosen by Scott's rule or typed with their range, with its count, mean, standard deviation, least, greatest and mode",
+  run(ins,p){ p=p||{}; const R=resIn(ins); if(!R) return {fail:"Its results have been deleted."}; const c=R.cols.find(q=>q.k===p.col); if(!c) return {fail:`${R.name} no longer has the column chosen.`};
+    const d=ijDistribution(c.vals.filter(v=>typeof v==="number"),{auto:p.auto!==false,bins:p.bins,lo:p.lo,hi:p.hi}); if(d.fail) return {fail:d.fail}; const cols=[], secs=[], notes=[];
+    anaTab("",[["hc",c.name],["hs",`Bin start, ${c.name}`],["hn","Count"]],d.counts.map((n,k)=>({hc:d.start+(k+0.5)*d.size,hs:d.start+k*d.size,hn:n})),cols,[]); { const h=cols.find(q=>q.k==="hc"), y=cols.find(q=>q.k==="hn"); if(h) h.role="x"; if(y) y.role="y"; }
+    anaTab(`Distribution of ${c.name}`,[["N","N"],["mean","Mean"],["sd","StdDev"],["min","Min"],["max","Max"],["mode","Mode"],["bins","Bins"],["bw","Bin width"]],[{N:d.nin,mean:d.mean,sd:d.sd,min:d.min,max:d.max,mode:d.mode,bins:d.bins,bw:d.size}],cols,secs,"s");
+    if(d.nin<d.n) notes.push(`${d.n-d.nin} value${d.n-d.nin===1?"":"s"} outside the range left out.`);
+    return {tables:[{cols}],report:{sections:secs,method:`ImageJ 1.54f's Analyze › Distribution of ${c.name} of ${R.name}: ${d.bins} bins ${p.auto!==false?"by Scott's rule (a width of 3.49·SD·n^(−1/3), to a whole number of bins, two at least)":"typed"} from ${fmt(d.start,6)}, each ${fmt(d.size,6)} wide, the values in single precision as ImageJ's table gives them; the mode the fullest bin's lower edge.`,ijd:{name:c.name}},notes}; }};
+/* Analyze › Calibrate: values measured and what they are known to be, a function fitted to them (ijCalFit), and the matrix through it: a new
+   matrix that follows (in ImageJ a table over an 8-bit or 16-bit image; on a 32-bit image, a matrix's kind, it allows only a new unit). */
+ANA_KINDS.ijcal={label:"Calibrate (ImageJ)", base:"Calibrate", typed:true, typedWhat:"a matrix", mat:true, opensMat:true,
+  help:"ImageJ's Analyze › Calibrate: a function fitted to measured values and what they are known to be (a straight line, a polynomial, an exponential, a power, a logarithm, Rodbard's, a gamma variate…), and every value of the matrix taken through it: a new matrix in the calibrated unit",
+  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; const M=mq.mat, key=p.fn, unit=String(p.unit||""), zu=M.zunit||"", cols=[], secs=[], notes=[], U=(n,u)=>u?`${n} (${u})`:n; let f, eq, F=null, what;
+    if(key==="od"||key==="inv"){ if(!M.z.every(v=>v==null||Number.isInteger(v)&&v>=0&&v<=255)) return {fail:`${key==="od"?"Uncalibrated OD":"Pixel inverter"} is for an 8-bit image: whole numbers from 0 to 255.`}; f=key==="od"?ijOD:v=>255-v; what=key==="od"?"Uncalibrated OD":"Pixel inverter"; eq=key==="od"?"y = log₁₀(255/x), a 0 read as 0.5":"y = 255 − x"; }
+    else if(!key||key==="none"){ f=v=>v; what="None"; eq="the values as they are, in a new unit"; }
+    else { const e=IJ_CAL_FN.find(q=>q[0]===key), P=Array.isArray(p.pts)?p.pts:[]; F=ijCalFit(P.map(q=>+q[0]),P.map(q=>+q[1]),key); if(F.fail) return {fail:F.fail}; f=v=>ijCalF(key,F.p,v); what=e[1]; eq=e[2];
+      anaTab("",[["px",U("Measured",zu)],["py",U("Known",unit)],["pf",U("Fit",unit)],["pr",U("Residual",unit)]],P.map((q,i)=>({px:+q[0],py:+q[1],pf:F.fit[i],pr:+q[1]-F.fit[i]})),cols,secs); secs.length=0;
+      const lo=ijLo(P.map(q=>+q[0])), hi=ijHi(P.map(q=>+q[0])), N=200; anaTab("",[["cx",U("Measured, curve",zu)],["cy",U("Calibration",unit)]],Array.from({length:N+1},(_,i)=>{ const x=lo+(hi-lo)*i/N, y=f(x); return {cx:x,cy:Number.isFinite(y)?y:null}; }),cols,[]);
+      cols.forEach(c=>{ if(c.k==="px"||c.k==="cx") c.role="x"; if(c.k==="py"||c.k==="cy") c.role="y"; });
+      const row={fn:e[1]}, sp=[["fn","Function"]]; F.p.forEach((v,i)=>{ row["p"+i]=v; sp.push(["p"+i,"abcde"[i]]); }); row.r2=F.r2; row.sse=F.sse; row.n=F.n; anaTab("Calibration",sp.concat([["r2","R²"],["sse","Sum of squared residuals"],["n","Points"]]),[row],cols,secs,"r");
+      const r=matRange(M.z); if(r.n&&(r.lo<lo||r.hi>hi)) notes.push(`The matrix runs from ${fmt(r.lo,6)} to ${fmt(r.hi,6)}, past the values measured (${fmt(lo,6)} to ${fmt(hi,6)}): the function is carried on there.`); if(F.n===e[3]) notes.push("As many points as parameters: the curve goes through them, and nothing checks it."); }
+    let lost=0; const z=M.z.map(v=>{ if(v==null) return null; const y=f(+v); if(!Number.isFinite(y)){ lost++; return null; } return y; }); if(lost) notes.push(`${lost} cell${lost===1?"":"s"} where the function has no value ${lost===1?"is":"are"} empty.`);
+    if(!cols.length) anaTab("Calibration",[["fn","Function"],["eq","Equation"]],[{fn:what,eq}],cols,secs,"r");
+    const zname=String(p.zname||"")||(key==="od"?"Uncalibrated OD":M.zname||mq.name);
+    return {tables:[{cols}],report:{sections:secs,method:`ImageJ 1.54f's Analyze › Calibrate of ${mq.name}: ${what}, ${eq}${F?`, fitted to ${F.n} measured and known values by least squares (ImageJ's simplex stops near the same least)`:""}; every value of the matrix taken through it.`,ijc:{fit:!!F}},notes,
+      mat:{nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z,xname:M.xname||"X",xunit:M.xunit||"",yname:M.yname||"Y",yunit:M.yunit||"",zname,zunit:key==="od"?"":unit,sname:`${mq.name}_calibrated`,disp:M.disp}}; }};
 /* ---- Image › Stacks (FIJI_SPEC F.5): Z Project and Plot Z-axis Profile on a stack, a book's matrices of one size (`a.in.stack`),
    each slice an input in the book's order {which: "s", k, zv (its position), zn, zu (the positions' name and unit), book, mat}. ---- */
 const IJ_ZP_CMD={avg:"Average Intensity",max:"Max Intensity",min:"Min Intensity",sum:"Sum Slices",sd:"Standard Deviation",median:"Median"};
@@ -11841,16 +11924,17 @@ function ijSum(n,f){ let s=0, c=0; for(let i=0;i<n;i++){ const v=f(i), t=s+v; c+
    width and height), intden (area·mean), raw (the sum), median (the middle value, or the two middle values' mean), skew and
    kurt (ImageJ's: the moments over n, kurt less 3; null with no spread), and cells (in the region), miss (of them empty), hist
    {start, size, counts}, region, geom; or {fail}. single: the values rounded to single precision first, and the median of two
-   middle values rounded too, as ImageJ's 32-bit image has them. */
-function ijMeasure(M,reg,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z;
+   middle values rounded too, as ImageJ's 32-bit image has them. lim {lo, hi}: only the cells in that range (Limit to threshold; the
+   others counted in out); z2: another matrix's values under the same cells (Redirect to). */
+function ijMeasure(M,reg,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=o.z2||M.z, lim=o.lim||null;
   if(!(nx>=1&&ny>=1)||!z||z.length<nx*ny) return {fail:"The matrix has no cells."};
   const xa=M.x||{v:M.xs}, ya=M.y||{v:M.ys}, G=ijGeom(xa,ya,nx,ny); if(G.fail) return G;
   const xs=M.xs||matAxis(M.x,nx), ys=M.ys||matAxis(M.y,ny), R=ijRegion(G,xs,ys,reg); if(R.fail) return R;
-  const V=[], X=[], Y=[]; let cells=0, miss=0;
+  const V=[], X=[], Y=[]; let cells=0, miss=0, out=0;
   for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ if(R.mask&&!R.mask[y*R.w+x]) continue; cells++;
     const c=G.col(R.x0+x), r=G.row(R.y0+y), v0=z[r*nx+c], v=v0==null?NaN:o.single?Math.fround(v0):+v0;
-    if(!Number.isFinite(v)){ miss++; continue; } V.push(v); X.push(xs[c]); Y.push(ys[r]); }
-  const n=V.length; if(!n) return {fail:miss?"Every cell of the region is empty.":"The region holds no cell."};
+    if(!Number.isFinite(v)){ miss++; continue; } if(lim&&!(v>=lim.lo&&v<=lim.hi)){ out++; continue; } V.push(v); X.push(xs[c]); Y.push(ys[r]); }
+  const n=V.length; if(!n) return {fail:out?"No cell of the region is in the threshold's range.":miss?"Every cell of the region is empty.":"The region holds no cell."};
   let lo=Infinity, hi=-Infinity; for(const v of V){ if(v<lo) lo=v; if(v>hi) hi=v; }
   // the deviations with the double mean's own rounding taken out (each v − mean is exact near the mean), so the odd moments keep their digits
   const sum=ijSum(n,i=>V[i]), mean=sum/n, e=ijSum(n,i=>V[i]-mean)/n, d=V.map(v=>(v-mean)-e), m2=ijSum(n,i=>d[i]*d[i]);
@@ -11866,7 +11950,7 @@ function ijMeasure(M,reg,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z;
   let mode=lo+mb*size; if(size!==1) mode+=size/2;
   const sx=ijSum(n,i=>X[i]), sy=ijSum(n,i=>Y[i]), vx=ijSum(n,i=>X[i]*V[i]), vy=ijSum(n,i=>Y[i]*V[i]);
   const area=n*G.pw*G.ph;
-  return {n,cells,miss,area,mean,sd,mode,min:lo,max:hi,x:sx/n,y:sy/n,xm:sum!==0?vx/sum:null,ym:sum!==0?vy/sum:null,
+  return {n,cells,miss,out,area,mean,sd,mode,min:lo,max:hi,x:sx/n,y:sy/n,xm:sum!==0?vx/sum:null,ym:sum!==0?vy/sum:null,
     bx:(R.bx0-G.xo)*G.pw,by:(G.yo-R.by0)*G.ph,w:R.bw*G.pw,h:R.bh*G.ph,intden:area*mean,raw:sum,median,skew,kurt,
     hist:{start:lo,size,counts},region:R,geom:G}; }
 /* ImageJ's image of a matrix as ImageJ holds it: {G, W, H, v (a Float64Array a pixel, the top row first, NaN for an empty cell),
@@ -13094,6 +13178,7 @@ const IJ_PA_OUT=[["none","Nothing"],["outlines","Outlines on the image"],["mask"
    none, in the matrix's order), total, geom} or {fail}. */
 function ijParticles(M,o){ o=o||{}; const I=ijImage(M,true); if(I.fail) return I; const {G,W,H,v}=I, lo=+o.lo, hi=+o.hi;
   if(!(lo<=hi)) return {fail:"The threshold's range is two numbers, the lower first."};
+  const V2=o.z2?ijImage({nx:M.nx,ny:M.ny,x:M.x,y:M.y,xs:M.xs,ys:M.ys,z:o.z2},true).v:v;   // the image measured (Redirect to)
   const FILL=-3.4028234663852886e38, px=Float32Array.from(v), ipf=o.holes?null:Float32Array.from(v), pw=G.pw, ph=G.ph;
   const minS=o.min!=null&&o.min!==""?+o.min:0, maxS=o.max!=null&&o.max!==""?+o.max:Infinity, cmin=o.cmin!=null&&o.cmin!==""?+o.cmin:0, cmax=o.cmax!=null&&o.cmax!==""?+o.cmax:1;
   const rows=[], lab=new Int32Array(W*H), xs=M.xs||matAxis(M.x,M.nx), ys=M.ys||matAxis(M.y,M.ny); let total=0;
@@ -13102,22 +13187,105 @@ function ijParticles(M,o){ o=o||{}; const I=ijImage(M,true); if(I.fail) return I
     let bx=Infinity, by=Infinity, ex=-Infinity, ey=-Infinity; for(let k=0;k<wd.xs.length;k++){ bx=Math.min(bx,wd.xs[k]); by=Math.min(by,wd.ys[k]); ex=Math.max(ex,wd.xs[k]); ey=Math.max(ey,wd.ys[k]); }
     const w=ex-bx, h=ey-by; let mask=null;
     if(w>1&&h>1){ mask=ijPolyMask(wd.xs,wd.ys,bx,by,w,h); if(ipf) mask=ijFloodMask(ipf,W,H,x,y,lo,hi,bx,by,w,h,FILL); }
-    let cells=0; for(let yy=0;yy<h;yy++) for(let xx=0;xx<w;xx++) if((!mask||mask[yy*w+xx])&&Number.isFinite(v[(by+yy)*W+bx+xx])) cells++;   // FloatStatistics' pixelCount: an empty cell left out
+    let cells=0; for(let yy=0;yy<h;yy++) for(let xx=0;xx<w;xx++) if((!mask||mask[yy*w+xx])&&Number.isFinite(V2[(by+yy)*W+bx+xx])) cells++;   // FloatStatistics' pixelCount: an empty cell left out
     let include=true; if(o.exclude&&(bx===0||by===0||bx+w===W||by+h===H)) include=false;
     if(include&&(cmin>0||cmax!==1)){ const pr=ijTracedPerim(wd.xs,wd.ys,1,1); let c=pr===0?0:4*Math.PI*(cells/(pr*pr)); if(c>1&&cmax<=1) c=1; if(c<cmin||c>cmax) include=false; }
     if(include&&cells>=minS&&cells<=maxS){
-      const st=ijMeasure({nx:M.nx,ny:M.ny,xs,ys,z:M.z},{kind:"mask",x0:bx,y0:by,w,h,mask},{single:true});
+      const st=ijMeasure({nx:M.nx,ny:M.ny,xs,ys,z:M.z},{kind:"mask",x0:bx,y0:by,w,h,mask},{single:true,z2:o.z2}), pct=ijAreaFraction(M,{x0:bx,y0:by,w,h,mask},G,{lo,hi},o.z2);
       if(!st.fail){ const perim=ijTracedPerim(wd.xs,wd.ys,pw,ph), ef=ijEllipseFit(mask,w,h,bx,by), ps=Math.abs(pw-ph)/pw<0.01?pw:0, major=ef.major*ps, minor=ef.minor*ps;
         const hull=ijHull(wd.xs,wd.ys), fr=ijFeret(hull.xs,hull.ys,pw,ph), ca=ijHullArea(hull.xs,hull.ys); let circ=perim===0?0:4*Math.PI*(st.area/(perim*perim)); if(circ>1) circ=1;
         const n=rows.length+1; for(let yy=0;yy<h;yy++) for(let xx=0;xx<w;xx++) if(!mask||mask[yy*w+xx]){ const c=G.col(bx+xx), r=G.row(by+yy); lab[r*M.nx+c]=n; }
         total+=st.area;
         rows.push({n,cells,area:st.area,mean:st.mean,sd:st.sd,mode:st.mode,min:st.min,max:st.max,x:st.x,y:st.y,xm:st.xm,ym:st.ym,perim,bx:st.bx,by:st.by,w:st.w,h:st.h,
           major,minor,angle:ef.angle,circ,feret:fr.feret,feretx:fr.fx,ferety:fr.fy,feretangle:fr.angle,minferet:fr.min,ar:major/minor,round:4*st.area/(Math.PI*major*major),solidity:cells/ca,
-          intden:st.intden,raw:st.raw,median:st.median,skew:st.skew,kurt:st.kurt,px:x,py:y,poly:wd.xs.map((q,k)=>[(q-G.xo)*pw,(G.yo-wd.ys[k])*ph])}); } }
+          intden:st.intden,raw:st.raw,median:st.median,skew:st.skew,kurt:st.kurt,pct,px:x,py:y,poly:wd.xs.map((q,k)=>[(q-G.xo)*pw,(G.yo-wd.ys[k])*ph])}); } }
     // filled so it is not found again: its own cells, or with its holes the whole outline
     for(let yy=0;yy<h;yy++) for(let xx=0;xx<w;xx++) if(!mask||mask[yy*w+xx]) px[(by+yy)*W+bx+xx]=FILL; }
   let nv=0; for(const q of v) if(Number.isFinite(q)) nv++;
   return {rows,label:lab,total,fraction:100*total/(W*H*pw*ph),cellsWith:nv,geom:G}; }
+/* What ImageJ's Set Measurements adds of a selection's outline (FIJI_SPEC F.7; Analyzer.saveResults, Roi, OvalRoi, PolygonRoi, ShapeRoi and
+   EllipseFitter of 1.54f), for an area on ImageJ's image (ijSelQ's q). ijPerim: a rectangle's sides, an oval's circumference by
+   Ramanujan's formula, a traced outline with 2 − √2 off each corner, a hand-drawn one's running mean of three, any other its sides;
+   ijShape(M, r, {G, R (the region), n (its cells measured), area, lim}) → {perim, circ (4π·area/perimeter², at most 1), ar, round,
+   solidity (the cells over the convex hull's area), major, minor, ang (the ellipse of the same area, orientation and second moments;
+   the axes 0 where the cells are not square to 1 %), feret, feretx, ferety (the end furthest left, in ImageJ's pixels), feretangle,
+   minferet}. The whole matrix's perimeter is in X's unit (ImageJ leaves it in pixels). */
+function ijRingLen(G,R,sub){ const f=Math.fround, w=G.pw, h=G.ph, n=R.xs.length; if(n<3) return 0;
+  if(sub==="traced"&&R.xs.every(Number.isInteger)&&R.ys.every(Number.isInteger)&&R.xs.every((x,i)=>{ const j=i+1===n?0:i+1; return (x===R.xs[j])!==(R.ys[i]===R.ys[j]); })) return ijTracedPerim(R.xs,R.ys,w,h);
+  const X=R.xs.map(f), Y=R.ys.map(f), bx=ijLo(X), by=ijLo(Y), x=X.map(q=>f(q-bx)), y=Y.map(q=>f(q-by)), w2=w*w, h2=h*h, H=(a,b)=>Math.sqrt(a*a*w2+b*b*h2); let s=0;
+  if(sub==="free"){ const m3=(a,b,c)=>f(f(a+b)+c)/3; s+=H(m3(x[0],x[1],x[2])-x[0],m3(y[0],y[1],y[2])-y[0]); for(let i=1;i<n-2;i++) s+=H(f(x[i+2]-x[i-1])/3,f(y[i+2]-y[i-1])/3);
+    s+=H(x[n-1]-m3(x[n-3],x[n-2],x[n-1]),y[n-1]-m3(y[n-3],y[n-2],y[n-1])); return s+H(f(x[n-1]-x[0]),f(y[n-1]-y[0])); }
+  if(sub==="ellipse"){ for(let i=0;i<n;i++){ const j=i+1===n?0:i+1; s+=H(f(x[j]-x[i]),f(y[j]-y[i])); } return s; }
+  for(let i=0;i<n;i++){ const j=i+1===n?0:i+1, a=f(x[j]-x[i])*w, b=f(y[j]-y[i])*h; s+=Math.sqrt(a*a+b*b); } return s; }
+function ijPerim(G,q){ if(q.k==="rect") return 2*q.w*G.pw+2*q.h*G.ph; if(q.k==="oval"){ const a=0.5*q.w*G.pw, b=0.5*q.h*G.ph; return Math.PI*(3*(a+b)-Math.sqrt((3*a+b)*(a+3*b))); }
+  return q.k==="comp"?q.rings.reduce((s,R)=>s+ijRingLen(G,R,"traced"),0):ijRingLen(G,q,q.sub); }
+function ijShape(M,r,o){ const G=o.G, R=o.R, xs=M.xs||matAxis(M.x,M.nx), ys=M.ys||matAxis(M.y,M.ny), q=ijSelQ(G,xs,ys,r&&r.kind?r:{kind:"all"}); if(q.fail) return q;
+  const f=Math.fround, perim=ijPerim(G,q), P=ijFloatPoly(q); if(q.k==="poly"){ const bx=ijLo(P.xs), by=ijLo(P.ys); P.xs=P.xs.map(v=>f(f(v-bx)+bx)); P.ys=P.ys.map(v=>f(f(v-by)+by)); }
+  let mask=R.mask; if(o.lim){ const z=o.z2||M.z; mask=new Uint8Array(R.w*R.h); for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ if(R.mask&&!R.mask[y*R.w+x]) continue; const v=z[G.row(R.y0+y)*M.nx+G.col(R.x0+x)]; if(v!=null&&v>=o.lim.lo&&v<=o.lim.hi) mask[y*R.w+x]=1; } }
+  const ef=ijEllipseFit(mask,R.w,R.h,R.x0,R.y0), ps=Math.abs(G.pw-G.ph)/G.pw<0.01?G.pw:0, major=ef.major*ps, minor=ef.minor*ps, all=!r||!r.kind||r.kind==="all";
+  const hull=ijHull(P.xs,P.ys), F=ijFeret(hull.xs,hull.ys,G.pw,G.ph)||{}, ca=all?o.n:ijHullArea(hull.xs,hull.ys), fin=v=>Number.isFinite(v)?v:null; let circ=perim===0?0:4*Math.PI*(o.area/(perim*perim)); if(circ>1) circ=1;
+  return {perim,circ,ar:fin(major/minor),round:fin(4*o.area/(Math.PI*major*major)),solidity:fin(o.n/ca),major,minor,ang:ef.angle,feret:fin(F.feret),feretx:fin(F.fx),ferety:fin(F.fy),feretangle:fin(F.angle),minferet:fin(F.min)}; }
+/* Set Measurements' %Area (FloatStatistics.calculateAreaFraction): the share of a region's cells in the threshold's range, or, with no
+   threshold, of those that are not 0. An empty cell is one that is not (ImageJ, with no threshold, counts its NaN as one that is). */
+function ijAreaFraction(M,R,G,thr,z2){ const z=z2||M.z; let n=0, k=0; for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ if(R.mask&&!R.mask[y*R.w+x]) continue; n++; const v=z[G.row(R.y0+y)*M.nx+G.col(R.x0+x)]; if(v==null||!Number.isFinite(+v)) continue; const g=Math.fround(+v); if(thr?g>=Math.fround(thr.lo)&&g<=Math.fround(thr.hi):g!==0) k++; } return n?100*k/n:null; }
+/* Every measurement of a selection: ijMeasure's, ijShape's and %Area. o: {single, lim (only the cells in this range, Limit to threshold),
+   thr (the threshold %Area reads), z2 (another matrix's values under the same selection, Redirect to)}. */
+function ijMeasureSel(M,r,o){ o=o||{}; const m=ijMeasure(M,r,o); if(m.fail) return m; const s=ijShape(M,r,{G:m.geom,R:m.region,n:m.n,area:m.area,lim:o.lim,z2:o.z2}); if(s.fail) return s;
+  return Object.assign(m,s,{pct:ijAreaFraction(M,m.region,m.geom,o.thr||o.lim,o.z2)}); }
+/* Plot Profile of a rectangle (ProfilePlot.getColumnAverageProfile and getRowAverageProfile): the mean of each column of its cells from the
+   left, or, vertical, of each row from the top, an empty cell left out; d the distance from the first, at the pixel's size. noise "rate"
+   (with t) or "counts": each mean's error √(Σσ²)/n from the cells' shot noise. */
+function ijRectProfile(M,o){ o=o||{}; const xs=M.xs||matAxis(M.x,M.nx), ys=M.ys||matAxis(M.y,M.ny), G=ijGeom({v:xs},{v:ys},M.nx,M.ny); if(G.fail) return G; const R=ijRegion(G,xs,ys,{kind:"rect",x0:o.x0,x1:o.x1,y0:o.y0,y1:o.y1}); if(R.fail) return R;
+  const n=o.vert?R.h:R.w, k=o.vert?R.w:R.h, inc=o.vert?G.ph:G.pw, d=[], v=[], e=[], pos=[], cnt=[], shot=o.noise==="rate"?(o.t>0?c=>Math.max(c*o.t,1)/(o.t*o.t):null):o.noise==="counts"?c=>Math.max(c,1):null; let neg=false;
+  if(o.noise==="rate"&&!shot) return {fail:"The shot noise of a rate needs the pixel time, above 0 s."};
+  for(let i=0;i<n;i++){ let s=0, m=0, s2=0; for(let j=0;j<k;j++){ const c=G.col(R.x0+(o.vert?j:i)), r=G.row(R.y0+(o.vert?i:j)), q=M.z[r*M.nx+c]; if(q==null||!Number.isFinite(+q)) continue; const g=o.single?Math.fround(+q):+q; s+=g; m++; if(shot){ if(g<0) neg=true; s2+=shot(g); } }
+    d.push(i*inc); pos.push(o.vert?ys[G.row(R.y0+i)]:xs[G.col(R.x0+i)]); cnt.push(m); v.push(m?s/m:NaN); e.push(shot&&m?Math.sqrt(s2)/m:NaN); }
+  return {d,v,e:shot&&!neg?e:null,neg,pos,cnt,n,k,step:inc,x0:R.x0,y0:R.y0,w:R.w,h:R.h,vert:!!o.vert,macro:`makeRectangle(${R.x0}, ${R.y0}, ${R.w}, ${R.h}); run("Plot Profile");`,geom:G}; }
+/* Analyze › Distribution (G. Landini's Distribution, StackStatistics): a column of results as a histogram, its values in single precision;
+   automatic bins by Scott's rule, a width of 3.49·SD·n^(−1/3) worked in floats, two at least; or bins over lo to hi (0 and 0: all).
+   → {n, nin (in the range), bins, start, size, counts, mean, sd, min, max, mode} or {fail}. */
+function ijDistribution(vals,o){ o=o||{}; const f=Math.fround, D=Array.from(vals,v=>v==null?NaN:f(+v)).filter(Number.isFinite), n=D.length; if(n<1) return {fail:"The column has no numbers."};
+  let lo=o.lo==null||o.auto?0:+o.lo, hi=o.hi==null||o.auto?0:+o.hi, nb; if(!Number.isFinite(lo)||!Number.isFinite(hi)){ lo=0; hi=0; }
+  if(o.auto){ let tot=0, a=f(3.4028234663852886e38), b=-a, vr=0; for(const v of D){ tot=f(tot+v); if(v<a) a=v; if(v>b) b=v; } const ave=f(tot/n); for(const v of D){ const s=f(v-ave); vr=f(vr+f(s*s)); } vr=f(vr/(n-1)); const sd=f(Math.sqrt(vr)), w=f(3.49*sd*f(Math.pow(n,-1/3))); nb=Math.floor(f(f(b-a)/w)+0.5); if(!(nb>=2)) nb=2; }
+  else { nb=Math.trunc(+o.bins); if(!(nb>=1)) return {fail:"The number of bins is a whole number, 1 or more."}; if(!(hi>lo)&&!(lo===0&&hi===0)) return {fail:"The range runs from a number to a larger one."}; }
+  if(!(nb<=100000)) return {fail:"That is more than 100 000 bins: type how many."};
+  let mn=Infinity, mx=-Infinity; for(const v of D){ if(v<mn) mn=v; if(v>mx) mx=v; } const fixed=lo!==0||hi!==0; let h0=fixed?lo:mn, h1=fixed?hi:mx; if(fixed){ if(mn<h0) mn=h0; if(mx>h1) mx=h1; }
+  const scale=nb/(h1-h0), counts=new Array(nb).fill(0), I=[]; for(const v of D) if(v>=h0&&v<=h1){ I.push(v); let k=ijJavaInt(scale*(v-h0)); if(k>=nb) k=nb-1; counts[k]++; }
+  if(!I.length) return {fail:"No value of the column lies in that range."};
+  const m=I.length, mean=ijSum(m,i=>I[i])/m, s2=ijSum(m,i=>(I[i]-mean)*(I[i]-mean)), size=(h1-h0)/nb; let mb=0; for(let k=1;k<nb;k++) if(counts[k]>counts[mb]) mb=k;
+  return {n,nin:m,bins:nb,start:h0,size,counts,mean,sd:m>1?Math.sqrt(s2/(m-1)):0,min:mn,max:mx,mode:h0+mb*size}; }
+/* Analyze › Calibrate's functions (ij/measure/CurveFitter.java's, those Calibration takes): [key, name, equation, parameters, f(p, x)]. Each
+   is fitted to its least sum of squares: a polynomial by polyLsq; the others from a grid of the parameters they are not linear in, the
+   rest solved, the three best carried on by lmFit. ImageJ's own simplex stops near the same place. */
+const IJ_CAL_FN=[["none","None","the unit alone",0,null],["poly1","Straight line","y = a + bx",2,null],["poly2","2nd degree polynomial","y = a + bx + cx²",3,null],["poly3","3rd degree polynomial","y = a + bx + cx² + dx³",4,null],["poly4","4th degree polynomial","y = a + bx + cx² + dx³ + ex⁴",5,null],
+  ["exp","Exponential","y = a·exp(bx)",2,(p,x)=>p[0]*Math.exp(p[1]*x)],["pow","Power","y = a·x^b",2,(p,x)=>p[0]*Math.pow(x,p[1])],["log","Log","y = a·ln(bx)",2,(p,x)=>x===0?-1000*p[0]:p[0]*Math.log(p[1]*x)],
+  ["rodbard","Rodbard","y = d + (a − d)/(1 + (x/c)^b)",4,(p,x)=>p[3]+(p[0]-p[3])/(1+Math.pow(x/p[2],p[1]))],
+  ["gammav","Gamma variate","y = b·(x − a)^c·exp(−(x − a)/d)",4,(p,x)=>p[0]>=x?0:p[1]<=0||p[2]<=0||p[3]<=0?NaN:p[1]*Math.pow(x-p[0],p[2])*Math.exp(-(x-p[0])/p[3])],
+  ["log2","Log with offset","y = a + b·ln(x − c)",3,(p,x)=>x-p[2]<=0?NaN:p[0]+p[1]*Math.log(x-p[2])],["expoff","Exponential with offset","y = a·exp(−bx) + c",3,(p,x)=>p[0]*Math.exp(-p[1]*x)+p[2]],
+  ["gauss","Gaussian","y = a + (b − a)·exp(−(x − c)²/(2d²))",4,(p,x)=>p[0]+(p[1]-p[0])*Math.exp(-(x-p[2])*(x-p[2])/(2*p[3]*p[3]))],["exprec","Exponential recovery","y = a·(1 − exp(−bx)) + c",3,(p,x)=>p[0]*(1-Math.exp(-p[1]*x))+p[2]]];
+function ijCalF(key,p,x){ const m=/^poly(\d)$/.exec(key); if(m){ let s=0; for(let k=p.length-1;k>=0;k--) s=s*x+p[k]; return s; } const e=IJ_CAL_FN.find(q=>q[0]===key); return e&&e[4]?e[4](p,x):x; }
+function ijCalFit(X,Y,key){ const e=IJ_CAL_FN.find(q=>q[0]===key), n=X.length, np=e?e[3]:0; if(!e||!np) return {fail:"Choose a function."}; if(n!==Y.length||!n) return {fail:`Each measured value needs its known value: there are ${n} and ${Y.length}.`};
+  if(!X.every(Number.isFinite)||!Y.every(Number.isFinite)) return {fail:"The measured and known values are numbers."}; if(new Set(X).size<np) return {fail:`${e[1]} has ${np} parameters: it needs as many different measured values at least, and there ${new Set(X).size===1?"is one":`are ${new Set(X).size}`}.`};
+  const done=p=>{ const fit=X.map(x=>ijCalF(key,p,x)), sse=ijSum(n,i=>(Y[i]-fit[i])**2), my=ijSum(n,i=>Y[i])/n, sst=ijSum(n,i=>(Y[i]-my)**2); return Number.isFinite(sse)?{p,fit,sse,r2:sst>0?1-sse/sst:null,n}:{fail:`${e[1]} cannot be fitted to these values.`}; };
+  if(/^poly/.test(key)){ const r=polyLsq(X,Y,null,np-1); return r&&!r.error&&r.params?done(Array.from(r.params)):{fail:r&&r.error||"The polynomial cannot be fitted to these values."}; }
+  const xl=ijLo(X), xh=ijHi(X), sp=xh-xl, pos=X.every(x=>x>0); if((key==="pow"||key==="log")&&!pos) return {fail:`${e[1]} needs measured values above 0.`}; if(key==="rodbard"&&!X.every(x=>x>=0)) return {fail:"Rodbard needs measured values of 0 or more."};
+  // the parameters it is not linear in on a grid, the columns it is linear in, and its parameters from both
+  const lg=(a,b,k)=>Array.from({length:k},(_,i)=>a*Math.pow(b/a,i/(k-1))), xm=Math.max(Math.abs(xl),Math.abs(xh)); let N=[], basis, back;
+  if(key==="log"){ N=[[]]; basis=()=>[X.map(()=>1),X.map(Math.log)]; back=(q,c)=>[c[1],Math.exp(c[0]/c[1])]; }
+  else if(key==="exp"){ for(const b of lg(1e-3/sp,60/sp,40)) N.push([b],[-b]); basis=q=>[X.map(x=>Math.exp(q[0]*(x-(q[0]>0?xh:xl))))]; back=(q,c)=>[c[0]*Math.exp(-q[0]*(q[0]>0?xh:xl)),q[0]]; }
+  else if(key==="pow"){ for(const b of lg(0.02,20,40)) N.push([b],[-b]); basis=q=>[X.map(x=>Math.pow(x/xh,q[0]))]; back=(q,c)=>[c[0]*Math.pow(xh,-q[0]),q[0]]; }
+  else if(key==="log2"){ for(const g of lg(1e-6*sp,1e3*sp,80)) N.push([xl-g]); basis=q=>[X.map(()=>1),X.map(x=>Math.log(x-q[0]))]; back=(q,c)=>[c[0],c[1],q[0]]; }
+  else if(key==="expoff"||key==="exprec"){ for(const b of lg(1e-3/sp,60/sp,40)) N.push([b],[-b]); basis=q=>[X.map(()=>1),X.map(x=>Math.exp(-q[0]*(x-(q[0]>0?xl:xh))))]; back=(q,c)=>{ const A=c[1]*Math.exp(q[0]*(q[0]>0?xl:xh)); return key==="expoff"?[A,q[0],c[0]]:[-A,q[0],c[0]+A]; }; }
+  else if(key==="gauss"){ for(let i=0;i<=24;i++) for(const d of lg(sp/40,4*sp,16)) N.push([xl-sp*0.25+sp*1.5*i/24,d]); basis=q=>[X.map(()=>1),X.map(x=>Math.exp(-((x-q[0])**2)/(2*q[1]*q[1])))]; back=(q,c)=>[c[0],c[0]+c[1],q[0],q[1]]; }
+  else if(key==="rodbard"){ for(const b of lg(0.1,20,24)) for(const c of lg((xl>0?xl:xh/1000)/10,xh*20,30)) N.push([b,c]); basis=q=>[X.map(()=>1),X.map(x=>1/(1+Math.pow(x/q[1],q[0])))]; back=(q,c)=>[c[0]+c[1],q[0],q[1],c[0]]; }
+  else { for(const g of [1e-3,0.03,0.1,0.3,1,3].map(v=>v*sp)) for(const c of lg(0.2,20,14)) for(const d of lg(sp/60,4*sp,16)) N.push([xl-g,c,d]); basis=q=>[X.map(x=>{ const t=x-q[0]; return Math.exp(q[1]*Math.log(t/(q[1]*q[2]))-t/q[2]+q[1]); })]; back=(q,c)=>[q[0],c[0]*Math.exp(q[1]-q[1]*Math.log(q[1]*q[2])),q[1],q[2]]; }
+  const T=[]; for(const q of N){ const B=basis(q); if(!B.every(b=>b.every(Number.isFinite))) continue; const c=lsqRows(X.map((x,i)=>B.map(b=>b[i])),Y); if(!c||!c.every(Number.isFinite)) continue; const p=back(q,c); if(!p.every(Number.isFinite)) continue; let s=0; for(let i=0;i<n;i++) s+=(Y[i]-ijCalF(key,p,X[i]))**2; if(Number.isFinite(s)) T.push([s,p]); }
+  if(!T.length) return {fail:`${e[1]} cannot be fitted to these values.`}; T.sort((a,b)=>a[0]-b[0]); let best=T[0]; if(key!=="log"){ const K=[], far=t=>K.every(k=>t[1].some((v,i)=>Math.abs(v-k[1][i])>0.2*Math.max(Math.abs(v),Math.abs(k[1][i])))); for(const t of T){ if(K.length>=4) break; if(!K.length||far(t)) K.push(t); }
+    const two=n<=np, XX=two?X.concat(X):X, YY=two?Y.concat(Y):Y;   // as many points as parameters: each twice, the same least squares
+    for(const t of K){ const r=lmFit((x,p)=>ijCalF(key,p,x),XX,YY,XX.map(()=>1),t[1],t[1].map(()=>false),{pscale:t[1].map(v=>Math.abs(v)||1),tol:1e-15}); if(!r||r.error||!r.params) continue; let s=0; for(let i=0;i<n;i++) s+=(Y[i]-ijCalF(key,r.params,X[i]))**2; if(s<best[0]) best=[s,Array.from(r.params)]; } }
+  if(key==="gauss") best[1][3]=Math.abs(best[1][3]); return done(best[1]); }
+// Uncalibrated OD (an 8-bit image only): −log₁₀ of the transmittance v/255, ImageJ's 0.434294481·ln(255/v), a 0 read as 0.5 (Calibration.od).
+const ijOD=v=>0.434294481*Math.log(255/(v===0?0.5:v));
 /* ImageJ's numbers as it writes them (IJ.d2s of 1.54f): ijD2s(x, d) DecimalFormat with d decimals (0 to 9), half even on the double's
    exact value (toFixed rounds a tie up: an exact tie is found from the digits past it), d below 0 scientific with −d (to 9), its
    mantissa as Java's "0.0E0"; ijD2sSig(x, sig, max) IJ.d2s(x, significant, max digits); ijJavaInt Java's (int) of a double. */
@@ -27049,6 +27217,7 @@ function anaSig(a){ const parts=[a.kind,JSON.stringify(a.p||{}),JSON.stringify(a
   if(a.p&&a.p.meta) parts.push("meta:"+(a.in.cols||[]).map(id=>{ const c=colById(id); return c&&c.meta?String(c.meta[a.p.meta]??""):""; }).join("\u0001"));
   for(const id of [a.in.mat,a.in.mat2]) if(id){ const ms=matOf(id); parts.push(ms?`m${ms.nx}x${ms.ny}`+JSON.stringify([ms.x,ms.y])+arrKey(ms.z):"gone:"+id); }
   if(a.in.stack){ const sl=anaStackOf(a); parts.push(sl.fail?"gone:stack":"stack:"+sl.b.name+"|"+JSON.stringify([sl.SK.z,sl.SK.name,sl.SK.unit])+sl.SK.ch.map(s=>s.id+s.name+JSON.stringify([s.x,s.y])+arrKey(s.z)).join("|")); }
+  if(a.in.res) parts.push(anaOf(a.in.res)?"res:"+a.in.res+P().cols.filter(c=>c.ana===a.in.res).map(c=>`${c.ak}|${c.name}|${arrKey(c.data)}`).join("|"):"gone:res");
   { const SV=anaSeriesOf(a,(a.in.cols||[]).map(colById).filter(Boolean)); if(SV) parts.push("sv:"+JSON.stringify(SV)); }
   return sha256(parts.join("\u0002")).slice(0,24); }
 // Out of date, and why (null when it is not).
@@ -27056,6 +27225,7 @@ function anaStale(a){ if(!a) return null; if(a.res&&a.res.err) return a.res.err;
   if(gone.length) return `${gone.length===1?"An input column has":gone.length+" input columns have"} been deleted`;
   if(a.in.mat&&!matOf(a.in.mat)||a.in.mat2&&!matOf(a.in.mat2)) return "Its matrix has been deleted";
   if(a.in.stack){ const sl=anaStackOf(a); if(sl.fail) return sl.fail; }
+  if(a.in.res&&!anaOf(a.in.res)) return "The results it reads have been deleted";
   return a.sig!==anaSig(a)?"What it reads has changed since it was worked out":null; }
 // Which rows an analysis reads (1-based, either end open), or null for all.
 const anaRowsOf=inp=>inp&&Array.isArray(inp.rows)&&inp.rows.length===2&&(inp.rows[0]!=null||inp.rows[1]!=null)?inp.rows:null;
@@ -27147,10 +27317,13 @@ function runAna(a,p,o){ o=o||{}; const K=ANA_KINDS[a.kind]; p=p||P(); if(!K||!p)
   // a stack (FIJI_SPEC F.5): every slice of the book's matrices of its size, in the book's order, with its position
   if(a.in.stack){ const sl=anaStackOf(a,p); if(sl.fail){ a.res=Object.assign({},a.res||{},{err:sl.fail}); a.sig=sig; return false; }
     sl.SK.ch.forEach((ms,k)=>{ const xy=matXY(ms); ins.push({id:"mat:"+ms.id,name:ms.name,which:"s",k,zv:sl.SK.z[k],zn:sl.SK.name,zu:sl.SK.unit,book:sl.b.name,mat:{nx:ms.nx,ny:ms.ny,xs:Array.from(xy.X),ys:Array.from(xy.Y),z:Array.from(ms.z),xname:ms.xname||"",yname:ms.yname||"",zname:ms.zname||"",xunit:ms.xunit||"",yunit:ms.yunit||"",zunit:ms.zunit||"",disp:ms.disp?{lut:ms.disp.lut,inv:!!ms.disp.inv}:null}}); }); }
+  // another analysis's results (FIJI_SPEC F.7): Summarize and Distribution read the table Measure or Analyze particles made
+  if(a.in.res){ const ra=anaOf(a.in.res); if(!ra||!ANA_KINDS[ra.kind]){ a.res=Object.assign({},a.res||{},{err:"The results it reads have been deleted"}); a.sig=sig; return false; }
+    ins.push({id:"res:"+ra.id,name:ra.name,which:"r",kind:ra.kind,cols:p.cols.filter(c=>c.ana===ra.id).map(c=>({k:c.ak,name:c.name||"",vals:c.data}))}); }
   // A large one is worked out by the compute worker (1.3c), its result put in when it comes back
   // (anaDone), if what it read has not changed meanwhile; the page goes on.
   const nv=ins.reduce((t,q)=>t+(q.vals||q.cells||(q.pts&&q.pts.x)||[]).length,0);
-  if((nv>=ANA_BIG||K.heavy&&K.heavy(a.p||{},ins))&&!o.sync&&computeWorker()){ a.sig=sig; anaJob(a,ins.map(q=>({id:q.id,name:q.name,ref:q.ref,unit:q.unit,vals:q.vals,cells:q.cells,sheet:q.sheet,role:q.role,order:q.order,rows:q.rows,groups:q.groups,grows:q.grows,missing:q.missing,cats:q.cats,pts:q.pts,xn:q.xn,xu:q.xu,gv:q.gv,sv:q.sv,svn:q.svn,svu:q.svu,mat:q.mat,which:q.which,k:q.k,zv:q.zv,zn:q.zn,zu:q.zu,book:q.book})),notes,sig); return "later"; }
+  if((nv>=ANA_BIG||K.heavy&&K.heavy(a.p||{},ins))&&!o.sync&&computeWorker()){ a.sig=sig; anaJob(a,ins.map(q=>({id:q.id,name:q.name,ref:q.ref,unit:q.unit,vals:q.vals,cells:q.cells,sheet:q.sheet,role:q.role,order:q.order,rows:q.rows,groups:q.groups,grows:q.grows,missing:q.missing,cats:q.cats,pts:q.pts,xn:q.xn,xu:q.xu,gv:q.gv,sv:q.sv,svn:q.svn,svu:q.svu,mat:q.mat,which:q.which,k:q.k,zv:q.zv,zn:q.zn,zu:q.zu,book:q.book,kind:q.kind,cols:q.cols})),notes,sig); return "later"; }
   let out; try{ out=anaRunKind(a.kind,ins,a.p||{}); }catch(e){ out={fail:String(e&&e.message||e)}; }
   return anaApply(a,p,out,notes,sig); }
 /* An analysis's matrix (SIGNAL_SPEC decision 7): written into a book of its own (`a.out.mat`), its sheet marked `ana` so it is read
@@ -27570,7 +27743,7 @@ const ANA_FORMS={
       o.noise=["rate","counts"].includes(v.aQn)?v.aQn:"scatter"; o.t=num(v.aQt); o.ring=num(v.aQg);
       if(o.region==="rect"||o.region==="oval"){ o.x0=num(v.aQx0); o.x1=num(v.aQx1); o.y0=num(v.aQy0); o.y1=num(v.aQy1); }
       if(o.region==="poly") o.pts=ijKeepSub(o,ijParsePts(v.aQp),p0);
-      return o; },
+      return ijSetKeep(o,p0); },
     why(r){ const o=ANA_FORMS.ijmeasure.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix.";
       if((o.region==="rect"||o.region==="oval")&&[o.x0,o.x1,o.y0,o.y1].some(v=>v==null)) return "Give the edges in X and Y as numbers.";
       if(o.region==="poly"){ if(o.pts.bad) return `"${o.pts.bad}" is not a corner: write x and y, one corner a line.`; if(o.pts.length<3) return "A polygon needs three corners at least."; }
@@ -27579,7 +27752,7 @@ const ANA_FORMS={
       const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G.fail;
       const R=ijRegion(G,matAxis(s.x,s.nx),matAxis(s.y,s.ny),ijRegOf(o)); return R.fail||""; },
     valid(r){ return !ANA_FORMS.ijmeasure.why(r); },
-    inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+    inp:(p,inp)=>ijInp(p,inp)},
   ijzproject:{noGroup:true,
     html(p){ const v=x=>x==null?"":esc(String(x)), m=IJ_ZP_CMD[p.method]?p.method:"avg";
       return `<div class="grid2 ijzpdlg"><label for="aZPm">Stack</label><select id="aZPm">${stackOptsHtml(p.mat)}</select>
@@ -27721,7 +27894,7 @@ const ANA_FORMS={
   ijprofile:{noGroup:true,
     html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x));
       return `<div class="grid2 ijpdlg"><label for="aPLm">Matrix</label><select id="aPLm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
-        <label for="aPLk">Line</label><select id="aPLk">${MX_LINES.map(([k,,t])=>`<option value="${k}"${k===(p.line||"line")?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aPLk">Line</label><select id="aPLk">${MX_LINES.map(([k,,t])=>`<option value="${k}"${k===(p.line||"line")?" selected":""}>${t}</option>`).join("")}<option value="rect"${p.line==="rect"?" selected":""}>A rectangle's columns</option><option value="rectv"${p.line==="rect"&&p.vert?" selected":""}>A rectangle's rows</option></select>
         <label for="aPLp" class="tipd" title="The line's points in order, x and y one point a line">Points</label><textarea id="aPLp" rows="4" class="mono" spellcheck="false" placeholder="x y, one a line">${esc(Array.isArray(p.pts)?ijPtsLines(p.pts,p.br):"")}</textarea>
         <label for="aPLx0" class="tipd" title="The line's first end, in the matrix's X and Y">From X, Y</label><span class="anarows"><input id="aPLx0" type="text" class="num" value="${v(p.x0)}">, <input id="aPLy0" type="text" class="num" aria-label="From Y" value="${v(p.y0)}"></span>
         <label for="aPLx1" class="tipd" title="The line's other end, in the matrix's X and Y">To X, Y</label><span class="anarows"><input id="aPLx1" type="text" class="num" value="${v(p.x1)}">, <input id="aPLy1" type="text" class="num" aria-label="To Y" value="${v(p.y1)}"></span>
@@ -27733,15 +27906,17 @@ const ANA_FORMS={
         <label for="aPLf" class="tipd" title="A spot's or a ridge's FWHM, or an edge's 10–90 % width, with its standard error; the reading between cells is taken into account, so it does not widen them">Fit</label><select id="aPLf">${SCAN_FITS.map(([k,t])=>`<option value="${k}"${k===(p.fit||"none")?" selected":""}>${t}</option>`).join("")}</select></div>
         <p class="note" id="aPLmsg" aria-live="polite"></p>`; },
     wire(box){ const F=ANA_FORMS.ijprofile, vals=()=>{ const r={}; box.querySelectorAll("input,select,textarea").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
-      const show=()=>{ const b=$("#aPLk").value!=="line", hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e) (e.closest(".anarows")||e).hidden=h; if(l) l.hidden=h; };
-        hide("aPLt",$("#aPLn").value!=="rate"); hide("aPLp",!b); hide("aPLx0",b); hide("aPLx1",b); hide("aPLw",b); hide("aPLf",b); };
+      const show=()=>{ const k=$("#aPLk").value, rc=/^rect/.test(k), b=k!=="line"&&!rc, hide=(id,h)=>{ const e=box.querySelector("#"+id), l=box.querySelector(`label[for="${id}"]`); if(e) (e.closest(".anarows")||e).hidden=h; if(l) l.hidden=h; };
+        hide("aPLt",$("#aPLn").value!=="rate"); hide("aPLp",!b); hide("aPLx0",b); hide("aPLx1",b); hide("aPLw",b||rc); hide("aPLf",b||rc); };
       const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aPLmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), x=ijLineProfile(matOf(o.mat),o);
         el.textContent=x.fail?x.fail:`${x.n} samples: in ImageJ, ${ijMacroShort(x.macro)}`; };
       box.addEventListener("input",msg); box.addEventListener("change",e=>{ if(e.target.id==="aPLn"||e.target.id==="aPLk") show(); msg(); }); show(); msg(); },
     read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; };
       if(v.aPLk==="pline"||v.aPLk==="fline") return {mat:v.aPLm||null,line:v.aPLk,pts:ijParsePts(v.aPLp),single:!!v.aPLs,noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:"none"};   // a width and a fit are a straight line's
+      if(/^rect/.test(v.aPLk)) return Object.assign({mat:v.aPLm||null,line:"rect",x0:n(v.aPLx0),y0:n(v.aPLy0),x1:n(v.aPLx1),y1:n(v.aPLy1),single:!!v.aPLs,noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:"none"},v.aPLk==="rectv"?{vert:true}:{});
       return {mat:v.aPLm||null,x0:n(v.aPLx0),y0:n(v.aPLy0),x1:n(v.aPLx1),y1:n(v.aPLy1),single:!!v.aPLs,w:n(v.aPLw),noise:["rate","counts"].includes(v.aPLn)?v.aPLn:"scatter",t:n(v.aPLt),fit:SCAN_FITS.some(e=>e[0]===v.aPLf)?v.aPLf:"none"}; },
     why(r){ const o=ANA_FORMS.ijprofile.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix.";
+      if(o.line==="rect"){ if([o.x0,o.y0,o.x1,o.y1].some(q=>q==null)) return "Give two opposite corners of the rectangle in X and Y."; if(o.noise==="rate"&&!(o.t>0)) return "The shot noise of a count rate needs its pixel time, above 0 s."; return ijLineProfile(s,o).fail||""; }
       if(o.line){ if(o.pts.bad) return `"${o.pts.bad}" is not a point: write x and y, one point a line.`; if(o.pts.length<2) return "The line needs two points at least."; if(o.noise==="rate"&&!(o.t>0)) return "The shot noise of a count rate needs its pixel time, above 0 s."; return ijLineProfile(s,o).fail||""; }
       if([o.x0,o.y0,o.x1,o.y1].some(v=>v==null)) return "Give the line's two ends in X and Y.";
       if(String(r.aPLw||"").trim()&&!(o.w>0)) return "The width is a distance above 0, or empty for a cell.";
@@ -28040,10 +28215,10 @@ const ANA_FORMS={
         const q=ANA_KINDS.ijparticles.run([{name:s.name,mat:Object.assign(ijOfSheet(s),{xunit:s.xunit,yunit:s.yunit,zunit:s.zunit})}],o);
         el.textContent=q.fail?q.fail:(()=>{ const n=q.tables[0].cols.find(c=>c.k==="cnt"); return `${n?n.vals[0]:0} particle${n&&n.vals[0]===1?"":"s"}`; })(); };
       box.addEventListener("input",msg); box.addEventListener("change",msg); msg(); },
-    read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, m=v.aPAt==="manual"||IJ_TH_METHODS.includes(v.aPAt)?v.aPAt:"Default", o={mat:v.aPAm||null,method:m};
+    read(v,p0){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, m=v.aPAt==="manual"||IJ_TH_METHODS.includes(v.aPAt)?v.aPAt:"Default", o={mat:v.aPAm||null,method:m};
       if(m==="manual"){ o.lo=n(v.aPAl); o.hi=n(v.aPAh); if(o.lo==null) o.lo=-1e30; if(o.hi==null) o.hi=1e30; } else { if(v.aPAd) o.dark=true; if(v.aPAk) o.skip=true; }
       const s0=n(v.aPAs0), s1=n(v.aPAs1), c0=n(v.aPAc0), c1=n(v.aPAc1); if(s0!=null) o.min=s0; if(s1!=null) o.max=s1; if(v.aPAu==="units") o.units=true; if(c0!=null) o.cmin=c0; if(c1!=null) o.cmax=c1;
-      if(v.aPAe) o.exclude=true; if(v.aPAo) o.holes=true; if(v.aPAx==="mask"||v.aPAx==="count") o.out=v.aPAx; return o; },
+      if(v.aPAe) o.exclude=true; if(v.aPAo) o.holes=true; if(v.aPAx==="mask"||v.aPAx==="count") o.out=v.aPAx; return ijSetKeep(o,p0); },
     why(r){ const o=ANA_FORMS.ijparticles.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix."; const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G.fail;
       const bad=k=>String(r[k]||"").trim()!==""&&!Number.isFinite(parseNum(String(r[k]).trim()));
       if(["aPAs0","aPAs1","aPAc0","aPAc1"].some(bad)||o.method==="manual"&&["aPAl","aPAh"].some(bad)) return "A field holds something that is not a number.";
@@ -28052,7 +28227,39 @@ const ANA_FORMS={
       if(o.cmin!=null&&!(o.cmin>=0&&o.cmin<=1)||o.cmax!=null&&!(o.cmax>=(o.cmin||0))) return "The circularity is from 0 to 1, the lower first.";
       return ""; },
     valid(r){ return !ANA_FORMS.ijparticles.why(r); },
-    inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+    inp:(p,inp)=>ijInp(p,inp)},
+  ijsum:{noGroup:true, html(p){ const L=anaList().filter(a=>RES_MAIN[a.kind]&&resRows(a)>1); return `<div class="grid2"><label for="aSUr">Results</label><select id="aSUr">${L.map(a=>`<option value="${esc(a.id)}"${a.id===p.res?" selected":""}>${esc(a.name)}</option>`).join("")}</select></div>`; },
+    read(v,p0){ return {res:v.aSUr||(p0&&p0.res)||null}; }, valid(v){ return !!v.aSUr; }, inp(p,inp){ if(p.res) inp.res=p.res; else delete inp.res; }},
+  ijdist:{noGroup:true,
+    cols(id){ const a=anaOf(id); return a?P().cols.filter(c=>c.ana===id&&(RES_MAIN[a.kind]||(()=>true))(c.ak)&&anyVal(c.data)):[]; },
+    html(p){ const L=anaList().filter(a=>RES_MAIN[a.kind]&&resRows(a)>0), id=L.some(a=>a.id===p.res)?p.res:L.length?L[0].id:"", C=ANA_FORMS.ijdist.cols(id), k=C.some(c=>c.ak===p.col)?p.col:C.some(c=>c.ak==="area")?"area":C.length?C[0].ak:"", v=x=>x==null?"":esc(String(x));
+      return `<div class="grid2 ijdsd"><label for="aDSr">Results</label><select id="aDSr">${L.map(a=>`<option value="${esc(a.id)}"${a.id===id?" selected":""}>${esc(a.name)}</option>`).join("")}</select><label for="aDSk">Parameter</label><select id="aDSk">${C.map(c=>`<option value="${esc(c.ak)}"${c.ak===k?" selected":""}>${esc(c.name)}</option>`).join("")}</select>
+        <span></span><label class="chk tipd" title="Scott's rule: a width of 3.49·SD·n^(−1/3), to a whole number of bins"><input type="checkbox" id="aDSa"${p.auto!==false?" checked":""}> Automatic binning</label>
+        <label for="aDSb" data-dsm>Bins</label><input id="aDSb" data-dsm type="text" class="num" inputmode="numeric" value="${v(p.bins||10)}"><label for="aDSl" data-dsm class="tipd" title="Empty for the least to the greatest">Range</label><span class="anarows" data-dsm><input id="aDSl" type="text" class="num" value="${v(p.lo)}" placeholder="least" aria-label="From"><span class="muted">to</span><input id="aDSh" type="text" class="num" value="${v(p.hi)}" placeholder="greatest" aria-label="To"></span></div><p class="note" id="aDSmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijdist, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const msg=()=>{ const r=vals(); box.querySelectorAll("[data-dsm]").forEach(el=>{ el.hidden=r.aDSa; }); const w=F.why(r), el=$("#aDSmsg"); if(w){ el.textContent=w; return; } const o=F.read(r), c=F.cols(o.res).find(q=>q.ak===o.col), d=ijDistribution(c.data.filter(v=>v!=null),o); el.textContent=d.fail||`${d.n} data point${d.n===1?"":"s"}, ${d.bins} bins of ${fmt(d.size,4)}.`; };
+      box.addEventListener("change",e=>{ if(e.target.id==="aDSr"){ const C=F.cols(e.target.value), k=$("#aDSk").value; $("#aDSk").innerHTML=C.map(c=>`<option value="${esc(c.ak)}"${c.ak===k?" selected":""}>${esc(c.name)}</option>`).join(""); } msg(); }); box.addEventListener("input",msg); msg(); },
+    read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; }, o={res:v.aDSr||null,col:v.aDSk||null,auto:!!v.aDSa}; if(!o.auto){ o.bins=n(v.aDSb); o.lo=n(v.aDSl); o.hi=n(v.aDSh); } return o; },
+    why(r){ const o=ANA_FORMS.ijdist.read(r); if(!o.res||!o.col) return "Choose a column of the results."; if(!o.auto){ if(!(Number.isInteger(o.bins)&&o.bins>=1)) return "The number of bins is a whole number, 1 or more."; const g=k=>String(r[k]||"").trim()!==""; if(g("aDSl")&&o.lo==null||g("aDSh")&&o.hi==null) return "The range's ends are numbers."; if((o.lo==null)!==(o.hi==null)) return "Give both ends of the range, or neither."; if(o.lo!=null&&!(o.hi>o.lo)) return "The range runs from a number to a larger one."; }
+      const c=ANA_FORMS.ijdist.cols(o.res).find(q=>q.ak===o.col); if(!c) return "Choose a column of the results."; const d=ijDistribution(c.data.filter(v=>v!=null),o); return d.fail||""; },
+    valid(r){ return !ANA_FORMS.ijdist.why(r); }, inp(p,inp){ if(p.res) inp.res=p.res; else delete inp.res; }},
+  ijcal:{noGroup:true,
+    html(p){ const M=matAll().filter(q=>!matFromAna(q.s.id,S.anaEdit)), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), v=x=>esc(x==null?"":String(x)), P0=Array.isArray(p.pts)?p.pts:null, xs=P0?P0.map(q=>q[0]):(p.means||[]).map(q=>+(+q).toPrecision(7)), ys=P0?P0.map(q=>q[1]):[], opt=(k,t)=>`<option value="${k}"${k===(p.fn||"poly1")?" selected":""}>${esc(t)}</option>`;
+      return `<div class="grid2 ijcld"><label for="aCLm">Matrix</label><select id="aCLm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
+        <label for="aCLf">Function</label><select id="aCLf">${IJ_CAL_FN.map(e=>opt(e[0],e[1])).join("")}<option disabled>8-bit images</option>${opt("inv","Pixel inverter")}${opt("od","Uncalibrated OD")}</select>
+        <label for="aCLn" class="tipd" title="What the calibrated values are">Values are</label><input id="aCLn" type="text" value="${v(p.zname)}" placeholder="as they were named"><label for="aCLu">Unit</label><input id="aCLu" type="text" value="${v(p.unit)}">
+        <span class="lab tipd" data-clp style="grid-column:1/-1" title="Measured: values of the matrix, such as the Mean of regions whose value is known. Known: what each of them is, in the unit above, line by line">Measured, and what each is known to be</span>
+        <div class="ijclxy" data-clp style="grid-column:1/-1"><textarea id="aCLx" rows="6" class="mono" spellcheck="false" aria-label="Measured values, one a line" placeholder="measured, one a line">${v(xs.join("\n"))}</textarea><textarea id="aCLy" rows="6" class="mono" spellcheck="false" aria-label="Known values, one a line" placeholder="known, one a line">${v(ys.join("\n"))}</textarea></div></div><p class="note" id="aCLmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.ijcal, vals=()=>{ const r={}; box.querySelectorAll("input,select,textarea").forEach(el=>{ if(el.id) r[el.id]=el.value; }); return r; }; let tm=0;
+      const msg=()=>{ const r=vals(), e=IJ_CAL_FN.find(q=>q[0]===r.aCLf), pt=!!(e&&e[3]); box.querySelectorAll("[data-clp]").forEach(el=>{ el.hidden=!pt; }); $("#aCLu").disabled=r.aCLf==="od"; const w=F.why(r), el=$("#aCLmsg"); if(w){ el.textContent=w; return; }
+        if(!pt){ el.textContent=r.aCLf==="none"?"The values as they are, with a new name and unit.":r.aCLf==="od"?"log₁₀(255/value), without a unit.":"255 less each value."; return; } const o=F.read(r), c=ijCalFit(o.pts.map(q=>q[0]),o.pts.map(q=>q[1]),o.fn); el.textContent=c.fail||`${e[2]}: ${c.p.map((q,i)=>`${"abcde"[i]} = ${fmt(q,5)}`).join(", ")}${c.r2==null?"":`; R² ${c.r2.toFixed(5)}`}`; };
+      box.addEventListener("input",()=>{ clearTimeout(tm); tm=setTimeout(()=>{ if(box.isConnected) msg(); },120); }); box.addEventListener("change",msg); msg(); },
+    nums(t){ const out=[]; for(const s of String(t||"").split(/[\n;\t]+/)){ const q=s.trim(); if(!q) continue; const x=parseNum(q); if(!Number.isFinite(x)){ out.bad=q; break; } out.push(x); } return out; },
+    read(v){ const F=ANA_FORMS.ijcal, fn=IJ_CAL_FN.some(e=>e[0]===v.aCLf)||v.aCLf==="od"||v.aCLf==="inv"?v.aCLf:"poly1", o={mat:v.aCLm||null,fn,unit:String(v.aCLu||"").trim(),zname:String(v.aCLn||"").trim()}, e=IJ_CAL_FN.find(q=>q[0]===fn); if(e&&e[3]){ const X=F.nums(v.aCLx), Y=F.nums(v.aCLy); o.pts=X.slice(0,Math.min(X.length,Y.length)).map((x,i)=>[x,Y[i]]); } return o; },
+    why(r){ const F=ANA_FORMS.ijcal, o=F.read(r), s=o.mat&&matOf(o.mat), e=IJ_CAL_FN.find(q=>q[0]===o.fn); if(!s) return "Choose a matrix."; if(o.fn==="none"&&!o.unit&&!o.zname) return "With no function, give the unit, or what the values are.";
+      if(e&&e[3]){ const X=F.nums(r.aCLx), Y=F.nums(r.aCLy); if(X.bad||Y.bad) return `"${X.bad||Y.bad}" is not a number.`; if(!X.length) return "Type the values measured, one a line, and what each is known to be."; if(X.length!==Y.length) return `Each measured value needs its known value: there are ${X.length} and ${Y.length}.`; return ijCalFit(X,Y,o.fn).fail||""; }
+      if((o.fn==="od"||o.fn==="inv")&&!s.z.every(v=>v==null||Number.isInteger(v)&&v>=0&&v<=255)) return "That is for an 8-bit image: whole numbers from 0 to 255."; return ""; },
+    valid(r){ return !ANA_FORMS.ijcal.why(r); }, inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
   fft:{noGroup:true, html(p){ return `<div class="grid2">${sigWinHtml(p,"boxcar")}
       <label for="aFd" class="tipd" title="Taken off before the window: a mean or a slope otherwise puts its own large values near frequency 0">Take off</label><select id="aFd">${SIG_DETREND.map(([k,t])=>`<option value="${k}"${k===(p.detrend||"none")?" selected":""}>${t}</option>`).join("")}</select>
       <label for="aFp" class="tipd" title="Zeros added at the end: a finer frequency step to read, no new information">Padding</label><span class="anarows"><select id="aFp"><option value="none">None</option><option value="pow2"${p.pad==="pow2"?" selected":""}>To the next power of 2</option><option value="n"${Number.isFinite(+p.pad)&&+p.pad>0?" selected":""}>To a length…</option></select><input type="text" id="aFpn" inputmode="numeric" aria-label="Length to pad to" value="${Number.isFinite(+p.pad)&&+p.pad>0?Math.round(+p.pad):""}" placeholder="points"></span>
@@ -28314,7 +28521,7 @@ Object.assign(ANA_FORMS,RS_FORMS);
 // The dialog: the inputs (each column with what it reads and, with steps, a switch to the original
 // values; a column of groups; which rows; pairwise or listwise; masked points), the kind's own
 // settings, how it recalculates. o.id changes an analysis; o.cols starts with those columns ticked.
-function anaReads(x,y,seen){ seen=seen||new Set(); if(!x||seen.has(x)) return false; seen.add(x); const a=anaOf(x); if(!a) return false;
+function anaReads(x,y,seen){ seen=seen||new Set(); if(!x||seen.has(x)) return false; seen.add(x); const a=anaOf(x); if(!a) return false; if(a.in.res&&(a.in.res===y||anaReads(a.in.res,y,seen))) return true;
   return (a.in.cols||[]).some(id=>{ const c=colById(id); return c&&c.ana&&(c.ana===y||anaReads(c.ana,y,seen)); }); }
 function anaResOk(c,a0){ return !a0||(c.ana!==a0.id&&!anaReads(c.ana,a0.id)); }
 async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kind]||{}, p=P(); if(!K||!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
@@ -28428,6 +28635,8 @@ function anaActs(a){ const rep=a.res&&a.res.report, ro=S.readOnly||!P(), n=rep&&
     {key:"show",label:"Show the selection on its map",title:"The matrix's map with the selection drawn over it",enabled:!ro&&!!(rep.ijz&&matOf(rep.ijz.mat)&&rep.ijz.region.kind!=="all"),run:()=>ijzShow(a.id)}];
   if(a.kind==="ijmeasure") return [{key:"show",label:"Show the region on its map",title:"The matrix's map, with the region measured drawn over it",enabled:!ro&&!!(rep.ijm&&matOf(rep.ijm.mat)),run:()=>ijmShow(a.id)},
     {key:"hist",label:"Plot the histogram",title:"The region's values in ImageJ's 256 bins, as columns on a graph",enabled:!ro,run:()=>ijmHist(a.id)}];
+  if(a.kind==="ijdist") return [{key:"plot",label:"Plot the distribution",title:"Its counts as columns on a graph",enabled:!ro,run:()=>ijdistPlot(a.id)}];
+  if(a.kind==="ijcal"&&rep.ijc&&rep.ijc.fit) return [{key:"plot",label:"Plot the calibration",title:"The values measured against the values known, with the function fitted to them, on a graph",enabled:!ro,run:()=>ijcalPlot(a.id)}];
   if(a.kind==="impl") return [{key:"plot",label:"Plot it over the data",title:"The points as symbols and the fitted curve through them, on a graph",enabled:!ro&&!!rep.impl,run:()=>implPlot(a.id)}];
   if(a.kind==="surf"){ const sv=rep.surf; return [{key:"fmat",label:"Fitted surface as a matrix",title:sv&&sv.mat?"The fitted surface on the matrix's own grid, as a matrix computed by its formula, drawn as a map":"The fitted surface on 101 × 101 points over the data's extent, as a matrix computed by its formula, drawn as a map",enabled:!ro&&!!sv,run:()=>surfToMatrix(a.id,"fit")}]
       .concat(sv&&sv.mat?[{key:"rmat",label:"Residuals as a matrix",title:"Each cell of the matrix less the fitted surface, as a matrix computed from it, drawn as a map",enabled:!ro,run:()=>surfToMatrix(a.id,"res")}]
@@ -28771,7 +28980,7 @@ function anaClean(p){ if(p.ana!==undefined&&!Array.isArray(p.ana)) delete p.ana;
       if(a.in.rows!==undefined&&!(Array.isArray(a.in.rows)&&a.in.rows.length===2&&a.in.rows.every(x=>x==null||(Number.isInteger(x)&&x>=1))&&a.in.rows.some(x=>x!=null))) delete a.in.rows;
       if(a.in.miss!==undefined&&a.in.miss!=="list") delete a.in.miss; if(!a.p||typeof a.p!=="object"||Array.isArray(a.p)) a.p={};
       if(a.in.stack!==undefined&&!(a.in.stack&&typeof a.in.stack==="object"&&typeof a.in.stack.b==="string"&&Number.isInteger(a.in.stack.nx)&&Number.isInteger(a.in.stack.ny))) delete a.in.stack;
-      if(a.in.mat!==undefined&&typeof a.in.mat!=="string") delete a.in.mat; if(a.in.mat2!==undefined&&typeof a.in.mat2!=="string") delete a.in.mat2; if(a.out.mat!==undefined&&typeof a.out.mat!=="string") delete a.out.mat;
+      if(a.in.mat!==undefined&&typeof a.in.mat!=="string") delete a.in.mat; if(a.in.mat2!==undefined&&typeof a.in.mat2!=="string") delete a.in.mat2; if(a.in.res!==undefined&&typeof a.in.res!=="string") delete a.in.res; if(a.out.mat!==undefined&&typeof a.out.mat!=="string") delete a.out.mat;
       if(a.in.where!==undefined){ const w=a.in.where, o={}; if(w&&typeof w==="object"&&!Array.isArray(w)) Object.keys(w).forEach(id=>{ if(filtOk(w[id])) o[id]=w[id]; }); if(Object.keys(o).length) a.in.where=o; else delete a.in.where; }
       return a; });
   const ids=new Set((p.ana||[]).map(a=>a.id)), own=new Map((p.ana||[]).map(a=>[a.out.sheet,a.id]));
@@ -29681,7 +29890,7 @@ function matClean(p){ if(p.mats==null) return; if(!Array.isArray(p.mats)){ delet
     { const q=objClean(b.obj); if(q) o.obj=q; }   /* the objective it was taken with (OBJECTIVE_SPEC O.4) */
     if(b.zpos&&typeof b.zpos==="object"){ const z=zposClean(b.zpos); if(z) o.zpos=z; }   /* its slices' positions (FIJI_SPEC F.5) */
     if(Array.isArray(b.rois)){ const fin=v=>typeof v==="number"&&Number.isFinite(v), rois=b.rois.filter(r=>r&&typeof r==="object"&&typeof r.id==="string"&&IJ_ROI_KINDS.some(e=>e[0]===r.kind)).slice(0,1000).map(r=>{   /* the ROI Manager's selections (IMAGE_SPEC I.4) */
-        const q={id:r.id.slice(0,40),name:str(r.name)||r.kind,kind:r.kind}, np={poly:3,pline:2,angle:3,point:1}[r.kind]; Object.assign(q,ijSubs(r));
+        const q={id:r.id.slice(0,40),name:str(r.name)||r.kind,kind:r.kind}; if(r.m) q.m=1;   /* kept by Measure itself: Clear results takes it away */ const np={poly:3,pline:2,angle:3,point:1}[r.kind]; Object.assign(q,ijSubs(r));
         if(np){ q.pts=(Array.isArray(r.pts)?r.pts:[]).filter(t=>Array.isArray(t)&&fin(t[0])&&fin(t[1])).slice(0,r.kind==="angle"?3:ROI_PTS).map(t=>[t[0],t[1]]); return q.pts.length>=np?q:null; }
         return fin(r.x0)&&fin(r.x1)&&fin(r.y0)&&fin(r.y1)?Object.assign(q,{x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1}):null; }).filter(Boolean); if(rois.length) o.rois=rois; }
     return o; }).filter(b=>b.sheets.length);
@@ -29772,7 +29981,7 @@ function matPut(sid,fn,o){ const p=P(); if(!p||S.readOnly) return false; const s
   if(ns.z!==s.z) MATZ_OK.add(ns.z);
   if(o.rec&&!ns.fx) ns.raw=matRecord(ns,o.rec);
   let mats=matsWith(sid,()=>ns); if(o.post) mats=o.post(mats); mats=matRecalc(mats,[sid],p);
-  pushUndo(o.undo); save({mats},o.log); return true; }
+  pushUndo(o.undo); save(o.ana?{mats,ana:o.ana(anaList(p))}:{mats},o.log); return true; }
 function matSaveNew(books,o){ const p=P(); if(!p||S.readOnly) return; pushUndo(o.undo); save({mats:matBooks(p).concat(books)},o.log); }
 /* ---- Making matrices ---- */
 function matSheetNew(m,name,extra){ const s=Object.assign({id:matIdNew(),name,nx:m.nx,ny:m.ny,x:m.x,y:m.y,z:m.z},extra||{}); MATZ_OK.add(s.z); return s; }
@@ -30615,7 +30824,7 @@ function mxThWire(el,id){ const box=el.querySelector(".mxth"), sid=()=>mxSt(mxBi
     else if(a==="pa"&&t) anaDlg("ijparticles",{p:ijpaStart(s.id)}); }); }
 // Analyze Particles' start: the matrix in front and its threshold, else Default with a dark background (bright spots, as a scan's).
 function ijpaStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {}; const t=matThrOf(s), o={mat:sid,exclude:false,out:"none"};
-  if(t) Object.assign(o,t.method==="manual"?{method:"manual",lo:t.lo,hi:t.hi}:{method:t.method,dark:!!t.dark,skip:!!t.skip}); else Object.assign(o,{method:"Default",dark:true}); return o; }
+  if(t) Object.assign(o,t.method==="manual"?{method:"manual",lo:t.lo,hi:t.hi}:{method:t.method,dark:!!t.dark,skip:!!t.skip}); else Object.assign(o,{method:"Default",dark:true}); const q=ijSetNow(sid); if(q.set) Object.assign(o,{set:q.set,slice:q.slice,mat2:q.mat2}); return o; }
 // The 256 entries of a table, r, g, b each: ImageJ's own (ijLut), else Kurve's map at 256 places; reversed when inverted.
 const MXLUT={};
 function mxLut(k,inv){ const key=k+(inv?"~":""); if(MXLUT[key]) return MXLUT[key]; let L=/^ij:/.test(k)?ijLut(k.slice(3)):null;
@@ -31115,10 +31324,12 @@ function mxMenuItems(id,k){ const st=mxSt(mxBid(id)), sid=st.sid, s=matOf(sid), 
     {label:"Results on the image",checked:st.ov!==false,title:"What analyses of this matrix found (maxima, spots, profiles, regions), drawn over it in cyan",run:()=>{ st.ov=st.ov===false; mxImgDraw(id); }}];
   if(k==="process") return ijProcItems(sid);
   if(k==="analyze") return [{label:"Measure",kbd:"M",enabled:on,title:sel?"ImageJ's Measure of the selection, kept with the book and measured with the others into its Results":"ImageJ's Measure: with nothing selected, of the whole matrix, or of a region typed",run:()=>{ if(sel) mxMeasure(id); else anaDlg("ijmeasure",{p:ijmStart(sid)}); }},
-    {label:"Analyze particles…",enabled:on,title:ANA_KINDS.ijparticles.help,run:()=>anaDlg("ijparticles",{p:ijpaStart(sid)})},"-",
-    {label:"Set scale…",enabled:on,title:"The positions of X and Y and their units (Image › Properties)",run:()=>matDimsDlg(sid)},
+    {label:"Analyze particles…",enabled:on,title:ANA_KINDS.ijparticles.help,run:()=>anaDlg("ijparticles",{p:ijpaStart(sid)})},
+    ...ijResItems(sid,id),"-",
+    {label:"Set scale…",enabled:on,title:IJ_SCALE_TIP,run:()=>ijScaleDlg(sid)},
+    {label:"Calibrate…",enabled:on,title:ANA_KINDS.ijcal.help,run:()=>anaDlg("ijcal",{p:ijcalStart(sid)})},
     {label:"Histogram",kbd:"H",title:"ImageJ's histogram of the selection, or of the whole matrix, with its numbers",run:()=>ijHistDlg(sid)},
-    {label:"Plot profile",kbd:"K",enabled:on,title:mxIsLine(st.roi)?"The line's profile, plotted":"A line's profile: draw one with the line tool, or type its points",run:()=>{ if(mxIsLine(st.roi)) mxProfile(id); else anaDlg("ijprofile",{p:ijpStart(sid)}); }},
+    {label:"Plot profile",kbd:"K",enabled:on,title:mxIsLine(st.roi)?"The line's profile, plotted":mxIsRect(st)?"The mean of each of the rectangle's columns, plotted (Alt+K: of its rows)":"A line's profile, or a rectangle's: draw one, or type its points",run:()=>{ if(mxIsLine(st.roi)||mxIsRect(st)) mxProfile(id); else anaDlg("ijprofile",{p:ijpStart(sid)}); }},
     {label:"Surface plot",enabled:on,title:"The matrix as a 3D surface on a graph of its own",run:()=>plotMatrix(sid,"3d")},"-",
     {label:"Tools",sub:()=>[{label:"ROI Manager",checked:!!st.rm,title:"The selections kept with this book, measured together (T keeps the selection, M measures it)",run:()=>{ if(st.view!=="img") mxSetView(id,"img"); st.rm=!st.rm; renderMatWin(id); }},
       {label:"Scale bar…",enabled:on,title:"ImageJ's Scale Bar on the image and its picture: a length in X's unit, its text, colours and place",run:()=>sbarDlg(sid)},
@@ -31170,14 +31381,15 @@ function mxOnRoi(g,st,s,px,py){ const r=mxRoiNow(st,s); if(!r) return false; con
   return false; }
 // What analyses of this matrix found, drawn over its image in ImageJ's cyan: maxima as crosses, spots as their FWHM ellipses, a
 // profile's line, Measure's region, the ROI Manager's selections numbered (with Show all).
-function mxOverlay(ctx,g,s,st){ mxMontLabels(ctx,g,s); const b=matBookOf(s.id); if(st.rm&&st.roiAll&&b&&b.rois) b.rois.forEach((r,i)=>{ if(!(r.id===st.roiId&&st.roi)) mxShape(ctx,g,r,"#00ffff",false,String(i+1)); });
+function mxOverlay(ctx,g,s,st){ mxMontLabels(ctx,g,s); const b=matBookOf(s.id); if((st.rm&&st.roiAll||st.lab)&&b&&b.rois) b.rois.forEach((r,i)=>{ if(st.lab||!(r.id===st.roiId&&st.roi)) mxShape(ctx,g,r,"#00ffff",false,String(i+1)); });
   if(!st.ov) return; const d=g.dpr; ctx.save(); ctx.setTransform(d,0,0,d,0,0); ctx.strokeStyle="#00ffff"; ctx.lineWidth=1;
   anaList().forEach(a=>{ const rep=a.res&&a.res.report; if(!rep||anaStale(a)) return;
     if(rep.ijx&&rep.ijx.mat===s.id){ ctx.beginPath(); rep.ijx.pts.forEach(q=>{ const t=mxD2S(g,q[0],q[1]), x=Math.round(t.x)+0.5, y=Math.round(t.y)+0.5; ctx.moveTo(x-4,y); ctx.lineTo(x+5,y); ctx.moveTo(x,y-4); ctx.lineTo(x,y+5); }); ctx.stroke(); }
     if(rep.spt&&rep.spt.mat===s.id){ const sx=g.nx*g.mx/(g.e.x1-g.e.x0), sy=g.ny*g.my/(g.e.y1-g.e.y0);
       rep.spt.spots.forEach(([x,y,w1,w2,th])=>{ const t=mxD2S(g,x,y), a=th*Math.PI/180; ctx.beginPath(); ctx.ellipse(t.x,t.y,Math.max(1,w1/2*Math.hypot(Math.cos(a)*sx,Math.sin(a)*sy)),Math.max(1,w2/2*Math.hypot(Math.sin(a)*sx,Math.cos(a)*sy)),-Math.atan2(Math.sin(a)*sy,Math.cos(a)*sx),0,2*Math.PI); ctx.stroke(); }); }
     if(rep.ijp&&rep.ijp.mat===s.id&&rep.ijp.pts){ ctx.beginPath(); rep.ijp.pts.forEach((q,k)=>{ const t=mxD2S(g,q[0],q[1]); if(k) ctx.lineTo(t.x,t.y); else ctx.moveTo(t.x,t.y); }); ctx.stroke(); }
-    else if(rep.ijp&&rep.ijp.mat===s.id){ const A=mxD2S(g,rep.ijp.x0,rep.ijp.y0), B=mxD2S(g,rep.ijp.x1,rep.ijp.y1); ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); }
+    else if(rep.ijp&&rep.ijp.mat===s.id&&!rep.ijp.rect){ const A=mxD2S(g,rep.ijp.x0,rep.ijp.y0), B=mxD2S(g,rep.ijp.x1,rep.ijp.y1); ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); }
+    if(rep.ijp&&rep.ijp.mat===s.id&&rep.ijp.rect){ const q=rep.ijp.rect; ctx.restore(); mxShape(ctx,g,{kind:"rect",x0:q[0],y0:q[1],x1:q[2],y1:q[3]},"#00ffff",false); ctx.save(); ctx.setTransform(d,0,0,d,0,0); ctx.strokeStyle="#00ffff"; ctx.lineWidth=1; }
     if(rep.ijpa&&rep.ijpa.mat===s.id){ ctx.beginPath(); rep.ijpa.polys.forEach(P=>{ P.forEach((q,k)=>{ const t=mxD2S(g,q[0],q[1]), x=Math.round(t.x)+0.5, y=Math.round(t.y)+0.5; if(k) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.closePath(); }); ctx.stroke();
       if(rep.ijpa.labels.length<=400){ ctx.fillStyle="#00ffff"; ctx.font="10px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; rep.ijpa.labels.forEach(([x,y,n])=>{ const t=mxD2S(g,x,y); ctx.fillText(String(n),t.x,t.y); }); } }
     if(rep.ijm&&rep.ijm.mat===s.id&&rep.ijm.region&&rep.ijm.region.kind!=="all"){ ctx.restore(); mxShape(ctx,g,rep.ijm.region,"#00ffff",false); ctx.save(); ctx.setTransform(d,0,0,d,0,0); ctx.strokeStyle="#00ffff"; } });
@@ -31271,6 +31483,8 @@ function mxPolyEnd(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), d=st.draft; i
   if(P.length<(k==="pline"?2:3)){ if(!d.sub) toast(k==="pline"?"A line has two points at least.":k==="angle"?"An angle has three points: a side's end, its corner, the other side's end.":"A polygon has three corners at least."); mxCombOff(st); mxSelDrawn(id,st); return; }
   st.roi=Object.assign({kind:k,pts:P.map(q=>[+q[0].toPrecision(12),+q[1].toPrecision(12)])},d.sub?{sub:d.sub}:{}); st.roiId=null; st.isel=true; mxRoiBox(st,s); if(st.comb) mxCombine(id); else mxSelDrawn(id,st); }
 const mxIsLine=r=>!!r&&(r.kind==="line"||r.kind==="pline");
+// A rectangle of cells selected on the image, more than one of them.
+const mxIsRect=st=>(st.roi?st.roi.kind==="rect":!!st.isel)&&(st.r!==st.er||st.c!==st.ec);
 // The cells round an area drawn with points, as the cells selected (what Crop, Copy and the Cells view take: its bounding rectangle).
 function mxRoiBox(st,s){ const r=st.roi; if(!r||r.kind!=="poly") return; const {X,Y}=matXYOf(s), box=(A,i)=>{ let lo=Infinity, hi=-Infinity; for(const q of r.pts){ if(q[i]<lo) lo=q[i]; if(q[i]>hi) hi=q[i]; } let a=-1, b=-1; for(let k=0;k<A.length;k++) if(A[k]>=lo&&A[k]<=hi){ if(a<0) a=k; b=k; } return a<0?null:[a,b]; };
   const c=box(X,0), q=box(Y,1); if(c&&q) Object.assign(st,{c:c[0],ec:c[1],r:q[0],er:q[1]}); }
@@ -31342,25 +31556,27 @@ const roiWord=r=>ijRoiName(typeof r==="string"?{kind:r}:r);
 function mxRoiAdd(id,quiet){ const bid=mxBid(id), st=mxSt(bid), s=matOf(st.sid), b=matBookOf(st.sid); if(!s||!b||S.readOnly) return null;
   const rs=(b.rois||[]).slice(); let n=rs.length+1; while(rs.some(r=>r.name===`${roiWord(st.roi||"rect")} ${n}`)) n++;
   const o=mxRoiKeep(st,s,`${roiWord(st.roi||"rect")} ${n}`); if(!o){ if(!quiet) toast("Select something on the image first: a tool's drag, or a click on a cell."); return null; }
-  const same=rs.find(r=>r.kind===o.kind&&JSON.stringify([r.x0,r.x1,r.y0,r.y1,r.pts])===JSON.stringify([o.x0,o.x1,o.y0,o.y1,o.pts])); if(same){ st.roiId=same.id; return same; }
+  const same=rs.find(r=>r.kind===o.kind&&JSON.stringify([r.x0,r.x1,r.y0,r.y1,r.pts])===JSON.stringify([o.x0,o.x1,o.y0,o.y1,o.pts])); if(same){ st.roiId=same.id; if(same.m) matRoisSet(bid,rs.map(r=>{ if(r!==same) return r; const q=Object.assign({},r); delete q.m; return q; }),"keeping a selection",`kept ${same.name} in the selections of ${b.name}`); return same; }
   rs.push(o); matRoisSet(bid,rs,"keeping a selection",`kept ${o.name} in the selections of ${b.name}`); st.roiId=o.id; st.rm=true; renderMatWin(id); return o; }
 // M: the selection kept, then the book's Results (one analysis a book) worked out again over every selection kept.
 // M: the selection kept (when it is not yet) and the book's Results worked out again over every selection kept, one undo step.
 function mxMeasure(id){ const bid=mxBid(id), st=mxSt(bid), s=matOf(st.sid), b=matBookOf(st.sid); if(!s||!b||S.readOnly) return;
   let rs=(b.rois||[]).slice(); if(st.roi||st.isel){ let n=rs.length+1; const w=roiWord(st.roi||"rect"); while(rs.some(r=>r.name===`${w} ${n}`)) n++;
     const o=mxRoiKeep(st,s,`${w} ${n}`), same=o&&rs.find(r=>r.kind===o.kind&&JSON.stringify([r.x0,r.x1,r.y0,r.y1,r.pts])===JSON.stringify([o.x0,o.x1,o.y0,o.y1,o.pts]));
-    if(same) st.roiId=same.id; else if(o){ rs.push(o); st.roiId=o.id; } }
+    if(same) st.roiId=same.id; else if(o){ o.m=1; rs.push(o); st.roiId=o.id; } }   // m: kept by Measure itself, so Clear results takes it away
   mxRoisMeasure(id,rs); }
 function mxRoisMeasure(id,rs0){ const bid=mxBid(id), st=mxSt(bid), b=matBooks().find(q=>q.id===bid); if(!b||S.readOnly) return; const rois=rs0||b.rois||[];
   if(!rois.length){ toast("Keep a selection first (T, or M on a selection)."); return; }
-  const a0=anaList().find(a=>a.kind==="ijrois"&&a.p&&a.p.book===bid), kp=Object.assign({},a0?a0.p:{},{mat:st.sid,book:bid,rois:JSON.parse(JSON.stringify(rois))});
+  const a0=anaList().find(a=>a.kind==="ijrois"&&a.p&&a.p.book===bid), kp=Object.assign({},a0?a0.p:{},ijSetNow(st.sid),{mat:st.sid,book:bid,rois:JSON.parse(JSON.stringify(rois)).map(r=>{ delete r.m; return r; })});
   const pre=rs0?q=>{ q.mats=matBooks(q).map(x=>x.id===bid?Object.assign({},x,{rois:rs0}):x); }:null;
   const aid=anaMakeTyped("ijrois",kp,{id:a0&&a0.id,pre,undo:"measuring the selections",log:`measured the ${rois.length} selection${rois.length===1?"":"s"} of ${b.name}`,show:!a0});
   const a=aid&&anaOf(aid); if(!a) return; if(a.res&&a.res.err){ toast(`${a.name} could not be worked out: ${a.res.err}.`); return; }
   toast(`${a.name}: ${rois.length} selection${rois.length===1?"":"s"} of ${b.name} measured, a row each.`,{action:"Show",run:()=>showSheet(a.out.sheet)}); }
 // K: a straight line's profile, worked out and plotted at once (ImageJ's Plot Profile).
-function mxProfile(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||S.readOnly) return; const r=st.roi;
-  if(!mxIsLine(r)){ toast("K profiles a line: draw one with the line tool (straight, segmented or freehand)."); return; }
+function mxProfile(id,vert){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||S.readOnly) return; const r=st.roi;
+  // a rectangle: the mean of each of its columns, or with Alt of each of its rows, as ImageJ's Plot Profile
+  if(mxIsRect(st)){ const {X,Y}=matXYOf(s), q=mxSel(st), kp=Object.assign({mat:s.id,line:"rect",x0:X[q.c0],x1:X[q.c1],y0:Y[q.r0],y1:Y[q.r1],fit:"none"},noiseStart(s),vert?{vert:true}:{}), aid=anaMakeTyped("ijprofile",kp,{undo:"a profile",show:false}); if(aid) ijpPlot(aid); return; }
+  if(!mxIsLine(r)){ toast("K profiles a line or a rectangle: draw one first."); return; }
   const kp=r.kind==="line"?Object.assign(ijpStart(s.id),{x0:r.x0,y0:r.y0,x1:r.x1,y1:r.y1}):ijpStart(s.id), aid=anaMakeTyped("ijprofile",kp,{undo:"a profile",show:false}); if(aid) ijpPlot(aid); }
 // An analysis of a typed kind made, or its settings changed, without its dialog (the selections' M, K and Measure).
 function anaMakeTyped(kind,kp,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kind]||{}, q=P(); if(!K||!q||S.readOnly) return null;
@@ -31558,7 +31774,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(st.draft&&(k==="Enter"||k==="Escape"||k==="Backspace")){ e.preventDefault(); if(k==="Enter") mxPolyEnd(id); else if(k==="Escape"){ st.draft=null; mxCombOff(st); } else { st.draft.pts.pop(); if(!st.draft.pts.length){ st.draft=null; mxCombOff(st); } } mxImgDraw(id); mxFoot(id); return; }
     if(k==="Escape"){ if(st.roi||st.isel||st.er!==st.r||st.ec!==st.c){ e.preventDefault(); mxSelectNone(id); } return; }
     if(!ctl&&!e.altKey&&(k==="m"||k==="M")){ e.preventDefault(); mxMeasure(id); return; }
-    if(!ctl&&!e.altKey&&(k==="k"||k==="K")){ e.preventDefault(); mxProfile(id); return; }
+    if(!ctl&&(k==="k"||k==="K"||e.altKey&&e.code==="KeyK")){ e.preventDefault(); mxProfile(id,e.altKey); return; }
     if(!ctl&&!e.altKey&&(k==="t"||k==="T")){ e.preventDefault(); mxRoiAdd(id); return; }
     if(!ctl&&!e.altKey&&(k==="h"||k==="H")){ e.preventDefault(); ijHistDlg(st.sid); return; }
     if(ctl&&(k==="a"||k==="A")){ e.preventDefault(); mxSelectAll(id); return; }
@@ -31568,7 +31784,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
     if(c&&!st.roi&&!(c.r>=q.r0&&c.r<=q.r1&&c.c>=q.c0&&c.c<=q.c1)){ st.r=st.er=c.r; st.c=st.ec=c.c; st.isel=true; mxImgDraw(id); mxFoot(id); }
     openMenu(pointerAnchor(e.clientX,e.clientY),[{label:"Zoom in",kbd:"+",run:()=>mxZoomStep(id,true,p)},{label:"Zoom out",kbd:"−",run:()=>mxZoomStep(id,false,p)},{label:"Fit",kbd:"0",run:()=>mxZoomFit(id)},{label:"100 %",run:()=>mxZoomTo(id,1,p.x,p.y)},"-",
       {label:"Measure",kbd:"M",title:"ImageJ's Measure of the selection, kept with the book and measured with the others into its Results",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxMeasure(id)},
-      {label:"Profile",kbd:"K",title:"The line's profile, plotted",enabled:!S.readOnly&&mxIsLine(st.roi),run:()=>mxProfile(id)},
+      {label:"Profile",kbd:"K",title:"The line's profile, or the mean of each of a rectangle's columns (Alt+K: its rows), plotted",enabled:!S.readOnly&&(mxIsLine(st.roi)||mxIsRect(st)),run:()=>mxProfile(id)},
       {label:"Histogram",kbd:"H",title:"ImageJ's histogram of the selection, or of the whole matrix, with its numbers",run:()=>ijHistDlg(s.id)},
       {label:"Selection",title:"Edit › Selection's commands: fit a circle, enlarge, a band, turn, scale, a mask…",sub:()=>mxSelItems(id)},
       {label:"Keep the selection",kbd:"T",title:"Into the book's ROI Manager",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxRoiAdd(id)},
@@ -31705,7 +31921,9 @@ function matMenuItems(sid){ const s=matOf(sid), ro=S.readOnly, on=!!s&&!ro;
       {label:"Measure…",enabled:on,title:"ImageJ's Measure over the matrix, a rectangle (the cells selected, to begin with), an oval or a polygon",run:()=>anaDlg("ijmeasure",{p:ijmStart(sid)})},
       {label:"Find maxima…",enabled:on,title:ANA_KINDS.ijmaxima.help,run:()=>anaDlg("ijmaxima",{p:ijxStart(sid)})},
       {label:"Profile…",enabled:on,title:ANA_KINDS.ijprofile.help,run:()=>anaDlg("ijprofile",{p:ijpStart(sid)})},
-      {label:"Histogram…",kbd:"H",enabled:!!s,title:"ImageJ's Analyze › Histogram of the selection, or of the whole matrix, with its numbers",run:()=>ijHistDlg(sid)},"-",
+      {label:"Histogram…",kbd:"H",enabled:!!s,title:"ImageJ's Analyze › Histogram of the selection, or of the whole matrix, with its numbers",run:()=>ijHistDlg(sid)},
+      ...ijResItems(sid,s&&matBookOf(sid)?mxWinId(matBookOf(sid).id):null),"-",
+      {label:"Set scale…",enabled:on,title:IJ_SCALE_TIP,run:()=>ijScaleDlg(sid)},{label:"Calibrate…",enabled:on,title:ANA_KINDS.ijcal.help,run:()=>anaDlg("ijcal",{p:ijcalStart(sid)})},"-",
       {label:"Save as a TIFF (.tif)",enabled:!!s,title:"A 32-bit TIFF that ImageJ opens with its calibration: each pixel's centre this cell's X and Y, the units and the values' unit",run:()=>exportMatTiff(sid)}]},
     {label:"Delete this matrix…",danger:true,enabled:on,run:()=>matDeleteSheet(sid)}].filter(Boolean); }
 /* ImageJ's Process menu (IMAGE_SPEC I.5): what needs no setting is worked out at once, the rest through its dialog; each a new matrix,
@@ -31897,9 +32115,94 @@ ANA_FORMS.ijrois={noGroup:true,
       <span></span><label class="chk tipd" title="Every value rounded to single precision first, as ImageJ's 32-bit image holds them"><input type="checkbox" id="aRs"${p.single?" checked":""}> Values as ImageJ holds them</label></div>
       <p class="note">${n} selection${n===1?"":"s"} kept with the book; its ROI Manager's Measure measures them again.</p>`; },
   read(v,p0){ return Object.assign({},p0||{},{mat:v.aRm,single:!!v.aRs}); },
-  inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }};
+  inp:(p,inp)=>ijInp(p,inp)};
+/* ---- Analyze's rest (FIJI_SPEC F.7): Set Measurements, Summarize, Distribution, Label, Clear Results, Set Scale, Calibrate ---- */
+// What is measured: this browser's ticks, as ImageJ's are its computer's ({k, lim}, kurve.ijset; none until they are set: the columns Kurve
+// gave before); Redirect to for the session (S.ijRed, a matrix's id).
+function ijSetPref(){ let o=null; try{ o=JSON.parse(localStorage.getItem("kurve.ijset")||"null"); }catch(e){} return o&&typeof o==="object"&&Array.isArray(o.k)?{k:ijSetClean(o.k),lim:!!o.lim}:null; }
+function ijSetPrefSet(o){ try{ localStorage.setItem("kurve.ijset",JSON.stringify(o)); }catch(e){} }
+// The settings a measurement of a matrix takes from them, as they are now: the ticks, the threshold set on the matrix, its slice.
+function ijSetNow(sid){ const q=ijSetPref(), s=matOf(sid); if(!q||!s) return {}; const red=S.ijRed&&S.ijRed!==sid?matOf(S.ijRed):null, two=red&&red.nx===s.nx&&red.ny===s.ny?red:null, t=matThrOf(two||s), b=matBookOf(sid), SK=b&&mxStackOn(b,s)?stackOf(b,s):null, th=t?{lo:t.lo,hi:t.hi}:null;
+  return {set:q.k,lim:q.lim?th:null,thr:th,slice:SK?[SK.k+1,SK.n]:[1,1],mat2:two?two.id:null}; }
+const ijSetKeep=(o,p0)=>{ if(p0&&Array.isArray(p0.set)) ["set","lim","thr","slice","mat2"].forEach(k=>{ if(p0[k]!==undefined) o[k]=p0[k]; }); return o; };
+const ijInp=(p,inp)=>{ if(p.mat) inp.mat=p.mat; else delete inp.mat; if(p.mat2&&Array.isArray(p.set)) inp.mat2=p.mat2; else delete inp.mat2; };
+async function ijSetDlg(sid){ sid=sid||matFront(); const s=sid&&matOf(sid), q=ijSetPref()||{k:IJ_SET0,lim:false}, t=s?matThrOf(s):null, same=s?matAll().filter(m=>m.s.id!==sid&&m.s.nx===s.nx&&m.s.ny===s.ny):[], red=same.some(m=>m.s.id===S.ijRed)?S.ijRed:"";
+  const pr=formDlg({title:"Set Measurements",ok:"Set",html:`<div class="ijsetd"><div class="anastats">${IJ_SETS.map(([k,l])=>`<label class="chk"><input type="checkbox" id="smT_${k}"${q.k.includes(k)?" checked":""}> ${esc(l)}</label>`).join("")}</div>
+    <p class="actions"><button type="button" class="btn sm" data-sm="all">All</button><button type="button" class="btn sm" data-sm="fiji" title="Area, Mean, and Min &amp; max, as ImageJ starts">ImageJ's own</button><button type="button" class="btn sm" data-sm="none">None</button></p>
+    <label class="chk tipd" title="Only the cells in the threshold's range, while the matrix has a threshold (Image › Adjust › Threshold…)"><input type="checkbox" id="smLim"${q.lim?" checked":""}> Limit to threshold</label>
+    <div class="grid2"><label for="smRed" class="tipd" title="The values read from another matrix of the same size, under the selections drawn on this one: a spot outlined in one channel, measured in another">Redirect to</label><select id="smRed"${same.length?"":" disabled"}><option value="">None</option>${same.map(m=>`<option value="${m.s.id}"${m.s.id===red?" selected":""}>${esc(matName(m.s.id))}</option>`).join("")}</select></div>
+    <p class="note" id="smMsg" aria-live="polite"></p></div>`});
+  const box=$("#formBody .ijsetd"), T=()=>[...box.querySelectorAll('input[id^="smT_"]')], msg=()=>{ const n=T().filter(e=>e.checked).length; $("#smMsg").textContent=`${n} of ${IJ_SETS.length} ticked, for Measure, the ROI Manager and Analyze particles.${$("#smLim").checked&&s?t?` The threshold is ${fmt(t.lo,5)} to ${fmt(t.hi,5)}.`:` ${s.name} has no threshold yet, so every cell counts.`:""}`; };
+  if(box){ box.addEventListener("click",e=>{ const b=e.target.closest("[data-sm]"); if(!b) return; const k=b.dataset.sm; T().forEach(el=>{ el.checked=k==="all"||k==="fiji"&&IJ_SET_FIJI.includes(el.id.slice(4)); }); msg(); }); box.addEventListener("change",msg); msg(); }
+  const v=await pr; if(!v) return; ijSetPrefSet({k:IJ_SETS.map(e=>e[0]).filter(k=>v["smT_"+k]),lim:!!v.smLim}); S.ijRed=v.smRed||null;
+  // ImageJ's Results change with the ticks: the book's are measured again
+  const b=s&&matBookOf(sid), a0=b&&anaList().find(a=>a.kind==="ijrois"&&a.p&&a.p.book===b.id); if(!a0||S.readOnly){ toast("Set for the next measurements."); return; }
+  const kp=Object.assign({},a0.p,ijSetNow(a0.p.mat&&matOf(a0.p.mat)?a0.p.mat:sid)), aid=anaMakeTyped("ijrois",kp,{id:a0.id,undo:"what is measured",log:`changed what ${a0.name} measures`}), a=aid&&anaOf(aid);
+  toast(a&&a.res&&a.res.err?`${a.name} could not be worked out: ${a.res.err}.`:`${a0.name} shows them now, and so will the next measurements.`,{action:"Undo",run:undo}); }
+// The results of a matrix's book with rows to read, the latest first; how many rows one has.
+const IJ_SCALE_TIP="ImageJ's Set Scale: so many pixels are a known length. The distance is the line drawn on the image, or the rectangle's longer side";
+// Analyze's commands on the results, in Fiji's order: Summarize, Distribution, Label, Clear results, Set measurements.
+function ijResItems(sid,id){ const s=sid&&matOf(sid), on=!!s&&!S.readOnly, b=s&&matBookOf(sid), R=s?ijResList(sid):[], st=id?mxSt(mxBid(id)):null, has=!!b&&anaList().some(a=>a.kind==="ijrois"&&a.p&&a.p.book===b.id);
+  return [{label:"Summarize",enabled:on&&R.some(a=>resRows(a)>1),title:R.some(a=>resRows(a)>1)?ANA_KINDS.ijsum.help:"Results of two rows or more are needed: measure some selections (M), or analyze particles",run:()=>mxSummarize(sid)},
+    {label:"Distribution…",enabled:on&&R.length>0,title:R.length?ANA_KINDS.ijdist.help:"Results are needed: measure a selection (M), or analyze particles",run:()=>mxDistribution(sid)},
+    {label:"Label",checked:!!(st&&st.lab),enabled:!!st&&!!(st.lab||b&&(b.rois||[]).length),title:"Every selection kept, drawn on the image with its number, as its row in the Results",run:()=>mxLabelAll(id)},
+    {label:"Clear results",enabled:on&&has&&!!id,title:"The book's Results taken away, with the selections Measure kept by itself; those kept with T stay in the ROI Manager",run:()=>mxClearResults(id)},
+    {label:"Set measurements…",enabled:!!s,title:"What Measure, the ROI Manager and Analyze particles give: ImageJ's 18 measurements, only inside the threshold, or read from another matrix",run:()=>ijSetDlg(sid)}]; }
+const resRows=a=>{ const p=P(); let n=0; p.cols.forEach(c=>{ if(c.ana===a.id&&(RES_MAIN[a.kind]||(()=>false))(c.ak)) n=Math.max(n,c.data.filter(v=>v!=null).length); }); return n; };
+function ijResList(sid){ const b=matBookOf(sid); if(!b) return []; return anaList().filter(a=>RES_MAIN[a.kind]&&a.in&&b.sheets.some(s=>s.id===a.in.mat)&&resRows(a)>0).sort((x,y)=>(y.at||0)-(x.at||0)); }
+function mxSummarize(sid){ sid=sid||matFront(); if(!sid||S.readOnly) return; const R=ijResList(sid).find(a=>resRows(a)>1);
+  if(!R){ toast("Summarize needs results of two rows or more: measure some selections (M) or analyze particles first."); return; }
+  const have=anaList().find(a=>a.kind==="ijsum"&&a.in.res===R.id); if(have){ showSheet(have.out.sheet); toast(`${have.name} already follows ${R.name}.`); return; }
+  const aid=anaMakeTyped("ijsum",{res:R.id},{undo:"a summary",log:`summarized ${R.name}`,show:true}), a=aid&&anaOf(aid); if(!a) return;
+  toast(a.res&&a.res.err?`${a.name} could not be worked out: ${a.res.err}.`:`${a.name}: the mean, SD, least and greatest of ${R.name}, following it.`,{action:"Undo",run:undo}); }
+async function mxDistribution(sid){ sid=sid||matFront(); if(!sid||S.readOnly) return; const L=ijResList(sid); if(!L.length){ toast("Distribution needs results: measure some selections (M) or analyze particles first."); return; }
+  const F=ANA_FORMS.ijdist, p0={res:L[0].id,auto:true}, pr=formDlg({title:"Distribution",ok:"Plot it",html:`<div class="anadlg">${F.html(p0)}</div>`,valid:F.valid}); F.wire($("#formBody .anadlg")); const v=await pr; if(!v) return;
+  const kp=F.read(v,p0); undoGroup("a distribution",()=>{ const aid=anaMakeTyped("ijdist",kp,{undo:"a distribution",show:false}), a=aid&&anaOf(aid); if(!a) return; if(a.res&&a.res.err){ toast(`${a.name} could not be worked out: ${a.res.err}.`); return; } ijdistPlot(aid); }); }
+function ijdistPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const n=p.cols.find(c=>c.ana===id&&c.ak==="hn"); if(!n){ toast("There is no distribution: Recalculate first."); return; } plotCols([n.id],{type:"column",undo:"plotting the distribution",say:a.name}); }
+function ijcalPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const y=p.cols.find(c=>c.ana===id&&c.ak==="py"), f=p.cols.find(c=>c.ana===id&&c.ak==="cy"); if(!y||!f){ toast("There is no curve: choose a function, and type the known values."); return; }
+  plotCols([y.id,f.id],{type:"scatter",series:{[f.id]:{type:"line"}},undo:"plotting the calibration",say:`the calibration of ${a.name}`}); }
+/* Clear Results: the book's Results, and what reads them, taken away, with the selections that Measure kept by itself (those kept with T
+   stay in the ROI Manager). One undo step. */
+async function mxClearResults(id){ const st=mxSt(mxBid(id)), b0=matBookOf(st.sid); if(!b0||S.readOnly) return; const a=anaList().find(q=>q.kind==="ijrois"&&q.p&&q.p.book===b0.id); if(!a){ toast("There are no results to clear: Measure (M) makes them."); return; }
+  const gone=new Set([a.id]), names=new Map(anaList().map(q=>[q.id,q.name])); anaList().forEach(q=>{ if(q.in&&gone.has(q.in.res)) gone.add(q.id); }); const mine=new Set(P().cols.filter(c=>gone.has(c.ana)).map(c=>c.id)), gr=(P().graphs||[]).filter(g=>(g.cols||[]).some(i=>mine.has(i))).length;
+  if(gr&&!(await confirmDlg(`Clear ${a.name}?`,`${gr} graph${gr===1?" draws":"s draw"} from ${gone.size===1?"it":"it and what follows it"}, and will lose the curves.`,"Clear",true))) return;
+  const p=P(), b=matBookOf(st.sid); if(!b) return; const drop=(b.rois||[]).filter(r=>r.m), rest=(b.rois||[]).filter(r=>!r.m), sids=new Set(anaList().filter(q=>gone.has(q.id)).map(q=>q.out.sheet));
+  pushUndo(`clearing ${a.name}`); const ss=sheetList(p).filter(s=>!sids.has(s.id)), cols=p.cols.filter(c=>!gone.has(c.ana)&&!sids.has(sheetOf(c,p))); if(sids.has(curSheet())) S.sheetAt[S.pid]=(ss[0]||SHEET0).id; if(drop.some(r=>r.id===st.roiId)) st.roiId=null;
+  save({ana:anaList().filter(q=>!gone.has(q.id)),sheets:ss.length?ss:[SHEET0],cols,mats:matBooks().map(x=>{ if(x.id!==b.id) return x; const y=Object.assign({},x); if(rest.length) y.rois=rest; else delete y.rois; return y; })},`cleared ${a.name}`);
+  toast(`${a.name} cleared${gone.size>1?`, with ${andList([...gone].slice(1).map(k=>names.get(k)))}`:""}${rest.length?`; the ${rest.length===1?"selection":`${rest.length} selections`} kept with T stay${rest.length===1?"s":""} in the ROI Manager`:""}.`,{action:"Undo",run:undo}); }
+// Label: every selection kept, drawn on the image with its number, as its row in the Results.
+function mxLabelAll(id){ const st=mxSt(mxBid(id)), b=matBookOf(st.sid); if(!b) return; if(!st.lab&&!(b.rois||[]).length){ toast("There is nothing to label: measure a selection (M) or keep one (T) first."); return; } st.lab=!st.lab; if(st.view!=="img") mxSetView(id,"img"); mxImgDraw(id); }
+/* Set Scale (ScaleDialog): so many cells are a known length. The distance is the line drawn on the image, or the longer side of the
+   rectangle. The positions are multiplied, so the cell at 0 stays at 0, as ImageJ keeps its origin. */
+async function ijScaleDlg(sid){ sid=sid||matFront(); const s=sid&&matOf(sid); if(!s||S.readOnly) return; const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail){ toast(G.fail); return; } const st=mxStFor(sid), r=st&&st.roi, b=matBookOf(sid), xu=s.xunit||"", n6=v=>String(+(+v).toPrecision(7)); let d=0;
+  if(r&&r.kind==="line") d=Math.hypot((r.x1-r.x0)/G.pw,(r.y1-r.y0)/G.ph); else if(st&&(r&&r.kind==="rect"||!r&&st.isel)) d=Math.max(Math.abs(st.ec-st.c),Math.abs(st.er-st.r))+1; if(!(d>1)) d=0;
+  const scaled=!!xu, D=d||(scaled?1/G.pw:0), K=d?(scaled?d*G.pw:0):(scaled?1:0), also=b.sheets.filter(o=>o.id!==sid&&!o.ana&&o.nx===s.nx&&o.ny===s.ny), gl=also.length>0&&also.every(o=>JSON.stringify([o.x,o.y])===JSON.stringify([s.x,s.y]));
+  if(s.ana){ const a=anaOf(s.ana); toast(`This matrix is made by ${a?a.name:"an analysis"}: set the scale of the matrix it reads.`); return; }
+  const num=t=>parseNum(String(t==null?"":t).trim()), off=q=>!(num(q.ssD)>0)||!(num(q.ssK)>0)||!String(q.ssU||"").trim()||/^pixel/i.test(String(q.ssU).trim());
+  const pr=formDlg({title:`Set Scale of ${s.name}`,ok:"Set",html:`<div class="grid2 ijscd"><label for="ssD" class="tipd" title="The length of the line drawn on the image, or the longer side of the rectangle; or type it">Distance in pixels</label><input id="ssD" type="text" class="num" inputmode="decimal" value="${n6(D)}">
+    <label for="ssK">Known distance</label><input id="ssK" type="text" class="num" inputmode="decimal" value="${n6(K)}"><label for="ssA" class="tipd" title="A pixel's height to its width">Pixel aspect ratio</label><input id="ssA" type="text" class="num" inputmode="decimal" value="${n6(G.ph/G.pw)}">
+    <label for="ssU">Unit of length</label><input id="ssU" type="text" value="${esc(xu)}" placeholder="µm">${also.length?`<span></span><label class="chk tipd" title="ImageJ's Global: the same scale for the other matrices of this size in the book"><input type="checkbox" id="ssG"${gl?" checked":""}> Every matrix of the book</label>`:""}
+    <span></span><button type="button" class="btn sm" data-ss="off"${scaled?"":" disabled"}>Click to remove scale</button></div><p class="note" id="ssMsg" aria-live="polite"></p>`,valid:q=>!why(q)});
+  function why(q){ if([q.ssD,q.ssK,q.ssA].some(t=>!Number.isFinite(num(t)))) return "The distances and the ratio are numbers."; if(num(q.ssA)<0) return "The ratio is a number above 0."; return ""; }
+  const box=$("#formBody .ijscd"), vals=()=>({ssD:$("#ssD").value,ssK:$("#ssK").value,ssA:$("#ssA").value,ssU:$("#ssU").value}), msg=()=>{ const q=vals(), w=why(q); $("#ssMsg").textContent=w||(off(q)?"No scale: a cell is a pixel.":`Scale: ${fmt(num(q.ssD)/num(q.ssK),6)} pixels per ${q.ssU.trim()}, a pixel ${fmt(num(q.ssK)/num(q.ssD),5)} ${q.ssU.trim()} wide.`); };
+  if(box){ box.addEventListener("input",msg); box.addEventListener("click",e=>{ if(e.target.closest("[data-ss]")){ $("#ssD").value="0"; $("#ssK").value="0"; $("#ssA").value="1"; $("#ssU").value="pixel"; msg(); } }); msg(); }
+  const q=await pr; if(!q||!matOf(sid)) return; const none=off(q), u=none?"":String(q.ssU).trim().replace(/^A$/,"Å"), pw=none?1:num(q.ssK)/num(q.ssD), ph=none?1:pw*(num(q.ssA)||1), all=new Set([sid].concat(q.ssG?also.map(o=>o.id):[]));
+  if(!u&&!xu&&Math.abs(pw/G.pw-1)<1e-12&&Math.abs(ph/G.ph-1)<1e-12){ toast(`${s.name} has no scale: nothing to change.`); return; }
+  const n15=v=>+v.toPrecision(15), mul=(ax,k)=>Array.isArray(ax.v)?{v:ax.v.map(v=>n15(v*k))}:{a:n15(ax.a*k),b:n15(ax.b*k)}, kx=pw/G.pw, ky=ph/G.ph, byXY=o=>!!o.fx&&/(^|[^\w.])[xy](?!\w)/.test(o.fx.src);
+  // a matrix computed from its X and Y keeps the values it has: its formula would give others at the new positions
+  const one=o=>{ const g=ijGeom(o.x,o.y,o.nx,o.ny); if(g.fail) return o; const n=Object.assign({},o,{x:mul(o.x,pw/g.pw),y:mul(o.y,ph/g.ph)}); if(u){ n.xunit=u; n.yunit=u; } else { delete n.xunit; delete n.yunit; } if(byXY(o)){ delete n.fx; n.raw=matRecord(n,`its values kept, its formula dropped as its scale was set (it was ${o.fx.src})`); } return n; };
+  // the selections kept with the book, and the analyses that measure them, stay on the cells they were on
+  const rest=b.sheets.filter(o=>!o.ana&&!all.has(o.id)).length, geo=o=>{ const w=Object.assign({},o), m={x0:kx,x1:kx,y0:ky,y1:ky,ring:kx,w:kx}; Object.keys(m).forEach(k=>{ if(typeof w[k]==="number") w[k]=w[k]*m[k]; }); if(Array.isArray(w.pts)) w.pts=w.pts.map(e=>[e[0]*kx,e[1]*ky]); if(Array.isArray(w.rois)) w.rois=w.rois.map(geo); return w; };
+  const dropped=b.sheets.filter(o=>all.has(o.id)&&byXY(o)).length;
+  if(!matPut(sid,one,{undo:"setting the scale",log:none?`removed the scale of ${s.name}`:`set the scale of ${s.name}: ${fmt(num(q.ssD),6)} pixels are ${fmt(num(q.ssK),6)} ${u}${all.size>1?`, and of ${all.size-1} more`:""}`,
+    post:m=>m.map(k=>k.id!==b.id?k:Object.assign({},k,{sheets:k.sheets.map(o=>o.id!==sid&&all.has(o.id)?one(o):o)},!rest&&k.rois?{rois:k.rois.map(geo)}:{})),
+    ana:l=>l.map(a=>["ijmeasure","ijrois","ijprofile"].includes(a.kind)&&a.in&&all.has(a.in.mat)?Object.assign({},a,{p:geo(a.p)}):a)})) return;
+  if(st&&st.roi&&(st.roi.pts||st.roi.kind==="line")){ st.roi=geo(st.roi); const w=mxWinId(b.id); if($("#w-"+w)) mxImgDraw(w); }
+  toast((none?`${s.name} has no scale now: a cell is a pixel`:`A pixel of ${s.name} is ${fmt(pw,5)}${Math.abs(ph/pw-1)>1e-9?` × ${fmt(ph,5)}`:""} ${u}${all.size>1?`, and of ${all.size-1} more matri${all.size===2?"x":"ces"}`:""}`)+(dropped?`; ${dropped===1?"a formula of x and y gave":`${dropped} formulas of x and y gave`} way to the values`:"")+(rest&&b.rois&&b.rois.length?"; the selections kept stay at the X and Y they had":"")+".",{action:"Undo",run:undo}); }
+// Calibrate's start: the matrix, and the means measured in its book's Results as the measured values (ImageJ's: the last twenty).
+function ijcalStart(sid){ sid=sid||matFront(); const s=sid&&matOf(sid); if(!s) return {}; const b=matBookOf(sid), a=anaList().find(q=>q.kind==="ijrois"&&q.p&&q.p.book===b.id), c=a&&P().cols.find(q=>q.ana===a.id&&q.ak==="mean"); return {mat:sid,fn:"poly1",unit:"",means:c?c.data.filter(v=>v!=null).slice(0,20):[]}; }
 function ijmStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {};
-  const st=mxStFor(sid), o=Object.assign({mat:sid,region:"all"},noiseStart(s)), rr=st&&st.roi?mxRoiNow(st,s):null;
+  const st=mxStFor(sid), o=Object.assign({mat:sid,region:"all"},noiseStart(s),ijSetNow(sid)), rr=st&&st.roi?mxRoiNow(st,s):null;
   if(rr&&rr.kind==="poly"){ o.region="poly"; o.pts=rr.pts.map(q=>[+(+q[0]).toPrecision(12),+(+q[1]).toPrecision(12)]); return Object.assign(o,ijSubs(rr)); }
   if(rr&&rr.kind==="oval"){ const n7=v=>+(+v).toPrecision(12); Object.assign(o,{region:"oval",x0:n7(Math.min(rr.x0,rr.x1)),x1:n7(Math.max(rr.x0,rr.x1)),y0:n7(Math.min(rr.y0,rr.y1)),y1:n7(Math.max(rr.y0,rr.y1))}); return o; }
   if(st&&(st.r!==st.er||st.c!==st.ec)){ const X=matAxis(s.x,s.nx), Y=matAxis(s.y,s.ny), n7=v=>+(+v).toPrecision(12);
@@ -31938,7 +32241,7 @@ function ijxShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; c
   toast(`The maxima of ${a.name} are ringed on the map of ${matName(q.mat)}${q.pts.length>400?" (the first 400)":""}.`,{action:"Undo",run:undo}); }
 // The report's Plot the profile, and Show the line on its map.
 // A profile's samples for its settings: along a straight line, or a segmented or freehand one.
-function ijLineProfile(s,o){ return o.line==="pline"||o.line==="fline"?ijBentProfile(s,{pts:o.pts,free:o.line==="fline",single:!!o.single}):ijProfile(s,o); }
+function ijLineProfile(s,o){ return o.line==="pline"||o.line==="fline"?ijBentProfile(s,{pts:o.pts,free:o.line==="fline",single:!!o.single}):o.line==="rect"?ijRectProfile(s,o):ijProfile(s,o); }
 function ijpPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const v=p.cols.find(c=>c.ana===id&&c.ak==="v"); if(!v){ toast("There is no profile: Recalculate first."); return; }
   // Beyond ImageJ's: the samples (the mean across) with their errors as symbols, and the fit as a line
   const kv=p.cols.find(c=>c.ana===id&&c.ak==="kv"), kf=p.cols.find(c=>c.ana===id&&c.ak==="kcv");
@@ -31946,6 +32249,7 @@ function ijpPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; c
   const wide=kv&&a.p&&+a.p.w>0;   // a pixel wide and no fit: ImageJ's profile, as ImageJ draws it
   plotCols([(wide?kv:v).id],{type:wide?"linesym":"line",undo:"plotting the profile",say:`the profile of ${a.name}`}); }
 function ijpShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const q=a.res&&a.res.report&&a.res.report.ijp; if(!q||!matOf(q.mat)){ toast("Its matrix has gone."); return; }
+  if(q.rect){ if(!ijMapOf(q.mat)) return; const s=matOf(q.mat), g=ijGeom(s.x,s.y,s.nx,s.ny); if(g.fail) return; const [x0,y0,x1,y1]=q.rect; addAnno({t:"rect",x:Math.min(x0,x1)-g.pw/2,y:Math.min(y0,y1)-g.ph/2,x2:Math.max(x0,x1)+g.pw/2,y2:Math.max(y0,y1)+g.ph/2,lw:1.5},`drew the rectangle of ${a.name} on the map of ${matName(q.mat)}`); toast(`The rectangle of ${a.name} is drawn on the map of ${matName(q.mat)}.`,{action:"Undo",run:undo}); return; }
   if(!ijMapOf(q.mat)) return; addAnno(q.pts?{t:"poly",pts:q.pts.map(c=>[+c[0],+c[1]]),closed:false,lw:1.5}:{t:"arrow",x:q.x0,y:q.y0,x2:q.x1,y2:q.y1,head:"end",lw:1.5},`drew the line of ${a.name} on the map of ${matName(q.mat)}`);
   toast(`The line of ${a.name} is drawn on the map of ${matName(q.mat)}.`,{action:"Undo",run:undo}); }
 // A scan's pixel time from its header (QUDI_SPEC decision 9): qudi's classic "Clock frequency of scanner (Hz)" or the new format's
@@ -38232,6 +38536,9 @@ function analyzeMenu(){
         {label:"Histogram…", title:ok?"ImageJ's histogram of the selection, or of the whole matrix in front, with its numbers":need, run:()=>ijHistDlg(), enabled:ok},
         {label:"Scale bar…", title:ok?"ImageJ's Scale Bar on the image of the matrix in front":need, run:()=>sbarDlg(), enabled:ok},"-",
         {label:"Analyze particles…", title:ok?ANA_KINDS.ijparticles.help:need, run:()=>anaDlg("ijparticles",{p:ijpaStart()}), enabled:ok},
+        {label:"Results", title:ok?"Summarize, distribution, label, clear results, and what is measured, as ImageJ's Analyze menu":need, sub:()=>{ const f=matFront()||matAll()[0].s.id; return ijResItems(f,mxWinId(matBookOf(f).id)); }, enabled:ok},
+        {label:"Set scale…", title:ok?IJ_SCALE_TIP:need, run:()=>ijScaleDlg(matFront()||matAll()[0].s.id), enabled:ok},
+        {label:"Calibrate…", title:ok?ANA_KINDS.ijcal.help:need, run:()=>anaDlg("ijcal",{p:ijcalStart()}), enabled:ok},
         {label:"Spots…", title:ok?ANA_KINDS.spots.help:need, run:()=>anaDlg("spots",{p:spxStart()}), enabled:ok},
         {label:"Shift between scans…", title:ok&&matAll().length>1?ANA_KINDS.shift.help:"Two matrices of one size are needed", run:()=>anaDlg("shift",{p:shStart()}), enabled:ok&&matAll().length>1}]; }},
     {label:"Statistics", sub:()=>[{label:"Quick statistics…", title:"The Statistics window: each column's numbers at a glance, the integral of the range in view, the noise and the signal to noise, with no sheet made", run:go("desc"), enabled:has},
