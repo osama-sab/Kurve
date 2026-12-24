@@ -30,7 +30,7 @@ const plotted = (p, id, re) => read(p, ([id, re]) => (P().graphs || []).reduce((
 // A matrix of a formula, through New matrix….
 const make = async (p, name, rows, cols, fx) => { await menu(p, "data", "Matrix", "New matrix…"); await p.fill("#mnNm", name).catch(() => {}); await p.fill("#mnR", String(rows)); await p.fill("#mnC", String(cols)); await p.fill("#mnX0", "0"); await p.fill("#mnX1", String(cols - 1)); await p.fill("#mnY0", "0"); await p.fill("#mnY1", String(rows - 1)); await p.fill("#mnV", fx); await p.click("#formOk"); await W(p, 900); return sheet(p, name); };
 
-await page("Text, a calibration bar and a grid on the scan and in its picture", async p => { p.setDefaultTimeout(9000);
+await page("Text, a calibration bar and a grid on the scan and in its picture", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); let s = await sheet(p); const b = s.bid, w = win(p, b), img = w.locator(".mximg"), z0 = J(s.z);
   await tool(p, b, "text"); await click(p, b, 40, 20); check("the Text tool opens a box where the image is clicked", await w.locator(".mxtxin").isVisible());
   await p.keyboard.type("NV km"); await p.keyboard.press("Enter"); await W(p, 400); s = await sheet(p);
@@ -54,9 +54,10 @@ await page("Text, a calibration bar and a grid on the scan and in its picture", 
   await front(p, b); await w.locator('[data-mxv="cells"]').click(); await W(p, 300); await w.locator(".mxval").click(); await w.locator(".mxval").fill("77777"); await w.locator(".mxval").press("Enter"); await W(p, 1200); const d2 = (await all(p)).find(q => q.ana); check("a matrix made again by its analysis keeps the text written on it", J(d2.z) !== J(d.z) && d2.texts && d2.texts[0].t === "smoothed", J(d2.texts));
   await p.reload(); await ready(p); await W(p, 900); s = await sheet(p); check("after a reload the texts, the bar and the grid are there", s.texts.length === 2 && !!s.cbar && !!s.grid);
   await cmd(p, b, "analyze", "Tools", "Remove the grid"); check("Remove the grid takes it off", !(await sheet(p)).grid);
+  await win(p, b).locator("[data-whelp]").first().click(); await W(p, 500); const h = await p.locator("#w-help").innerText(); check("its ? explains the Text tool, Tools, Gels, what is measured and the scale", ["Words on the image", "Analyze › Tools", "Analyze › Gels", "What is measured", "Set scale…", "Straighten…"].every(t => h.includes(t)), h.length);
 });
 
-await page("A band along a line laid straight", async p => { p.setDefaultTimeout(9000);
+await page("A band along a line laid straight", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); const s = await sheet(p), b = s.bid, img = win(p, b).locator(".mximg");
   await front(p, b); await win(p, b).locator('[data-mxm="edit"]').click(); await W(p, 250); await item(p, "Selection").hover(); await W(p, 350); check("Straighten waits for a line, and says so", (await item(p, "Straighten…").isDisabled()) && /line/.test(await item(p, "Straighten…").getAttribute("title"))); await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200);
   await win(p, b).locator('[data-mxt="line"]').click({ button: "right" }); await W(p, 250); await item(p, "Segmented line").click(); await W(p, 250); for (const [r, c] of [[20, 8], [38, 24], [30, 50]]) await click(p, b, r, c); await img.press("Enter"); await W(p, 300);
@@ -68,9 +69,13 @@ await page("A band along a line laid straight", async p => { p.setDefaultTimeout
   await front(p, b); await win(p, b).locator('[data-mxt="line"]').click({ button: "right" }); await W(p, 250); await item(p, "Freehand line").click(); await W(p, 250); { const q = []; for (let i = 0; i <= 40; i++) q.push(await at(p, b, 30 + 8 * Math.sin(i / 7), 8 + i)); await p.mouse.move(...q[0]); await p.mouse.down(); for (const t of q.slice(1)) await p.mouse.move(t[0], t[1]); await p.mouse.up(); await W(p, 300); }
   await cmd(p, b, "edit", "Selection", "Straighten…"); check("a freehand line's dialog says it", /freehand line of \d+ points/.test(await p.locator("#formBody").innerText())); await p.click("#formOk"); await W(p, 900); a = await table(p, "ijstraight", 1); m = (await all(p)).filter(q => q.ana)[1]; g = K("ijStraighten")(M(s), { pts: a.p.pts, free: true, width: 20 }); check("a freehand line too, thinned as ImageJ thins it", !a.err && a.p.free === true && same(m, g), J([a.err, a.p.pts.length, m && m.nx, g.w]));
   await p.reload(); await ready(p); await W(p, 800); check("after a reload both are there", (await all(p)).filter(q => q.ana).length === 2 && !(await table(p, "ijstraight")).err);
+  // every slice of a stack: a second slice added, the band laid straight through both
+  await cmd(p, b, "image", "Stacks", "Add slice"); await win(p, b).locator('[data-mxv="img"]').click().catch(() => {}); await W(p, 300); const bk = (await all(p)).filter(q => q.bid === b); check("the scan is a stack of two slices", bk.length === 2 && bk[1].nx === s.nx, J(bk.map(q => q.name)));
+  await win(p, b).locator(".wstab, [role=tab]").first().click(); await W(p, 300); await tool(p, b, "line"); await drag(p, b, [20, 10], [20, 40]); await cmd(p, b, "edit", "Selection", "Straighten…"); await p.locator("#aSTs").check(); await p.fill("#aSTw", "5"); await p.click("#formOk"); await W(p, 1000);
+  a = await table(p, "ijstraight", 2); const two = (await all(p)).filter(q => q.ana && q.bid !== b && q.ny === 5); g = K("ijStraighten")(M(s), { pts: a.p.pts, free: false, width: 5 }); check("Process the entire stack makes a stack of two, the first the scan's band, the empty slice empty", !a.err && a.p.every === true && two.length === 2 && two[0].bid === two[1].bid && same(two[0], g) && two[1].z.every(v => v == null), J([a.err, two.map(q => [q.name, q.nx, q.ny])]));
 });
 
-await page("Boxes counted, a graph read off a picture, coordinates saved, two images in step", async p => { p.setDefaultTimeout(9000);
+await page("Boxes counted, a graph read off a picture, coordinates saved, two images in step", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); const s = await sheet(p), b = s.bid, img = win(p, b).locator(".mximg");
   await front(p, b); await win(p, b).locator('[data-mxm="analyze"]').click(); await W(p, 250); await item(p, "Tools").hover(); await W(p, 350); const names = (await p.locator(".menu:visible").last().locator("[role^=menuitem]").allInnerTexts()).map(t => t.trim());
   check("Tools has Fiji's nine in Fiji's order", names.join("|") === "Save XY coordinates…|Fractal box count…|Analyze line graph…|Curve fitting…|ROI Manager|Scale bar…|Calibration bar…|Synchronize windows|Grid…", names.join("|")); check("box counting waits for a mask, coordinates for a selection", (await item(p, "Fractal box count…").isDisabled()) && (await item(p, "Save XY coordinates…").isDisabled())); await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200);
@@ -94,7 +99,7 @@ await page("Boxes counted, a graph read off a picture, coordinates saved, two im
   await front(p, b); await cmd(p, b, "analyze", "Tools", "Synchronize windows"); await img.press("+"); await W(p, 200); check("switched off, each goes its own way", (await st(b))[0] !== (await st(sm.bid))[0]);
 });
 
-await page("A gel's lanes marked, plotted and measured", async p => { p.setDefaultTimeout(9000);
+await page("A gel's lanes marked, plotted and measured", async p => {
   // three vertical lanes of dark bands on a light gel
   const band = (x, y, a) => `${a}*exp(-((x-${x})/4)^4)*exp(-((y-${y})/3)^2)`, g = await make(p, "gel", 120, 90, `220-(${[[15, 90, 120], [15, 50, 60], [45, 90, 80], [45, 30, 100], [75, 70, 140]].map(q => band(...q)).join("+")})`); check("a gel of three lanes", g && g.ny === 120, J(g && [g.nx, g.ny]));
   const b = g.bid, img = win(p, b).locator(".mximg"); await front(p, b); await win(p, b).locator('[data-mxm="analyze"]').click(); await W(p, 250); await item(p, "Gels").hover(); await W(p, 350); check("Gels waits for a rectangle", (await item(p, "Select first lane").isDisabled()) && (await item(p, "Plot lanes").isDisabled())); await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200);
