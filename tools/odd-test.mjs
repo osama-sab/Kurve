@@ -201,12 +201,13 @@ await page(async p => {
   const e2 = await p.evaluate(() => { const was = !!P().raw.fpq; fpSettle(); return was; });
   check("an export works out a check code still to come first", e2 && (await exact()).every(Boolean), JSON.stringify(await exact()));
   await p.locator('#ws td[data-r="4"][data-ci="1"]').click(); await p.keyboard.type("9.75"); await p.keyboard.press("Enter");
-  check("(still to come when the page goes)", await p.evaluate(() => !!P().raw.fpq));
+  const left = await p.evaluate(() => { const y = P().cols.find(c => c.role === "y").data; return { v: y.slice(2, 6), fpq: !!P().raw.fpq, x4: P().cols.find(c => c.role === "x").data[4], edit: S.ws.edit && [S.ws.edit.r, S.ws.edit.val], status: document.querySelector("#status").textContent, log: P().log.slice(-1)[0].text }; });
+  check("(typed, its check code still to come when the page goes)", left.fpq && left.v[2] === 9.75, JSON.stringify(left));
   await p.reload(); await ready(p);
   await p.evaluate(() => switchProject(S.projects.find(q => q.name === "Renamed just before leaving").id));
   await p.waitForFunction(() => P() && P().raw && !P().raw.fpq, null, { timeout: 25000 }).catch(() => {});
   const e3 = await exact(), v3 = await p.evaluate(() => P().cols.find(c => c.role === "y").data.slice(2, 5));
-  check("a check code still to come when the page went is worked out after the reload", e3.every(Boolean) && v3.join() === "7.25,8.5,9.75", JSON.stringify([e3, v3]));
+  check("a check code still to come when the page went is worked out after the reload", e3.every(Boolean) && v3.join() === "7.25,8.5,9.75", JSON.stringify([e3, v3, left]));
   const st = await p.evaluate(async () => { const q = await S.store.stored(S.pid), y = q.cols.find(c => c.role === "y").data; return [Array.isArray(y), y.length, y[4], y.some(v => v === null || Number.isNaN(v)) ? "gaps" : "full"]; });
   check("the values come back from the store as numbers (stored as one block)", st[0] && st[1] === 1000000 && st[2] === 9.75, JSON.stringify(st));
   const gap = await p.evaluate(async () => { const y = P().cols.find(c => c.role === "y"), d = y.data.slice(); d[10] = null; await save({ cols: P().cols.map(c => c === y ? Object.assign({}, c, { data: d }) : c) }); const q = await S.store.storedAll(); return 1; });

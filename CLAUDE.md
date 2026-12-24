@@ -7576,6 +7576,9 @@ user's choice; the objective test after FIJI_SPEC.
   cell by cell, lists of things with ids thing by thing, and any other part (the fit, the peak
   sets, the bands, a graph's settings inside one graph) whole, so an undo of a part another window
   changed since leaves that part as the other window made it, this window's change in it kept
+- Seen once (24.12, the suite on a loaded machine), not explained: a value typed into a million rows and the page reloaded at once came back as it was before. 142 reloads after that, at every
+  moment from the key to two seconds later, the machine slowed up to six times, one to four million rows, kept every value; odd-test's *a large project* now says whether the value was in memory
+  when the page went, so the next time tells the typing from the store
 - Rows of a sheet are sized together (every data row one height), not one by one; the label rows
   keep 22 px
 - The worksheet draws only the rows and (past 40) the columns about the view; a fast scroll can
