@@ -3073,6 +3073,32 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-24: Fiji's Analyze menu whole, and words on the image (FIJI_SPEC F.7)
+
+- **What is measured is a choice, once.** ImageJ's Set Measurements holds for everything measured after it, and so does Kurve's: M, the ROI
+  Manager and Analyze particles read one list, kept in this browser. A Results sheet already there is measured again, so the ticks and the table
+  never disagree. It opens on what Measure gave before, not on ImageJ's three: nobody loses a column by an update.
+- **A summary beside the results, not in them.** ImageJ adds Mean, SD, Min and Max under the last row of the Results. In a sheet those four would be
+  plotted and fitted as measurements; they have a sheet of their own.
+- **Clearing results asks only when something reads them.** ImageJ asks whether to save. In Kurve an Undo gives them back; the question is kept for a graph
+  that would lose its curve.
+- **Words, bars and grids lie over the image.** ImageJ's Text tool draws into the pixels or an overlay. Kurve's texts are always over the values: a
+  label is not a measurement. They are in the picture saved, and a matrix worked out again keeps the ones written on it.
+- **Typing happens where the text will be.** A click opens a box on the image itself, in the text's size and weight; Enter keeps, a click elsewhere keeps
+  too, and Escape alone throws away. With the Text tool a click outside an open box only closes it: the next click writes the next one.
+- **The box holds the keys.** The image answers to single letters (M, K, T, 1, 2, 3); while a text is typed none of them reaches it.
+- **A bar that fits.** ImageJ's calibration bar is 148 of the image's pixels high, more than twice a 64-pixel scan. It begins at half the image's height; the zoom factor
+  is ImageJ's.
+- **The foot keeps to one line.** A rectangle's numbers appeared in the foot while it was drawn, wrapped it to a second line, and the image shifted under
+  the pointer: the rectangle ended three rows short. The same mistake as the readout over the image a day before, one line lower. What a
+  drag writes must have its room before the drag begins; the words that do not fit are in the tooltip.
+- **Integrate measures a gel's bands.** ImageJ draws the lanes' plots as a picture and has the Wand trace the peaks. Kurve's plot is a graph, and
+  Integrate already gives a window's area above its own baseline with its share, so *Label peaks…* opens it rather than a second way to do it.
+- **Curve Fitting opens what is there.** ImageJ's window fits numbers typed into a box with two dozen functions. Kurve has a worksheet and a Fit window; the
+  menu item takes a Fiji user to them instead of imitating the box.
+- **The scale bar has one place in each menu.** It was in Data › Matrix and Analyze › Image by itself; it is under *Tools* in both now, beside the
+  calibration bar and the grid, as in Fiji.
+
 ### 2026-12-23: memory, and large 3D graphs
 
 The user reported memory problems in large projects with 3D graphs. Measured first: a 3D graph of a 2000 × 2000 matrix held 1.1 GB

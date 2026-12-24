@@ -28,7 +28,7 @@ const table = (p, kind, k) => read(p, ([kind, k]) => { const l = P().ana.filter(
   P().cols.filter(c => c.ana === a.id).forEach(c => { o.keys.push(c.ak); o.names.push(c.name); const n = Math.max(c.data.length, ...Object.keys(c.txt || {}).map(q => +q + 1), 0); o[c.ak] = Array.from({ length: n }, (_, i) => c.txt && c.txt[i] != null ? c.txt[i] : c.data[i] == null ? null : c.data[i]); }); return o; }, [kind, k]);
 const brightest = (s, k) => { const out = [], far = (r, c) => out.every(q => Math.hypot(q[0] - r, q[1] - c) > 12); const ord = s.z.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); for (const [, i] of ord) { const r = Math.floor(i / s.nx), c = i % s.nx; if (r > 6 && c > 6 && r < s.ny - 7 && c < s.nx - 7 && far(r, c)) out.push([r, c]); if (out.length === k) break; } return out; };
 const roiOf = (s, kind, a, b) => { const X = K("matAxis")(s.x, s.nx), Y = K("matAxis")(s.y, s.ny); return { kind, x0: X[a[1]], y0: Y[a[0]], x1: X[b[1]], y1: Y[b[0]] }; };
-const NAMES = ["Measure", "Analyze particles…", "Summarize", "Distribution…", "Label", "Clear results", "Set measurements…", "Set scale…", "Calibrate…", "Histogram", "Plot profile", "Surface plot", "Tools"];
+const NAMES = ["Measure", "Analyze particles…", "Summarize", "Distribution…", "Label", "Clear results", "Set measurements…", "Set scale…", "Calibrate…", "Histogram", "Plot profile", "Surface plot", "Gels", "Tools"];
 const ticks = async (p, list) => { for (const [k, on] of Object.entries(list)) if ((await p.isChecked("#smT_" + k)) !== on) await p.click("#smT_" + k); };
 
 await page("Emitters measured, summarized, distributed, labelled, cleared and put back", async p => {

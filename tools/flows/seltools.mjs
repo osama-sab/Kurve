@@ -35,7 +35,7 @@ const reg = (s, r) => K("ijMeasure")(M(s), { kind: r.kind, sub: r.sub, pts: r.pt
 await page("An emitter outlined by the wand and by hand, lines and an angle drawn, measured and kept", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const s = await scan(p), b = s.bid, w = win(p, b);
-  check("the tools stand in Fiji's order, then Kurve's two", (await w.locator("[data-mxt]").evaluateAll(q => q.map(x => x.dataset.mxt))).join(" ") === "rect oval poly free line angle point wand zoom hand reader cross");
+  check("the tools stand in Fiji's order, then Kurve's two", (await w.locator("[data-mxt]").evaluateAll(q => q.map(x => x.dataset.mxt))).join(" ") === "rect oval poly free line angle point wand text zoom hand reader cross");
   check("the bar is one row", (await bar(p, b)).row, JSON.stringify(await bar(p, b)));
   // the brightest cell, away from the edge
   let best = 0; s.z.forEach((v, i) => { const r = Math.floor(i / s.nx), c = i % s.nx; if (r > 6 && c > 6 && r < s.ny - 7 && c < s.nx - 7 && v > s.z[best]) best = i; }); const br = Math.floor(best / s.nx), bc = best % s.nx, top = s.z[best];

@@ -12,7 +12,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 - **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
-  and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6, tools and selections (Freehand, bent lines, Angle, the Wand; Edit › Selection's commands, Shift and Alt), done 23.12; next F.7, the rest of Analyze, with labels on the image. A scan's axes and colour bar shown at once (fixed 17.12).
+  and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6, tools and selections (Freehand, bent lines, Angle, the Wand; Edit › Selection's commands, Shift and Alt), done 23.12; F.7, the rest of Analyze, with words on the image, done 24.12. Left: F.8, Fiji's plugins, when you say which. A scan's axes and colour bar shown at once (fixed 17.12).
 - **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. To come, when you ask: a table of every emitter, projections and encircled energy, brightness against power, two objectives compared.
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
@@ -42,6 +42,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   ([Read](ux/spec/FILES_SPEC.md#4-what-is-asked-of-the-user)).
 
 ## Changes, newest first
+
+### 24.12
+
+- **F.7 done: the rest of Fiji's Analyze menu, with words on the image.** Set measurements (ImageJ's list, limited to the threshold, read from another matrix), Summarize, Distribution, Label, Clear results, Set scale from a line, Calibrate, a rectangle's profile; the Text tool, Straighten, Analyze › Tools (XY coordinates, box counting, a line graph read off a picture, curve fitting, calibration bar, windows in step, grid) and Gels. Each number checked against ImageJ 1.54f's source written again in Python. A fault put right on the way: the image moved under the pointer when a rectangle's numbers appeared. [Read](ux/spec/FIJI_SPEC.md#f7b-done) · [Read (the first half)](ux/spec/FIJI_SPEC.md#f7a-done) · [Read (the reasons)](DESIGN.md#2026-12-24-fijis-analyze-menu-whole-and-words-on-the-image-fiji_spec-f7)
 
 ### 23.12
 

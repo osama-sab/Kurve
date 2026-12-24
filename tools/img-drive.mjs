@@ -258,7 +258,7 @@ await page(async p => {
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 8)); await p.waitForTimeout(100);
   const tools = await p.evaluate(s => [...document.querySelectorAll(s + " [data-mxt]")].map(b => [b.dataset.mxt, b.getAttribute("aria-checked")]), W);
-  check(`ImageJ's tools on the image's bar in Fiji's order (FIJI_SPEC F.1, F.6), then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "rect,oval,poly,free,line,angle,point,wand,zoom,hand,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
+  check(`ImageJ's tools on the image's bar in Fiji's order (FIJI_SPEC F.1, F.6), then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "rect,oval,poly,free,line,angle,point,wand,text,zoom,hand,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
   const st = () => p.evaluate(() => { const s = mxSt(mxBid(matWinIds()[0])); return { r: s.r, c: s.c, er: s.er, ec: s.ec, roi: s.roi, draft: s.draft, roiId: s.roiId, tool: s.tool }; });
   const drag = async (a, b, steps = 8) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps }); await p.mouse.up(); await p.waitForTimeout(80); };
   // a rectangle dragged over cells
@@ -523,9 +523,9 @@ await page(async p => {
   const id = await p.evaluate(() => matWinIds()[0]);
   // The menus.
   const mi = await p.evaluate(sid => ({ mat: matMenuItems(sid).filter(Boolean).map(i => i.label), ij: matMenuItems(sid).find(i => i && i.label === "ImageJ").sub().filter(i => i && i.label).map(i => i.label), an: menuItems("analyze").find(i => i && i.label === "Image").sub().filter(i => i && i.label).map(i => i.label) }), sid);
-  check(`the Matrix menu has Scale bar… and Channels, its ImageJ submenu Histogram…, Analyze › Image both (${mi.an.join(", ")})`, mi.mat.includes("Scale bar…") && mi.mat.includes("Channels") && mi.ij.includes("Histogram…") && mi.an.includes("Histogram…") && mi.an.includes("Scale bar…"), JSON.stringify(mi));
+  check(`the Matrix menu has Tools (with Scale bar…) and Channels, its ImageJ submenu Histogram…, Analyze › Image both (${mi.an.join(", ")})`, mi.mat.includes("Tools") && mi.mat.includes("Channels") && mi.ij.includes("Histogram…") && mi.an.includes("Histogram…") && mi.an.includes("Tools"), JSON.stringify(mi));
   // The dialog opens on ImageJ's default width at the magnification on screen.
-  await p.evaluate(sid => { matMenuItems(sid).find(i => i && i.label === "Scale bar…").run(); }, sid); await p.waitForTimeout(300);
+  await p.evaluate(sid => { matMenuItems(sid).find(i => i && i.label === "Tools").sub().find(i => i && i.label === "Scale bar…").run(); }, sid); await p.waitForTimeout(300);
   const d0 = await p.evaluate(sid => { const s = matOf(sid), st = mxStFor(sid), G = ijScaleBar({ W: s.nx, H: s.ny, pw: ijGeom(s.x, s.y, s.nx, s.ny).pw, ph: ijGeom(s.x, s.y, s.nx, s.ny).ph, mag: st.mag, unit: "µm" }); return { w: $("#sbW").value, want: ijD2s(G.hw, G.hd), lab: [...document.querySelectorAll("#formBody label")].map(l => l.textContent).slice(0, 3), mag: st.mag }; }, sid);
   check(`the dialog's width is ImageJ's default at ${Math.round(d0.mag * 100)} % (${d0.w}), in µm; the height and font in pixels`, d0.w === d0.want && /Width in µm/.test(d0.lab[0]) && /Height in pixels/.test(d0.lab[1]), JSON.stringify(d0));
   await p.fill("#sbW", "2"); await p.selectOption("#sbB", "black"); await p.click("#formOk"); await p.waitForTimeout(400);

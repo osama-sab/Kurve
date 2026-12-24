@@ -2250,6 +2250,28 @@ graph first, with the taskbar kept at the bottom of the screen.
   cells or the unit, `#sdK`, `#sdM`, `#sdQ`, `#sdMsg`; live, Cancel back; the last values in `S.selO`), `mxSelProps(id)` (Y: `#spN`, `#spP`), `mxSelFrom`, `mxSelMask`, `mxSelOf`, `mxRoiSet(st, s, r)` (a
   selection in X and Y put on the image), `mxSelSnap`; Shift or Alt with an area tool or the wand `st.comb` {op, roi, last} until `mxCombine(id)` or `mxCombOff(st)`; `ijRegAnnos` draws a region on a
   map, an outline each. `tools/ref/ij_select.py` (with `tools/ref/ij/AwtRef.java` on the JDK's java.awt.geom) → `fixtures/ij-select.json`; ref-test's `ijSelect.<op>`, `ijTraceMask.edges`, `.scipy`, `ijSelFrom.cells`.
+  **Analyze's rest** (FIJI_SPEC F.7, its first half): in ANA `IJ_SETS` (Set Measurements' ticks, ImageJ's words, each its columns), `IJ_SET0`
+  (what Measure had), `IJ_SET_FIJI`, `ijSetClean`, `ijLimOf`, `ijSetSpec(p, xu, yu, zu)` (the columns of `p.set`), `ijSetSay`; in MAT
+  `ijMeasureSel(M, r, o)` (a selection's ImageJ row: `ijMeasure`, `ijPerim`, `ijShape` (the fitted ellipse, Feret's values, the hull's solidity;
+  an oval's Feret its axes, a fitted ellipse's corners 0 and 36), `ijAreaFraction`, `ijLineRow`; `lim` the threshold, `v2` another matrix's
+  values), `ijRectProfile`, `ijDistribution(vals, o)`, `IJ_CAL_FN`, `ijCalFit`, `ijCalF`. An analysis's input may be another analysis's table:
+  `a.in.res` (which "r": `runAna`, `anaJob`, `anaSig`, `anaStale`, `anaReads`, `anaClean`). Kinds `ijsum`, `ijdist`, `ijcal` (mat). The page: `ijSetPref`
+  (`kurve.ijset` {k, lim}), `S.ijRed` (Redirect to), `ijSetDlg`, `ijSetNow(sid)`, `ijSetKeep`, `ijResItems(sid, id)`, `ijResList`, `mxSummarize`,
+  `mxDistribution`, `mxLabelAll` (`st.lab`), `mxClearResults` (asks when a graph reads them), `ijScaleDlg(sid)` (Set Scale: X and Y renumbered,
+  selections, texts' places, regions of analyses scaled with them), `ijcalStart`; `mxProfile(id, vert)` on a rectangle. `tools/ref/ij_analyze.py` →
+  `fixtures/ij-analyze.json`; ref-test's `ijMeasureSel.*`, `ijRectProfile.*`, `ijDistribution.*`, `ijCalFit.*`.
+  **Text, Straighten, Tools, Gels** (F.7, its second half): in MAT `ijStraighten(M, {pts, free, width})`, `ijBoxCount(M, {sizes, black})`,
+  `ijLineGraph(M, {lo, hi, reg})`, `ijGelLanes(M, {vert, first, at, od, invert, lo, hi})`, `ijCalBar(o)`, `IJ_CB_LOCS`, `ijGrid(o)`, `IJ_GRIDS`,
+  `ijSplineNodes`, `ijSplineRun`. Kinds `ijstraight` (mat, or `mats` for `p.every`, the stack's slices), `ijfractal`, `ijlinegraph`, `ijgels`. **Kept with
+  a matrix and drawn on it** (as `s.sbar`; a clean function each in `matClean`, one writer `matPropSet(sid, k, v, undo, log)`): `s.texts` [{id, x, y, t,
+  size (cells), color, bold, bg, al, ang}] (`textsClean`, `textsSet`, `textsDraw`, `textGeom`), `s.cbar` (`cbarClean`, `cbarGeom`, `cbarDraw`, `cbarDlg`),
+  `s.grid` (`gridClean`, `gridDraw`, `gridDlg`), all by `mxMarksDraw(ctx, s, k, ox, oy, px, st)` from `mxImgDraw` and `mxSavePng`; `s.gel` {vert, lanes [[x0,
+  y0, x1, y1]]} drawn by `mxOverlay` on the screen alone. `matKept(s)` is what a matrix made again by its analysis keeps of its own (display,
+  bars, grid, texts, threshold). The Text tool: `mxTextAt`, `mxTextType(id, {x, y | tid})` (a textarea `.mxtxin` over the image), `mxTextDlg`,
+  `mxTextMenu`, `mxTextDelete`; `st.txt` the one selected, `st.txtPv` a drag's place, `S.txtO` the last look. Menus: `ijToolItems(sid, id)`,
+  `ijGelItems(sid, id)` (the window's Analyze, Data › Matrix, Analyze › Image); keys 1, 2, 3 (`mxGelFirst`, `mxGelNext`, `mxGelPlot`; `kurve.gelopt`).
+  `mxXYText`, `mxSaveXY`, `ijCurveFit`, `S.mxSync` with `mxSyncView`, `mxSyncPt`, `mxSyncOthers` (images open in the same units; `st.synPt` the mark).
+  `tools/ref/ij_analyze2.py` → `fixtures/ij-analyze2.json`; ref-test's `ijStraighten.*`, `ijBoxCount.*`, `ijLineGraph.*`, `ijGrid.*`, `ijCalBar.*`, `ijGelLanes.*`.
   **Image › Stacks** (FIJI_SPEC F.5, its first half): a stack is a book's matrices of one size, its slices in the book's order (`mxChans`; channels instead while the composite is on). In MAT `IJ_ZP` (`[key, ImageJ's name, prefix]`: avg, max, min, sum, sd, median), `ijFCmp` (Java's Float.compare: −0 before 0, NaN last), `ijZMedian`, `ijZProject(Zs, n, {method, start, stop, skip})` (ImageJ 1.54f's ZProjector on 32-bit slices: Average the double sum of the values with one over their count made float (doAverageFloatProjection); Max and Min from ∓Float.MAX_VALUE; Sum the float running sum; SD (n·Σv² − (Σv)²)/n from double sums, its root over n − 1 made float, 0 where not above 0; Median Arrays.sort's order, the two middle ones' float sum halved; where a slice is empty Sum, SD and Median leave the cell empty (ImageJ's NaN, 0, biased median), `skip` works them out over the slices with a value; `{z, empty, none, lost (cells whose SD sums cancel past nine digits), a, b, k, method}` or `{fail}`; the cells in any one order) and `ijZProfile(Ms, reg, {at})` (ZAxisProfiler: each slice's mean over `ijRegion`'s cells on slice `at`'s positions, FloatStatistics' double sum over the count made float; a straight line's (`kind` line) mean of `ijProfile`'s samples made float; `{mean, n, cells, region, geom}`). In ANA `IJ_ZP_CMD`, `IJ_ZP_SN`, `IJ_ZP_LAB`, `IJ_ZP_HOW`, `stackIns(ins)` (the slices, `which` "s", by `k`), `IJ_ZREGIONS` (`IJ_REGIONS` and line), `ijZRegOf`, `ijZRegText`, `ANA_KINDS.ijzproject` (`typed`, `typedWhat` "a stack", `mat`, `opensMat`, `baseOf` (*Max projection*); `p.mat` a slice, `method`, `start`, `stop`, `skip`; rows of what was done; its matrix `<PREFIX>_<book>`, the first slice's axes and lookup table; the method `run("Z Project...", …)`; notes for the empty cells and the cancelling sums) and `ANA_KINDS.ijzprofile` (`p.mat`, `region` and its edges, `pts` or a line's ends, `noise`, `t`; columns `sl`, `nm` (text), `z` (an X: the slices' positions, else `sl` is), `mean` (a Y), `sm` (its error, kMeasure's shot noise, not for a line), `n`; `report.ijz {mat, region}`). An analysis reads a stack by `a.in.stack` `{b (a book), nx, ny}` (`anaStackOf(a, p)`: the book's sheets of that size as they are now, so a slice added is read; `runAna` pushes each as `{which: "s", k, zv, zn, zu, book, mat}`, the worker job carries them; `anaSig`, `anaStale`, `anaClean`, `matFromAna` know it). The page (after `mxCompOn`): a book's `zpos` (`ZPOS_BY`: n, step with `z0` and `d` (ImageJ's voxel depth), key a header field; `name`, `unit`; `zposClean` in `matClean`), `zposKeyVal`, `zposKeyUnit`, `zposKeyName`, `zposKeys(ch)` (the fields every slice has as a differing number), `stackOf(b, s)` (`{ch, k, n, z, name, unit, by, key, auto, even, lost}`: with no `zpos` a field naming a z position taken by itself, metres in µm when X is; else the numbers), `stackLabel`, `mxStackOn(b, s)`; the strip `.mxstk` under the image (`mxStkDraw(id)` from `renderMatWin`: `[data-mxz]` prev, the slider `sl` (`.mxzsl`), next, play, `.mxzlab`), `mxStkGo(id, k)`, `mxStkStep(id, d)`, `MX_ANIM` (fps 7, bounce), `mxPlay(id, on)` (`st.play`), `mxAnimDlg` (`#anF`, `#anB`), `mxSetSliceDlg` (`#ssN`), `matAddSlice(bid)` (an empty matrix after the one shown), `ITS_METHODS`, `matOnto(s, W, H, how, empty)` (a matrix copied onto a larger size as ImageJ's Copy (center) or (top-left) places it, X and Y carried on), `matImagesToStackDlg(sid)` (`#itsN`, `#itsF` Title contains, `#itsM`, `#itsE`, `#itsK` Keep source images, ticks `[data-its]` (`itsS_<i>`), `#itsMsg`), `matImagesToStack(ids, {name, how, empty, keep})` (of one size moved into a new book, or copied with Keep or when an analysis made it; of different sizes copied; one undo step), `matStackToImages(bid)`, `matDispAll(sid)` (B&C's `[data-bca="all"]`, *All slices*), `mxStackItems(id)` (Image › Stacks in ImageJ's order, also Data › Matrix › Stacks), `ZP_KEY` (`kurve.zproj`, the last method), `stackChoices`, `stackOptsHtml`, `stackInp`, `ijzStart`, `ijzpStart` (the window's selection), `mxZProfile(id)` (Plot Z-axis profile at once), `ijzPlot`, `ijzShow`; `ANA_FORMS.ijzproject` (`#aZPm`, `#aZPa`, `#aZPb`, `#aZPo`, `#aZPk`, `#aZPmsg`) and `ANA_FORMS.ijzprofile` (`#aZFm`, `#aZFr`, `#aZFx0`…, `#aZFp`, `#aZFa`/`#aZFa2`, `#aZFb`/`#aZFb2` a line's ends, `#aZFn`, `#aZFt`, `#aZFmsg`); `matDimsDlg`'s *Slices at* (`.mdstk`: `#mdKb`, `#mdK0`, `#mdKd`, `#mdKk`, `#mdKn`, `#mdKu`, the book's `zpos` set in the same undo step); `mxDimText` begins *3/5;*; keys > or . and < or , (Alt ten) and \\ in `wireMxImg`. `tools/ref/ij_stacks.py` → `fixtures/ij-stacks.json`; ref-test's `ijZProject.<method>`, `.<method>Skip`, `ijZProfile.<region>` (exact).
   **Make Montage, Reslice and Images to Stack's scaling** (FIJI_SPEC F.5, its second half): in MAT ImageJ 1.54f's resize on 32-bit images
   (v top row first) in Java's float arithmetic: `ijResize(v, W, H, W2, H2, interp)` (FloatProcessor.resize of a whole image: the
@@ -4707,7 +4729,12 @@ by its properties, line to area and back and profiled, a threshold's cells kept,
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
 turned line beside the theory's, dragged, by the arrows, centred when asked, an empty place, averaged, refusals, NA typed, the lines plotted as a
 copy that a changed scan leaves alone, undo, a reload; a rectangle turned by its handle and kept, polygons typed and drawn, the whole scan, the
-next scan; a depth scan's width along z; 390 px; the image still under the pointer at 1024 and 1600 px). `stacks.mjs` Image › Stacks' (FIJI_SPEC F.5a: five qudi scans of the NV sample at z 1.5 to 3.5 µm
+next scan; a depth scan's width along z; 390 px; the image still under the pointer at 1024 and 1600 px). `analyze.mjs` Fiji's Analyze menu (FIJI_SPEC F.7a: the NV scan's emitters measured by the ticks of
+Set measurements, summarized, one column's distribution plotted, labelled, cleared; only inside the threshold and redirected; a rectangle's
+profile both ways, the scale set from a line and carried by what reads it, a calibration; the dialogs at 1024 and 390 px). `analyze2.mjs` the Text
+tool, Straighten, Tools and Gels (F.7b: texts written, moved, edited, turned and undone, the calibration bar and grid in the picture, a matrix made
+again keeping its text; a segmented and a freehand band laid straight; box counting on a mask, a drawn graph read back into X and Y, an oval's
+coordinates saved, two images in step; a gel's lanes marked by 1, 2 and 3, plotted and undone in one step; the dialogs at 1024 and 390 px). `stacks.mjs` Image › Stacks' (FIJI_SPEC F.5a: five qudi scans of the NV sample at z 1.5 to 3.5 µm
 imported and gathered by Images to stack… into one book, moved; Image › Stacks in ImageJ's order after Color; the slider, the keys > . < , and
 Alt, ◀, the animation; Z project…'s Max, Average and the SD of slices 2 to 4 each the kind's, an SD of one slice refused; a cell cleared leaving
 the sum's cell empty and said, Leave empty cells out; Plot Z-axis profile of a rectangle plotted against z in µm from the headers, the means
@@ -7033,7 +7060,14 @@ threshold, the Magnifying glass), each measured, profiled and kept with the book
 ImageJ 1.54f's (a second port in Python, and SciPy's labelled areas and interpolation beside). `tools/flows/seltools.mjs` the story. F.6's second half done the same day: Edit › Selection's
 commands (fit circle, ellipse, rectangle and spline, hull, inverse, enlarge, band, specify, turn, scale, move, masks and back, lines and
 areas), Shift and Alt to add to a selection or cut from it, selections of several outlines; every command ImageJ 1.54f's (a second port in
-Python and Java's own geometry), but for half a pixel it has wrong. `tools/flows/selection.mjs` the story. Next F.7, the rest of Analyze.
+Python and Java's own geometry), but for half a pixel it has wrong. `tools/flows/selection.mjs` the story.
+
+Then, 24.12, the user's choice (*rest of the menu*): F.7, the rest of Fiji's Analyze menu, with words on the image. Done the same day: what is
+measured chosen from ImageJ's list, limited to the threshold or read from another matrix; Summarize, Distribution, Label, Clear results; Set
+scale from a line of known length; Calibrate; a rectangle's profile; a Text tool; Straighten; Analyze › Tools' nine (XY coordinates, box counting,
+line graphs read off a picture, the calibration bar, the grid, windows in step) and Gels. Every number ImageJ 1.54f's (two more ports in Python,
+which found four mistakes). Its flow found the image window's foot taking a second line in the middle of a drag, so the image moved under the
+pointer: one line now, whatever it says. `tools/flows/analyze.mjs` and `analyze2.mjs` the stories. F.8, Fiji's plugins, waits for the user's list.
 
 Then, 23.12, the user's choice: *Objective test* (OBJECTIVE_SPEC, the user's request of 17.12 and its answers). Done the same day for one
 emitter: a shape by its size where it is clicked, the counts along the lines through it beside the image as it moves, averaged over a width,
@@ -7558,10 +7592,15 @@ user's choice; the objective test after FIJI_SPEC.
   neighbours, no sums over a row); a matrix's graph draws it alone (no curves beside it, no readers, no cuts of it as a
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
 - Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
-  Image no Type, Canvas Size, Duplicate, Show Info, Stacks or Overlay; Analyze no Summarize, Set Measurements or Calibrate (F.3 to F.7);
-  Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's ten and Kurve's two
-  (no Text, elliptical or rotated rectangle tool, selection brush or arrow); Edit › Selection has no Straighten or Image to selection, a
+  Image no Type, Show Info or Overlay (nor Flatten: texts, bars and grids stay over the values);
+  Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's eleven and Kurve's two
+  (no elliptical or rotated rectangle tool, selection brush or arrow); Edit › Selection has no Image to selection, a
   selection no stroke width or colour of its own, and one added to or cut from is cells' edges from then on (not the corners drawn)
+- Analyze's rest (F.7): Set measurements has no decimal places, Invert Y or Display label; Redirect to is this session's; the Results measure every
+  selection kept on the matrix, not a list built up press by press; Distribution of one column; Calibrate makes a new matrix (ImageJ calibrates
+  the image in place) with ImageJ's functions but Rodbard's NIH Image one; a line graph is read from grey values (a coloured graph's lines by their
+  channel), its curves joined as ImageJ joins them; a gel's bands are measured by Integrate, not the Wand on a picture of the plot; Synchronize
+  windows follows images in the same units, open and not minimised; a text's size is the image's, one look a text
 - Process › Binary (F.3): on a mask, a matrix of 0 and 255 only (ImageJ's 8-bit binary image; Make binary or Convert to mask makes
   one); Outline draws its line inside the objects, as ImageJ's documentation says (ImageJ's source read as written, with Black
   background, would draw it outside: not checked by running ImageJ); Make binary needs a threshold set on the matrix, else it opens

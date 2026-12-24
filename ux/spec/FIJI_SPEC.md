@@ -123,8 +123,10 @@ Make Montage, Reslice, Images to Stack.
 glass, segmented line; Edit › Selection's Fit Circle, Fit Ellipse, Fit Spline, Convex Hull, Make Inverse, Enlarge, Specify,
 Rotate, Scale, To Bounding Box, Create Mask, Line to Area.
 
-**F.7 Analyze's rest.** <a id="f7"></a> Set Measurements (the columns chosen), Summarize, Distribution, Set Scale, Calibrate,
-Label, Save XY Coordinates. The Text tool with it (F.6 left it: words on the image are a label, not a selection), and Straighten….
+**F.7 Analyze's rest** (done 24.12: what is measured, the Results' commands, the scale and the calibration, [first half](#f7a-done);
+the Text tool, Straighten, Tools and Gels, [second half](#f7b-done)). <a id="f7"></a> Set Measurements (the columns chosen), Summarize,
+Distribution, Set Scale, Calibrate, Label, Clear Results, a rectangle's profile; Straighten, the Text tool (F.6 left it: words on the image are
+a label, not a selection), Analyze › Tools' nine and Analyze › Gels.
 
 **F.8 Fiji's plugins**, as decision 6 says.
 
@@ -133,6 +135,46 @@ Label, Save XY Coordinates. The Text tool with it (F.6 left it: words on the ima
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.7, its second half, 24.12** <a id="f7b-done"></a>: the **Text** tool (after the Wand: a click types a text there, a drag moves it, a
+double-click edits it; its size in the image's pixels, colour, background, alignment, angle); Edit › Selection › **Straighten…** (a band
+about a straight, segmented or freehand line, of one matrix or every slice of a stack); **Analyze › Tools** in Fiji's order: Save XY
+coordinates…, Fractal box count…, Analyze line graph…, Curve fitting…, ROI Manager, Scale bar…, Calibration bar…, Synchronize windows,
+Grid…; **Analyze › Gels**: Select first lane (1), Select next lane (2), Plot lanes (3), Reset, Label peaks…, Gel analyzer options…. Each
+also in Data › Matrix and Analyze › Image. Straighten, Fractal box count, Analyze line graph and Plot lanes are analyses that follow their
+matrix (`ijstraight`, `ijfractal`, `ijlinegraph`, `ijgels`), their reports ImageJ's commands. Texts, the calibration bar and the grid are kept
+with the matrix as the scale bar is (`s.texts`, `s.cbar`, `s.grid`), drawn on the image and in its PNG; a matrix an analysis makes again keeps
+its own. Written from ImageJ 1.54f's Straightener, FractalBoxCounter, LineGraphAnalyzer, GelAnalyzer, CalibrationBar, Grid and XYWriter in
+the MAT block (`ijStraighten`, `ijBoxCount`, `ijLineGraph`, `ijGelLanes`, `ijCalBar`, `ijGrid`), and again in Python from the same source
+(`tools/ref/ij_analyze2.py`, fixtures `ij-analyze2.json`): every cell of a straightened band, every count and D, every curve's points, every
+lane's profile and the places of the grids' lines and the bar's labels agree exactly, the optical densities to the last bit of the logarithm
+(2.5e-16). The flow is `tools/flows/analyze2.mjs` (74 checks). It found a fault of every image window: the foot took a second line as soon
+as a rectangle had numbers to show, so the image moved under the pointer in the middle of a drag and a selection ended rows short; the foot
+is one line now whatever it says.
+**Otherwise than ImageJ**: a line graph's points are at their cells' middles (ImageJ's at the corners, half a cell less); the XY file has the
+matrix's own positions (ImageJ's count from the image's corner, Y down); a gel's bands are measured by Integrate, in the plot's units
+(ImageJ's Wand traces them on a picture of the plot, in its pixels); a lane selected but not yet marked is taken when the lanes are plotted,
+as ImageJ's; the calibration bar begins at a size that fits the image (ImageJ's, 148 pixels high, is larger than a 64 × 64 scan); Curve fitting
+opens the Fit window; Synchronize windows follows positions in X and Y, of images in the same units (ImageJ's pixels or its option). Not
+done: labels typed into the pixels (Image › Overlay › Flatten), Gels' own Label Peaks and Draw Lane Boundaries, arrows drawn on the image.
+
+**F.7, its first half, 24.12** <a id="f7a-done"></a>: **Set measurements…** with ImageJ's list (perimeter, fitted ellipse, shape
+descriptors, Feret's diameter, area fraction and stack position new to Measure), Limit to threshold and Redirect to, kept in this browser
+as ImageJ's preferences and used by M, the ROI Manager and Analyze particles; **Summarize**, **Distribution…** (its automatic bins or a
+number and range, plotted), **Label** (the numbers beside the measured selections), **Clear results** (asked first when a graph reads them);
+**Set scale…** (from a line or a rectangle of known length, one matrix or the whole book; positions, selections and what reads them carried
+along); **Calibrate…** (the measured means against known values, thirteen of ImageJ's fourteen functions, a new matrix that follows); a rectangle's
+column average with K, its row average with Alt+K. Written from ImageJ 1.54f's Analyzer, ImageStatistics, Roi.getLength, EllipseFitter,
+ResultsTable's summary, Distribution, Calibrator and ProfilePlot, and again in Python (`tools/ref/ij_analyze.py`, `ij-analyze.json`): the
+values within 2e-16, perimeters and area fractions exactly, shapes to 1.4e-14, ellipses to 7e-15, Feret's to 9e-8 (ImageJ's own rotating of the
+hull in single precision), rectangle profiles and distributions' bins exactly, calibrations within 1e-14 of the least squares. The port
+found four mistakes in Kurve's first writing, put right: an oval's Feret's diameter is its axis, a fitted ellipse's is between its corners 0
+and 36, a polygon along the cells' edges has the perimeter of a traced one, and an ellipse's corners are counted from its whole bounds. The
+flow is `tools/flows/analyze.mjs` (68 checks).
+**Otherwise than ImageJ**: the whole matrix's perimeter is in X's unit (ImageJ gives it in pixels); an empty cell is not counted as a cell
+above zero in %Area; FeretX and FeretY are pixels for an oval too, as for the others; the summary is a sheet of its own beside the Results
+(ImageJ adds four rows to them); Results measured again measure every selection kept on the matrix. Not in Set measurements: decimal places
+and scientific notation (the worksheet's own), Invert Y (Y rises already), Display label (each row has its name), Add to overlay (Label).
 
 **F.6, its second half, 23.12** <a id="f6b-done"></a>: Fiji's **Edit › Selection**, in Fiji's order (also the image's right-click): Fit
 spline, Fit circle, Fit ellipse, Fit rectangle, Interpolate…, Convex hull, Make inverse, Create selection, Create mask, Properties… (Y),
@@ -153,7 +195,7 @@ through the points themselves (ImageJ takes a line's whole number, a pixel's cen
 and left); a band is every cell within its width of every part (ImageJ's follows the first part alone and fills a pocket the band closes
 off: 4 of the 36 bands compared); scaling about the centre keeps the parts of a pixel (ImageJ rounds every corner to a whole one), and
 is on to begin with; cells that touch by a corner are always one outline (ImageJ joins them in some places); shrinking to nothing is refused (ImageJ
-gives the selection back unchanged). Not done: Straighten…, Image to selection…, the selection brush, the elliptical and rotated
+gives the selection back unchanged). Not done: Image to selection…, the selection brush, the elliptical and rotated
 rectangle tools, a stroke width or colour of a selection's own. The flow is `tools/flows/selection.mjs`.
 
 **F.6, its first half, 23.12** <a id="f6a-done"></a>: Fiji's **tools** on the image, in Fiji's order: Freehand after Polygon, one
@@ -169,7 +211,7 @@ ImageJ: a bent profile's distance along the line and its samples' shot-noise err
 against a second port in Python (`tools/ref/ij_tools.py`): 804 outlines' corners, 45 lines' samples and lengths exactly, 48 angles to
 8e-17 of 180°; outside ImageJ, the cells inside every 4- and 8-connected outline are SciPy's labelled area with its holes filled, and the
 samples `map_coordinates`' to 1.2e-16. Not done: the elliptical and rotated rectangle selections, the selection brush, arrows, wide
-bent lines (Straighten). The flow is
+bent lines (Straighten lays them out, 24.12). The flow is
 `tools/flows/seltools.mjs`.
 
 **F.5, its second half, 22.12** <a id="f5b-done"></a>: ImageJ's **resize** in Java's float arithmetic (FloatProcessor.resize of a

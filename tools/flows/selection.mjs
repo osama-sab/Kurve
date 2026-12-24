@@ -40,7 +40,7 @@ await page("Areas added and cut, circles of an exact size, a band, masks and sel
   let s = await sheet(p); const b = s.bid, w = win(p, b), img = w.locator(".mximg"), [br, bc] = brightest(s);
   await open(p, b);
   const names = await p.locator(".menu:visible").last().locator("[role^=menuitem]").evaluateAll(q => q.map(x => x.querySelector(".mi-l, .lbl") ? x.querySelector(".mi-l, .lbl").textContent : x.textContent).map(t => t.trim().replace(/(Ctrl\+A|Shift\+[AE]|[YT])$/, "").trim()));
-  check("Edit › Selection has Fiji's commands in Fiji's order", names.join("|") === "Select all|Select none|Restore selection|Fit spline|Fit circle|Fit ellipse|Fit rectangle|Interpolate…|Convex hull|Make inverse|Create selection|Create mask|Properties…|Scale…|Rotate…|Translate…|Enlarge…|Make band…|Specify…|To bounding box|Line to area…|Area to line|Add to manager", names.join("|"));
+  check("Edit › Selection has Fiji's commands in Fiji's order", names.join("|") === "Select all|Select none|Restore selection|Fit spline|Fit circle|Fit ellipse|Fit rectangle|Interpolate…|Convex hull|Make inverse|Create selection|Create mask|Properties…|Scale…|Rotate…|Translate…|Enlarge…|Make band…|Specify…|Straighten…|To bounding box|Line to area…|Area to line|Add to manager", names.join("|"));
   check("with nothing selected a command waits and says for what", (await item(p, "Fit ellipse").isDisabled()) && /Select an area/.test(await item(p, "Fit ellipse").getAttribute("title")) && /threshold/.test(await item(p, "Create selection").getAttribute("title")));
   await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200);
 
