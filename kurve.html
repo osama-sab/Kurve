@@ -12213,16 +12213,20 @@ function ijSplineEval(x,y,n,closed){ const f=Math.fround; if(closed){ const e=Ma
   while(j<n-1){ const ox=nx, oy=ny, aj=cj, od=dj; nx=x[j+1]; ny=y[j+1]; cj=nx-ox; dj=(ny-oy)/cj; const inv=1/(2*(cj+aj)-aj*c[j-1]); y2[j]=(6*(dj-od)-aj*y2[j-1])*inv; c[j]=cj*inv; j++; }
   while(j>0){ j--; y2[j]=y2[j]-c[j]*y2[j+1]; }
   return t=>{ let l=0, r=n-1; while(r>1+l){ const m=Math.floor(0.5*(l+r)); if(x[m]<t) l=m; else r=m; } const ba=f(x[r]-x[l]), xa=t-x[l], bx=x[r]-t, b2=ba*ba, lower=xa*y[r]+bx*y[l], C=(xa*xa-b2)*xa*y2[r], D=(bx*bx-b2)*bx*y2[l]; return (lower+(C+D)/6)/ba; }; }
-function ijSplineQ(q){ const f=Math.fround, line=q.k==="pline", bx=ijLo(q.xs), by=ijLo(q.ys); let x=q.xs.map(v=>f(v-bx)), y=q.ys.map(v=>f(v-by)), ox=bx, oy=by;
+// A selection's spline nodes: its points less their least; a freehand or traced one's thinned first (Selection.trimPolygon, trimFloatPolygon).
+function ijSplineNodes(q){ const f=Math.fround, line=q.k==="pline", bx=ijLo(q.xs), by=ijLo(q.ys); let x=q.xs.map(v=>f(v-bx)), y=q.ys.map(v=>f(v-by)), ox=bx, oy=by;
   if((q.sub==="free"||q.sub==="traced")&&x.length>3){ const whole=q.sub==="traced"&&q.xs.concat(q.ys).every(Number.isInteger), flat=line&&(!(ijHi(x)>0)||!(ijHi(y)>0));
     const len=whole?ijTracedPerim(x,y,1,1):flat?ijPolyLen(x,y,false):ijSmoothLen(x,y,!line), T=whole?ijTrimPoly(x,y,len,line,true):ijTrimPoly(x.map(v=>f(v+bx)),y.map(v=>f(v+by)),len,line,false);
     if(whole) T.xs=T.xs.map(v=>v+bx), T.ys=T.ys.map(v=>v+by); ox=ijLo(T.xs); oy=ijLo(T.ys); x=T.xs.map(v=>f(v-ox)); y=T.ys.map(v=>f(v-oy)); }
+  return {x,y,ox,oy}; }
+// N floats evenly along the spline's own measure through nodes x, y (PolygonRoi.getSpline: the square roots of the distances between them).
+function ijSplineRun(x,y,N,closed){ const f=Math.fround, n0=x.length, step=(a,b)=>{ const d=f(Math.sqrt(Math.sqrt(f(f(a*a)+f(b*b))))); return d<f(0.001)?f(0.001):d; }, t=[0]; let last=0; for(let i=1;i<n0;i++){ last=f(last+step(f(x[i]-x[i-1]),f(y[i]-y[i-1]))); t.push(last); }
+  if(closed){ last=f(last+step(f(x[n0-1]-x[0]),f(y[n0-1]-y[0]))); t.push(last); x=x.concat(x[0]); y=y.concat(y[0]); }
+  const X=ijSplineEval(t,x,t.length,closed), Y=ijSplineEval(t,y,t.length,closed), sc=last/(N-1), xs=[], ys=[]; for(let i=0;i<N;i++){ const v=i*sc; xs.push(f(X(v))); ys.push(f(Y(v))); } return {xs,ys}; }
+function ijSplineQ(q){ const f=Math.fround, line=q.k==="pline", {x,y,ox,oy}=ijSplineNodes(q);
   const n0=x.length; if(n0<(line?2:3)) return {fail:"The selection is too small for a spline."};
-  const step=(a,b)=>{ const d=f(Math.sqrt(Math.sqrt(f(f(a*a)+f(b*b))))); return d<f(0.001)?f(0.001):d; }, t=[0]; let last=0; for(let i=1;i<n0;i++){ last=f(last+step(f(x[i]-x[i-1]),f(y[i]-y[i-1]))); t.push(last); }
   const N=Math.max(100,Math.trunc(ijPolyLen(x,y,!line)/2)); if(N>IJ_SEL_MAX) return {fail:`Its spline would have ${N} points, more than a selection keeps (${IJ_SEL_MAX}).`};
-  if(!line){ last=f(last+step(f(x[n0-1]-x[0]),f(y[n0-1]-y[0]))); t.push(last); x=x.concat(x[0]); y=y.concat(y[0]); }
-  const X=ijSplineEval(t,x,t.length,!line), Y=ijSplineEval(t,y,t.length,!line), sc=last/(N-1), xs=[], ys=[]; for(let i=0;i<N;i++){ const v=i*sc; xs.push(f(f(X(v))+f(ox))); ys.push(f(f(Y(v))+f(oy))); }
-  return {k:q.k,sub:"spline",xs,ys}; }
+  const S=ijSplineRun(x,y,N,!line); return {k:q.k,sub:"spline",xs:S.xs.map(v=>f(v+f(ox))),ys:S.ys.map(v=>f(v+f(oy)))}; }
 /* Interpolate (Roi.getInterpolatedPolygon): points a given distance apart along the outline or the line, each found where a circle of that
    radius about the last meets it; adjust: the distance made a little smaller, over fifty tries at most, so that the last step is whole;
    smooth: a freehand or traced selection's points averaged by threes first. */
@@ -13248,6 +13252,76 @@ function ijRectProfile(M,o){ o=o||{}; const xs=M.xs||matAxis(M.x,M.nx), ys=M.ys|
   for(let i=0;i<n;i++){ let s=0, m=0, s2=0; for(let j=0;j<k;j++){ const c=G.col(R.x0+(o.vert?j:i)), r=G.row(R.y0+(o.vert?i:j)), q=M.z[r*M.nx+c]; if(q==null||!Number.isFinite(+q)) continue; const g=o.single?Math.fround(+q):+q; s+=g; m++; if(shot){ if(g<0) neg=true; s2+=shot(g); } }
     d.push(i*inc); pos.push(o.vert?ys[G.row(R.y0+i)]:xs[G.col(R.x0+i)]); cnt.push(m); v.push(m?s/m:NaN); e.push(shot&&m?Math.sqrt(s2)/m:NaN); }
   return {d,v,e:shot&&!neg?e:null,neg,pos,cnt,n,k,step:inc,x0:R.x0,y0:R.y0,w:R.w,h:R.h,vert:!!o.vert,macro:`makeRectangle(${R.x0}, ${R.y0}, ${R.w}, ${R.h}); run("Plot Profile");`,geom:G}; }
+/* ---- The rest of ImageJ 1.54f's Analyze menu and Straighten (FIJI_SPEC F.7, its second half), in its Java arithmetic. ---- */
+/* Edit › Selection › Straighten (Straightener, PolygonRoi.fitSplineForStraightening): a band `width` cells wide about a line, laid straight.
+   The line's points are the nodes of a cubic spline (a freehand line's thinned first, as Fit Spline thins them), read at steps of one
+   cell along it; across it, `width` samples a cell apart by ImageJ's bilinear reading, the first on the left of the line's direction.
+   o {pts, free, width} → {z (Float32Array, a column a step along the line, the top row first), w, h, step (cells along the line between
+   two columns), xs, ys (the line's own points, pixels), len, geom} or {fail}. */
+function ijStraighten(M,o){ o=o||{}; const f=Math.fround; if(ijPtsBad(o.pts,2)) return {fail:"Give the line's points in X and Y, two at least."}; const I=ijImage(M,true); if(I.fail) return I; const {G,W,H,v}=I, wd=+o.width; if(!(Number.isInteger(wd)&&wd>=1)) return {fail:"The width is a whole number of cells, 1 or more."};
+  const L=ijLinePts(G,o.pts), q={k:"pline",sub:o.free?"free":undefined,xs:L.X,ys:L.Y}; let {x,y,ox,oy}=ijSplineNodes(q);
+  if(o.free&&q.xs.length>3){ const N=Math.max(100,Math.trunc(ijPolyLen(x,y,false)/2)), s=ijSplineRun(x,y,N,false), a=s.xs.map(t=>f(t+ox)), b=s.ys.map(t=>f(t+oy)), mx=ijLo(a), my=ijLo(b), dx=f(s.xs[0]-f(a[0]-mx)), dy=f(s.ys[0]-f(b[0]-my)); x=x.map(t=>f(t-dx)); y=y.map(t=>f(t-dy)); ox=mx; oy=my; }   // Fit Spline moves the nodes to its own bounds
+  const len=ijPolyLen(x,y,false); if(!(len>=1)) return {fail:"The line is shorter than a pixel."}; if(len*wd>MAT_MAX||len>1e5) return {fail:`The band would have ${Math.round(len*wd)} cells; Kurve takes ${MAT_MAX} at most.`};
+  const s=ijSplineRun(x,y,Math.trunc(len*2)+1,false), E=ijEvenly(s.xs,s.ys,1), back=(a,o0)=>{ const t=a.map(u=>f(u+o0)), m=ijLo(t); return t.map(u=>f(f(u-m)+m)); }, X=back(E.xs,ox), Y=back(E.ys,oy), n=X.length, at=ijAtFn(v,W,H), z=new Float32Array(n*wd);
+  let x2=f(X[0]-f(X[1]-X[0])), y2=f(Y[0]-f(Y[1]-Y[0]));
+  for(let i=0;i<n;i++){ const x1=x2, y1=y2; x2=X[i]; y2=Y[i]; if(wd===1){ z[i]=at(x2,y2); continue; } let dx=x2-x1, dy=y1-y2; const l=f(Math.sqrt(dx*dx+dy*dy)); dx/=l; dy/=l; let a=x2-dy*(wd-1)/2, b=y2-dx*(wd-1)/2; for(let j=0;j<wd;j++){ z[j*n+i]=at(a,b); a+=dy; b+=dx; } }
+  return {z,w:n,h:wd,step:E.step,xs:X,ys:Y,len,geom:G}; }
+// The points of a line at equal steps of about `seg` along it (PolygonRoi.getEquidistantPoints), floats.
+function ijEvenly(xp,yp,seg){ const f=Math.fround, n=xp.length, len=ijPolyLen(xp,yp,false), N=Math.round(len/seg)+1, step=len/(N-1), xs=[xp[0]], ys=[yp[0]]; let read=0, k=1, x2=xp[0], y2=yp[0];
+  for(let i=1;i<n;i++){ const x1=x2, y1=y2; x2=xp[i]; y2=yp[i]; const dx=x2-x1, dy=y2-y1, d=Math.sqrt(dx*dx+dy*dy); read+=d; let over=read-k*step; while((over>=0||i===n-1)&&k<N){ const t=d===0?0:over/d; xs.push(f(x2-t*dx)); ys.push(f(y2-t*dy)); over-=step; k++; } }
+  return {xs,ys,step}; }
+/* Analyze › Tools › Fractal Box Count (FractalBoxCounter): how many boxes of each size, laid from the corner of the objects' own rectangle,
+   hold a cell of them, and D, less the slope of ln(count) against ln(size) (both made floats). black: the objects are 255 (a black
+   background), else 0. → {sizes, counts, lx, ly, D, a (the line's height at 0), r2, box [x, y, w, h], cells} or {fail}. */
+const IJ_BOX_SIZES="2,3,4,6,8,12,16,32,64";
+function ijBoxCount(M,o){ o=o||{}; const nx=M.nx, ny=M.ny, z=M.z, fg=o.black===false?0:255, S=String(o.sizes||IJ_BOX_SIZES).split(/[\s,;]+/).filter(Boolean).map(Number); if(!S.length||!S.every(s=>Number.isInteger(s)&&s>=1)) return {fail:"The box sizes are whole numbers of cells, 1 or more, such as "+IJ_BOX_SIZES+"."};
+  if(new Set(S).size<2) return {fail:"Two box sizes at least are needed for a slope."}; for(const v of z) if(v!=null&&v!==0&&v!==255) return {fail:"Box counting needs a mask, 0 and 255 alone: Process › Binary › Make binary or Convert to mask makes one."};
+  const G=ijGeom(M.x||{v:M.xs},M.y||{v:M.ys},nx,ny); if(G.fail) return G; let x0=Infinity, x1=-1, y0=Infinity, y1=-1, n=0; const P=[]; for(let py=0;py<ny;py++){ const r=G.row(py); for(let px=0;px<nx;px++) if(z[r*nx+G.col(px)]===fg){ P.push(px,py); n++; if(px<x0) x0=px; if(px>x1) x1=px; if(py<y0) y0=py; if(py>y1) y1=py; } }
+  if(!n) return {fail:`No cell is ${fg}: there is nothing to count${o.black===false?"":" (Black background says whether the objects are 255 or 0)"}.`};
+  const w=x1-x0+1, h=y1-y0+1, counts=S.map(s=>{ const c=Math.ceil(w/s), U=new Uint8Array(c*Math.ceil(h/s)); let k=0; for(let i=0;i<P.length;i+=2){ const q=Math.floor((P[i+1]-y0)/s)*c+Math.floor((P[i]-x0)/s); if(!U[q]){ U[q]=1; k++; } } return k; });
+  const lx=S.map(s=>Math.fround(Math.log(s))), ly=counts.map(c=>Math.fround(Math.log(c))), m=lx.length, mx=ijSum(m,i=>lx[i])/m, my=ijSum(m,i=>ly[i])/m, sxx=ijSum(m,i=>(lx[i]-mx)**2), sxy=ijSum(m,i=>(lx[i]-mx)*(ly[i]-my)), syy=ijSum(m,i=>(ly[i]-my)**2), b=sxy/sxx;
+  return {sizes:S,counts,lx,ly,D:-b,a:my-b*mx,r2:syy>0?sxy*sxy/(sxx*syy):null,box:[x0,y0,w,h],cells:n}; }
+/* Analyze › Tools › Analyze Line Graph (LineGraphAnalyzer, 1.54f): the curves of a digitized graph followed column by column. In each column
+   the runs of cells in lo to hi are points at their middles; a point goes to the curve whose own course, carried on by a line through its
+   last ten points, comes nearest (within 10 cells, or touching it), the curves with most recent points first; what is left starts a curve
+   or goes to one long unused. reg: only the cells of a selection. → {x0 (the first column with a point), n, curves [{y (pixels from the
+   top, NaN where none), n}] the one with most points first, geom} or {fail}. */
+function ijLineGraph(M,o){ o=o||{}; const f=Math.fround, I=ijImage(M,true); if(I.fail) return I; const {G,W,H,v}=I; let R={x0:0,y0:0,w:W,h:H,mask:null}; if(o.reg&&o.reg.kind!=="all"){ R=ijRegion(G,I.xs,I.ys,o.reg); if(R.fail) return R; }
+  const lo=+o.lo, hi=+o.hi; if(!(lo<=hi)) return {fail:"The range is two numbers, the lower first."}; const Y=[], cLo=[], cHi=[]; let xs=-1, nX=0; const EX=10, JUMP=10, big=2000;
+  const add=(n,x,a,b)=>{ if(n<0){ Y.push([]); n=Y.length-1; } const arr=Y[n]; while(arr.length<x) arr.push(NaN); arr.push(f(0.5*f(a+b))); cLo[n]=a; cHi[n]=b; };
+  const ahead=(arr,x)=>{ let c=0, sx=0, sy=0, sxy=0, sx2=0, fx=0, fy=NaN; for(let i=0,ix=x-1;ix>=0;ix--){ if(ix>=arr.length) continue; const y=arr[ix]; if(Number.isNaN(y)&&ix<x-EX&&i===0) return NaN; if(ix<x-EX) break; if(!Number.isNaN(y)){ c++; sx+=ix; sy+=y; sxy+=ix*y; sx2+=ix*ix; if(Number.isNaN(fy)){ fx=ix; fy=y; } i++; } }
+    if(c<=0) return NaN; let s=(sxy-sx*sy/c)/(sx2-sx*sx/c); if(Number.isNaN(s)&&Math.abs(x-fx)<=3) s=0; return f(fy+s*(x-fx)); };
+  const rank=a=>a.map((q,i)=>i).sort((p,q)=>a[p]-a[q]||p-q);
+  for(let x=R.x0;x<R.x0+R.w;x++){ const A=[], B=[]; let on=false; for(let y=R.y0;y<R.y0+R.h;y++){ const t=(!R.mask||R.mask[(y-R.y0)*R.w+x-R.x0])?v[y*W+x]:NaN, is=t>=lo&&t<=hi; if(is){ if(!on){ A.push(y); on=true; if(xs<0) xs=x; } } else if(on){ B.push(y-1); on=false; } } if(A.length>B.length) B.push(R.y0+R.h-1);
+    if(xs>=0) nX++; const X=x-xs;
+    if(A.length){ const miss=Y.map(arr=>{ let k=0; for(let ix=X-1;ix>=0&&ix>=X-EX;ix--) if(ix>=arr.length||Number.isNaN(arr[ix])) k++; return k; });
+      for(const n of rank(miss)){ const e=ahead(Y[n],X); let best=Number.MAX_VALUE, at=-1; for(let j=0;j<A.length;j++){ const m=f(0.5*f(A[j]+B[j])); let d=Math.abs(e-m); const tol=B[j]-A[j]+1; d=Math.sqrt(d*d+tol*tol)-tol; let ov=NaN; if(!Number.isNaN(cLo[n])){ ov=Math.min(cHi[n]-A[j],B[j]-cLo[n]); if(ov>=-1) d*=0.2; } if(d<best&&(d<=JUMP||ov>-1)){ best=d; at=j; } }
+        if(at>=0){ add(n,X,A[at],B[at]); A[at]=NaN; } }
+      for(let j=0;j<A.length;j++){ if(!Number.isNaN(A[j])) for(let n=0;n<Y.length;n++) if(Y[n].length<X-EX){ add(n,X,A[j],B[j]); A[j]=NaN; break; } if(!Number.isNaN(A[j])) add(-1,X,A[j],B[j]); }
+      if(Y.length>big) return {fail:`More than ${big} separate curves: set a threshold on the lines first.`}; }
+    for(let n=0;n<Y.length;n++) if(Y[n].length<X) cLo[n]=NaN; }
+  if(!nX) return {fail:"No cell of it is in the range: set a threshold on the lines first."};
+  const N=Y.map(a=>a.reduce((k,q)=>k+(Number.isNaN(q)?0:1),0)), ord=rank(N).reverse(); return {x0:xs,n:ijHi(Y.map(a=>a.length)),curves:ord.map(i=>({y:Y[i],n:N[i]})),geom:G}; }
+/* Analyze › Tools › Grid: a grid of a given area a point over an image of W × H cells of pw × ph: lines, crosses, points or circles at xs ×
+   ys (cells from the top left corner). off: a random offset's two numbers from 0 to 1. → {xs, ys, tw, th, arm, r} or {fail}. */
+const IJ_GRIDS=[["lines","Lines"],["hlines","Horizontal lines"],["crosses","Crosses"],["points","Points"],["circles","Circles"]];
+function ijGrid(o){ const {W,H,pw,ph}=o, ty=o.type, a=+o.area; if(!(a>0)) return {fail:"The area per point is a number above 0."}; let mn=W*H/50000; if(ty==="crosses"&&mn<50) mn=50; else if(mn<16) mn=16; if(a/(pw*ph)<mn) return {fail:`The area per point is too small: ${fmt(mn*pw*ph,4)}${o.unit?" "+o.unit+"²":""} (${fmt(mn,4)} cells) at least, as ImageJ's.`};
+  const t=Math.sqrt(a), tw=t/pw, th=t/ph, xs=o.centred?Math.round((W%tw)/2):o.off?Math.trunc(o.off[0]*tw):Math.trunc(tw/2+0.5), ys=o.centred?Math.round((H%th)/2):o.off?Math.trunc(o.off[1]*th):Math.trunc(th/2+0.5), nv=Math.trunc((W-xs)/tw)+1, nh=Math.trunc((H-ys)/th)+1;
+  let r=(ty==="points"?0.01:0.1)*tw; if(r<1) r=1; if(o.bold&&ty==="points") r*=1.5; return {xs:Array.from({length:nv},(_,i)=>xs+i*tw),ys:Array.from({length:nh},(_,i)=>ys+i*th),tw,th,arm:Math.max(3,0.1*tw),r}; }
+/* Analyze › Tools › Calibration Bar (CalibrationBar): where the bar, its background and its labels go on an image of W × H, in its pixels: 128
+   by 12 times the zoom, a margin of 10, the labels from the display's least at the foot to its greatest. tw(text) a text's width. →
+   {bg, bar, cols (a table entry a row of the bar, from the top), labels [{v, t, x, y (its middle)}], font} . */
+const IJ_CB_LOCS=[["ur","Upper right"],["lr","Lower right"],["ll","Lower left"],["ul","Upper left"],["sel","At selection"]];
+function ijCalBar(o){ const T=Math.trunc, z=+o.zoom, n=+o.n, px=o.font<9?9:T(o.font*z), len=128*z, thick=T(12*z), H=T(128*z)+2*T(10*z), pad=Math.max(4,T((o.W+o.H)/100)), L=[]; let mw=0;
+  for(let i=0;i<n;i++){ const g=o.min+(o.max-o.min)/(n-1)*i, t=ijD2s(g,o.dec)+(o.unit?" "+o.unit:""), w=o.tw(t); L.push({v:g,t,i}); if(w>mw) mw=w+5; } const ww=T(10*z)+5+thick+mw+T(5*z);
+  const [x,y]={ur:[o.W-pad-ww,pad],lr:[o.W-ww-pad,o.H-H-pad],ll:[pad,o.H-H-T(pad*z)],ul:[pad,pad],sel:o.sel||[pad,pad]}[o.loc]||[o.W-pad-ww,pad], bx=T(10*z)+x, by=T(10*z)+y, st=n>2?len/(n-1):len, k=T(len), cols=[]; for(let i=0;i<k;i++) cols[k-1-i]=Math.min(255,Math.round(i*256/len));
+  L.forEach(l=>{ l.x=bx+thick+5; l.y=Math.round(by+len-l.i*st-1); delete l.i; }); return {bg:{x,y,w:ww,h:H},bar:{x:bx,y:by,w:thick,h:k},cols,labels:L,font:px}; }
+/* Analyze › Gels (GelAnalyzer.plotLanes): each lane's profile, the mean across it at each place along it. o {vert, first [x, y, w, h] the first
+   lane's rectangle in pixels, at (each lane's x, or y for horizontal ones), od (made 8-bit by the display's lo to hi, then an optical
+   density), invert (dark bands as peaks: the values turned over between their least and greatest)} → {lanes [Float64Array], n} or {fail}. */
+function ijGelLanes(M,o){ const f=Math.fround, I=ijImage(M,true); if(I.fail) return I; const {G,W,H}=I, [x0,y0,w,h]=o.first, V=!!o.vert; let v=Float64Array.from(I.v), lo=Infinity, hi=-Infinity;
+  if(o.od){ v=Float64Array.from(v,t=>ij8(t,o.lo,o.hi)); if(o.invert) v=v.map(t=>255-t); } else if(o.invert){ for(const t of v) if(t===t){ if(t<lo) lo=t; if(t>hi) hi=t; } v=v.map(t=>f(f(hi)-f(t-f(lo)))); }
+  const n=V?h:w, k=V?w:h, lanes=o.at.map(a=>Float64Array.from({length:n},(_,i)=>{ let s=0, c=0; for(let j=0;j<k;j++){ const X=V?a+k-1-j:x0+i, Y=V?y0+i:a+j; if(X<0||Y<0||X>=W||Y>=H) continue; const t=v[Y*W+X]; if(t===t){ s+=t; c++; } } const m=s/c; return o.od?0.434294481*Math.log(255/(255-m)):m; })); return {lanes,n,geom:G}; }
 /* Analyze › Distribution (G. Landini's Distribution, StackStatistics): a column of results as a histogram, its values in single precision;
    automatic bins by Scott's rule, a width of 3.49·SD·n^(−1/3) worked in floats, two at least; or bins over lo to hi (0 and 0: all).
    → {n, nin (in the range), bins, start, size, counts, mean, sd, min, max, mode} or {fail}. */

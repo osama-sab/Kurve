@@ -456,6 +456,33 @@
  "ijOD": {
   "tol": 4e-16
  },
+ "ijStraighten.values": {
+  "tol": 0
+ },
+ "ijStraighten.step": {
+  "tol": 0
+ },
+ "ijBoxCount.counts": {
+  "tol": 0
+ },
+ "ijBoxCount.D": {
+  "tol": 1e-13
+ },
+ "ijLineGraph.curves": {
+  "tol": 0
+ },
+ "ijGrid": {
+  "tol": 0
+ },
+ "ijCalBar": {
+  "tol": 0
+ },
+ "ijGelLanes": {
+  "tol": 0
+ },
+ "ijGelLanes.od": {
+  "tol": 1e-15
+ },
  "ijSelect.circle": {
   "tol": 0
  },

@@ -781,6 +781,22 @@ if (fixtures["ij-analyze"]) {
   Q.od.forEach((v, i) => note("ijOD", relErr(get("ijOD")(i), v, 1e-16), "value " + i));
 }
 
+/* ---- ImageJ's Straighten and Analyze › Tools and Gels (FIJI_SPEC F.7, its second half): every value of 18 straightened bands, the boxes
+   counted at each size, each curve followed on 4 graphs, grids, calibration bars and gel lanes, against tools/ref/ij_analyze2.py's port of
+   ImageJ 1.54f; the count of values that differ, so 0 is every one equal ---- */
+if (fixtures["ij-analyze2"]) {
+  const Q = fixtures["ij-analyze2"], { W, H } = Q, flip = (v) => { const z = []; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) z.push(v[(H - 1 - r) * W + c]); return z; }, Mo = (z) => ({ nx: W, ny: H, xs: Array.from({ length: W }, (_, i) => i), ys: Array.from({ length: H }, (_, j) => j), z }), V = Mo(flip(Q.v));
+  const eq = (a, b) => a === b || (a == null || Number.isNaN(a)) && b == null, diff = (a, b) => a.length !== b.length ? 1e9 : b.reduce((n, q, i) => n + (eq(a[i], q) ? 0 : 1), 0);
+  Q.straight.forEach((c, k) => { const g = get("ijStraighten")(V, { pts: c.pts.map(([x, y]) => [x, H - 1 - y]), free: c.free, width: c.width }), what = `line ${Math.floor(k / 3) + 1}, ${c.width} wide`; note("ijStraighten.values", g.fail ? 1e9 : diff(Array.from(g.z), c.z), what + (g.fail ? ": " + g.fail : `: ${g.w} against ${c.n}`)); if (!g.fail) note("ijStraighten.step", relErr(g.step, c.step), what); });
+  Q.boxes.forEach((c, k) => { const g = get("ijBoxCount")(Mo(flip(Array.from(c.m, (q) => q === "1" ? 255 : 0))), { sizes: c.sizes.join(","), black: true }), what = `mask ${Math.floor(k / 2) + 1}, sizes ${c.sizes}`; if (g.fail) { note("ijBoxCount.counts", 1e9, what + ": " + g.fail); return; } note("ijBoxCount.counts", diff(g.counts, c.counts), `${what}: ${g.counts} against ${c.counts}`); note("ijBoxCount.D", Math.abs(g.D - c.D), what); });
+  Q.graphs.forEach((c, k) => { const [x, y, w, h] = c.rect, g = get("ijLineGraph")(Mo(flip(c.v)), { lo: c.lo, hi: c.hi, reg: w === W ? null : { kind: "rect", x0: x, x1: x + w - 1, y0: H - 1 - y, y1: H - y - h } }), what = `graph ${k + 1}`; if (g.fail) { note("ijLineGraph.curves", 1e9, what + ": " + g.fail); return; }
+    note("ijLineGraph.curves", (g.x0 === c.want.x0 ? 0 : 1) + (g.curves.length === c.want.curves.length ? g.curves.reduce((n, q, i) => n + diff(q.y, c.want.curves[i]), 0) : 1e9), `${what}: ${g.curves.length} curves against ${c.want.curves.length}`); });
+  Q.grids.forEach((c, k) => { const [w, h, pw, ph, type, area, centred, off, bold] = c.a, g = get("ijGrid")({ W: w, H: h, pw, ph, type, area, centred, off, bold }); note("ijGrid", c.want ? (g.fail ? 1e9 : diff(g.xs, c.want.xs) + diff(g.ys, c.want.ys) + (g.arm === c.want.arm ? 0 : 1) + (g.r === c.want.r ? 0 : 1)) : (g.fail ? 0 : 1), `grid ${k + 1}`); });
+  Q.bars.forEach((c, k) => { const [w, h, zoom, n, font, loc, min, max, widths, sel] = c.a; let i = 0; const g = get("ijCalBar")({ W: w, H: h, zoom, n, font, loc, min, max, dec: 0, sel, tw: () => widths[i++] }), q = c.want, r = (o) => [o.x, o.y, o.w, o.h];
+    note("ijCalBar", diff(r(g.bg), q.bg) + diff(r(g.bar), q.bar) + diff(g.cols, q.cols) + diff(g.labels.map((l) => l.y), q.ly) + diff(g.labels.map((l) => l.v), q.lv) + (g.labels.every((l) => l.x === q.lx) ? 0 : 1) + (g.font === q.font ? 0 : 1), `bar ${k + 1}: ${JSON.stringify([r(g.bg), r(g.bar)])} against ${JSON.stringify([q.bg, q.bar])}`); });
+  Q.gels.forEach((c, k) => { const g = get("ijGelLanes")(V, c), what = `gel ${k + 1}${c.od ? ", OD" : ""}${c.invert ? ", inverted" : ""}`; if (c.od && !g.fail) g.lanes.forEach((q, i) => c.want[i].forEach((w, j) => note("ijGelLanes.od", relErr(q[j], w), what))); else note("ijGelLanes", g.fail ? 1e9 : g.lanes.reduce((n, q, i) => n + diff(Array.from(q), c.want[i]), 0), what + (g.fail ? ": " + g.fail : "")); });
+}
+
 /* ---- ImageJ's Image › Stacks › Z Project and Plot Z-axis Profile (FIJI_SPEC F.5): every cell of each projection and every slice's mean
    against tools/ref/ij_stacks.py's port of ImageJ 1.54f (ZProjector's six methods, start and stop, Kurve's empty cells and Leave empty
    cells out; ZAxisProfiler's FloatStatistics means and a line's samples); the count of cells and means that differ, so 0 is every one equal ---- */
