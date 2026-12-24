@@ -1365,7 +1365,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   The page (after `obCopy`): `obPref().md` one|all, `.ft` the fit (conf to begin with; the older key `fit` no longer read), `.snr`, `.apart`; `st.em` {key, z, sid, r}, `st.emJob`, `st.emHand` (ticks by hand, by
   place), `st.emSel`; `emRun(id)` (in the compute worker, again whenever the scan or a setting changes, stopped when the panel closes), `emAvg`, `emTheory(s)` (each axis's own), `emTick`, `emPick`, `emKey` (arrows,
   Space, Enter, K), `emLines` (*Show its lines*), `mxEmMarks`, `emChart`, `mxEmDraw`, `emPlot` (a copy: the sheet `<matrix> emitters` and its graph, one undo step), `emCopy`; the halves share
-  `obHead` (`[data-obm]`), `obNum`, `obNoiseHtml`, `obTheoryHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json`; ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
+  `obHead` (`[data-obm]`), `obNum`, `obNoiseHtml`, `obTheoryHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json` (its `fit` and `scan` the fuzzer's `spotCut`); ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
   two *Every emitter of a scan* sections.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size

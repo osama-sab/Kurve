@@ -197,7 +197,7 @@ across and 2 % along z against the whole three-dimensional pattern. A spot that 
 shown under the fit. The NV scan in `tools/ref` is made of Gaussians.
 
 **Checked**: values and errors against SciPy's fits of the same definitions to 2e-7 of an error (1e-4 with the theory's pattern, whose table is good to
-5e-7); scans with no noise give back what they were made of to 1.5e-5; over 60 to 400 Poisson repeats at each of four settings the errors are the spread
+5e-7), and 500 random cases to 5e-4; scans with no noise give back what they were made of to 1.5e-5; over 60 to 400 Poisson repeats at each of four settings the errors are the spread
 (pulls 0.90 to 1.06) and the mean is off by under a quarter of one; 60 empty scans, no emitter counted; 2 880 lone emitters, none taken for two; pairs 1 FWHM
 apart left out 39 times of 40 at 400 counts and cells of 0.127 µm. A hundred emitters on 200 × 200 cells take 0.6 s, two thousand on 1000 × 1000 thirteen,
 in the worker. `tools/flows/emitters.mjs` does the task through the screen.

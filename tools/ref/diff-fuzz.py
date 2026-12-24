@@ -1094,6 +1094,29 @@ def _():
     # own offsets, was 2.4e-15. So a case is judged on max|y| times max|x| over X's span.
     sc = (float(np.max(np.abs(y))) or 1.0) * max(1.0, float(np.max(np.abs(x))) / float(x[-1] - x[0]))
     return [x.tolist(), y.tolist(), {"frac": frac, "it": it, "delta": delta}], {"y": fit.tolist(), "sc": sc}, "lowessY"
+# Emitters of a scan (OBJECTIVE_SPEC O.4): one or two in a window, of a random size, lean, brightness and pattern, against SciPy's fit from
+# the same definitions (tools/ref/emitter_fixtures.py), each value against its standard error.
+@gen("spotCut", 1e-3, 0.05)
+def _():
+    import emitter_fixtures as EFX
+    EFX.rng = rng; d = float(lognum(-2, 2)); nx, ny = int(rng.integers(16, 30)), int(rng.integers(16, 30)); w = float(rng.uniform(2.4, 5)) * d; ky = float(rng.uniform(0.7, 1.4))
+    pat = str(rng.choice(["peak", "airy", "conf:1.3157895:1"])); deep = "y" if pat[0] == "c" and rng.random() < 0.3 else None; noise = "scatter" if rng.random() < 0.25 else "counts"; bg = float(lognum(0.3, 2)); x0, y0 = float(rng.uniform(-50, 50)) * d, float(rng.uniform(-50, 50)) * d
+    S = [dict(x=x0 + d * (nx / 2 + float(rng.uniform(-2, 2))), y=y0 + d * (ny / 2 + float(rng.uniform(-2, 2))), A=max(100.0, 12 * bg ** 0.5) * float(lognum(0, 1.5)), wx=w * float(rng.uniform(0.9, 1.1)), wy=w / ky * float(rng.uniform(0.9, 1.1)), rho=float(rng.uniform(-0.3, 0.3)))]
+    if rng.random() < 0.4: a = float(rng.uniform(0, 2 * math.pi)); S.append(dict(S[0], x=S[0]["x"] + 1.6 * w * math.cos(a), y=S[0]["y"] + 1.6 * w / ky * math.sin(a), A=S[0]["A"] * float(rng.uniform(0.6, 1))))
+    m = EFX.scan(nx, ny, d, d, bg, S, pat, deep=deep, x0=x0, y0=y0); X, Y = np.array(m["xs"]), np.array(m["ys"]); at = lambda s: dict(c=int(np.argmin(np.abs(X - s["x"]))), r=int(np.argmin(np.abs(Y - s["y"]))))
+    o = dict(shape="cut", split=False, pat=pat, noise=noise, w0=w, ky=ky, seeds=[at(s) for s in S], **({"deep": deep} if deep else {}))
+    return [m, o], EFX.fit(m, o), "spotFit"
+def spot_post(c, out):
+    if not isinstance(out, dict) or not out.get("spots"): return float("inf"), f"no fit: {str(out)[:80]}"
+    e, at = 0.0, ""
+    for w in c["want"]:
+        s = min(out["spots"], key=lambda q: math.hypot((q.get("x") or 1e99) - w["x"], (q.get("y") or 1e99) - w["y"]))
+        for k in ("x", "y", "wx", "wy", "rho", "A", "B", "w1", "w2"):
+            if s.get(k) is None or s.get("s" + k) is None: return float("inf"), f"{k} missing"
+            for q in (abs(s[k] - w[k]) / w["s" + k], abs(s["s" + k] / w["s" + k] - 1)):
+                if q > e: e, at = q, k
+    return e, f"{at} {e:.2e} of its error"
+POST["spotCut"] = spot_post
 # The same algorithm in 40 digits (statsmodels' order of work: sorted X, the window moved along, tricube weights, a weighted line,
 # delta's skip, bisquare rounds), for a case where Kurve and statsmodels disagree: a disagreement is settled by a third. Seed 1
 # (19.11) found statsmodels 1.8e-9 off on a window of six points far from 0, Kurve 1.3e-12.

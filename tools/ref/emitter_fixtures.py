@@ -13,6 +13,7 @@ eigenvalue. The theory's patterns are by Gauss–Legendre sums of 80 and more no
 a few of their values by scipy.integrate.quad.
 
 Usage: PYREF=$SC/pyref python3.13 -I tools/ref/emitter_fixtures.py   (writes fixtures/emitters.json)
+The fuzzer (tools/ref/diff-fuzz.py, spotCut) takes fit and scan from here for random cases.
 """
 import os, sys, json, math
 here = os.path.dirname(os.path.abspath(__file__))
@@ -98,33 +99,34 @@ def scan(nx, ny, dx, dy, bg, spots, pat, deep=None, t=None, noise=True, x0=0.0, 
     X, Y = x0 + dx * np.arange(nx), y0 + dy * np.arange(ny); XX, YY = np.meshgrid(X, Y); m = np.full(XX.shape, float(bg)); g = pattern(pat, deep)
     for s in spots: m += s["A"] * g((XX - s["x"]) / s["wx"], (YY - s["y"]) / s["wy"], s.get("rho", 0.0))
     v = (rng.poisson(m * (t or 1)) / (t or 1)) if noise else m; return dict(nx=nx, ny=ny, xs=X.tolist(), ys=Y.tolist(), z=v.ravel().tolist())
-D = dict; K = "conf:1.3157895:1"; K3 = "conf:1.3157895:0.4"
-at = lambda m, x, y: D(c=int(np.argmin(np.abs(np.array(m["xs"]) - x))), r=int(np.argmin(np.abs(np.array(m["ys"]) - y))))
-cases = []
-def case(name, m, pat, spots, w0, ky, noise="counts", t=None, deep=None): o = D(pat=pat, w0=w0, ky=ky, noise=noise, seeds=[at(m, s["x"], s["y"]) for s in spots]); o.update({k: v for k, v in D(t=t, deep=deep).items() if v}); r = fit(m, o); cases.append(D(name=name, m=m, o=o, want=r)); print(name + ": " + "; ".join(f'wx {q["wx"]:.5f} ± {q["swx"]:.5f}, wy {q["wy"]:.5f} ± {q["swy"]:.5f}, ρ {q["rho"]:.3f}, long {q["w1"]:.4f}, short {q["w2"]:.4f}, χ²/ν {q["chi2r"]:.3f}' for q in r))
-two = [D(x=1.11, y=1.62, A=400, wx=0.31, wy=0.36, rho=0.12), D(x=2.03, y=0.94, A=250, wx=0.33, wy=0.30, rho=-0.2)]
-for pat in ("peak", "airy", "lor", K): case(f"two apart, {pat}, in counts", scan(26, 24, 0.11, 0.11, 15, two, pat), pat, two, 0.31, 1.0)
-near = [D(x=1.2, y=1.2, A=30000, wx=0.3, wy=0.3), D(x=1.62, y=1.41, A=18000, wx=0.3, wy=0.3)]
-case("two in one window, a rate over 10 ms, the theory's at a pinhole of 0.4", scan(28, 26, 0.1, 0.1, 1500, near, K3, t=0.01), K3, near, 0.29, 1.0, "rate", 0.01)
-case("a Gaussian from the scatter", scan(26, 24, 0.11, 0.11, 15, two[:1], "peak"), "peak", two[:1], 0.3, 1.0, "scatter")
-deep = [D(x=0.8, y=0.3, A=500, wx=0.29, wy=0.75, rho=0.1)]
-case("a depth scan, z up Y", scan(30, 34, 0.06, 0.12, 10, deep, K, deep="y", y0=-1.5), K, deep, 0.28, 0.4, deep="y")
-deepx = [D(x=0.3, y=0.8, A=500, wx=0.75, wy=0.29, rho=-0.15)]
-case("a depth scan, z along X", scan(34, 30, 0.12, 0.06, 10, deepx, K, deep="x", x0=-1.5), K, deepx, 0.75, 2.6, deep="x")
-# a scan of twelve with no noise: every width its own, found without a word of help
-field = [D(x=1.0 + 1.55 * (i % 4) + 0.031 * i, y=1.0 + 1.5 * (i // 4) + 0.023 * (i % 5), A=100 + 60 * i, wx=0.28 + 0.004 * i, wy=0.34 - 0.003 * i, rho=0.05 * ((i % 3) - 1)) for i in range(12)]
-truth = [D(name=f"twelve emitters, {pat}", m=scan(64, 50, 0.11, 0.1, 20, field, pat, noise=False), o=D(pat=pat, noise="counts"), want=field) for pat in ("peak", K)]
-dfield = [D(x=0.9 + 1.4 * i, y=0.2 - 0.5 * (i % 2), A=300 + 100 * i, wx=0.29 + 0.01 * i, wy=0.7 + 0.03 * i, rho=0.0) for i in range(4)]
-truth.append(D(name="a depth scan of four", m=scan(100, 40, 0.06, 0.12, 20, dfield, K, deep="y", noise=False, y0=-2.4), o=D(pat=K, deep="y", noise="counts"), want=dfield))
-# the theory's pattern itself, by adaptive quadrature
-def byquad(kind, r):
-    k, em, pin = kind.split(":"); em, pin, na = float(em), float(pin), 0.8; A = lambda v: float(air(np.array(v)))
-    if k == "conf":
-        kx, km, Rp = 2 * math.pi * na, 2 * math.pi * na / em, pin * 0.61 * em / na; return A(kx * r) * quad(lambda s: s * quad(lambda th: A(km * math.sqrt(max(0, r * r + s * s - 2 * r * s * math.cos(th)))), 0, math.pi, epsabs=1e-12, epsrel=1e-11)[0], 0, Rp, epsabs=1e-13, epsrel=1e-10)[0]
-    q = 4 * math.pi * (1 - math.sqrt(1 - na * na)); u = q * r / em; h2 = lambda v: quad(lambda p: j0(v * p) * math.cos(u * p * p / 2) * p, 0, 1, epsabs=1e-13)[0] ** 2 + quad(lambda p: j0(v * p) * math.sin(u * p * p / 2) * p, 0, 1, epsabs=1e-13)[0] ** 2
-    x = q * r / 4; return (1.0 if x < 1e-9 else (math.sin(x) / x) ** 2) * quad(lambda v: h2(v) * v, 0, 2 * math.pi * 0.61 * pin, epsabs=0, epsrel=1e-10, limit=200)[0]
-shape = []
-for kind in (K, K3, "conf:1.05:2.5", "confz:1.3157895:1", "confz:1.3157895:0.4", "confz:1.05:2.5"):
-    f0 = byquad(kind, 0.0); h = brentq(lambda x: byquad(kind, x) - f0 / 2, 0.05, 3.0 if "z" in kind else 0.6, xtol=1e-12); R = [0.1, 0.33, 0.5, 0.77, 1.0, 1.31, 1.9, 2.6, 4.03]; shape.append(D(kind=kind, r=R, want=[byquad(kind, 2 * h * t) / f0 for t in R]))
-json.dump(D(cases=cases, truth=truth, shape=shape), open(os.path.join(here, "fixtures", "emitters.json"), "w"), indent=0, default=lambda q: float(q) if isinstance(q, np.floating) else int(q) if isinstance(q, np.integer) else q)
-print("wrote fixtures/emitters.json")
+if __name__ == "__main__":
+    D = dict; K = "conf:1.3157895:1"; K3 = "conf:1.3157895:0.4"
+    at = lambda m, x, y: D(c=int(np.argmin(np.abs(np.array(m["xs"]) - x))), r=int(np.argmin(np.abs(np.array(m["ys"]) - y))))
+    cases = []
+    def case(name, m, pat, spots, w0, ky, noise="counts", t=None, deep=None): o = D(pat=pat, w0=w0, ky=ky, noise=noise, seeds=[at(m, s["x"], s["y"]) for s in spots]); o.update({k: v for k, v in D(t=t, deep=deep).items() if v}); r = fit(m, o); cases.append(D(name=name, m=m, o=o, want=r)); print(name + ": " + "; ".join(f'wx {q["wx"]:.5f} ± {q["swx"]:.5f}, wy {q["wy"]:.5f} ± {q["swy"]:.5f}, ρ {q["rho"]:.3f}, long {q["w1"]:.4f}, short {q["w2"]:.4f}, χ²/ν {q["chi2r"]:.3f}' for q in r))
+    two = [D(x=1.11, y=1.62, A=400, wx=0.31, wy=0.36, rho=0.12), D(x=2.03, y=0.94, A=250, wx=0.33, wy=0.30, rho=-0.2)]
+    for pat in ("peak", "airy", "lor", K): case(f"two apart, {pat}, in counts", scan(26, 24, 0.11, 0.11, 15, two, pat), pat, two, 0.31, 1.0)
+    near = [D(x=1.2, y=1.2, A=30000, wx=0.3, wy=0.3), D(x=1.62, y=1.41, A=18000, wx=0.3, wy=0.3)]
+    case("two in one window, a rate over 10 ms, the theory's at a pinhole of 0.4", scan(28, 26, 0.1, 0.1, 1500, near, K3, t=0.01), K3, near, 0.29, 1.0, "rate", 0.01)
+    case("a Gaussian from the scatter", scan(26, 24, 0.11, 0.11, 15, two[:1], "peak"), "peak", two[:1], 0.3, 1.0, "scatter")
+    deep = [D(x=0.8, y=0.3, A=500, wx=0.29, wy=0.75, rho=0.1)]
+    case("a depth scan, z up Y", scan(30, 34, 0.06, 0.12, 10, deep, K, deep="y", y0=-1.5), K, deep, 0.28, 0.4, deep="y")
+    deepx = [D(x=0.3, y=0.8, A=500, wx=0.75, wy=0.29, rho=-0.15)]
+    case("a depth scan, z along X", scan(34, 30, 0.12, 0.06, 10, deepx, K, deep="x", x0=-1.5), K, deepx, 0.75, 2.6, deep="x")
+    # a scan of twelve with no noise: every width its own, found without a word of help
+    field = [D(x=1.0 + 1.55 * (i % 4) + 0.031 * i, y=1.0 + 1.5 * (i // 4) + 0.023 * (i % 5), A=100 + 60 * i, wx=0.28 + 0.004 * i, wy=0.34 - 0.003 * i, rho=0.05 * ((i % 3) - 1)) for i in range(12)]
+    truth = [D(name=f"twelve emitters, {pat}", m=scan(64, 50, 0.11, 0.1, 20, field, pat, noise=False), o=D(pat=pat, noise="counts"), want=field) for pat in ("peak", K)]
+    dfield = [D(x=0.9 + 1.4 * i, y=0.2 - 0.5 * (i % 2), A=300 + 100 * i, wx=0.29 + 0.01 * i, wy=0.7 + 0.03 * i, rho=0.0) for i in range(4)]
+    truth.append(D(name="a depth scan of four", m=scan(100, 40, 0.06, 0.12, 20, dfield, K, deep="y", noise=False, y0=-2.4), o=D(pat=K, deep="y", noise="counts"), want=dfield))
+    # the theory's pattern itself, by adaptive quadrature
+    def byquad(kind, r):
+        k, em, pin = kind.split(":"); em, pin, na = float(em), float(pin), 0.8; A = lambda v: float(air(np.array(v)))
+        if k == "conf":
+            kx, km, Rp = 2 * math.pi * na, 2 * math.pi * na / em, pin * 0.61 * em / na; return A(kx * r) * quad(lambda s: s * quad(lambda th: A(km * math.sqrt(max(0, r * r + s * s - 2 * r * s * math.cos(th)))), 0, math.pi, epsabs=1e-12, epsrel=1e-11)[0], 0, Rp, epsabs=1e-13, epsrel=1e-10)[0]
+        q = 4 * math.pi * (1 - math.sqrt(1 - na * na)); u = q * r / em; h2 = lambda v: quad(lambda p: j0(v * p) * math.cos(u * p * p / 2) * p, 0, 1, epsabs=1e-13)[0] ** 2 + quad(lambda p: j0(v * p) * math.sin(u * p * p / 2) * p, 0, 1, epsabs=1e-13)[0] ** 2
+        x = q * r / 4; return (1.0 if x < 1e-9 else (math.sin(x) / x) ** 2) * quad(lambda v: h2(v) * v, 0, 2 * math.pi * 0.61 * pin, epsabs=0, epsrel=1e-10, limit=200)[0]
+    shape = []
+    for kind in (K, K3, "conf:1.05:2.5", "confz:1.3157895:1", "confz:1.3157895:0.4", "confz:1.05:2.5"):
+        f0 = byquad(kind, 0.0); h = brentq(lambda x: byquad(kind, x) - f0 / 2, 0.05, 3.0 if "z" in kind else 0.6, xtol=1e-12); R = [0.1, 0.33, 0.5, 0.77, 1.0, 1.31, 1.9, 2.6, 4.03]; shape.append(D(kind=kind, r=R, want=[byquad(kind, 2 * h * t) / f0 for t in R]))
+    json.dump(D(cases=cases, truth=truth, shape=shape), open(os.path.join(here, "fixtures", "emitters.json"), "w"), indent=0, default=lambda q: float(q) if isinstance(q, np.floating) else int(q) if isinstance(q, np.integer) else q)
+    print("wrote fixtures/emitters.json")
