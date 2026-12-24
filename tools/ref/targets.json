@@ -69,6 +69,27 @@
  "spotFit.truth": {
   "tol": 1e-12
  },
+ "confShape": {
+  "tol": 1e-6
+ },
+ "emitterFit.values": {
+  "tol": 1e-6
+ },
+ "emitterFit.errors": {
+  "tol": 1e-6
+ },
+ "emitterFit.values.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.errors.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.truth": {
+  "tol": 5e-5
+ },
+ "emitterStats": {
+  "tol": 1e-14
+ },
  "kMeasure.cells": {
   "tol": 0
  },

@@ -3073,6 +3073,23 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-24: every emitter of a scan in one table (OBJECTIVE_SPEC O.4)
+
+- **One panel, two halves.** *One emitter* and *Every emitter* are a switch at the top of the objective test, not two commands: they ask the same question of
+  the same scan, share the errors and the objective's numbers, and *Show its lines* goes from one to the other.
+- **The fit that is fair to the theory comes first.** A Gaussian is what everyone fits, and beside the theory it flatters the objective by up to a tenth. The
+  first fit offered is the theory's own pattern. The Gaussian stays in the list, and χ²/ν under it says which one the spots are.
+- **What is measured does not depend on what is expected.** The first version used the theory's width to look for the emitters; typing another NA moved the
+  widths in the third digit. The size to look for comes from the scan.
+- **Left out, and said why.** An average over every bright place would include pairs and halves of spots at the edge. Those are left out to begin with, each
+  with its reason in the row; a tick is the user's word over it. The rules are few and about the scan (another one near, the edge), never about the
+  number itself: an emitter is not left out because its width is unlike the others'.
+- **Numbers on the image and in the list are the same.** From the brightest, so 1 is the one seen first. A ring that is counted is cyan and whole, one left
+  out white and dashed: told apart without colour.
+- **The copy holds the averages' emitters alone.** A mask would have been drawn on one curve and not the other; the left-out widths have columns of their own,
+  so a histogram or a t test of the plotted column is of the emitters averaged.
+- **The list scrolls by itself** (ten rows or so), so the averages above it and the settings under it stay a glance away with two hundred emitters.
+
 ### 2026-12-24: Fiji's Analyze menu whole, and words on the image (FIJI_SPEC F.7)
 
 - **What is measured is a choice, once.** ImageJ's Set Measurements holds for everything measured after it, and so does Kurve's: M, the ROI

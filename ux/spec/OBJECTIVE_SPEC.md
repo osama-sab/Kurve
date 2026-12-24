@@ -6,7 +6,7 @@ analysis on the cells within this square, where I can analyse the line scans and
 and do further analysis in Kurve. What else do you recommend? I want to analyse a new objective for a confocal setup. Don't
 code, give me suggestions, plan well before implementing."*
 
-A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7). It sits beside FIJI_SPEC (images as Fiji works
+A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7), and O.4's table of every emitter on 24.12 (§8). It sits beside FIJI_SPEC (images as Fiji works
 them), which it uses: shapes typed by their size are Fiji's Edit › Selection › Specify (F.6), a z-stack's side view is Fiji's
 Orthogonal Views (F.5), and Fiji's own tool for this job is MetroloJ_QC (F.8, decision 6).
 
@@ -125,7 +125,8 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 - **O.7 Two objectives compared**: one report of both, the differences tested.
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
-fixed copy, as answer 4 says, not one that follows the scan. The rest waits for the user's word.
+fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
+averaged PSF is not. The rest waits for the user's word.
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -160,6 +161,49 @@ Airy pattern in closed form); FWHMs against their spread over Poisson repeats, a
 quad to 4e-14; every value over 300 Poisson repeats against the truth of the scan; `tools/flows/objective.mjs` does the task through the screen, on the
 NV scan and on a depth scan made with known widths.
 
-**Not done**: every emitter of a scan in one table with its mean and spread (O.4), asymmetry along the axis (O.5), projections, the radial profile
+**Corrected 24.12**: the fit to begin with was a Gaussian, which reads the theory's own spot 2 to 8 % narrower than its FWHM along a line, so a perfect
+objective looked better than the theory beside it. It is the *Confocal spot* now, the theory's own pattern (§8).
+
+**Not done**: asymmetry along the axis (O.5), projections, the radial profile
 and encircled energy (O.2b), maps across the field, brightness against power (O.6), two objectives compared (O.7). The theory leaves out
 polarisation, an underfilled lens, a bead's size and the index mismatch deep in diamond.
+
+## 8. Done 24.12: every emitter in one table <a id="8-done"></a>
+
+The user's word of 24.12 ("A table of …", every emitter of a scan, each one's widths beside what theory gives). In the same panel, *One emitter* |
+***Every emitter***.
+
+- **Found by themselves.** The counts are made to scatter alike (Anscombe), smoothed by half the spots' own size, and a place five times the noise
+  above what is around it is an emitter to fit. The size comes from the scan, never from the theory: typing another NA changes nothing measured (it did
+  at first, in the third digit; the story found it).
+- **Each fitted in two dimensions**, over the cells within 1.5 FWHM of it, those close together in one fit with one background, by Poisson's
+  likelihood. The FWHM along X and along Y through the centre are the fit's own parameters, with the lean between them, so a round spot loses none
+  and each has an honest error; the long and the short axis and their angle follow from them. An emitter is measured with all its light, so its
+  error is a half to two thirds of a line's in *One emitter*.
+- **One or two?** A spot is split where a second one stands out beside it, or along its length when it is long, at p below 10⁻⁴; and one longer than
+  the scan's usual shape is taken as a close pair when two spots of the usual shape describe it better, since point emitters share one shape.
+- **The averages** of those ticked: the mean with its standard error, the SD between emitters, the theory. Left out to begin with, and said why: *near*
+  (another at least a tenth as bright within 2 FWHM), *a pair*, *at edge*, *faint*, *a cell*, *no fit*. A tick puts any with a width back, or takes one out.
+- **On the image** a ring at each FWHM, numbered from the brightest; a click in it, or the arrows, chooses one; *Show its lines* puts the shape on it.
+- **On a depth scan** the widths across and along z, each beside its own theory.
+- ***Plot it*** is a fixed copy (answer 4): everything measured on a sheet, the averages, and a graph of the widths with the theory's line. The columns
+  plotted hold only the emitters counted, so a histogram or a test of them has the same ones as the averages.
+
+**The confocal spot.** The theory's FWHM is that of a pattern which is not a Gaussian. Fitted without noise to that very pattern, a Gaussian over an
+emitter's cells reads 0.89 to 0.98 of its FWHM (the darker the background, the worse), an Airy pattern 1.00 at a pinhole of 1 Airy unit or more and up
+to 1.07 at 0.3. So the pattern itself is a fit of its own, on the scale of its own FWHM, where its shape depends only on the pinhole and the ratio
+of the wavelengths: a perfect objective reads 1.000. Along z it has its own pattern; a depth scan's emitter is the one times the other, right to 1 %
+across and 2 % along z against the whole three-dimensional pattern. A spot that is truly Gaussian it reads 7 to 12 % too wide, and χ²/ν says so: it is
+shown under the fit. The NV scan in `tools/ref` is made of Gaussians.
+
+**Checked**: values and errors against SciPy's fits of the same definitions to 2e-7 of an error (1e-4 with the theory's pattern, whose table is good to
+5e-7); scans with no noise give back what they were made of to 1.5e-5; over 60 to 400 Poisson repeats at each of four settings the errors are the spread
+(pulls 0.90 to 1.06) and the mean is off by under a quarter of one; 60 empty scans, no emitter counted; 2 880 lone emitters, none taken for two; pairs 1 FWHM
+apart left out 39 times of 40 at 400 counts and cells of 0.127 µm. A hundred emitters on 200 × 200 cells take 0.6 s, two thousand on 1000 × 1000 thirteen,
+in the worker. `tools/flows/emitters.mjs` does the task through the screen.
+
+**Known limits**: a pair closer than about 0.8 FWHM, or a faint one on coarse cells, still reads as one long emitter and is to be unticked; the emitters'
+background is flat over each fit; the ticks last as long as the page (the copy keeps them).
+
+**Not done of O.4**: the averaged PSF (the emitters lined up on their centres and averaged finer than a cell), and a histogram in the panel (the copy's
+columns make one).

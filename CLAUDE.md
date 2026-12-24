@@ -1355,6 +1355,18 @@ graph first, with the taskbar kept at the bottom of the screen.
   `data-oba` place, centre, plot, copy, keep, drawn, help, close; `data-obv` what is written), `obCentre` (Gaussian fits along both axes until it
   stays), `obPlot` (a sheet `<matrix> lines` and a graph: a copy that does not follow, one undo step), `obCopy`, `obKeep`. Analyze › Image ›
   Objective test…, the matrix window's Analyze › Kurve; Help `objective` (F1 while it is open).
+  **Every emitter of a scan** (OBJECTIVE_SPEC O.4, its §8; the user's word of 24.12): in MAT the theory's own pattern as a kind of fit, `confParts(o)` (confFwhm's two
+  patterns), `confKind(o, "x"|"z")` → `"conf:<em/ex>:<pin>"` | `"confz:…"` (`CONF_KIND`), `confShape(kind)` (the pattern by the distance in its own FWHMs, a spline table to 12,
+  memoised in `CONFT`), taken by `profShape`, `lineScan` and `spotFit`; `spotFit`'s third shape `"cut"` (A, x0, y0, wx, wy, ρ: the FWHMs along X and Y through the centre and the
+  lean; `o.pat`, `o.deep` the axis z is on (the pattern across times the one along), `o.seeds`, `o.w0`, `o.ky` how many times Y counts; what does not stand up in a joint fit let go;
+  split at `SPLIT_P` by the matched residual or along a long spot; `o.group` one group again as given, `hold` a spot keeping its shape; Spots' two shapes unchanged to the bit),
+  `spotAxes(wx, wy, ρ, cov)` (long, short, angle), `spotW0`'s `wx`, `wy` (medians weighted by height), `smoothCells`, `emitterFit(M, {noise, t, pat, deep, snr (5), apart (2), split})` →
+  `{rows [{x, y, wx, wy, w1, w2, th, A, B, sb, nn (FWHMs), chi2r, s…, why: ""|fit|faint|cell|edge|pair|near}] from the brightest, R, w0x, w0y, typ, …}` or `{fail}`, `emitterStats(rows, key)`.
+  The page (after `obCopy`): `obPref().md` one|all, `.ft` the fit (conf to begin with; the older key `fit` no longer read), `.snr`, `.apart`; `st.em` {key, z, sid, r}, `st.emJob`, `st.emHand` (ticks by hand, by
+  place), `st.emSel`; `emRun(id)` (in the compute worker, again whenever the scan or a setting changes, stopped when the panel closes), `emAvg`, `emTheory(s)` (each axis's own), `emTick`, `emPick`, `emKey` (arrows,
+  Space, Enter, K), `emLines` (*Show its lines*), `mxEmMarks`, `emChart`, `mxEmDraw`, `emPlot` (a copy: the sheet `<matrix> emitters` and its graph, one undo step), `emCopy`; the halves share
+  `obHead` (`[data-obm]`), `obNum`, `obNoiseHtml`, `obTheoryHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json`; ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
+  two *Every emitter of a scan* sections.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4726,6 +4738,8 @@ angle, the magnifying glass, Restore selection, the manager's names, a reload; t
 circle cut out with Alt, the ring measured; a circle of 1 µm by Specify, a band by its dialog with Cancel, a mask of it and the selection
 back; each fit of an area drawn by hand, the dialogs showing what they make as it is typed, points on a rim with one taken out, a line typed
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
+`emitters.mjs` every emitter's (OBJECTIVE_SPEC §8: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
+arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
 turned line beside the theory's, dragged, by the arrows, centred when asked, an empty place, averaged, refusals, NA typed, the lines plotted as a
 copy that a changed scan leaves alone, undo, a reload; a rectangle turned by its handle and kept, polygons typed and drawn, the whole scan, the
@@ -6137,6 +6151,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 - **What is in memory and what is stored are two sizes.** The page's start read every project whole, because the list of projects was
   the projects. A list needs names and counts; the values are read when a project is opened. Anything that reads another project's
   values must say so (`warmProj`), and what cannot run without them fails loudly rather than writing a stub.
+- **A model that is not the theory's is not compared with the theory.** The objective test put a Gaussian's FWHM beside the diffraction limit's, and a perfect objective beat it by a tenth. Before two numbers stand side by side,
+  make the case where they must agree and see that they do: the theory's own spot, without noise, through the fit.
+- **What is expected must not steer what is measured.** The search for emitters took its smoothing from the theory's width, so another NA typed moved the widths. A story that typed it and compared the table before and after
+  found it.
 - **A count is not a limit on memory.** Forty undo steps are nothing for text and 1.3 GB for a large matrix. A list that keeps values is
   held to their size.
 - **Bash reads a script as it runs it.** `tools/suite.sh` was edited while a run of it was under way, and the run read the new
@@ -7074,8 +7092,12 @@ emitter: a shape by its size where it is clicked, the counts along the lines thr
 fitted (Gaussian, Airy, Lorentzian, ridge, edge) beside what theory gives for the objective across and along the axis, the lines out as a copy
 that does not follow the scan. Found on the way: Profile's fitted width had been 11 % too wide on average at the NV scan's cells, up to a third,
 from ImageJ's blurring reading of a line (corrected, one reading for both now); and a narrow window's image jumped down when the pointer entered
-it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked: every emitter of a scan
-in one table, asymmetry along the axis, projections and encircled energy, brightness against power, two objectives compared.
+it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked: the averaged spot,
+asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power, two objectives compared.
+
+Then, 24.12, the user's choice (*A table of …*): every emitter of a scan in one table (OBJECTIVE_SPEC §8), done the same day: each found and fitted in two dimensions, its FWHM along the scan's axes with its error,
+the averages of those ticked beside the theory, ringed on the image, copied out. Found on the way: the test's Gaussian, the fit to begin with, reads the theory's own spot 2 to 11 % narrower than its FWHM, so a perfect
+objective looked better than the theory; the theory's pattern is the fit to begin with now, in both halves. `tools/flows/emitters.mjs` the story, which found that typing another NA had moved the widths.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7623,7 +7645,9 @@ user's choice; the objective test after FIJI_SPEC.
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
-- Objective test: one emitter at a time (Spots… fits every one, without the theory beside); a spot taken as round with its centre on the line
+- Objective test, every emitter: a pair closer than about 0.8 FWHM (or a faint one on coarse cells) reads as one long emitter, to be unticked; the ticks and the emitter chosen are the page's, not the project's (the copy
+  keeps them); a flat background over each fit; no averaged spot, no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
+- Objective test, one emitter: a spot taken as round with its centre on the line
   (off it, a Lorentzian or an Airy pattern reads too wide: Centre on the spot); the theory scalar, a point, an evenly filled lens, no
   polarisation, no refractive index mismatch (deep in diamond the axial width is longer), nothing for a turned line on a depth scan or for an
   edge; a shape needs X and Y in one unit, evenly spaced; its copy is a snapshot, not an analysis

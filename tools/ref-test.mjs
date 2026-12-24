@@ -418,6 +418,23 @@ if (fixtures.spots) {
   }
 }
 
+/* ---- Every emitter of a scan (OBJECTIVE_SPEC O.4): spotFit's "cut" shape with its patterns against SciPy's least_squares from the
+   same definitions, the theory's own pattern against its integrals, and scans with no noise against what they were made of
+   (tools/ref/emitter_fixtures.py) ---- */
+if (fixtures.emitters) {
+  const SF = get("spotFit"), EF = get("emitterFit"), CS = get("confShape"), ES = get("emitterStats");
+  for (const q of fixtures.emitters.shape) q.r.forEach((r, i) => note("confShape", Math.abs(CS(q.kind)(r) - q.want[i]), `${q.kind} at ${r} FWHM`));
+  for (const c of fixtures.emitters.cases) { const { m, o } = c, r = SF({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z }, Object.assign({ shape: "cut", split: false }, o)), th = o.pat.startsWith("conf") ? ".theory" : "";
+    if (r.fail || r.spots.length !== c.want.length) { refBad.push(`emitters ${c.name}: ${r.fail || r.spots.length + " spots"}`); continue; }
+    let ev = 0, ee = 0, at = "", ae = ""; c.want.forEach((w) => { const s = r.spots.slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; if (s.n !== w.n) refBad.push(`emitters ${c.name}: ${s.n} cells against ${w.n}`);
+      for (const k of ["x", "y", "wx", "wy", "rho", "A", "B", "w1", "w2", "th"]) { if (w["s" + k] == null) continue; const d = Math.abs(s[k] - w[k]) / w["s" + k], e = Math.abs(s["s" + k] - w["s" + k]) / w["s" + k]; if (!(d <= ev)) { ev = d; at = k; } if (!(e <= ee)) { ee = e; ae = k; } }
+      if (!(Math.abs(s.chi2r / w.chi2r - 1) <= 1e-5)) refBad.push(`emitters ${c.name}: χ²/ν ${s.chi2r} against ${w.chi2r}`); });
+    note("emitterFit.values" + th, ev, `${c.name}, ${at} (against its standard error)`); note("emitterFit.errors" + th, ee, `${c.name}, ${ae}`); }
+  for (const c of fixtures.emitters.truth) { const { m, o } = c, r = EF({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z }, o); if (r.fail || r.rows.length !== c.want.length || r.rows.some((q) => q.why)) { refBad.push(`emitterFit ${c.name}: ${r.fail || r.rows.map((q) => q.why || "ok").join()}`); continue; }
+    let e = 0, at = ""; c.want.forEach((w, i) => { const s = r.rows.slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; for (const [k, sc] of [["x", w.wx], ["y", w.wy], ["wx", w.wx], ["wy", w.wy], ["A", w.A], ["rho", 1]]) { const d = Math.abs(s[k] - (w[k] || 0)) / sc; if (!(d <= e)) { e = d; at = `emitter ${i + 1} ${k}`; } } });
+    note("emitterFit.truth", e, `${c.name}, ${at}`); const a = c.want.map((w) => w.wx), n = a.length, mn = a.reduce((s, v) => s + v, 0) / n, st = ES(c.want, "wx"); note("emitterStats", Math.max(Math.abs(st.mean / mn - 1), Math.abs(st.sd / Math.sqrt(a.reduce((s, v) => s + (v - mn) ** 2, 0) / (n - 1)) - 1), Math.abs(st.med / ((a.sort((x, y) => x - y)[(n - 1) >> 1] + a[n >> 1]) / 2) - 1)), c.name); }
+}
+
 /* ---- A line read across a scan and fitted (OBJECTIVE_SPEC O.2, QUDI_SPEC Q.6): the cells themselves or SciPy's cubic spline through
    them, each sample's error, and the fit through the same reading by SciPy's least_squares (tools/ref/profile_fixtures.py) ---- */
 if (fixtures.profile) {
