@@ -30,8 +30,11 @@ cd "$root"
 html="${html:-kurve.html}"
 logs="$root/.suite-logs"; mkdir -p "$logs"
 pids=(); names=()
+# As many at a time as there are processors (or $SUITE_J): forty browsers at once on four of them fail on time limits, not faults.
+J="${SUITE_J:-$(nproc 2>/dev/null || echo 4)}"
 run() { # name, timeout in seconds, command…
   local n="$1" t="$2"; shift 2
+  while [ "$(jobs -rp | wc -l)" -ge "$J" ]; do wait -n 2>/dev/null || true; done
   ( timeout "$t" "$@" > "$logs/$n.log" 2>&1; echo $? > "$logs/$n.code" ) &
   pids+=($!); names+=("$n")
 }
