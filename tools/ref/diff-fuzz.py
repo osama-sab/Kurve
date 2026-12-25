@@ -1103,8 +1103,11 @@ def _():
     pat = str(rng.choice(["peak", "airy", "conf:1.3157895:1"])); deep = "y" if pat[0] == "c" and rng.random() < 0.3 else None; noise = "scatter" if rng.random() < 0.25 else "counts"; bg = float(lognum(0.3, 2)); x0, y0 = float(rng.uniform(-50, 50)) * d, float(rng.uniform(-50, 50)) * d
     S = [dict(x=x0 + d * (nx / 2 + float(rng.uniform(-2, 2))), y=y0 + d * (ny / 2 + float(rng.uniform(-2, 2))), A=max(100.0, 12 * bg ** 0.5) * float(lognum(0, 1.5)), wx=w * float(rng.uniform(0.9, 1.1)), wy=w / ky * float(rng.uniform(0.9, 1.1)), rho=float(rng.uniform(-0.3, 0.3)))]
     if rng.random() < 0.4: a = float(rng.uniform(0, 2 * math.pi)); S.append(dict(S[0], x=S[0]["x"] + 1.6 * w * math.cos(a), y=S[0]["y"] + 1.6 * w / ky * math.sin(a), A=S[0]["A"] * float(rng.uniform(0.6, 1))))
-    m = EFX.scan(nx, ny, d, d, bg, S, pat, deep=deep, x0=x0, y0=y0); X, Y = np.array(m["xs"]), np.array(m["ys"]); at = lambda s: dict(c=int(np.argmin(np.abs(X - s["x"]))), r=int(np.argmin(np.abs(Y - s["y"]))))
-    o = dict(shape="cut", split=False, pat=pat, noise=noise, w0=w, ky=ky, seeds=[at(s) for s in S], **({"deep": deep} if deep else {}))
+    zax = "y" if deep or rng.random() < 0.2 else None
+    if zax:
+        for s in S: s["as"] = float(rng.uniform(-0.3, 0.3))
+    m = EFX.scan(nx, ny, d, d, bg, S, pat, deep=deep, x0=x0, y0=y0, zax=zax); X, Y = np.array(m["xs"]), np.array(m["ys"]); at = lambda s: dict(c=int(np.argmin(np.abs(X - s["x"]))), r=int(np.argmin(np.abs(Y - s["y"]))))
+    o = dict(shape="cut", split=False, pat=pat, noise=noise, w0=w, ky=ky, seeds=[at(s) for s in S], **({"deep": deep} if deep else {}), **({"zax": zax} if zax else {}))
     return [m, o], EFX.fit(m, o), "spotFit"
 def spot_post(c, out):
     if not isinstance(out, dict) or not out.get("spots"): return float("inf"), f"no fit: {str(out)[:80]}"
@@ -1115,6 +1118,10 @@ def spot_post(c, out):
             if s.get(k) is None or s.get("s" + k) is None: return float("inf"), f"{k} missing"
             for q in (abs(s[k] - w[k]) / w["s" + k], abs(s["s" + k] / w["s" + k] - 1)):
                 if q > e: e, at = q, k
+        if w.get("sas") is not None and w["sas"] < 0.45 and abs(w["as"]) < 0.9:   # the asymmetry, where it can be told
+            if s.get("as") is None: return float("inf"), "no asymmetry"
+            for q in (abs(s["as"] - w["as"]) / w["sas"], abs(s["sas"] / w["sas"] - 1)):
+                if q > e: e, at = q, "as"
     return e, f"{at} {e:.2e} of its error"
 POST["spotCut"] = spot_post
 # Emitters averaged (OBJECTIVE_SPEC O.4): 1 to 9 of random size, brightness and place, against the same surface solved with SciPy's B-splines
@@ -1135,6 +1142,7 @@ def mean_post(c, out):
         q, v = out[k], w[k]; big = max(float(np.nanmax(v["e"])), 1e-6); L = [("v", max(abs(a - float(b)) for a, b in zip(q["v"], v["v"]) if a is not None)), ("th", max(abs(a - float(b)) for a, b in zip(q["th"], v["th"]) if a is not None)), ("e", max(abs(a - float(b)) for a, b, s in zip(q["e"], v["e"], q["v"]) if s is not None and a is not None) / big)]
         for f in ("w50", "w10", "t50", "t10"):
             if q[f] is not None: L.append((f, abs(q[f] / v[f] - 1)))
+        if q.get("as") is not None: L.append(("as", abs(q["as"] - v["as"])))
         for n1, d1 in L:
             if not d1 <= e: e, at = d1, f"{k}.{n1}"
     return e, at

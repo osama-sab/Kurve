@@ -3073,6 +3073,14 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-25: asymmetry along the axis (OBJECTIVE_SPEC O.5)
+
+- **A row, not a part.** It is one more quantity of the same emitters, so it stands under their widths in every place they are listed, on depth scans alone. Nothing to switch on.
+- **The word asymmetry, and its sign.** 0 when alike, + towards larger z. *Above* and *below* would claim to know which way the stage counts; a tooltip on the row says what a sign means.
+- **In the list without its error**, signed and to two decimals: with ± the row no longer fits 296 px, and the averages above it have the error. The row's tooltip has each one's own.
+- **The widths keep their numbers.** A person who had read 0.695 µm along z would find another width there for a row added under it. The difference is under half a per cent; Help says which fit gives which.
+- **When spots are kept whole, it is said** above the table. The finder's choice changes how many emitters there are, so it cannot be silent.
+
 ### 2026-12-25: the averaged spot (OBJECTIVE_SPEC O.4)
 
 - **A choice of what is drawn, not a fourth part.** *Widths* and *Averaged spot* are two drawings of the same emitters, those ticked in the list under them. A tick changes both.

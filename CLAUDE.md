@@ -1383,6 +1383,11 @@ graph first, with the taskbar kept at the bottom of the screen.
   numbers** are a matrix's own (`s.obj`, two of one book apart), else its book's, else the browser's; `objSet(sid, v, pair)` gives every scan whose test has been read its numbers as they were, `as: 1` while assumed, so typing one's never
   changes another's; Images to stack carries them. `computeRun` sends the jobs waiting behind one that is stopped to the next worker. `tools/ref/compare_fixtures.py` → `fixtures/compare.json` (its `tests` the fuzzer's `emitterCompare`);
   ref-test's `emitterCompare.*`, `emitterMatch.*`; img-test's *Two scans compared*.
+  **Asymmetry along the axis** (OBJECTIVE_SPEC O.5, its §11): `sideOf(e, a)` (a distance from the top on the scale of its own side); `lineScan`'s `o.skew` → `fit.skew` {a, sa, d0, w, A0, B, conv}, which `profCurve` draws;
+  `emitterFit`'s `o.zax` ("x"|"y", the axis z is on, `emDeep(s)`) → each row's `as`, `sas` (the group fitted once more with a length on either side; place and widths the ordinary fit's), and `whole: true` when more than one spot in four of a depth
+  scan seemed to have a second beside it (aberration's lobe): then none is split (`spotFit` stops at that, `ngl` its groups); a spot added in splitting has to lie on the cells fitted (`on(P)`); `emitterMean`'s `as`, `eas` per axis (the middle at a tenth less the middle at a half
+  over half the width at a tenth: never from the flat top). The page: `emAvg`'s row `as` on depth scans, `asTip`, `meanAsTip`, `CMP_KEYS`' `as`. `tools/flows/scans.mjs` makes qudi scans for the stories (`depth`, `poisson`, `aberrated(sa)` spots of real spherical
+  aberration). `tools/ref/axis_fixtures.py` → `fixtures/axis.json`; ref-test's `spotFit.asymmetry`, `lineScan.asymmetry`, `emitterMean.asymmetry`; img-test's *Asymmetry along the axis*.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4756,6 +4761,8 @@ back; each fit of an area drawn by hand, the dialogs showing what they make as i
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
 `compare.mjs` two objectives compared (OBJECTIVE_SPEC §9: the NV scan beside a sharper, brighter one of the same place moved, the differences and their intervals, the same emitters one by one, each scan's own NA typed, an emitter left out in
 the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
+`asymmetry.mjs` the asymmetry along the axis (OBJECTIVE_SPEC §11: a depth scan with 0.6 radians of spherical aberration, five emitters each found once, the averages, the list, the averaged spot against what the scan was made with, one emitter's line, the copies, undo, a
+reload; the collar turned the other way compared, a good objective, a scan of the plane; 1024 and 390 px).
 `emitters.mjs` every emitter's and their averaged spot (OBJECTIVE_SPEC §8 and §10: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
 arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a

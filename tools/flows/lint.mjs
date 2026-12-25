@@ -1,11 +1,11 @@
 /* Checks that a flow test does through the interface what a person does (QUALITY_SPEC §3.1): no flow calls evaluate itself,
    and the body of each read() calls only the functions in lib.mjs's READ (a method after a dot is the object's own: arrays,
-   elements, strings). Usage: node tools/flows/lint.mjs   (every tools/flows/*.mjs but lib, lint and the fixtures' maker) */
+   elements, strings). Usage: node tools/flows/lint.mjs   (every tools/flows/*.mjs but lib, lint, scans and the fixtures' maker) */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { here, READ } from "./lib.mjs";
 
-const SKIP = new Set(["lib.mjs", "lint.mjs", "make-fixtures.mjs"]);
+const SKIP = new Set(["lib.mjs", "lint.mjs", "make-fixtures.mjs", "scans.mjs"]);
 const JS = new Set(["if", "for", "while", "switch", "return", "function", "typeof", "new", "catch", "await", "async"]);
 const allow = new Set(READ.concat([...JS]));
 let bad = 0, n = 0;

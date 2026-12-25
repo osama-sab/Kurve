@@ -33,7 +33,7 @@ def average(m, rows, use, lam, noise, th, R=2.0):
     def nums(c):
         out = []
         for ax, w in ((0, wx), (1, wy)):
-            f = prof(c, ax); v = f(grid); top = v[np.abs(grid) < 0.4].max(); d = {"v": v / top}
+            f = prof(c, ax); v = f(grid); top = v[np.abs(grid) < 0.4].max(); d = {"v": v / top}; ends = {}
             fine = np.linspace(-0.4, 0.4, 16001); p0 = fine[f(fine).argmax()]; fine = np.linspace(p0 - 5e-5, p0 + 5e-5, 4001); fv = f(fine); mt, at = fv.max(), fine[fv.argmax()]
             for nm, lv in (("w50", 0.5), ("w10", 0.1)):
                 e = []
@@ -41,7 +41,8 @@ def average(m, rows, use, lam, noise, th, R=2.0):
                     p = at
                     while abs(p) < R and f(np.array([p]))[0] >= lv * mt: p += sg * 0.02
                     e.append(brentq(lambda q: f(np.array([q]))[0] - lv * mt, p - sg * 0.02, p, xtol=1e-13) if abs(p) < R else math.nan)
-                d[nm] = (e[0] - e[1]) * w
+                d[nm] = (e[0] - e[1]) * w; ends[nm] = e
+            d["as"] = (sum(ends["w10"]) - sum(ends["w50"])) / (ends["w10"][0] - ends["w10"][1])   # its middle at a tenth less its middle at a half, over half its width at a tenth
             out.append(d)
         return out
     allc = np.ones(len(U), bool); c = read(allc, V); T = nums(c); n = len(use); res = dict(n=n, cells=len(U), x=T[0], y=T[1])
@@ -49,7 +50,7 @@ def average(m, rows, use, lam, noise, th, R=2.0):
         w = (wx, wy)[ax]; res[nm]["th"], res[nm]["t50"], res[nm]["t10"] = G((grid * w / th[ax]) ** 2), th[ax], th[ax] * math.sqrt(math.log2(10))
         if n >= 4:
             if ax == 0: J = [nums(read(g != j, V)) for j in range(n)]
-            se = lambda f: np.sqrt((n - 1) / n * np.sum([(f(q[ax]) - np.mean([f(p[ax]) for p in J], axis=0)) ** 2 for q in J], axis=0)); res[nm]["e"], res[nm]["e50"] = se(lambda d: d["v"]), float(se(lambda d: d["w50"]))
+            se = lambda f: np.sqrt((n - 1) / n * np.sum([(f(q[ax]) - np.mean([f(p[ax]) for p in J], axis=0)) ** 2 for q in J], axis=0)); res[nm]["e"], res[nm]["e50"] = se(lambda d: d["v"]), float(se(lambda d: d["w50"])); res[nm]["eas"] = float(se(lambda d: d["as"]))
         else:
             M = np.linalg.inv((A.T * k) @ A + lam * P + 1e-9 * np.eye(nb * nb)); H = np.einsum("ij,ik->ijk", one(np.zeros(121)) if ax == 0 else one(grid), one(grid) if ax == 0 else one(np.zeros(121))).reshape(121, -1) @ M @ (A.T * k); res[nm]["e"] = np.sqrt((H ** 2 / K).sum(1))
     plain = lambda q: {k: plain(v) for k, v in q.items()} if isinstance(q, dict) else [plain(v) for v in q] if isinstance(q, (list, np.ndarray)) else float(q) if isinstance(q, np.floating) else q

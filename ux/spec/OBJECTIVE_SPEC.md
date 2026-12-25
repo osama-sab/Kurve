@@ -6,7 +6,7 @@ analysis on the cells within this square, where I can analyse the line scans and
 and do further analysis in Kurve. What else do you recommend? I want to analyse a new objective for a confocal setup. Don't
 code, give me suggestions, plan well before implementing."*
 
-A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7), O.4's table of every emitter on 24.12 (§8), and two objectives compared, O.7, on 25.12 (§9). It sits beside FIJI_SPEC (images as Fiji works
+A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7), O.4's table of every emitter on 24.12 (§8), two objectives compared, O.7, and the averaged spot on 25.12 (§9, §10). The rest begun 25.12 at the user's word ("Do them in that order"): asymmetry along the axis (§11), then projections and encircled energy, maps across the field, brightness against power. It sits beside FIJI_SPEC (images as Fiji works
 them), which it uses: shapes typed by their size are Fiji's Edit › Selection › Specify (F.6), a z-stack's side view is Fiji's
 Orthogonal Views (F.5), and Fiji's own tool for this job is MetroloJ_QC (F.8, decision 6).
 
@@ -126,7 +126,7 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
 fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
-averaged PSF 25.12 (§10). O.7 done 25.12 (§9). The rest waits for the user's word.
+averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11).
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -164,7 +164,7 @@ NV scan and on a depth scan made with known widths.
 **Corrected 24.12**: the fit to begin with was a Gaussian, which reads the theory's own spot 2 to 8 % narrower than its FWHM along a line, so a perfect
 objective looked better than the theory beside it. It is the *Confocal spot* now, the theory's own pattern (§8).
 
-**Not done**: asymmetry along the axis (O.5), projections, the radial profile
+**Not done** then: asymmetry along the axis (O.5, since done, §11), projections, the radial profile
 and encircled energy (O.2b), maps across the field, brightness against power (O.6), two objectives compared (O.7). The theory leaves out
 polarisation, an underfilled lens, a bead's size and the index mismatch deep in diamond.
 
@@ -260,3 +260,31 @@ the width is right to 0.3 % on average; its error is 7 % too small, as an error 
 
 **What it does not do**: it averages emitters of different sizes into one of their middle size (the table shows how much they differ); the level taken as zero is the mean 2.25 to 4 FWHMs out, so light spread further than that is not seen; a turned profile
 or the encircled energy is not read off it yet (the matrix it copies out can be measured).
+
+## 11. Done 25.12: asymmetry along the axis <a id="11-done"></a>
+
+The user's word of 25.12 ("Do them in that order"), the first of the four parts left; O.5's asymmetry.
+
+- **What it says.** On a depth scan, how much further a spot reaches on one side of its top than on the other: (larger − smaller) ÷ their sum, 0 for the theory's spot, above 0
+  towards larger z. It is what spherical aberration makes: a correction collar set wrong, a wrong cover glass, a depth in diamond.
+- ***Every emitter***: each emitter's in the list, and their mean with its error and SD beside the theory's 0. The same fit once more with a length of its own on either side of
+  each spot's top. The widths stay the ordinary fit's (at an asymmetry of 0.2 they are 0.4 % too long, at 0.35 1.3 %), and so do the places: the top of a lopsided spot is told three
+  times worse than its middle.
+- ***One emitter***: the line along z has it under its FWHM, and the curve drawn has the two sides.
+- ***Averaged spot***: with no pattern fitted, along both axes: how far its middle at a tenth of its height lies from its middle at a half, over half its width there. Not from the top,
+  which is flat: the average's smoothing moved it enough to read 0.18 for 0.30.
+- **Two numbers, on purpose.** Real spherical aberration of 0.6 radians leaves the two sides at half the height alike (0.01) and shows at a tenth (0.11); the fit, which sees the whole
+  spot, says 0.17. One of them alone would hide something.
+- ***Compare*** has it as a quantity of its own, A − B with its interval; *Plot it* and *Copy* take it out everywhere. A scan of the plane has none in its table (along x and y it is in the
+  averaged spot, where it shows coma).
+
+**Two faults put right on the way.** An aberrated spot has a lobe beside it, and the emitter finder took it for a second emitter and left both out: of 30 emitters with 0.7 radians of
+aberration it counted none. When more than one spot in four of a depth scan has such a companion, it is the spots' own, and none is split; the line above the table says so. And where the
+spots are not quite of the pattern fitted, a second emitter could be added off the cells it was fitted on, at any height, and be counted; an added emitter has to lie on them now.
+
+**Checked**: against SciPy's fits of the same two-sided patterns to 3.5e-5 of an error, 120 random cases to 8e-5; the averaged spot's to 2e-14; a scan with no noise to 1e-5. Over 190 emitters in
+noisy scans the error is the spread (pulls 1.11) with no bias. With spots worked out from the theory with −0.6 to 0.8 radians of spherical aberration, every emitter is counted once, the asymmetry
+grows with the aberration and turns with its sign, and the averaged spot's is the spot's own to 0.003. `tools/flows/asymmetry.mjs` does the task through the screen.
+
+**Known limits**: on a scan with one or two emitters a lobe cannot be told from a second emitter, so nothing is split; at 1 radian the spot itself has two tops and its numbers mean little (χ²/ν says
+so); the theory beside it is the perfect objective's, not the one looking 5 µm deep into diamond, which is lopsided by itself.

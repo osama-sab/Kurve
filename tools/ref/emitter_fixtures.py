@@ -9,7 +9,8 @@ the emission's summed over the pinhole, on the scale of its FWHM); on a depth sc
 along the axis, each of its share of the lean. Fitted by scipy.optimize.least_squares (trf, tolerances 1e-15) with the counts' shot noise,
 the weights from the model until they settle (Poisson's maximum likelihood), or from the scatter; errors from (JᵀJ)⁻¹. The long and the
 short axis are the form's eigenvectors (numpy.linalg.eigh), their errors by the delta method with the analytic derivatives of a perturbed
-eigenvalue. The theory's patterns are by Gauss–Legendre sums of 80 and more nodes, on a table of 2401 places read by SciPy's cubic spline;
+eigenvalue. With zax (the axis z is on) each spot's asymmetry along it, as: the same fit once more with a length of its own on either side of each
+spot's top, w(1 + as) towards larger z and w(1 - as) towards smaller. The theory's patterns are by Gauss–Legendre sums of 80 and more nodes, on a table of 2401 places read by SciPy's cubic spline;
 a few of their values by scipy.integrate.quad.
 
 Usage: PYREF=$SC/pyref python3.13 -I tools/ref/emitter_fixtures.py   (writes fixtures/emitters.json)
@@ -66,6 +67,7 @@ def axes(wx, wy, r, C):   # the long and short axis of [[1/wx², ρ/(wx wy)], [�
     th = math.degrees(math.atan2(V[1, 0], V[0, 0])); th = (th + 90) % 180 - 90; gt = np.array([(V[:, 1] @ d @ V[:, 0]) / (lam[0] - lam[1]) for d in dF]); et = math.degrees(math.sqrt(gt @ C @ gt))
     return dict(w1=w[0], sw1=e[0], w2=w[1], sw2=e[1], th=th if et < 45 else None, sth=et if et < 45 else None)
 
+side = lambda e, a: np.where(e > 0, e / (1 + a), e / (1 - a))
 def fit(m, o):
     nx, ny = m["nx"], m["ny"]; X, Y = np.array(m["xs"]), np.array(m["ys"]); z = np.array(m["z"], float); R, ky = 1.5 * o["w0"], o["ky"]
     XX, YY = [q.ravel() for q in np.meshgrid(X, Y)]; S = [(X[s["c"]], Y[s["r"]], z[s["r"] * nx + s["c"]]) for s in o["seeds"]]
@@ -92,12 +94,27 @@ def fit(m, o):
         chi = float(2 * s.cost); dof = len(v) - len(s.x); C = np.linalg.inv(s.jac.T @ s.jac) * (chi / dof if noise == "scatter" else 1); E = np.sqrt(np.diag(C)); P = s.x
         for k, i in enumerate(ids):
             b = 1 + 6 * k; r = dict(zip(["A", "x", "y", "wx", "wy", "rho"], P[b:b + 6])); r.update(zip(["sA", "sx", "sy", "swx", "swy", "srho"], E[b:b + 6])); r.update(B=P[0], sB=E[0], chi2r=chi / dof, n=len(v)); r.update(axes(P[b + 3], P[b + 4], P[b + 5], C[b + 3:b + 6, b + 3:b + 6])); out[i] = r
+        if o.get("zax"):
+            nP, zx = len(P), o["zax"] == "x"
+            def skewed(p):
+                f = np.full(len(v), p[0])
+                for j, b in enumerate(range(1, nP, 6)): e, h = (cx - p[b + 1]) / p[b + 3], (cy - p[b + 2]) / p[b + 4]; f = f + p[b] * g(side(e, p[nP + j]) if zx else e, h if zx else side(h, p[nP + j]), p[b + 5])
+                return f
+            lz, hz, xz = lo + [-0.95] * len(ids), hi + [0.95] * len(ids), xs + [1.0] * len(ids)
+            def solvez(s2, p): return least_squares(lambda p: (v - skewed(p)) / np.sqrt(s2), p, bounds=(lz, hz), x_scale=xz, jac="3-point", ftol=1e-15, xtol=1e-15, gtol=1e-15, max_nfev=3000)
+            s = solvez(sig2(np.maximum(model(P), 0)) if noise != "scatter" else np.ones(len(v)), np.concatenate([P, np.zeros(len(ids))]))
+            if noise != "scatter":
+                for k in range(60):
+                    n2 = solvez(sig2(np.maximum(skewed(s.x), 0)), s.x); mv = np.max(np.abs(n2.x - s.x) / np.array(xz)); s = n2
+                    if mv < 1e-12: break
+            C = np.linalg.inv(s.jac.T @ s.jac) * (2 * s.cost / (len(v) - len(s.x)) if noise == "scatter" else 1)
+            for k, i in enumerate(ids): out[i].update({"as": s.x[nP + k], "sas": math.sqrt(C[nP + k, nP + k])})
     return [out[i] for i in range(len(S))]
 
 rng = np.random.default_rng(2412)
-def scan(nx, ny, dx, dy, bg, spots, pat, deep=None, t=None, noise=True, x0=0.0, y0=0.0):
+def scan(nx, ny, dx, dy, bg, spots, pat, deep=None, t=None, noise=True, x0=0.0, y0=0.0, zax=None):
     X, Y = x0 + dx * np.arange(nx), y0 + dy * np.arange(ny); XX, YY = np.meshgrid(X, Y); m = np.full(XX.shape, float(bg)); g = pattern(pat, deep)
-    for s in spots: m += s["A"] * g((XX - s["x"]) / s["wx"], (YY - s["y"]) / s["wy"], s.get("rho", 0.0))
+    for s in spots: m += s["A"] * g(side((XX - s["x"]) / s["wx"], s.get("as", 0.0) if zax == "x" else 0.0), side((YY - s["y"]) / s["wy"], s.get("as", 0.0) if zax == "y" else 0.0), s.get("rho", 0.0))
     v = (rng.poisson(m * (t or 1)) / (t or 1)) if noise else m; return dict(nx=nx, ny=ny, xs=X.tolist(), ys=Y.tolist(), z=v.ravel().tolist())
 if __name__ == "__main__":
     D = dict; K = "conf:1.3157895:1"; K3 = "conf:1.3157895:0.4"

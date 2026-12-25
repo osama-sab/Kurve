@@ -443,6 +443,15 @@ if (fixtures.average) { const EM = get("emitterMean"), rel = (a, b) => Math.abs(
       note("emitterMean.profile", v, at); note("emitterMean.theory", t, at); note("emitterMean.errors", Math.max(e, w.e50 ? rel(q.e50, w.e50) : 0), at); note("emitterMean.widths", Math.max(rel(q.w50, w.w50), rel(q.w10, w.w10), rel(q.t50, w.t50), rel(q.t10, w.t10)), at); } }
 }
 
+/* ---- The asymmetry of a spot along the axis (OBJECTIVE_SPEC O.5): each emitter's and a line's against SciPy's fits of the two-sided pattern, a scan
+   with no noise against what it was made of, the averaged spot's and its error (tools/ref/axis_fixtures.py) ---- */
+if (fixtures.axis) { const SF = get("spotFit"), EF = get("emitterFit"), EM = get("emitterMean"), LS = get("lineScan"), F = fixtures.axis, by = (L, w) => L.slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0];
+  for (const c of F.emitters) { const { m, o } = c, r = SF({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z }, Object.assign({ shape: "cut", split: false }, o)); c.want.forEach((w, i) => { const s = r.spots && by(r.spots, w); if (!s || s.as == null) { refBad.push(`axis ${c.name}: ${r.fail || "no asymmetry"}`); return; } note("spotFit.asymmetry", Math.max(Math.abs(s.as - w.as) / w.sas, Math.abs(s.sas / w.sas - 1)), `${c.name}, ${i + 1} (against its standard error)`); }); }
+  for (const c of F.truth) { const { m, o } = c, r = EF({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z }, o); if (r.fail || r.rows.length !== c.want.length) { refBad.push(`axis ${c.name}: ${r.fail || r.rows.length + " rows"}`); continue; } c.want.forEach((w, i) => note("spotFit.asymmetry.truth", Math.abs(by(r.rows, w).as - w.as), `${c.name}, ${i + 1}`)); }
+  for (const c of F.lines) { const m = c.m, r = LS({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z }, c.o), q = r.fit && r.fit.skew, w = c.want; if (!q) { refBad.push(`axis line ${c.name}: ${r.fail || r.fitFail || "no asymmetry"}`); continue; } note("lineScan.asymmetry", Math.max(Math.abs(q.a - w.a) / w.sa, Math.abs(q.sa / w.sa - 1), Math.abs(r.fit.p.w - w.w) / w.sw), `${c.name} (against its standard error)`); }
+  for (const c of F.average) { const r = EM(c.m, c.rows, c.o); for (const k of ["x", "y"]) note("emitterMean.asymmetry", Math.max(Math.abs(r[k].as - c.want[k].as), Math.abs(r[k].eas - c.want[k].eas)), `${c.name}, along ${k}`); }
+}
+
 /* ---- Two scans compared (OBJECTIVE_SPEC O.7): SciPy's tests and intervals, a ratio's interval by SciPy's p at its ends, the same emitters found
    by their places and NumPy's least squares through them (tools/ref/compare_fixtures.py) ---- */
 if (fixtures.compare) {

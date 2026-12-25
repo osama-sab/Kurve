@@ -102,6 +102,18 @@
  "emitterMean.widths": {
   "tol": 1e-10
  },
+ "spotFit.asymmetry": {
+  "tol": 0.001
+ },
+ "spotFit.asymmetry.truth": {
+  "tol": 0.0002
+ },
+ "lineScan.asymmetry": {
+  "tol": 0.001
+ },
+ "emitterMean.asymmetry": {
+  "tol": 1e-09
+ },
  "emitterCompare.p": {
   "tol": 1e-12
  },
