@@ -156,6 +156,24 @@
  "fieldFit.place": {
   "tol": 1e-08
  },
+ "satFit": {
+  "tol": 1e-05
+ },
+ "satFit.values": {
+  "tol": 1e-06
+ },
+ "satFit.errors": {
+  "tol": 1e-06
+ },
+ "emitterPower.heights": {
+  "tol": 0.0001
+ },
+ "emitterPower.curve.values": {
+  "tol": 0.0001
+ },
+ "emitterPower.curve.errors": {
+  "tol": 0.0001
+ },
  "emitterCompare.p": {
   "tol": 1e-12
  },

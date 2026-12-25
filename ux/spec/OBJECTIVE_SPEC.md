@@ -126,7 +126,7 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
 fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
-averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11). O.2b done 25.12 (§12). O.6's maps across the field done 25.12 (§13).
+averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11). O.2b done 25.12 (§12). O.6's maps across the field done 25.12 (§13), its brightness against the laser's power the same day (§14). With that every slice here is done.
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -335,3 +335,25 @@ simulations to show). In simulations of 14 emitters the 95 % intervals hold the 
 towards the edge the middle of the field is found within its errors every time. `tools/flows/field.mjs` does the task through the screen.
 
 **Known limits**: a scan that moves the sample and not the beam has no field to map (Help says so); an emitter in two scans counts twice; one bowl, round, the same along x and y; the light alone, from an evenly fluorescent slide, is a surface fit of the scan (*Analyze › Fit › Surface fit*), not part of this.
+
+## 14. Done 25.12: brightness against the laser's power <a id="14-done"></a>
+
+The last of the four parts: O.6's saturation curve. An emitter gives I∞·P ÷ (P + Psat) counts at the laser power P: I∞ says how much light the objective collects, Psat how well it brings the laser in.
+
+- A fourth part of the panel, ***Power***. It lists the scans of the same plane, each with a field for its laser power, kept with the scan. A power in the file's name (*0.5mW*) or header is read by itself; *500 µW* can be typed whatever unit is shown.
+- **The emitters counted in the scan shown are followed through the others**, recognised by the pattern they make though the stage moved. One too faint to be found at low power is read where it must be, so none is lost for being faint. A scan of
+  another place is recognised, left out, and said.
+- **The numbers**: I∞, Psat, the counts per mW at low power, height ÷ background at Psat and the spot's width without saturation, each as a mean over the emitters with its error and SD; the background per mW. Under them each emitter's own I∞ and Psat.
+- **When the powers are too low to tell Psat** the list says what it is above (at 95 %), and the counts per mW are still given.
+- *Plot it*: the powers, every emitter's counts with errors, its curve and numbers, the means and the scans on a sheet and a graph. A fixed copy, one undo step. *Copy* the same as text.
+- **For a curve measured with the laser parked on one emitter** (two columns, power and counts) the Fit window has a new model, *Saturation on a rising background*: I∞, Psat, the background per mW and the dark counts in one fit.
+
+**How the heights are read, and why.** A saturated spot is flatter and wider than the objective makes it, as the laser's dim edge saturates last. Worked out from the theory, a pattern fitted plainly reads the height 18 % too high at Psat and 50 % at ten times that,
+and Psat comes out 47 % too large. So the pattern is given its saturation, g·(1 + s) ÷ (1 + s·e) with s = P ÷ Psat and e the excitation's own spot, and fitted over the core of the spot; s comes from the curve fitted to the heights, in turn until it stays.
+
+**Checked**: the curve against SciPy's least squares to 1e-8 of an error; the whole reading against the same steps written again with NumPy and SciPy to 5e-5 of an error, random series to 1e-4. Without noise, spots worked out from the theory give I∞ and Psat back within
+0.1 %, also when a fifth wider; spots that are Gaussian instead, 2 % and 7 %. Over 198 emitters through five noisy scans the errors are the spread, with no bias, and Psat's 95 % interval holds the truth 94 % of the time. 196 emitters through four scans take 1.2 s.
+The new model is in the 40-digit check of every model. `tools/flows/power.mjs` does the task through the screen.
+
+**Known limits**: plane scans only; three powers at least, five or more to trust; the excitation is taken as the theory's spot in the measured width; an emitter that blinks or bleaches, or a power typed wrong, shows as a large χ²/ν, not by name; two objectives' series are read one
+after the other, each in its own scan's window.

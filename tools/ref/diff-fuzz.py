@@ -1215,6 +1215,40 @@ def field_post(c, out):
     elif bool(w["at"]) != bool(out["at"]) and abs(abs(w["r"]["d"] / w["r"]["e"]) - 3) > 1e-6: return float("inf"), "the bowl's place told by one alone"
     n1, e = max(L, key=lambda q: q[1]); return e, n1
 POST["fieldFit"] = field_post
+# Brightness against the laser's power (OBJECTIVE_SPEC O.6): saturation curves of 2 to 12 powers over up to three decades, from far below saturation to far above, their heights off by up to
+# several of their errors; and emitters followed through a series of scans, the saturation in their pattern (tools/ref/laser_fixtures.py).
+@gen("satFit", 1e-4, 0.4)
+def _():
+    import laser_fixtures as PFX
+    n = int(rng.integers(2, 13)); pm = float(lognum(-6, 4)); P = pm * np.sort(10 ** rng.uniform(-float(rng.uniform(0.5, 3)), 0, n)); Ps = pm * float(lognum(-1.5, 1.2)); Is = float(lognum(-2, 6)); A0 = Is * P / (P + Ps); S = np.hypot(A0 * float(lognum(-2.5, -1)), Is * float(lognum(-4, -2))); A = A0 + S * rng.standard_normal(n) * float(rng.choice([1.0, 1.0, 3.0]))
+    return [P.tolist(), A.tolist(), S.tolist()], PFX.curve(P, A, S), "satFit"
+def sat_post(c, out):
+    w = c["want"]
+    if w is None: return (0.0, "") if isinstance(out, dict) and out.get("fail") else (float("inf"), "a curve from too few powers")
+    if not isinstance(out, dict) or out.get("fail"): return (0.0, "said") if w["q"] <= 0 or w["a"] <= 0 else (float("inf"), f"none: {str(out)[:80]}")
+    if w["a"] <= 0 or 1 + w["q"] * max(c["args"][0]) < 1e-3: return 0.0, "no curve to speak of"
+    if out["chi2"] < w["chi2"] * (1 - 1e-7) - 1e-9: return 0.0, "a better curve than the reference's"
+    L = [("a", abs(out["a"] - w["a"]) / w["sa"]), ("q", abs(out["q"] - w["q"]) / w["sq"]), ("sa", abs(out["sa"] / w["sa"] - 1)), ("sq", abs(out["sq"] / w["sq"] - 1)), ("chi2", abs(out["chi2"] - w["chi2"]) / (1 + w["chi2"]))]
+    if out["told"] != w["told"] and abs(w["q"] / w["sq"] - 3) > 1e-3: return float("inf"), "told by one alone"
+    if w["told"] and out["told"]: L += [("Is", abs(out["Is"] - w["Is"]) / w["sIs"]), ("Ps", abs(out["Ps"] - w["Ps"]) / w["sPs"]), ("sPs", abs(out["sPs"] / w["sPs"] - 1))]
+    n1, e = max(L, key=lambda q: q[1]); return e, n1
+POST["satFit"] = sat_post
+@gen("emitterPower", 1e-3, 0.01)
+def _():
+    import laser_fixtures as PFX
+    k = int(rng.integers(4, 10)); S = [dict(x=0.8 + 1.35 * (i % 3) + float(rng.uniform(-0.12, 0.12)), y=0.85 + 1.35 * (i // 3) + float(rng.uniform(-0.12, 0.12)), Is=float(rng.uniform(100, 900)), Ps=float(lognum(-0.4, 0.6))) for i in range(k)]; PP = sorted(float(v) for v in 10 ** rng.uniform(-0.8, 1.2, int(rng.integers(4, 7)))); d = float(rng.uniform(0.07, 0.115))
+    L = PFX.scans(rng, PP, S, n=int(round(4.4 / d)), d=d, bg=(float(rng.uniform(2, 20)), float(rng.uniform(0, 8))), wide=float(rng.uniform(0.95, 1.2))); ref = int(rng.integers(1, len(PP))); L[0], L[ref] = L[ref], L[0]; use = sorted(int(i) for i in rng.permutation(k)[:3]); w = PFX.follow(L, use, 0, PFX.K); return [PFX.plain(L), use, dict(ref=0, pat=PFX.K, ke=PFX.KE)], w, "emitterPower"
+def power_post(c, out):
+    if not isinstance(out, dict) or out.get("fail"): return float("inf"), f"none: {str(out)[:80]}"
+    e, at = 0.0, ""
+    for m, w in zip(out["em"], c["want"]):
+        for k, h in enumerate(m["H"]):
+            for n1, q in (("A", abs(h["A"] - w["A"][k]) / w["sA"][k]), ("sA", abs(h["sA"] / w["sA"][k] - 1)), ("b", abs(h["b"] / w["b"][k] - 1))):
+                if not q <= e: e, at = q, f"emitter {m['i'] + 1} scan {k + 1} {n1}"
+        q = abs(m["fit"]["q"] - w["fit"]["q"]) / w["fit"]["sq"]
+        if not q <= e: e, at = q, f"emitter {m['i'] + 1} q"
+    return e, at
+POST["emitterPower"] = power_post
 # Two scans' emitters compared (OBJECTIVE_SPEC O.7): SciPy's tests, intervals and p at a ratio's ends (tools/ref/compare_fixtures.py), of 1 to 30 emitters a side.
 @gen("emitterCompare", 1e-9, 0.2)
 def _():

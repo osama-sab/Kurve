@@ -576,7 +576,7 @@ await page(async p => {
   await p.evaluate(() => { S.fitMode = "curve"; showTab("fit"); renderFit(); }); await p.waitForTimeout(150);
   await p.click("#model"); await p.waitForSelector(".mpick");
   let r = await p.evaluate(() => ({ n: document.querySelectorAll(".mpick .mp-i").length, g: [...document.querySelectorAll(".mpick .fp-g")].map(e => e.textContent) }));
-  check("the model list: 105 in eight kinds, Physics and Distributions among them", r.n >= 105 && r.g.slice(0, 8).join() === "Lines and polynomials,Growth and decay,Steps and saturation,Peaks,Powers and logarithms,Physics,Waves,Distributions", JSON.stringify(r));
+  check("the model list: 106 in eight kinds, Physics and Distributions among them", r.n >= 106 && r.g.slice(0, 8).join() === "Lines and polynomials,Growth and decay,Steps and saturation,Peaks,Powers and logarithms,Physics,Waves,Distributions", JSON.stringify(r));
   // Origin's names find their models, never shown.
   const names = { GaussMod: "emg", Asym2Sig: "asymds", Logistpk: "logpeak", Richards1: "richards", BiDoseResp: "biphasic", SineSqr: "sine2", PearsonIV: "pearson4", ExpAssoc2: "assoc2", Hyperbl: "hyperbola", Logistic5: "logistic5", Hill1: "hilloff", Allometric2: "allom2", GCAS: "gramch", MnMolecular: "monomol", TwoSiteComp: "dose2", Asym: null };
   const miss = [];

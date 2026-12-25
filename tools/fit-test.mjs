@@ -1032,7 +1032,7 @@ check("tPvalue: large t is tiny", N.tPvalue(30, 50) < 1e-20, N.tPvalue(30, 50));
   const shipped = { linear: 2, poly2: 3, poly3: 4, gauss: 4, lorentz: 4, expdec: 3, boltz: 4 };
   check("models: the ids shipped before are there with their parameters", Object.entries(shipped).every(([k, n]) => M[k] && M[k].params.length === n));
   const listed = N.MODEL_GROUPS.flatMap(g => g[1]);
-  check("models: 105 in the list in eight kinds, each once, each a model", listed.length === 105 && new Set(listed).size === 105 && listed.every(k => M[k]) && N.MODEL_GROUPS.length === 8, listed.length);
+  check("models: 106 in the list in eight kinds, each once, each a model", listed.length === 106 && new Set(listed).size === 106 && listed.every(k => M[k]) && N.MODEL_GROUPS.length === 8, listed.length);
   check("models: every model not hidden is in the list", ids.filter(k => !M[k].hide).every(k => listed.includes(k)), ids.filter(k => !M[k].hide && !listed.includes(k)).join(","));
   check("models: polynomials of order 1 to 10, the order and the id going both ways", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(k => M[N.polyIdOf(k)] && N.polyOrderOf(N.polyIdOf(k)) === k && M[N.polyIdOf(k)].params.length === k + 1) && N.polyOrderOf("gauss") === 0);
   const shape = ids.filter(k => { const m = M[k], n = m.params.length;
@@ -1057,7 +1057,7 @@ check("tPvalue: large t is tiny", N.tPvalue(30, 50) < 1e-20, N.tPvalue(30, 50));
       stretched: [[0, 10], [0.5, 4, 2, 0.6]], weibullgr: [[0, 8], [5, 0.5, 0.6, 2.2]], richards: [[-5, 10], [5, 1, 0.8, 0.5]], bertalanffy: [[0, 15], [30, 0.3, -0.5]],
       chapman: [[0, 10], [5, 0.5, 2.5]], logisticgr: [[-6, 8], [0.5, 4, 1, 1.3]], monomol: [[0, 8], [5, 0.8, 0.6]], assoc2: [[0, 20], [0.5, 2, 0.8, 3, 6]],
       abc: [[0, 12], [0.1, 5, 0.4, 1.5]], bateman: [[0, 40], [0.2, 5, 12, 1.5]], logistic5: [[0.05, 20], [0.2, 4, 2, 2.5, 0.6]], dose2: [[-7, 2], [10, 90, -4.5, -1, 0.4]],
-      biphasic: [[-8, 2], [5, 95, -5.5, -1.5, 1.5, 0.9, 0.35]], langmuir: [[0, 20], [4, 0.4]], freundlich: [[0.1, 20], [2, 2.5]], bet: [[0.05, 0.35], [2, 80]],
+      biphasic: [[-8, 2], [5, 95, -5.5, -1.5, 1.5, 0.9, 0.35]], langmuir: [[0, 20], [4, 0.4]], satbg: [[0, 12], [3, 1.1, 0.12, 0.2]], freundlich: [[0.1, 20], [2, 2.5]], bet: [[0.05, 0.35], [2, 80]],
       sips: [[0, 20], [4, 0.3, 1.6]], hilloff: [[0, 10], [0.5, 4, 2, 2.5]], erfstep: [[-5, 5], [1, 3, 0.4, 0.8]], tanhstep: [[-5, 5], [1, 3, 0.4, 0.8]], atanstep: [[-10, 10], [1, 3, 0.4, 0.6]],
       emg: [[-4, 10], [0.2, 5, 1, 0.5, 1.2]], gausssplit: [[-5, 8], [0.2, 5, 1, 0.6, 1.5]], lorsplit: [[-8, 10], [0.2, 5, 1, 0.6, 1.5]], pearson4: [[-8, 10], [0.2, 5, 1, 1, 2, -1.2]],
       gramch: [[-5, 5], [0.1, 5, 0.3, 1.1, 0.5, 0.3]], edgeworth: [[-5, 5], [0.1, 5, 0.3, 1.1, 0.5, 0.3]], doniach: [[-6, 10], [0.1, 5, 1, 0.6, 0.2]], asymds: [[-6, 8], [0.2, 3, 1, 2, 0.4, 0.8]],

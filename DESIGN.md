@@ -1578,7 +1578,7 @@ From the user's request: qudi's files must keep their positions, and the data go
 
 ### 2026-11-15: more models (FIT2_SPEC 4.6)
 
-- **A long list is still one list.** 105 models are found the way 25 were: by kind, by a word of the name, the purpose or a
+- **A long list is still one list.** 106 models are found the way 25 were: by kind, by a word of the name, the purpose or a
   parameter, or by Origin's name, which is searched but never shown. Two kinds were added (Physics, Distributions) rather
   than one long *Other*, because a person looking for Debye's law thinks of physics, not of powers.
 - **A model says what its X must be in.** Planck's law takes X in nanometres or terahertz and Nernst's y in volts at 25 °C,
@@ -3072,6 +3072,16 @@ a class, and what is still a guess is said.
   at its exact edge. Kurve says which and asks for fewer slices or a smaller spacing rather than make cells of nothing.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
+
+### 2026-12-25: brightness against the laser's power (OBJECTIVE_SPEC O.6)
+
+- **A part of its own, not a drawing of Every emitter.** It needs several scans and a number typed for each, so it has a list of them at its top. The list folds away when it is filled.
+- **The powers beside the scans' names, all in one list.** Typing them in each scan's own window would mean opening six. A power belongs to its scan, so it is saved with it and an undo step each.
+- **It says what is missing, one thing at a time**: this scan's power, then two more scans, then one more. Nothing is worked out from two points.
+- **Read from the name where the name says it.** Most people put the power in the file's name. What was read stands in the field like anything typed, and its tooltip says where it is from.
+- **I∞ and Psat, not a verdict.** The tooltips say what each has to do with an objective. *Above 3.4* instead of a number with a huge error, when saturation cannot be told.
+- **All the emitters' curves thin, the chosen one bold.** With nine or twenty curves a legend would be longer than the drawing; the list under it is the legend.
+- **The correction is not hidden.** Help says that a saturated spot reads too high and how it is dealt with, since a person who fits a saturated spot in *One emitter* finds another height there.
 
 ### 2026-12-25: maps across the field (OBJECTIVE_SPEC O.6)
 

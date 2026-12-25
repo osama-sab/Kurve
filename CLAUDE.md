@@ -473,7 +473,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   (`eff(E)`, %) × intensity, their χ² and spread (`ratio`); a peak another nuclide's line could also
   be is `shared`. `{sets, m, shift}`, present first.
 - **Models** (`==MODELS:START/END==`, pure, after PIPE; `tools/fit-test.mjs` loads it with
-  NUMERICS, PEAKS and STATS): the curve fit's 105 models (`ux/spec/FIT_SPEC.md` slice 3, `FIT2_SPEC.md` 4.6) in
+  NUMERICS, PEAKS and STATS): the curve fit's 106 models (`ux/spec/FIT_SPEC.md` slice 3, `FIT2_SPEC.md` 4.6) in
   `MODEL_GROUPS`, eight kinds (lines and polynomials, growth and decay, steps and saturation,
   peaks, powers and logarithms, physics, waves, distributions). Each `MODELS[id]`: `name`, `params`, `ph` (labels,
   HTML), `mean`, `dim` (units for `unitFor`: `x`, `y`, `yx`, `y/x`, `y/xN` to 9, `1/x`, `1/xN` to 9, `"=J/mol"`
@@ -1398,6 +1398,11 @@ graph first, with the taskbar kept at the bottom of the screen.
   lo, hi, at {x, sx, y, sy, v, sv, top, out}}` | `{n, fail}`), `fieldAt(F, x, y)`. The page (before *The averaged spot taken out*): `st.emvw` "f" (`emVw`, never in Compare), `st.fdq` the quantity (`fdQs`, `fdQ`, `fdVal`, `fdUnit`, `[data-obs="fdq"]`), `st.fdWith` other scans' ids (`[data-fds]`; each fitted by `emFitIn(id, "fd:" + id, …)`),
   `fdRun` → `{q, z, pts, F, scans, wait}`, `fdMap` (`[data-fdp]`, `[data-fdi]` this scan's emitter, `[data-fdtrend]`, `[data-fdat]`, `[data-fdscan]`), `fdRows`, `fdSay`, `fdDraw`, `fdOut(id, copy)`. `tools/flows/scans.mjs`' `plane(name, {E, bg, nx, step, x0, y0, seed})` makes xy scans. `tools/ref/field_fixtures.py` →
   `fixtures/field.json`; ref-test's and the fuzzer's `fieldFit`; img-test's *Across the field*.
+  **Brightness against the laser's power** (OBJECTIVE_SPEC O.6, its §14): in MAT, before `emitterCompare`, `satFit(P, A, S)` (A = a·P/(1 + q·P) fitted in a and q = 1/Psat, → `{n, a, sa, q, sq, cov, chi2, dof, k, told, Is, sIs, Ps, sPs, lo, hi, Islo}` | `{n, fail}`), `satAt(F, P)`,
+  `emitterPower(L [{P, M, rows, noise, t, f}], use, {ref, pat, ke})` → `{em [{i, H, fit, w, sw}], shifts [{dx, dy, n, how: ref|match|near|none|other}], bg, B, rounds}` (the heights read with the saturation in the pattern over the core, never from `emitterFit`'s A, which is 18 % too high at Psat). A matrix's `pw` is its
+  laser power in mW (`matClean`, `matKept`, Images to stack). The page (before *Across the field*): `st.obmd` "pow", `PW_U`, `obPref().pwu`, `pwNum`, `pwRead` (a power in the file's name or header), `pwOf`, `pwScans`, `pwOn` (`st.pwT` ticks by hand), `pwType`, `pwRun` (each scan's emitters by `emFitIn(id, "pw:" + id)`, then
+  `emitterPower` in the worker, `st.pwR`, `st.pwJob`), `pwQs`, `pwStats`, `pwChart` (`[data-pwe]`, `[data-pwbg]`), `mxPwDraw` (`input[data-pwp]`, `[data-pws]`, `tr[data-pwq]`), `pwOut(id, copy)`. The model `satbg` (*Saturation on a rising background*, after `mm`) for a measured curve. `scans.mjs`' `saturated(name, {P, E, bg,
+  shift})`. `tools/ref/laser_fixtures.py` → `fixtures/laser.json` (`power.json` is sample size's); ref-test's `satFit.*`, `emitterPower.*`; the fuzzer's `satFit`, `emitterPower`; img-test's *Brightness against the laser's power*.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4775,6 +4780,7 @@ the other window followed, the copy, undo, a reload; another place, a scan whose
 reload; the collar turned the other way compared, a good objective, a scan of the plane; 1024 and 390 px).
 `encircled.mjs` all the light in a shape (OBJECTIVE_SPEC §12: an emitter's projections and the radii that hold half and four fifths of its light, a background typed and taken back, dragged off and centred, a rectangle, the scan's corner, the copies, a cell typed over, undo, a reload; a depth scan's
 projections; the averaged spot's radii; 1024 and 390 px).
+`power.mjs` counts against the laser's power (OBJECTIVE_SPEC §14: nine emitters at six powers, two read from the files' names, one typed in µW and one wrong, an emitter chosen and one left out, a scan off, the copies, undo, a reload; a scan of another place; far from saturated; a curve measured on one emitter in the Fit window; 1024 and 390 px).
 `field.mjs` maps across the field (OBJECTIVE_SPEC §13: a wide scan whose spots widen and dim towards the edge, the width, the height and the background with their middle found, an emitter chosen on the map and one left out, the copies, undo, a reload; three small scans on one map; a depth scan's focus bent; 1024 and 390 px).
 `emitters.mjs` every emitter's and their averaged spot (OBJECTIVE_SPEC §8 and §10: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
 arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
@@ -4871,7 +4877,7 @@ deleted and back; following set at once, a mask change refitted with a log line,
 both back, a refit that cannot be made said in the notes. Slice 10: the editor's refusals (a start,
 a derived value), a function saved with its category, formula start, meaning, constraints and
 derived values, the Fit window starting with them, the derived value and its error in Results,
-the model list's category, the organizer (renamed and filed in place, undone, deleted). Wave 4: 4.6 (the list of 105 in eight
+the model list's category, the organizer (renamed and filed in place, undone, deleted). Wave 4: 4.6 (the list of 106 in eight
 kinds, sixteen Origin names found by the search, Debye's heat capacity picked, guessed and fitted with its units, a gamma
 distribution over binned counts with its mean, X past 1 refused in words, units of 1/x²), 4.1 (polynomials solved
 directly, far from zero, with limits) and 4.8 (Robust offered and chosen, a bisquare line against robustFit, the outliers'
@@ -7135,7 +7141,7 @@ fitted (Gaussian, Airy, Lorentzian, ridge, edge) beside what theory gives for th
 that does not follow the scan. Found on the way: Profile's fitted width had been 11 % too wide on average at the NV scan's cells, up to a third,
 from ImageJ's blurring reading of a line (corrected, one reading for both now); and a narrow window's image jumped down when the pointer entered
 it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked:
-asymmetry along the axis, projections and encircled energy, maps across the field (all done 25.12), brightness against power.
+asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power (all done 25.12).
 
 Then, 24.12, the user's choice (*A table of …*): every emitter of a scan in one table (OBJECTIVE_SPEC §8), done the same day: each found and fitted in two dimensions, its FWHM along the scan's axes with its error,
 the averages of those ticked beside the theory, ringed on the image, copied out. Found on the way: the test's Gaussian, the fit to begin with, reads the theory's own spot 2 to 11 % narrower than its FWHM, so a perfect
@@ -7148,7 +7154,8 @@ smoothing was first allowed by the fits' width, which a pattern that does not su
 
 Then, 25.12, the user's word (*Do them in that order*): the four parts left of the objective test. The asymmetry along the axis (OBJECTIVE_SPEC §11), whose stories found an aberrated spot's own lobe taken for a second emitter; projections and
 encircled energy (§12), whose simulations found the averaged spot's feet a little too low in noisy scans, as each cell had been weighed by its own count; maps across the
-field (§13), whose reference found a wrong sign in an error the simulations had passed. `tools/flows/asymmetry.mjs`, `encircled.mjs` and `field.mjs` the stories.
+field (§13), whose reference found a wrong sign in an error the simulations had passed. and brightness against the laser's power (§14), where a check
+before building found that heights fitted plainly put the saturation power 47 % too high. `tools/flows/asymmetry.mjs`, `encircled.mjs`, `field.mjs` and `power.mjs` the stories.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7490,7 +7497,7 @@ user's choice; the objective test after FIJI_SPEC.
   6–11 digits with Fit control's tolerance at 1e-15 (5–10 at the default 1e-12); from NIST's first
   start MGH17, BoxBOD, MGH10 and Eckerle4 end in another minimum or none (right from the second);
   Lanczos1's standard deviations, whose residuals are the data's own rounding, cannot be had in doubles
-- Models: 105 built in (Origin has about 200; not its electrophysiology and chromatography lists in full, nor models of
+- Models: 106 built in (Origin has about 200; not its electrophysiology and chromatography lists in full, nor models of
   several X or defined by a differential equation, nor a double logarithm), and polynomials of order 1 to 10; the normal and
   Weibull cumulative curves are the error-function step and Weibull growth, and the Cauchy cumulative the arctangent step;
   Planck's laws take X in nm or THz and Nernst's y in volts at 25 °C, as their formulas say; a polynomial is
@@ -7701,6 +7708,7 @@ user's choice; the objective test after FIJI_SPEC.
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
 - Objective test, Compare: two scans at a time; which scan is B and whether the same emitters are compared last as long as the page (the copy keeps the result); heights compare the light collected only at the same laser power,
   pinhole and time a cell, which Kurve cannot check; the same emitters are found from about six in both scans on, moved along the plane by any amount but turned by less than 5°, never mirrored; no saturation, no comparison of an xy scan with a depth scan
+- Objective test, Power: scans of the plane only, three powers or more; the excitation taken as the theory's spot in the measured width; blinking, bleaching and a power typed wrong show as a large χ²/ν only; two objectives' series read one after the other (no comparison of the two curves)
 - Objective test, every emitter: a pair closer than about 0.8 FWHM (or a faint one on coarse cells) reads as one long emitter, to be unticked; the ticks and the emitter chosen are the page's, not the project's (the copy
   keeps them); a flat background over each fit; the averaged spot read along the scan's axes only (no turned profile), light spread past about 3 FWHMs not seen, its widths without an error under four emitters; the trend across the field a slope and one round bowl, an emitter in two scans counted twice; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
 - Objective test, one emitter: a spot taken as round with its centre on the line
