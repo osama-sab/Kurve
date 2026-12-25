@@ -32998,7 +32998,7 @@ async function matDuplicateDlg(sid){ sid=sid||matFront(); const s=matOf(sid); if
   const nIn=$("#dpN"), hint=$("#dpMsg"); if(nIn) nIn.addEventListener("input",()=>{ hint.textContent=why(nIn.value)||""; });
   const r=await pr; if(!r) return; const nm=String(r.dpN).trim(); let m={nx:s.nx,ny:s.ny,x:s.x,y:s.y,z:s.z.slice()};
   if(sel&&r.dpS){ const {X,Y}=matXY(s); m=matCrop(m,{x0:X[q.c0],x1:X[q.c1],y0:Y[q.r0],y1:Y[q.r1]}); if(m.fail){ toast(m.fail); return; } }
-  const extra={}; ["xname","xunit","yname","yunit","zname","zunit","disp","meta"].forEach(k=>{ if(s[k]!=null) extra[k]=JSON.parse(JSON.stringify(s[k])); });
+  const extra={}; ["xname","xunit","yname","yunit","zname","zunit","disp","meta","pw"].forEach(k=>{ if(s[k]!=null) extra[k]=JSON.parse(JSON.stringify(s[k])); });
   const t=matSheetNew(m,nm,extra); t.raw=matRecord(t,`duplicated from ${s.name}${sel&&r.dpS?`, its ${m.ny} × ${m.nx} cells selected`:""}`);
   const b=matBookNew(t); matSaveNew([b],{undo:"duplicating a matrix",log:`duplicated ${s.name} as ${nm} (${m.ny} × ${m.nx})`}); matOpen(b.id,t.id); }
 // Image › Transform's Rotate…, Translate…, Bin… and Image › Adjust › Canvas Size…: ImageJ's defaults (15°, bilinear; 15 and 15 cells, none;

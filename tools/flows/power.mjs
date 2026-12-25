@@ -54,6 +54,11 @@ await page("Far from saturated", async p => {
   check(`no saturation to tell: the list says above what (${L[0][2]}), and the counts per mW are told, ${T.a.m} ± ${T.a.e}, made 15000`, L.filter(q => /^>/.test(q[2])).length >= 7 && /too far from saturation/.test(t) && Math.abs(T.a.m - 15000) < 1500, J([L, t, T]));
 }, { timeout: 90000 });
 
+await page("A scan duplicated keeps its laser power", async p => {
+  await pickFiles(p, [F[5]]); await W(p, 900); await openTest(p); await type(p, 0, 8); await win(p).locator('[data-mxm="image"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Duplicate" }).click(); await W(p, 400); await p.keyboard.press("Enter"); await W(p, 900);
+  const q = await read(p, () => P().mats.flatMap(b => b.sheets.map(s => s.pw))); check("two scans, both at 8 mW", J(q) === "[8,8]", J(q));
+}, { timeout: 60000 });
+
 await page("The curve measured with the laser parked on one emitter, fitted in the Fit window", async p => {
   await pickFiles(p, [PARK]); await W(p, 700); const imp = p.locator("#impModal button.primary, .modal:visible button.primary").last(); if (await imp.isVisible()) await imp.click(); await W(p, 1200); await p.locator("#ws th.ch").nth(1).click(); await p.locator("#wsPlotBtn").click(); await W(p, 300); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Symbols" }).first().click(); await W(p, 900);
   await menu(p, "analyze", "Fit", "Curve fit"); await W(p, 700); await p.locator("#model").click(); await W(p, 300); await p.keyboard.type("saturation laser power"); await W(p, 300); await p.locator(".fpick.mpick [role=option]:visible, .mpick button:visible").filter({ hasText: "Saturation on a rising background" }).first().click(); await W(p, 400); await p.locator("#w-fit button", { hasText: /^Fit$/ }).click(); await W(p, 1200);
