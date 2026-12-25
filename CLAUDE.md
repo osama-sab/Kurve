@@ -1367,6 +1367,16 @@ graph first, with the taskbar kept at the bottom of the screen.
   Space, Enter, K), `emLines` (*Show its lines*), `mxEmMarks`, `emChart`, `mxEmDraw`, `emPlot` (a copy: the sheet `<matrix> emitters` and its graph, one undo step), `emCopy`; the halves share
   `obHead` (`[data-obm]`), `obNum`, `obNoiseHtml`, `obTheoryHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json` (its `fit` and `scan` the fuzzer's `spotCut`); ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
   two *Every emitter of a scan* sections.
+  **Two scans compared** (OBJECTIVE_SPEC O.7, its §9; the user's word of 25.12): in MAT, after `emitterStats`, `emitterMatch(A, B, {tol, ext, scale})` (lists of `{x, y, A, ok}`: every shift laying one of
+  A's 60 brightest on one of B's, the one chance would give least often (`DIST.binom.sf` times the shifts tried, under `MATCH_P` 0.01), else with `scale` two on two; the pair without which the others agree best
+  left out while it lies 8 of their scatters off; → `{pairs, dx, dy, scale, sscale, turn, sturn, chance}`) and `emitterCompare(A, B, {pairs, keys, conf})` (B less A or B over A by `CMP_KEYS`: Welch's t, the paired t,
+  one against several, or the fits' own errors, `by`; a ratio's interval Fieller's; `pr` the rank test's p). The page (after `emCopy`): the panel's part is each window's own, `st.obmd` one|all|two (`obMd(st)`, `obAll(st)` every
+  part but the first; `obPref().md` where a new window starts, never two); `emFitIn(id, slot, s, nz, alive)` fits a scan into `st.em` or `st.em2` (B; B's own window's fit taken when it is the same);
+  `st.cmp` {sid, same}, `cmList(s)`, `cmOther(st, s)`, `cmPair(st)`, `cmRun(id)` → `{s, t, E, F, A, B (B's rows in A's unit), onA, onB, M, both, same, pa, pb, T}` (A told from B: the pure functions are called with B first; kept in
+  `st.cmR`), `cmTold(sid)` (the windows that compare with a scan drawn again), `cmTheory`, `cmTable`, `cmChart`, `mxCmDraw`, `cmOpen` (*B's emitters*), `cmPlot`, `cmCopy`; `emShown(st, q, i)` which rings are whole. **The objective's
+  numbers** are a matrix's own (`s.obj`, two of one book apart), else its book's, else the browser's; `objSet(sid, v, pair)` gives every scan whose test has been read its numbers as they were, `as: 1` while assumed, so typing one's never
+  changes another's; Images to stack carries them. `computeRun` sends the jobs waiting behind one that is stopped to the next worker. `tools/ref/compare_fixtures.py` → `fixtures/compare.json` (its `tests` the fuzzer's `emitterCompare`);
+  ref-test's `emitterCompare.*`, `emitterMatch.*`; img-test's *Two scans compared*.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4738,6 +4748,8 @@ angle, the magnifying glass, Restore selection, the manager's names, a reload; t
 circle cut out with Alt, the ring measured; a circle of 1 µm by Specify, a band by its dialog with Cancel, a mask of it and the selection
 back; each fit of an area drawn by hand, the dialogs showing what they make as it is typed, points on a rim with one taken out, a line typed
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
+`compare.mjs` two objectives compared (OBJECTIVE_SPEC §9: the NV scan beside a sharper, brighter one of the same place moved, the differences and their intervals, the same emitters one by one, each scan's own NA typed, an emitter left out in
+the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
 `emitters.mjs` every emitter's (OBJECTIVE_SPEC §8: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
 arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
@@ -6153,6 +6165,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   values must say so (`warmProj`), and what cannot run without them fails loudly rather than writing a stub.
 - **A model that is not the theory's is not compared with the theory.** The objective test put a Gaussian's FWHM beside the diffraction limit's, and a perfect objective beat it by a tenth. Before two numbers stand side by side,
   make the case where they must agree and see that they do: the theory's own spot, without noise, through the fit.
+- **Ending a worker ends what waits in it.** Stopping one job in the compute worker terminated it, and any job queued behind was never answered: with one job at a time nobody saw it; the second scan's fit hung for good. The jobs
+  that wait are sent to the next worker. A shared thing that one user can end needs to know its other users.
+- **A comment at the end of a line that a later edit joins swallows code, twice more.** 25.12: the emitter finder's limit (`if(seeds.length>EMIT_MAX)`) had been behind a `//` since the day it was written, and the same slip broke a patch the same
+  morning. Inside a line that goes on, `/* … */` only; `grep -nE '//[^"`]*(return|if\\()' kurve.html` finds candidates.
 - **What is expected must not steer what is measured.** The search for emitters took its smoothing from the theory's width, so another NA typed moved the widths. A story that typed it and compared the table before and after
   found it.
 - **A count is not a limit on memory.** Forty undo steps are nothing for text and 1.3 GB for a large matrix. A list that keeps values is
@@ -7099,6 +7115,10 @@ Then, 24.12, the user's choice (*A table of …*): every emitter of a scan in on
 the averages of those ticked beside the theory, ringed on the image, copied out. Found on the way: the test's Gaussian, the fit to begin with, reads the theory's own spot 2 to 11 % narrower than its FWHM, so a perfect
 objective looked better than the theory; the theory's pattern is the fit to begin with now, in both halves. `tools/flows/emitters.mjs` the story, which found that typing another NA had moved the widths.
 
+Then, 25.12, the user's choice (*Start with the test, then the averaged spot*): two objectives compared (OBJECTIVE_SPEC §9), done the same day: this scan beside another, their widths and heights each beside its own theory, the
+differences with their intervals, the same emitters recognised in both and compared one by one, the scans' µm checked against each other. Its flow found the worker's waiting jobs lost when one was stopped. `tools/flows/compare.mjs` the
+story. Next: the averaged spot.
+
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
@@ -7648,6 +7668,8 @@ user's choice; the objective test after FIJI_SPEC.
 - Process › FFT (F.2): no Custom filter; FD Math takes two square matrices of one power-of-two size, as ImageJ's; Inverse FFT
   inverts an FFT's own source (not FD Math's spectrum, and not a spectrum typed over); a transform of 4096 a side at most; an
   empty cell is filled with the mean before the transform (in ImageJ it makes every value NaN), said in the result's notes
+- Objective test, Compare: two scans at a time; which scan is B and whether the same emitters are compared last as long as the page (the copy keeps the result); heights compare the light collected only at the same laser power,
+  pinhole and time a cell, which Kurve cannot check; the same emitters are found from about six in both scans on, moved along the plane by any amount but turned by less than 5°, never mirrored; no saturation, no comparison of an xy scan with a depth scan
 - Objective test, every emitter: a pair closer than about 0.8 FWHM (or a faint one on coarse cells) reads as one long emitter, to be unticked; the ticks and the emitter chosen are the page's, not the project's (the copy
   keeps them); a flat background over each fit; no averaged spot, no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
 - Objective test, one emitter: a spot taken as round with its centre on the line

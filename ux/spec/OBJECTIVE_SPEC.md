@@ -6,7 +6,7 @@ analysis on the cells within this square, where I can analyse the line scans and
 and do further analysis in Kurve. What else do you recommend? I want to analyse a new objective for a confocal setup. Don't
 code, give me suggestions, plan well before implementing."*
 
-A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7), and O.4's table of every emitter on 24.12 (§8). It sits beside FIJI_SPEC (images as Fiji works
+A proposal of 17.12; its questions were answered the same day (§5). Begun 23.12 at the user's word, after FIJI_SPEC's F.1 to F.6: O.1 to O.4 for one emitter are done (§7), O.4's table of every emitter on 24.12 (§8), and two objectives compared, O.7, on 25.12 (§9). It sits beside FIJI_SPEC (images as Fiji works
 them), which it uses: shapes typed by their size are Fiji's Edit › Selection › Specify (F.6), a z-stack's side view is Fiji's
 Orthogonal Views (F.5), and Fiji's own tool for this job is MetroloJ_QC (F.8, decision 6).
 
@@ -126,7 +126,7 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
 fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
-averaged PSF is not. The rest waits for the user's word.
+averaged PSF is not. O.7 done 25.12 (§9). The rest waits for the user's word.
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -208,3 +208,33 @@ background is flat over each fit; the ticks last as long as the page (the copy k
 
 **Not done of O.4**: the averaged PSF (the emitters lined up on their centres and averaged finer than a cell), and a histogram in the panel (the copy's
 columns make one).
+
+## 9. Done 25.12: two objectives compared <a id="9-done"></a>
+
+The user's word of 25.12 (*Start with the test, then the averaged spot*). In the same panel, *One emitter* | *Every emitter* | ***Compare***.
+
+- **This scan, A, beside another of the project, B**, of the same plane (xy with xy, a depth scan with depth scans), chosen in a list; the first other scan is
+  there already when it is the only one. Both scans' emitters are found and fitted by the same settings; each keeps its own noise, its own ticks and
+  its own objective's numbers. A scan's numbers never change because another's were typed, not even the assumed ones.
+- **The table**: the FWHM along x and y (or z), the height and the height over the background; for each the mean of A and of B with its standard error, the SD,
+  the theory of its own objective, and then A − B (a width) or A ÷ B (a height) with its 95 % interval. Read as this scan against the other. The tests' p in
+  the tooltip: numbers, not a verdict.
+- **The same emitters.** When both scans show the same place, the emitters are recognised by the pattern they make, though the stage has moved, and even
+  when one scan's µm are wrong (a scale from ½ to 2, a turn under 5°). *The same in both* then compares each emitter with itself, so how one emitter differs
+  from the next no longer blurs the difference: on the practice scans the interval of the width is half as wide and that of the height a tenth.
+  *Distances between them, A ÷ B* is 1 when both scans' µm are right; anything else is by how much one scan's widths are wrong too.
+- **A match is taken only when chance would hardly give it**: the binomial chance of as many hits for places thrown at random, times the shifts tried, under
+  1 in 100. Otherwise the scans are compared as two groups, and it says so.
+- **Few emitters**: with one in each scan the interval is from the two fits' own errors; with one against several, their scatter is taken for both.
+- *B's emitters* opens the other scan on its own table, to tick there; the comparison follows. ***Plot it*** copies the comparison to a sheet (the widths compared in
+  columns of their own, the means, the theory, each difference with its interval and p, which emitter of A is which of B) and draws the widths. A fixed copy.
+
+**Checked**: the t tests, the rank tests and every interval against SciPy to 3e-14, the ends of a ratio's interval by SciPy's own p there, 1 500 random cases to
+3e-13; the shift, scale and turn against NumPy's least squares to 6e-15. In simulations: 510 pairs of scans with no emitter in common, none matched; scans of nine to
+sixteen emitters moved, a tenth of them lost and two strangers added, found 236 times of 240 and one wrong; over 80 pairs of whole scans the truth lies in the 95 % intervals 73 to 80 times.
+`tools/flows/compare.mjs` does the task through the screen.
+
+**Two faults found on the way and put right**: closing the test while a scan was being fitted could leave another job of the background worker waiting for ever; and
+the emitter finder's limit of 3 000 maxima was never applied.
+
+**Not done of O.7**: a printed report of both. The curves of the averaged spots of both come with the averaged spot.

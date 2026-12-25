@@ -13,7 +13,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
   and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6, tools and selections (Freehand, bent lines, Angle, the Wand; Edit › Selection's commands, Shift and Alt), done 23.12; F.7, the rest of Analyze, with words on the image, done 24.12. Left: F.8, Fiji's plugins, when you say which. A scan's axes and colour bar shown at once (fixed 17.12).
-- **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. Every emitter in one table, with their averages, done 24.12. To come, when you ask: the averaged spot, asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power, two objectives compared.
+- **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. Every emitter in one table, with their averages, done 24.12. Two objectives compared, done 25.12. Next, as you asked: the averaged spot. To come, when you ask: asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power.
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
@@ -42,6 +42,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   ([Read](ux/spec/FILES_SPEC.md#4-what-is-asked-of-the-user)).
 
 ## Changes, newest first
+
+### 25.12
+
+- **Two objectives compared.** The objective test has a third part, *Compare*: this scan beside another, usually the other objective's. The widths and heights of both, each beside its own objective's theory, and the difference with its 95 % interval; when both scans show the same place, the same emitters recognised and compared one by one, and a check that the µm of the two scans agree. Copied out to a sheet and a graph. [Read](ux/spec/OBJECTIVE_SPEC.md#9-done) · [Read (the reasons)](DESIGN.md#2026-12-25-two-objectives-compared-objective_spec-o7) · Diff: this commit
 
 ### 24.12
 

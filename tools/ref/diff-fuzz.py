@@ -1117,6 +1117,25 @@ def spot_post(c, out):
                 if q > e: e, at = q, k
     return e, f"{at} {e:.2e} of its error"
 POST["spotCut"] = spot_post
+# Two scans' emitters compared (OBJECTIVE_SPEC O.7): SciPy's tests, intervals and p at a ratio's ends (tools/ref/compare_fixtures.py), of 1 to 30 emitters a side.
+@gen("emitterCompare", 1e-9, 0.2)
+def _():
+    import compare_fixtures as CFX
+    na, nb = (1 if rng.random() < 0.15 else int(rng.integers(2, 30)) for _ in range(2)); pairs = rng.random() < 0.4; nb = na if pairs else nb; m, s = float(lognum(-3, 5)), float(lognum(-3, -0.7)); f = float(rng.uniform(0.5, 2))
+    a = m * (1 + s * rng.standard_normal(na)); b = f * a * (1 + 0.3 * s * rng.standard_normal(nb)) if pairs else f * m * (1 + s * rng.standard_normal(nb)); sa, sb = m * s * rng.uniform(0.1, 1, na), m * s * rng.uniform(0.1, 1, nb)
+    A = [dict(q=float(x), sq=float(e)) for x, e in zip(a, sa)]; B = [dict(q=float(x), sq=float(e)) for x, e in zip(b, sb)]
+    return [A, B, dict(pairs=[[x, y] for x, y in zip(A, B)] if pairs else None, keys=[["q", "diff"], ["q", "ratio"]])], CFX.tests(a, b, sa, sb, pairs), "emitterCompare"
+def cmp_post(c, out):
+    if not isinstance(out, list) or len(out) != 2: return float("inf"), f"no comparison: {str(out)[:80]}"
+    w, (d, r) = c["want"], out; e, at = 0.0, ""; ends = lambda v: None if v in (0, None, "Infinity") or (isinstance(v, float) and math.isinf(v)) else v
+    if d["by"] != w["by"]: return float("inf"), f"by {d['by']} against {w['by']}"
+    for k, u, v, s in (("p", d["p"], w["p"], w["p"]), ("lo", d["lo"], w["lo"], w["hi"] - w["lo"]), ("hi", d["hi"], w["hi"], w["hi"] - w["lo"]), ("rlo", ends(r["lo"]), w["rlo"], w["rlo"]), ("rhi", ends(r["hi"]), w["rhi"], w["rhi"]), ("ranks", d["pr"], w["pr"], w["pr"])):
+        if (u is None) != (v is None): return float("inf"), f"{k}: {u} against {v}"
+        if v is None or v == 0: continue
+        q = abs(u - v) / abs(s)
+        if q > e: e, at = q, k
+    return e, at
+POST["emitterCompare"] = cmp_post
 # The same algorithm in 40 digits (statsmodels' order of work: sorted X, the window moved along, tricube weights, a weighted line,
 # delta's skip, bisquare rounds), for a case where Kurve and statsmodels disagree: a disagreement is settled by a third. Seed 1
 # (19.11) found statsmodels 1.8e-9 off on a window of six points far from 0, Kurve 1.3e-12.

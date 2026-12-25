@@ -3073,6 +3073,22 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-25: two objectives compared (OBJECTIVE_SPEC O.7)
+
+- **A third part of the same panel.** The comparison starts from the scan being looked at, so it sits beside *Every emitter*, not in a dialog that asks for two
+  scans. Which part is shown is each window's own: B's window can show its table while A's compares.
+- **This scan against the other.** The first version showed B − A. A person opens the new objective's scan and asks how it differs from the old one; A − B answers
+  that, with its sign: below 0, this one is sharper. A height is a ratio, since brightness is compared in times.
+- **Rows under a quantity, not columns side by side.** A mean with its error is 13 characters, and A, B and the difference would not fit beside a name in a panel 296 px
+  wide. A, B and A − B stand under each other with their units in line, in the table's columns that *Every emitter* has.
+- **The interval beside the difference, the p in the tooltip.** The interval says how large the difference may be; a p alone does not. No word such as better or
+  significant anywhere.
+- **The same emitters are offered, not chosen.** Compared one by one they say far more, but the averages then differ from *Every emitter*'s; a person sees first the ones
+  known from there, and the switch to *The same in both* beside the sentence that says how many there are.
+- **The distances' ratio is said in every comparison.** A scanner not set again for a new objective makes every width wrong by one factor, and nothing in the
+  widths themselves shows it. The same emitters at a wrong distance from each other do.
+- **Two colours of their own** (green and violet), as blue and orange mean x and y in the parts beside it.
+
 ### 2026-12-24: every emitter of a scan in one table (OBJECTIVE_SPEC O.4)
 
 - **One panel, two halves.** *One emitter* and *Every emitter* are a switch at the top of the objective test, not two commands: they ask the same question of

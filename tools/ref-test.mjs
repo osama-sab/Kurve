@@ -435,6 +435,16 @@ if (fixtures.emitters) {
     note("emitterFit.truth", e, `${c.name}, ${at}`); const a = c.want.map((w) => w.wx), n = a.length, mn = a.reduce((s, v) => s + v, 0) / n, st = ES(c.want, "wx"); note("emitterStats", Math.max(Math.abs(st.mean / mn - 1), Math.abs(st.sd / Math.sqrt(a.reduce((s, v) => s + (v - mn) ** 2, 0) / (n - 1)) - 1), Math.abs(st.med / ((a.sort((x, y) => x - y)[(n - 1) >> 1] + a[n >> 1]) / 2) - 1)), c.name); }
 }
 
+/* ---- Two scans compared (OBJECTIVE_SPEC O.7): SciPy's tests and intervals, a ratio's interval by SciPy's p at its ends, the same emitters found
+   by their places and NumPy's least squares through them (tools/ref/compare_fixtures.py) ---- */
+if (fixtures.compare) {
+  const EC = get("emitterCompare"), EM = get("emitterMatch"), rel = (a, b) => a === b ? 0 : Math.abs(a - b) / Math.abs(b);
+  for (const c of fixtures.compare.cases) { const r = EC(c.a, c.b, { pairs: c.pairs ? c.a.map((q, i) => [q, c.b[i]]) : null, keys: [["wx", "diff"], ["A", "ratio"]] });
+    for (const [q, w] of [[r[0], c.wx], [r[1], c.A]]) { const at = `${c.name}, ${q.k}`; if (q.by !== w.by || (q.pr == null) !== (w.pr == null)) refBad.push(`emitterCompare ${at}: by ${q.by} against ${w.by}`); note("emitterCompare.p", rel(q.p, w.p), at); if (w.pr != null) note("emitterCompare.ranks", rel(q.pr, w.pr), at);
+      if (q.how === "diff") note("emitterCompare.interval", Math.max(Math.abs(q.lo - w.lo), Math.abs(q.hi - w.hi)) / (w.hi - w.lo), at); else { note("emitterCompare.ratio", rel(q.est, w.ratio), at); if ((w.rlo == null ? q.lo !== 0 : false) || (w.rhi == null) !== (q.hi === Infinity)) refBad.push(`emitterCompare ${at}: ${q.lo} to ${q.hi} against ${w.rlo} to ${w.rhi}`); else note("emitterCompare.ratioInterval", Math.max(w.rlo == null ? 0 : rel(q.lo, w.rlo), w.rhi == null ? 0 : rel(q.hi, w.rhi)), at); } } }
+  for (const c of fixtures.compare.match) { const M = EM(c.a, c.b, { tol: [0.15, 0.15], ext: { x0: -4.2, x1: 4.2, y0: -4.2, y1: 4.2 }, scale: true }); note("emitterMatch.pairs", JSON.stringify(M.pairs) === JSON.stringify(c.pairs) ? 0 : 1, c.name); note("emitterMatch.fit", Math.max(Math.abs(M.dx - c.dx), Math.abs(M.dy - c.dy), rel(M.scale, c.scale), rel(M.sscale, c.sscale), Math.abs(M.turn - c.turn), rel(M.sturn, c.sturn)), c.name); }
+}
+
 /* ---- A line read across a scan and fitted (OBJECTIVE_SPEC O.2, QUDI_SPEC Q.6): the cells themselves or SciPy's cubic spline through
    them, each sample's error, and the fit through the same reading by SciPy's least_squares (tools/ref/profile_fixtures.py) ---- */
 if (fixtures.profile) {

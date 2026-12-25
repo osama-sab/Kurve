@@ -90,6 +90,27 @@
  "emitterStats": {
   "tol": 1e-14
  },
+ "emitterCompare.p": {
+  "tol": 1e-12
+ },
+ "emitterCompare.ranks": {
+  "tol": 1e-13
+ },
+ "emitterCompare.interval": {
+  "tol": 1e-13
+ },
+ "emitterCompare.ratio": {
+  "tol": 1e-14
+ },
+ "emitterCompare.ratioInterval": {
+  "tol": 1e-12
+ },
+ "emitterMatch.pairs": {
+  "tol": 0
+ },
+ "emitterMatch.fit": {
+  "tol": 1e-12
+ },
  "kMeasure.cells": {
   "tol": 0
  },

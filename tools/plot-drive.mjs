@@ -1194,6 +1194,9 @@ await page(async p => {
     threw: await computeRun({ kind: "call", fn: "compileExpr", args: ["1 +"] }),
     alive: await computeRun({ kind: "call", fn: "erfFn", args: [0.5] }) === erfFn(0.5) }));
   check("what it cannot do comes back in words, and the worker goes on", r.none.crash && /no function called noSuchThing/.test(r.none.error) && r.bad.crash && r.job.crash && /no job called dance/.test(r.job.error) && r.threw.crash && r.threw.error.length > 5 && r.alive, JSON.stringify(r));
+  // stopping one job ends the worker: the one waiting behind it goes to the next worker, not into nothing (25.12: a second scan's fit hung for good)
+  r = await p.evaluate(async () => { let stop = false; const pts = Array.from({ length: 400000 }, (_, i) => [Math.cos(i * 1.3) * (1 + i % 97), Math.sin(i * 0.7) * (1 + i % 89)]), long = computeRun({ kind: "call", fn: "delaunay", args: [pts.map(q => q[0]), pts.map(q => q[1])] }, () => stop), many = Promise.race([computeRun({ kind: "call", fn: "erfFn", args: [0.5] }), new Promise(q => setTimeout(() => q("never"), 8000))]); stop = true; return [await long, await many]; });
+  check("a job stopped does not take the one waiting with it", r[0] && r[0].stopped && Math.abs(r[1] - 0.5204998778130465) < 1e-15, JSON.stringify(r));
   r = await p.evaluate(async () => { const heard = []; const out = await computeRun({ kind: "call", fn: "progress", args: [0.25] }, null, v => heard.push(v)); return { heard, out: out === undefined ? "undefined" : out }; });
   check("a job's progress is heard by the page", JSON.stringify(r.heard) === "[0.25]", JSON.stringify(r));
   r = await p.evaluate(async () => { const t0 = performance.now(); let stop = false; setTimeout(() => { stop = true; }, 150);
