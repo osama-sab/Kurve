@@ -1180,7 +1180,7 @@ POST["regSum"] = region_post
 def _():
     NFX, m, o = shape_case(); L = level_or(NFX, m, o) or dict(b=1.0, sb=0.1, sd=1.0); X, Y = np.array(m["xs"]), np.array(m["ys"]); R = NFX.inner(o["sh"]); a = np.linspace(0, 2 * math.pi, 721); clear = holdsall = True
     # only circles that lie inside the scan with no empty cell near: the rest is refused or cut (as is one under two cells in radius), which the page says and img-test reads
-    mx, my = abs(X[1] - X[0]), abs(Y[1] - Y[0]); clear = o["x"] - R > X[0] and o["x"] + R < X[-1] and o["y"] - R > Y[0] and o["y"] + R < Y[-1] and None not in m["z"] and R > 2.01 * min(mx, my)
+    mx, my = abs(X[1] - X[0]), abs(Y[1] - Y[0]); clear = o["x"] - R > X[0] and o["x"] + R < X[-1] and o["y"] - R > Y[0] and o["y"] + R < Y[-1] and None not in m["z"] and R > 2.01 * min(mx, my) and bool(NFX.holds(o["sh"], np.array(0.0), np.array(0.0)))   # a polygon beside its own centre holds no circle about it
     if not clear: o = dict(o, x=float(X.mean()), y=float(Y.mean()), sh=dict(k="circle", w=0.6 * min(np.ptp(X), np.ptp(Y)), h=0, turn=0)); m["z"] = [1.0 if v is None else v for v in m["z"]]
     try: want = NFX.plain(NFX.rings(m, o, L, "peak", 0.3 * R))
     except Exception: want = None
@@ -1195,6 +1195,26 @@ def ring_post(c, out):
     L = [("p", far("p") / top("p")), ("e", far("e") / top("e")), ("f", far("f") / f / cond), ("ef", far("ef") / top("ef") / cond), ("light", abs(out["light"] / w["light"] - 1) / cond)] + [(k, abs(out[k] / w[k] - 1) / cond) for k in ("r50", "r80") if out.get(k) and w.get(k)]
     n, e = max(L, key=lambda q: q[1]); return e, n
 POST["regRings"] = ring_post
+# A quantity of the emitters across the field (OBJECTIVE_SPEC O.6): 1 to 60 of them anywhere, along a line or over a plane, against statsmodels (tools/ref/field_fixtures.py).
+@gen("fieldFit", 1e-7, 0.5)
+def _():
+    import field_fixtures as FFX
+    n, line = int(rng.integers(1, 60)), bool(rng.random() < 0.3); size = float(lognum(-1, 4)); v0 = float(lognum(-2, 5)) * (1 if rng.random() < 0.8 else -1); s = abs(v0) * float(lognum(-3, -0.5))
+    P = FFX.places(rng, n, line, v0, s * float(rng.normal(0, 3)), s * float(rng.normal(0, 8)), s, size=size, at=(size * float(rng.uniform(-100, 100)), size * float(rng.uniform(-5, 5)))); return [P, dict(line=line)], FFX.field(P, line), "fieldFit"
+def field_post(c, out):
+    w = c["want"]
+    if w is None: return (0.0, "") if isinstance(out, dict) and out.get("fail") else (float("inf"), "a trend from too few")
+    if not isinstance(out, dict) or out.get("fail"): return float("inf"), f"none: {str(out)[:80]}"
+    L = [("fit", max(abs(a - b) for a, b in zip(out["fit"], w["fit"])) / w["sd"]), ("s", abs(out["s"] / w["s"] - 1)), ("pF", abs(out["pF"] - w["pF"]))]
+    for k in ("x", "y", "r"):
+        if (w[k] is None) != (out[k] is None): return float("inf"), f"{k} missing"
+        if w[k]: L += [(k + ".d", abs(out[k]["d"] - w[k]["d"]) / w[k]["e"]), (k + ".e", abs(out[k]["e"] / w[k]["e"] - 1)), (k + ".p", abs(out[k]["p"] - w[k]["p"]))]
+    if w["at"] and out["at"]:
+        for k in ("x", "y", "v"):
+            if w["at"][k] is not None: L += [("at." + k, abs(out["at"][k] - w["at"][k]) / w["at"]["s" + k]), ("at.s" + k, abs(out["at"]["s" + k] / w["at"]["s" + k] - 1))]
+    elif bool(w["at"]) != bool(out["at"]) and abs(abs(w["r"]["d"] / w["r"]["e"]) - 3) > 1e-6: return float("inf"), "the bowl's place told by one alone"
+    n1, e = max(L, key=lambda q: q[1]); return e, n1
+POST["fieldFit"] = field_post
 # Two scans' emitters compared (OBJECTIVE_SPEC O.7): SciPy's tests, intervals and p at a ratio's ends (tools/ref/compare_fixtures.py), of 1 to 30 emitters a side.
 @gen("emitterCompare", 1e-9, 0.2)
 def _():

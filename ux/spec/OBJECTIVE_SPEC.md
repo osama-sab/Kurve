@@ -126,7 +126,7 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
 fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
-averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11). O.2b done 25.12 (§12).
+averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11). O.2b done 25.12 (§12). O.6's maps across the field done 25.12 (§13).
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -313,3 +313,25 @@ brighter neighbour beside the shape leaves the level alone; over 180 noisy confo
 
 **Known limits**: centre the shape on the spot first, since every radius grows away from it; another emitter inside the shape is counted as the spot's light; light spread evenly past the shape is taken for background, so
 two objectives are compared with one size of shape; a spot in cells of half its FWHM reads its radii 0.7 % off.
+
+## 13. Done 25.12: across the field <a id="13-done"></a>
+
+The third of the four parts left: O.6's maps. How sharp, how bright and how even an objective is from the middle of its field to the edge.
+
+- In *Every emitter*, over the drawing: *Widths* | *Averaged spot* | ***Field***. Each emitter counted on a map of the scan, in the colour of its value, over the trend fitted to them. *Shown* chooses the
+  value: the FWHM of both axes together or of either, long ÷ short axis, the height, the background, height ÷ background.
+- **The trend** is a slope along each axis and a bowl about the middle of the field, which is how sharpness and light change about an optical axis. A table gives the change along x, along y and from the
+  middle to the edge, each with its error, as a share of the mean, and its p. When the bowl is three of its errors deep a cross marks its lowest or highest place, and the line under the table says where it is and what the value is there.
+- **Several scans on one map** (*With other scans*): a fine scan covers little of the field, so other scans of the same plane can be ticked; their emitters are found by the same settings and laid at the places the scanner gave them.
+- **A depth scan** has the line across it for its field: the values against x with their errors, the trend a line. *Place along z* of beads on a glass gives the field's curvature and the glass's tilt.
+- A click on the map chooses the emitter in the list and on the image; one unticked leaves the trend.
+- *Plot it*: every emitter's place, value, the trend there and what is left, the changes and the place found on a sheet, and a graph of the places in the colours of the values. A fixed copy, one undo step. *Copy* the same as text.
+
+**Decisions.** Every emitter counts alike in the trend: they differ from one another by more than their fits' errors, above all in brightness, so the errors come from how they scatter about the trend. Slopes need five emitters
+and a bowl seven (four and five on a depth scan). The trend is drawn only as far as the emitters reach.
+
+**Checked**: the changes, their errors, p, the bowl's place and its errors against statsmodels' least squares to 1e-13, 900 random cases to 3e-11 (which found a wrong sign in the error of the bowl's place, too small a mistake for the
+simulations to show). In simulations of 14 emitters the 95 % intervals hold the truth 95 to 96 % of the time; with nothing across the field a trend at p below 0.05 comes 5.3 % of the time. From 12 whole scans of 25 spots that widen and dim
+towards the edge the middle of the field is found within its errors every time. `tools/flows/field.mjs` does the task through the screen.
+
+**Known limits**: a scan that moves the sample and not the beam has no field to map (Help says so); an emitter in two scans counts twice; one bowl, round, the same along x and y; the light alone, from an evenly fluorescent slide, is a surface fit of the scan (*Analyze › Fit › Surface fit*), not part of this.

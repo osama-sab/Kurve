@@ -465,6 +465,11 @@ if (fixtures.encircled) { const RL = get("regLevel"), RS = get("regSum"), RR = g
   { const c = F.average, r = EM(c.m, c.rows, c.o).enc, w = c.want; note("emitterMean.encircled", Math.max(far(r.f, w.f), far(r.e, w.e), far(r.tf, w.tf), ...["r50", "e50", "r80", "e80", "t50", "t80"].map((k) => Math.abs(r[k] - w[k]))), "six emitters averaged"); }
 }
 
+/* ---- A quantity across the field (OBJECTIVE_SPEC O.6) against statsmodels' least squares (tools/ref/field_fixtures.py) ---- */
+if (fixtures.field) { const FF = get("fieldFit"), FA = get("fieldAt"); for (const c of fixtures.field.cases) { const r = FF(c.P, { line: c.line }), w = c.want; if (r.fail || r.n !== w.n || !r.at !== !w.at || !r.r !== !w.r || !r.y !== !w.y) { refBad.push(`fieldFit ${c.name}: ${r.fail || "another shape"}`); continue; } const sc = w.sd;
+  note("fieldFit.trend", Math.max(...w.fit.map((v, i) => Math.abs(r.fit[i] - v) / sc), ...c.P.map((q, i) => Math.abs(FA(r, q.x, q.y) - w.fit[i]) / sc), Math.abs(r.s / w.s - 1), Math.abs(r.sd / w.sd - 1), Math.abs(r.mean / w.mean - 1), Math.abs(r.F / w.F - 1), Math.abs(r.pF / w.pF - 1)), c.name);
+  for (const k of ["x", "y", "r"]) if (w[k]) note("fieldFit.changes", Math.max(Math.abs(r[k].d - w[k].d) / w[k].e, Math.abs(r[k].e / w[k].e - 1), Math.abs(r[k].p / w[k].p - 1)), `${c.name}, ${k}`); if (w.at) { if (r.at.top !== w.at.top) refBad.push(`fieldFit ${c.name}: its bottom for its top`); for (const k of ["x", "y", "v"]) if (w.at[k] != null) note("fieldFit.place", Math.max(Math.abs(r.at[k] - w.at[k]) / w.at["s" + k], Math.abs(r.at["s" + k] / w.at["s" + k] - 1)), `${c.name}, ${k}`); } } }
+
 /* ---- Two scans compared (OBJECTIVE_SPEC O.7): SciPy's tests and intervals, a ratio's interval by SciPy's p at its ends, the same emitters found
    by their places and NumPy's least squares through them (tools/ref/compare_fixtures.py) ---- */
 if (fixtures.compare) {

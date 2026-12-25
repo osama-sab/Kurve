@@ -3073,6 +3073,16 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-25: maps across the field (OBJECTIVE_SPEC O.6)
+
+- **The emitters in the colours of their values, the trend behind them in the same colours.** Where an emitter stands out from what is behind it, it departs from the trend; no second drawing of what is left over is needed. The emitters
+  have a light and a dark edge, so they are seen on any colour and in both themes.
+- **One quantity at a time.** Six small maps would fit no panel. The list keeps its choice, and *Plot it* takes out what is shown.
+- **Three numbers for the change**, along x, along y and to the edge, in the unit of the value and as a share of the mean. A tilt and a bowl have different causes (a tilted sample or beam; the lens), so they are not one number.
+- **The place only when it can be told.** A bowl less than three of its errors deep has its bottom anywhere; then no cross and no place are shown.
+- **Other scans folded away** under the numbers, by their names, each with how many emitters it gives. Most people have one scan.
+- **No reading of what is good.** The colour scale runs from the smallest to the largest value, dark to light, for every quantity alike.
+
 ### 2026-12-25: projections and encircled energy (OBJECTIVE_SPEC O.2b)
 
 - **Another drawing of the same emitter.** *Lines*, *Projections* and *Encircled energy* stand over the drawing in *One emitter*, as *Widths* and *Averaged spot* do in *Every emitter*. The shape, its place and the objective's numbers

@@ -1394,6 +1394,10 @@ graph first, with the taskbar kept at the bottom of the screen.
   there, never by their own (which sank the spot's feet: r80 2.5 % small). The page: `st.obvw` "l"|"p"|"e" (`obVw(st)`, `OB_VWS`, `[data-obw]`, each window's own), `st.obbg` {sid, v} (`obBg`, `[data-obn="bg"]`), `obRun`'s `vw`, `lev`, `ring`, `[data-obonly]` what each view shows, `obLevSay`, `obRingChart`, `obRingTable`,
   `encRow`, `obRingPlot` (a sheet and a figure of two graphs, one undo step), `obRingCopy`, rows `tr[data-emenc]` in the averaged spot's tables. `tools/ref/encircled_fixtures.py` → `fixtures/encircled.json`; ref-test's `regLevel`, `regSum.*`, `regRings.*`, `emitterMean.encircled`; the fuzzer's `regSum`, `regRings`; img-test's
   *Projections and encircled energy*.
+  **Across the field** (OBJECTIVE_SPEC O.6, its §13): in MAT, before *The averaged spot*, `fieldFit(P [{x, y, v}], {line})` (v = c + a·u + b·w + k(u² + w²) from the middle of the places' extent, by `lsqFit`, equal weights; → `{n, line, bowl, xm, ym, Rx, Ry, R, mean, sd, s, dof, b, V, x, y, r (each {d, e, p}), F, pF, fit,
+  lo, hi, at {x, sx, y, sy, v, sv, top, out}}` | `{n, fail}`), `fieldAt(F, x, y)`. The page (before *The averaged spot taken out*): `st.emvw` "f" (`emVw`, never in Compare), `st.fdq` the quantity (`fdQs`, `fdQ`, `fdVal`, `fdUnit`, `[data-obs="fdq"]`), `st.fdWith` other scans' ids (`[data-fds]`; each fitted by `emFitIn(id, "fd:" + id, …)`),
+  `fdRun` → `{q, z, pts, F, scans, wait}`, `fdMap` (`[data-fdp]`, `[data-fdi]` this scan's emitter, `[data-fdtrend]`, `[data-fdat]`, `[data-fdscan]`), `fdRows`, `fdSay`, `fdDraw`, `fdOut(id, copy)`. `tools/flows/scans.mjs`' `plane(name, {E, bg, nx, step, x0, y0, seed})` makes xy scans. `tools/ref/field_fixtures.py` →
+  `fixtures/field.json`; ref-test's and the fuzzer's `fieldFit`; img-test's *Across the field*.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4771,6 +4775,7 @@ the other window followed, the copy, undo, a reload; another place, a scan whose
 reload; the collar turned the other way compared, a good objective, a scan of the plane; 1024 and 390 px).
 `encircled.mjs` all the light in a shape (OBJECTIVE_SPEC §12: an emitter's projections and the radii that hold half and four fifths of its light, a background typed and taken back, dragged off and centred, a rectangle, the scan's corner, the copies, a cell typed over, undo, a reload; a depth scan's
 projections; the averaged spot's radii; 1024 and 390 px).
+`field.mjs` maps across the field (OBJECTIVE_SPEC §13: a wide scan whose spots widen and dim towards the edge, the width, the height and the background with their middle found, an emitter chosen on the map and one left out, the copies, undo, a reload; three small scans on one map; a depth scan's focus bent; 1024 and 390 px).
 `emitters.mjs` every emitter's and their averaged spot (OBJECTIVE_SPEC §8 and §10: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
 arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
@@ -7130,7 +7135,7 @@ fitted (Gaussian, Airy, Lorentzian, ridge, edge) beside what theory gives for th
 that does not follow the scan. Found on the way: Profile's fitted width had been 11 % too wide on average at the NV scan's cells, up to a third,
 from ImageJ's blurring reading of a line (corrected, one reading for both now); and a narrow window's image jumped down when the pointer entered
 it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked:
-asymmetry along the axis, projections and encircled energy (both done 25.12), maps across the field, brightness against power.
+asymmetry along the axis, projections and encircled energy, maps across the field (all done 25.12), brightness against power.
 
 Then, 24.12, the user's choice (*A table of …*): every emitter of a scan in one table (OBJECTIVE_SPEC §8), done the same day: each found and fitted in two dimensions, its FWHM along the scan's axes with its error,
 the averages of those ticked beside the theory, ringed on the image, copied out. Found on the way: the test's Gaussian, the fit to begin with, reads the theory's own spot 2 to 11 % narrower than its FWHM, so a perfect
@@ -7142,7 +7147,8 @@ story. Then, the same day, the averaged spot (§10): the emitters of a scan laid
 smoothing was first allowed by the fits' width, which a pattern that does not suit reads too wide, so the average took on half of its fault; it is allowed by the width the average itself shows.
 
 Then, 25.12, the user's word (*Do them in that order*): the four parts left of the objective test. The asymmetry along the axis (OBJECTIVE_SPEC §11), whose stories found an aberrated spot's own lobe taken for a second emitter; projections and
-encircled energy (§12), whose simulations found the averaged spot's feet a little too low in noisy scans, as each cell had been weighed by its own count. `tools/flows/asymmetry.mjs` and `encircled.mjs` the stories.
+encircled energy (§12), whose simulations found the averaged spot's feet a little too low in noisy scans, as each cell had been weighed by its own count; maps across the
+field (§13), whose reference found a wrong sign in an error the simulations had passed. `tools/flows/asymmetry.mjs`, `encircled.mjs` and `field.mjs` the stories.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7696,7 +7702,7 @@ user's choice; the objective test after FIJI_SPEC.
 - Objective test, Compare: two scans at a time; which scan is B and whether the same emitters are compared last as long as the page (the copy keeps the result); heights compare the light collected only at the same laser power,
   pinhole and time a cell, which Kurve cannot check; the same emitters are found from about six in both scans on, moved along the plane by any amount but turned by less than 5°, never mirrored; no saturation, no comparison of an xy scan with a depth scan
 - Objective test, every emitter: a pair closer than about 0.8 FWHM (or a faint one on coarse cells) reads as one long emitter, to be unticked; the ticks and the emitter chosen are the page's, not the project's (the copy
-  keeps them); a flat background over each fit; the averaged spot read along the scan's axes only (no turned profile), light spread past about 3 FWHMs not seen, its widths without an error under four emitters; no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
+  keeps them); a flat background over each fit; the averaged spot read along the scan's axes only (no turned profile), light spread past about 3 FWHMs not seen, its widths without an error under four emitters; the trend across the field a slope and one round bowl, an emitter in two scans counted twice; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
 - Objective test, one emitter: a spot taken as round with its centre on the line
   (off it, a Lorentzian or an Airy pattern reads too wide: Centre on the spot); the theory scalar, a point, an evenly filled lens, no
   polarisation, no refractive index mismatch (deep in diamond the axial width is longer), nothing for a turned line on a depth scan or for an

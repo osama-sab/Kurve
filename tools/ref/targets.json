@@ -144,6 +144,18 @@
  "emitterMean.encircled": {
   "tol": 1e-10
  },
+ "fieldFit": {
+  "tol": 1e-07
+ },
+ "fieldFit.trend": {
+  "tol": 1e-08
+ },
+ "fieldFit.changes": {
+  "tol": 1e-08
+ },
+ "fieldFit.place": {
+  "tol": 1e-08
+ },
  "emitterCompare.p": {
   "tol": 1e-12
  },
