@@ -126,7 +126,7 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
 fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
-averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11).
+averaged PSF 25.12 (§10). O.7 done 25.12 (§9). O.5's asymmetry done 25.12 (§11). O.2b done 25.12 (§12).
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -259,7 +259,7 @@ Without noise, spots of three shapes in cells of 2.3 and 6 to an FWHM, with a pa
 the width is right to 0.3 % on average; its error is 7 % too small, as an error told from so few is. 400 emitters take 0.4 s. `tools/flows/emitters.mjs` and `compare.mjs` do the task through the screen.
 
 **What it does not do**: it averages emitters of different sizes into one of their middle size (the table shows how much they differ); the level taken as zero is the mean 2.25 to 4 FWHMs out, so light spread further than that is not seen; a turned profile
-or the encircled energy is not read off it yet (the matrix it copies out can be measured).
+is not read off it (the matrix it copies out can be measured). Its encircled energy came the same day (§12).
 
 ## 11. Done 25.12: asymmetry along the axis <a id="11-done"></a>
 
@@ -288,3 +288,28 @@ grows with the aberration and turns with its sign, and the averaged spot's is th
 
 **Known limits**: on a scan with one or two emitters a lobe cannot be told from a second emitter, so nothing is split; at 1 radian the spot itself has two tops and its numbers mean little (χ²/ν says
 so); the theory beside it is the perfect objective's, not the one looking 5 µm deep into diamond, which is lopsided by itself.
+
+## 12. Done 25.12: projections and encircled energy <a id="12-done"></a>
+
+The second of the four parts left (*Do them in that order*): O.2b, what lies inside the shape taken together. A line sees a few cells through the middle; these see all the light.
+
+- In *One emitter*, over the drawing: *Lines* | ***Projections*** | ***Encircled energy***. The window opens on *Lines*, as before.
+- ***Projections***: the sum of the cells down each column and along each row of the shape, less the background, against the distance from its centre, with their errors. The FWHM beside
+  the theory's is the spot's, not the sum's: the pattern is added up over the very same cells before it is compared. On the NV scan its error is three quarters of the line's.
+- ***Encircled energy***: the counts by the radius, and under them the share of the light within it, the theory's dashed. In numbers the radii that hold 50 % and 80 %, with their errors, drawn on the image as circles. No pattern is fitted.
+  Read in the largest circle the shape holds; the light in it is 100 %, for the theory too.
+- **What the light is counted from** is said under the table: the mean of the cells between the shape's outline and one half as large again, those more than four standard deviations off (a neighbour) left out, its error carried into
+  every number. Another can be typed.
+- A **depth scan** has projections along x and z; the button for encircled energy is off there and its tooltip says why.
+- The **averaged spot** has the same two radii under its widths, beside the theory's, and *Compare* those of both scans.
+- *Plot it* takes out what is shown: the sums, how many cells are in each and their fits on a sheet and a graph; the two curves, their errors, the theory and the radii on a sheet and a figure of two graphs. Fixed copies, one undo step each. *Copy* the same as text.
+
+**A fault put right on the way.** The averaged spot's feet were a little too low in noisy scans: each cell was weighed by its own count, so one that happened to be low counted for more. At the widths it
+hardly showed, but the radius that holds 80 % of the light came out 2.5 % too small (2.5 of its errors). Each cell is now weighed by the count expected there; over 90 noisy scans the radii are right to 0.1 % on average.
+
+**Checked**: the level, the sums and their errors against NumPy to 3e-15; the fits against SciPy's to 1e-4 of an error; the mean about each circle against SciPy's spline to 6e-10, the light and radii to 5e-8;
+an Airy pattern's light within a radius against its closed form, 1 − J₀² − J₁², to 4e-5; 1 200 random cases the same. In simulations: five shapes, turned, on a known spot give the same widths and radii; a
+brighter neighbour beside the shape leaves the level alone; over 180 noisy confocal spots every error is the spread (0.95 to 1.12) with no bias. `tools/flows/encircled.mjs` does the task through the screen.
+
+**Known limits**: centre the shape on the spot first, since every radius grows away from it; another emitter inside the shape is counted as the spot's light; light spread evenly past the shape is taken for background, so
+two objectives are compared with one size of shape; a spot in cells of half its FWHM reads its radii 0.7 % off.

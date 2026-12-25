@@ -12,6 +12,11 @@ import emitter_fixtures as E
 
 here = os.path.dirname(os.path.abspath(__file__)); L4 = 4 * math.log(2); G = lambda q: np.exp(-L4 * q)
 
+def ringsum(g, r):
+    """The integral of g·r from the centre to each of r (evenly spaced from 0), g even about the centre: over each step the cubic through the four circles nearest, or the last four, integrated by its coefficients."""
+    n = len(r) - 1; f = np.concatenate([[-(g[1] * r[1])], g * r]); out = [0.0]   # f[k + 1] at circle k; before the centre f is odd
+    for i in range(1, n + 1): k = min(i - 2, n - 3); c = np.linalg.solve(np.vander(np.arange(4.0), 4, increasing=True), f[k + 1: k + 5]); a = i - 1 - k; out.append(out[-1] + (r[1] - r[0]) * sum(c[j] * ((a + 1) ** (j + 1) - a ** (j + 1)) / (j + 1) for j in range(4)))
+    return np.array(out)
 def average(m, rows, use, lam, noise, th, R=2.0):
     X, Y, Z = np.array(m["xs"]), np.array(m["ys"]), np.array(m["z"], float).reshape(m["ny"], m["nx"])
     med = lambda k: float(np.median([rows[i][k] for i in use])); wx, wy = med("wx"), med("wy"); GX, GY = np.meshgrid(X, Y)
@@ -21,7 +26,7 @@ def average(m, rows, use, lam, noise, th, R=2.0):
         far = lambda d: np.all([((GX - p["x"]) / wx) ** 2 + ((GY - p["y"]) / wy) ** 2 >= d * d for p in oth], axis=0) if oth else np.ones_like(u, bool)
         ring = (np.abs(u) <= 4) & (np.abs(w) <= 4) & (e >= 2.25 ** 2) & (e <= 16) & far(2.25); lev = Z[ring].mean() if ring.sum() >= 20 else q["B"]
         on = (np.abs(u) <= R) & (np.abs(w) <= R) & far(1.0); light = sum((p["A"] * G(((GX - p["x"]) / p["wx"]) ** 2 + ((GY - p["y"]) / p["wy"]) ** 2) for p in oth), np.zeros_like(u))
-        s = np.sqrt(np.maximum(Z, 1)) if noise == "counts" else np.full_like(Z, math.sqrt(float(np.median([rows[k]["chi2r"] for k in use]))))
+        s = np.sqrt(np.maximum(lev + light + q["A"] * G(((GX - q["x"]) / q["wx"]) ** 2 + ((GY - q["y"]) / q["wy"]) ** 2), 1)) if noise == "counts" else np.full_like(Z, math.sqrt(float(np.median([rows[k]["chi2r"] for k in use]))))
         for r, c in zip(*np.nonzero(on)): S.append((u[r, c], w[r, c], (Z[r, c] - lev - light[r, c]) / q["A"], (q["A"] / s[r, c]) ** 2, g, GX[r, c] - q["x"], GY[r, c] - q["y"]))
     S = np.array(S); U, Wv, V, K, g, dx, dy = S.T; L = round(2 * R / 0.25); h = 2 * R / L; nb = L + 3; t = -R + h * np.arange(-3, L + 4); k = K / K.mean()
     one = lambda p: BSpline.design_matrix(np.clip(p, -R, R), t, 3).toarray(); A = np.einsum("ij,ik->ijk", one(Wv), one(U)).reshape(len(U), -1)
@@ -44,8 +49,15 @@ def average(m, rows, use, lam, noise, th, R=2.0):
                 d[nm] = (e[0] - e[1]) * w; ends[nm] = e
             d["as"] = (sum(ends["w10"]) - sum(ends["w50"])) / (ends["w10"][0] - ends["w10"][1])   # its middle at a tenth less its middle at a half, over half its width at a tenth
             out.append(d)
+        out.append(enclosed(c))
         return out
-    allc = np.ones(len(U), bool); c = read(allc, V); T = nums(c); n = len(use); res = dict(n=n, cells=len(U), x=T[0], y=T[1])
+    # the light within a radius: the surface's mean about 48 places on each of 41 circles out to R of the smaller FWHM, over r·dr
+    Rm = R * min(wx, wy); er = Rm * np.arange(41) / 40; ang = (np.arange(48) + 0.5) * math.pi / 24
+    def share(g): F = ringsum(g, er); return F / F[-1]
+    def hold(F, lv): i = next(i for i in range(1, 41) if F[i] >= lv > F[i - 1]); return er[i - 1] + (lv - F[i - 1]) / (F[i] - F[i - 1]) * (er[i] - er[i - 1])
+    def enclosed(c):
+        u, w = np.outer(er, np.cos(ang)).ravel() / wx, np.outer(er, np.sin(ang)).ravel() / wy; F = share(np.einsum("ij,j->i", np.einsum("ij,ik->ijk", one(w), one(u)).reshape(len(u), -1), c).reshape(41, 48).mean(axis=1)); return {"f": F, "r50": hold(F, 0.5), "r80": hold(F, 0.8)}
+    allc = np.ones(len(U), bool); c = read(allc, V); T = nums(c); n = len(use); res = dict(n=n, cells=len(U), x=T[0], y=T[1], enc=dict(T[2], R=Rm)); tf = share(G((er / th[0]) ** 2)); res["enc"].update(tf=tf, t50=hold(tf, 0.5), t80=hold(tf, 0.8))
     for ax, nm in enumerate("xy"):
         w = (wx, wy)[ax]; res[nm]["th"], res[nm]["t50"], res[nm]["t10"] = G((grid * w / th[ax]) ** 2), th[ax], th[ax] * math.sqrt(math.log2(10))
         if n >= 4:
@@ -53,6 +65,7 @@ def average(m, rows, use, lam, noise, th, R=2.0):
             se = lambda f: np.sqrt((n - 1) / n * np.sum([(f(q[ax]) - np.mean([f(p[ax]) for p in J], axis=0)) ** 2 for q in J], axis=0)); res[nm]["e"], res[nm]["e50"] = se(lambda d: d["v"]), float(se(lambda d: d["w50"])); res[nm]["eas"] = float(se(lambda d: d["as"]))
         else:
             M = np.linalg.inv((A.T * k) @ A + lam * P + 1e-9 * np.eye(nb * nb)); H = np.einsum("ij,ik->ijk", one(np.zeros(121)) if ax == 0 else one(grid), one(grid) if ax == 0 else one(np.zeros(121))).reshape(121, -1) @ M @ (A.T * k); res[nm]["e"] = np.sqrt((H ** 2 / K).sum(1))
+    if n >= 4: se = lambda f: np.sqrt((n - 1) / n * np.sum([(f(q[2]) - np.mean([f(p[2]) for p in J], axis=0)) ** 2 for q in J], axis=0)); res["enc"].update(e=se(lambda d: d["f"]), e50=float(se(lambda d: d["r50"])), e80=float(se(lambda d: d["r80"])))
     plain = lambda q: {k: plain(v) for k, v in q.items()} if isinstance(q, dict) else [plain(v) for v in q] if isinstance(q, (list, np.ndarray)) else float(q) if isinstance(q, np.floating) else q
     return plain(res)
 

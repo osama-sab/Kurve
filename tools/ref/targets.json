@@ -114,6 +114,36 @@
  "emitterMean.asymmetry": {
   "tol": 1e-09
  },
+ "regLevel": {
+  "tol": 1e-12
+ },
+ "regSum.sums": {
+  "tol": 1e-12
+ },
+ "regSum.fit": {
+  "tol": 1e-05
+ },
+ "regSum.fit.theory": {
+  "tol": 0.001
+ },
+ "regRings.profile": {
+  "tol": 1e-06
+ },
+ "regRings.light": {
+  "tol": 1e-06
+ },
+ "regRings.radii": {
+  "tol": 1e-05
+ },
+ "regRings.theory": {
+  "tol": 1e-05
+ },
+ "regRings.airy": {
+  "tol": 0.0002
+ },
+ "emitterMean.encircled": {
+  "tol": 1e-10
+ },
  "emitterCompare.p": {
   "tol": 1e-12
  },

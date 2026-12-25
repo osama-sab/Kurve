@@ -452,6 +452,19 @@ if (fixtures.axis) { const SF = get("spotFit"), EF = get("emitterFit"), EM = get
   for (const c of F.average) { const r = EM(c.m, c.rows, c.o); for (const k of ["x", "y"]) note("emitterMean.asymmetry", Math.max(Math.abs(r[k].as - c.want[k].as), Math.abs(r[k].eas - c.want[k].eas)), `${c.name}, along ${k}`); }
 }
 
+/* ---- What lies inside a shape taken together (OBJECTIVE_SPEC O.2b): the level about it, its projections and their fits, the mean about circles and the
+   light within a radius against NumPy and SciPy's map_coordinates and least_squares, an Airy pattern's in closed form (tools/ref/encircled_fixtures.py) ---- */
+if (fixtures.encircled) { const RL = get("regLevel"), RS = get("regSum"), RR = get("regRings"), EM = get("emitterMean"), F = fixtures.encircled, big = (a) => Math.max(...a.map(Math.abs)), M = (m) => ({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z });
+  const far = (a, b) => { let e = 0; b.forEach((v, i) => { const d = Math.abs(a[i] - v); if (!(d <= e)) e = Number.isNaN(d) ? Infinity : d; }); return e; };
+  for (const c of F.cases) { const m = M(c.m), L = RL(m, c.o), w = c.level; if (L.fail || L.n !== w.n || L.of !== w.of) { refBad.push(`regLevel ${c.name}: ${L.fail || L.n + "/" + L.of + " cells"}`); continue; } note("regLevel", Math.max(Math.abs(L.b / w.b - 1), Math.abs(L.sb / w.sb - 1), Math.abs(L.sd / w.sd - 1)), c.name);
+    const o = Object.assign({}, c.o, L), S = RS(m, Object.assign({}, o, { fit: c.fit, deep: c.deep })); for (const k of ["x", "y"]) { const q = S[k], v = c.sums[k]; if (!q || q.n !== v.d.length || far(q.cells, v.cells)) { refBad.push(`regSum ${c.name} ${k}: ${S.fail || q && q.n}`); continue; } note("regSum.sums", Math.max(far(q.d, v.d) / big(v.d), far(q.v, v.v) / big(v.v), far(q.e, v.e) / big(v.e)), `${c.name}, ${k}`);
+      if (v.p) { if (!q.fit) { refBad.push(`regSum ${c.name} ${k}: ${q.fitFail}`); continue; } const f = q.fit, P = [f.p.d0, f.p.A, f.p.B, f.p.w], E = [f.e.d0, f.e.A, f.e.B, f.e.w]; note("regSum.fit" + (c.fit[k][0] === "c" ? ".theory" : ""), Math.max(...P.map((u, i) => Math.abs(u - v.p[i]) / v.pe[i]), ...E.map((u, i) => Math.abs(u / v.pe[i] - 1))), `${c.name}, ${k} (against its standard error)`); } }
+    if (!c.rings) continue; const R = RR(m, Object.assign(o, { th: c.th, w: c.w })), g = c.rings; if (R.fail || R.r.length !== g.r.length) { refBad.push(`regRings ${c.name}: ${R.fail || R.r.length + " circles"}`); continue; } const top = big(g.p);
+    note("regRings.profile", Math.max(far(R.r, g.r) / g.R, far(R.p, g.p) / top, far(R.e, g.e) / big(g.e)), c.name); note("regRings.light", Math.max(far(R.f, g.f), far(R.ef, g.ef) / big(g.ef), Math.abs(R.light / g.light - 1), Math.abs(R.slight / g.slight - 1), Math.abs(R.cut - g.cut)), c.name); note("regRings.radii", Math.max(...["r50", "e50", "r80", "e80"].map((k) => Math.abs(R[k] / g[k] - 1))), c.name); note("regRings.theory", Math.max(far(R.tf, g.tf), far(R.tp, g.tp) / big(g.tp), Math.abs(R.t50 / g.t50 - 1), Math.abs(R.t80 / g.t80 - 1)), c.name); }
+  { const c = F.airy, R = RR(M(c.m), Object.assign({}, c.o, { b: 0, sb: 0 })), at = (x) => { const i = Math.min(R.r.length - 2, Math.floor(x / R.R * (R.r.length - 1))), u = (x - R.r[i]) / (R.r[i + 1] - R.r[i]); return R.f[i] + u * (R.f[i + 1] - R.f[i]); }; c.r.forEach((x, i) => note("regRings.airy", Math.abs(at(x) - c.want[i]), `within ${x}`)); }
+  { const c = F.average, r = EM(c.m, c.rows, c.o).enc, w = c.want; note("emitterMean.encircled", Math.max(far(r.f, w.f), far(r.e, w.e), far(r.tf, w.tf), ...["r50", "e50", "r80", "e80", "t50", "t80"].map((k) => Math.abs(r[k] - w[k]))), "six emitters averaged"); }
+}
+
 /* ---- Two scans compared (OBJECTIVE_SPEC O.7): SciPy's tests and intervals, a ratio's interval by SciPy's p at its ends, the same emitters found
    by their places and NumPy's least squares through them (tools/ref/compare_fixtures.py) ---- */
 if (fixtures.compare) {

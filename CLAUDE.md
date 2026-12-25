@@ -1388,6 +1388,12 @@ graph first, with the taskbar kept at the bottom of the screen.
   scan seemed to have a second beside it (aberration's lobe): then none is split (`spotFit` stops at that, `ngl` its groups); a spot added in splitting has to lie on the cells fitted (`on(P)`); `emitterMean`'s `as`, `eas` per axis (the middle at a tenth less the middle at a half
   over half the width at a tenth: never from the flat top). The page: `emAvg`'s row `as` on depth scans, `asTip`, `meanAsTip`, `CMP_KEYS`' `as`. `tools/flows/scans.mjs` makes qudi scans for the stories (`depth`, `poisson`, `aberrated(sa)` spots of real spherical
   aberration). `tools/ref/axis_fixtures.py` → `fixtures/axis.json`; ref-test's `spotFit.asymmetry`, `lineScan.asymmetry`, `emitterMean.asymmetry`; img-test's *Asymmetry along the axis*.
+  **Projections and encircled energy** (OBJECTIVE_SPEC O.2b, its §12): in MAT, after `profCurve`'s kin, `regInR(sh)` (the largest circle about the centre inside the outline), `regSpan`, `regAxes(M)`, `regCells`, `regLevel(M, {x, y, sh, noise, t})` → `{b, sb, sd, n, of}` | `{fail}` (the cells
+  between the outline and 1.5 times it, those over 4 SDs from the median left out), `regSum(M, {x, y, sh, noise, t, b, sb, sd, deep, fit: {x, y}})` → `{x, y, cells, …}` each `{d, v, e, cells, fit}` (the pattern added up over the very same cells), `projCurve(r, d)`, `ringW(i, N)`, `ringSum(g, r)` (∫ g·r dr over
+  evenly spaced circles, fourth order: the trapezoid rule loses 0.2 to 1 % of a spot), `regRings(M, {…, th, w})` → `{R, r, p, e, f, ef, light, slight, r50, e50, r80, e80, tp, tf, t50, t80, cut}`, `riseTo(r, f, lv)`; `emitterMean`'s `enc` (scans of the plane), and its cells weighed by the counts expected
+  there, never by their own (which sank the spot's feet: r80 2.5 % small). The page: `st.obvw` "l"|"p"|"e" (`obVw(st)`, `OB_VWS`, `[data-obw]`, each window's own), `st.obbg` {sid, v} (`obBg`, `[data-obn="bg"]`), `obRun`'s `vw`, `lev`, `ring`, `[data-obonly]` what each view shows, `obLevSay`, `obRingChart`, `obRingTable`,
+  `encRow`, `obRingPlot` (a sheet and a figure of two graphs, one undo step), `obRingCopy`, rows `tr[data-emenc]` in the averaged spot's tables. `tools/ref/encircled_fixtures.py` → `fixtures/encircled.json`; ref-test's `regLevel`, `regSum.*`, `regRings.*`, `emitterMean.encircled`; the fuzzer's `regSum`, `regRings`; img-test's
+  *Projections and encircled energy*.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4763,6 +4769,8 @@ by its properties, line to area and back and profiled, a threshold's cells kept,
 the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
 `asymmetry.mjs` the asymmetry along the axis (OBJECTIVE_SPEC §11: a depth scan with 0.6 radians of spherical aberration, five emitters each found once, the averages, the list, the averaged spot against what the scan was made with, one emitter's line, the copies, undo, a
 reload; the collar turned the other way compared, a good objective, a scan of the plane; 1024 and 390 px).
+`encircled.mjs` all the light in a shape (OBJECTIVE_SPEC §12: an emitter's projections and the radii that hold half and four fifths of its light, a background typed and taken back, dragged off and centred, a rectangle, the scan's corner, the copies, a cell typed over, undo, a reload; a depth scan's
+projections; the averaged spot's radii; 1024 and 390 px).
 `emitters.mjs` every emitter's and their averaged spot (OBJECTIVE_SPEC §8 and §10: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
 arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
@@ -7122,7 +7130,7 @@ fitted (Gaussian, Airy, Lorentzian, ridge, edge) beside what theory gives for th
 that does not follow the scan. Found on the way: Profile's fitted width had been 11 % too wide on average at the NV scan's cells, up to a third,
 from ImageJ's blurring reading of a line (corrected, one reading for both now); and a narrow window's image jumped down when the pointer entered
 it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked:
-asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power.
+asymmetry along the axis, projections and encircled energy (both done 25.12), maps across the field, brightness against power.
 
 Then, 24.12, the user's choice (*A table of …*): every emitter of a scan in one table (OBJECTIVE_SPEC §8), done the same day: each found and fitted in two dimensions, its FWHM along the scan's axes with its error,
 the averages of those ticked beside the theory, ringed on the image, copied out. Found on the way: the test's Gaussian, the fit to begin with, reads the theory's own spot 2 to 11 % narrower than its FWHM, so a perfect
@@ -7132,6 +7140,9 @@ Then, 25.12, the user's choice (*Start with the test, then the averaged spot*): 
 differences with their intervals, the same emitters recognised in both and compared one by one, the scans' µm checked against each other. Its flow found the worker's waiting jobs lost when one was stopped. `tools/flows/compare.mjs` the
 story. Then, the same day, the averaged spot (§10): the emitters of a scan laid on their centres and averaged, finer than its cells and with no pattern fitted, beside the theory's; both scans' over each other in Compare. Found on the way: the
 smoothing was first allowed by the fits' width, which a pattern that does not suit reads too wide, so the average took on half of its fault; it is allowed by the width the average itself shows.
+
+Then, 25.12, the user's word (*Do them in that order*): the four parts left of the objective test. The asymmetry along the axis (OBJECTIVE_SPEC §11), whose stories found an aberrated spot's own lobe taken for a second emitter; projections and
+encircled energy (§12), whose simulations found the averaged spot's feet a little too low in noisy scans, as each cell had been weighed by its own count. `tools/flows/asymmetry.mjs` and `encircled.mjs` the stories.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7685,11 +7696,12 @@ user's choice; the objective test after FIJI_SPEC.
 - Objective test, Compare: two scans at a time; which scan is B and whether the same emitters are compared last as long as the page (the copy keeps the result); heights compare the light collected only at the same laser power,
   pinhole and time a cell, which Kurve cannot check; the same emitters are found from about six in both scans on, moved along the plane by any amount but turned by less than 5°, never mirrored; no saturation, no comparison of an xy scan with a depth scan
 - Objective test, every emitter: a pair closer than about 0.8 FWHM (or a faint one on coarse cells) reads as one long emitter, to be unticked; the ticks and the emitter chosen are the page's, not the project's (the copy
-  keeps them); a flat background over each fit; the averaged spot read along the scan's axes only (no turned profile, no encircled energy), light spread past about 3 FWHMs not seen, its widths without an error under four emitters; no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
+  keeps them); a flat background over each fit; the averaged spot read along the scan's axes only (no turned profile), light spread past about 3 FWHMs not seen, its widths without an error under four emitters; no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
 - Objective test, one emitter: a spot taken as round with its centre on the line
   (off it, a Lorentzian or an Airy pattern reads too wide: Centre on the spot); the theory scalar, a point, an evenly filled lens, no
   polarisation, no refractive index mismatch (deep in diamond the axial width is longer), nothing for a turned line on a depth scan or for an
-  edge; a shape needs X and Y in one unit, evenly spaced; its copy is a snapshot, not an analysis
+  edge; a shape needs X and Y in one unit, evenly spaced; its copy is a snapshot, not an analysis; encircled energy in the largest circle the shape
+  holds, about the shape's own centre, not of a depth scan; projections along the scan's axes only (not along a turned shape's)
 - qudi and ImageJ: qudi's classic and qudi-iqo-modules files are read (not qudi's HDF5 or NPY storage, a 3D scan, or a
   scan's pulsed or ODMR data); ImageJ's Measure, Find Maxima (its list of maxima: not the segmented image, the point selection
   or the count alone) and Plot Profile of a line, straight, segmented or freehand (no bent line wider than a pixel, no column

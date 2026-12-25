@@ -1147,6 +1147,54 @@ def mean_post(c, out):
             if not d1 <= e: e, at = d1, f"{k}.{n1}"
     return e, at
 POST["emitterMean"] = mean_post
+# What lies inside a shape taken together (OBJECTIVE_SPEC O.2b): a shape of any kind, size and turn on a noisy scan with one to three spots, off centre or over
+# the scan's edge, against NumPy and SciPy's spline (tools/ref/encircled_fixtures.py). The rings' spline rounds its far weights at 1e-9 and the reference's does not.
+def shape_case():
+    import encircled_fixtures as NFX
+    NFX.E.rng = rng; d = float(lognum(-2, 2)); nx, ny = int(rng.integers(12, 40)), int(rng.integers(12, 40)); ay = float(rng.choice([1.0, 0.6, 1.5])) * d; w = float(rng.uniform(2.4, 5)) * d; x0, y0 = float(rng.uniform(-50, 50)) * d, float(rng.uniform(-50, 50)) * ay
+    S = [dict(x=x0 + d * nx * float(rng.uniform(0.3, 0.7)), y=y0 + ay * ny * float(rng.uniform(0.3, 0.7)), A=float(lognum(1.5, 3.5)), wx=w, wy=w * float(rng.uniform(0.8, 1.2))) for _ in range(int(rng.integers(1, 4)))]
+    m = NFX.E.scan(nx, ny, d, ay, float(lognum(0.5, 2.5)), S, "peak", x0=x0, y0=y0); k = str(rng.choice(["circle", "square", "rect", "ellipse", "poly"])); size = min(nx * d, ny * ay) * float(rng.uniform(0.25, 0.8)); sh = dict(k=k, w=size, h=size * float(rng.uniform(0.5, 1.2)), turn=float(rng.uniform(-90, 90)))
+    if k == "poly": a = np.sort(rng.uniform(0, 2 * math.pi, 5)) + np.arange(5) * 1e-3; r = size * rng.uniform(0.3, 0.6, 5); sh["pts"] = [[float(q * math.cos(b)), float(q * math.sin(b))] for q, b in zip(r, a)]
+    if rng.random() < 0.2: m["z"][int(rng.integers(0, nx * ny))] = None
+    noise = str(rng.choice(["counts", "scatter", "rate"])); o = dict(x=S[0]["x"] + float(rng.uniform(-1, 1)) * d, y=S[0]["y"] + float(rng.uniform(-1, 1)) * ay, sh=sh, noise=noise, t=0.01 if noise == "rate" else None); return NFX, m, o
+def level_or(NFX, m, o):
+    try: q = NFX.level(m, o); return q if q["n"] >= 12 and q["sb"] > 0 else None
+    except Exception: return None
+@gen("regSum", 1e-9, 0.2)
+def _():
+    NFX, m, o = shape_case(); L = level_or(NFX, m, o) or dict(b=1.0, sb=0.1, sd=1.0); return [m, dict(o, b=L["b"], sb=L["sb"], sd=L["sd"], fit=dict(x="none", y="none"))], NFX.plain(NFX.sums(m, o, L)), "regSum"
+def region_post(c, out):
+    w = c["want"]
+    if w is None or not isinstance(out, dict): return (0.0, "") if w is None and isinstance(out, dict) and out.get("fail") else (float("inf"), f"none: {str(out)[:80]}")
+    if out.get("fail"): return (0.0, "said") if min(len(w["x"]["d"]), len(w["y"]["d"])) < 3 else (float("inf"), out["fail"])
+    e, at = 0.0, ""
+    for k in ("x", "y"):
+        q, v = out[k], w[k]
+        if len(q["d"]) != len(v["d"]) or list(q["cells"]) != list(v["cells"]): return float("inf"), f"{k}: other cells"
+        for f in ("d", "v", "e"):
+            big = max(max(abs(t) for t in v[f]), 1e-300); u = max(abs(a - b) for a, b in zip(q[f], v[f])) / big
+            if not u <= e: e, at = u, f"{k}.{f}"
+    return e, at
+POST["regSum"] = region_post
+@gen("regRings", 1e-6, 0.03)
+def _():
+    NFX, m, o = shape_case(); L = level_or(NFX, m, o) or dict(b=1.0, sb=0.1, sd=1.0); X, Y = np.array(m["xs"]), np.array(m["ys"]); R = NFX.inner(o["sh"]); a = np.linspace(0, 2 * math.pi, 721); clear = holdsall = True
+    # only circles that lie inside the scan with no empty cell near: the rest is refused or cut (as is one under two cells in radius), which the page says and img-test reads
+    mx, my = abs(X[1] - X[0]), abs(Y[1] - Y[0]); clear = o["x"] - R > X[0] and o["x"] + R < X[-1] and o["y"] - R > Y[0] and o["y"] + R < Y[-1] and None not in m["z"] and R > 2.01 * min(mx, my)
+    if not clear: o = dict(o, x=float(X.mean()), y=float(Y.mean()), sh=dict(k="circle", w=0.6 * min(np.ptp(X), np.ptp(Y)), h=0, turn=0)); m["z"] = [1.0 if v is None else v for v in m["z"]]
+    try: want = NFX.plain(NFX.rings(m, o, L, "peak", 0.3 * R))
+    except Exception: want = None
+    return [m, dict(o, b=L["b"], sb=L["sb"], sd=L["sd"], th="peak", w=0.3 * R)], want, "regRings"
+def ring_post(c, out):
+    w = c["want"]
+    if w is None or w["light"] <= 0: return 0.0, "no light"
+    if not isinstance(out, dict): return float("inf"), "none"
+    if out.get("fail"): return (0.0, "said") if w["light"] < 6 * w["slight"] else (float("inf"), out["fail"])
+    if len(out["r"]) != len(w["r"]): return float("inf"), f"{len(out['r'])} circles against {len(w['r'])}"
+    top = lambda k: max(abs(t) for t in w[k]); far = lambda k: max(abs(a - b) for a, b in zip(out[k], w[k])); f = max(1.0, top("f")); cond = max(1.0, (max(abs(v) for v in c["args"][0]["z"]) * len(w["r"])) / max(abs(w["light"]), 1e-300)) if "args" in c else 1.0
+    L = [("p", far("p") / top("p")), ("e", far("e") / top("e")), ("f", far("f") / f / cond), ("ef", far("ef") / top("ef") / cond), ("light", abs(out["light"] / w["light"] - 1) / cond)] + [(k, abs(out[k] / w[k] - 1) / cond) for k in ("r50", "r80") if out.get(k) and w.get(k)]
+    n, e = max(L, key=lambda q: q[1]); return e, n
+POST["regRings"] = ring_post
 # Two scans' emitters compared (OBJECTIVE_SPEC O.7): SciPy's tests, intervals and p at a ratio's ends (tools/ref/compare_fixtures.py), of 1 to 30 emitters a side.
 @gen("emitterCompare", 1e-9, 0.2)
 def _():

@@ -3073,6 +3073,17 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-25: projections and encircled energy (OBJECTIVE_SPEC O.2b)
+
+- **Another drawing of the same emitter.** *Lines*, *Projections* and *Encircled energy* stand over the drawing in *One emitter*, as *Widths* and *Averaged spot* do in *Every emitter*. The shape, its place and the objective's numbers
+  stay; only what is read off it changes, and the settings that belong to lines alone are put away with them.
+- **Two curves on one radius.** The counts by the radius say how the spot looks, the light within it how much is where. One above the other on one axis, a radius that holds 80 % can be looked up in both.
+- **Two radii, not a curve to read.** 50 % and 80 % are the two numbers optics quotes. They have their errors and the theory's beside them, and their circles on the image: the inner line whole, the outer dashed.
+- **The background said, not assumed.** Every one of these numbers hangs on what the light is counted from, so the line under the table says what that is, its error, and how many cells it left out. The field for another is
+  empty, with the one in use greyed in it.
+- **Off where it means nothing.** On a depth scan the button for encircled energy is off, and its tooltip gives the reason; a radius across x and z would be a number nobody asked for.
+- **Worked out where it is let go.** While the shape is dragged on a large scan the drawing waits for the end of the drag rather than stuttering behind the pointer.
+
 ### 2026-12-25: asymmetry along the axis (OBJECTIVE_SPEC O.5)
 
 - **A row, not a part.** It is one more quantity of the same emitters, so it stands under their widths in every place they are listed, on depth scans alone. Nothing to switch on.
