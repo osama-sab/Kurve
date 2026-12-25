@@ -59,7 +59,7 @@ Windows —.
 glass, Colour picker, segmented and freehand lines, arrows —; Kurve's Reader and X–Y lines beside.
 
 **Fiji's plugins** (Bio-Formats, TrackMate, Coloc 2, Trainable Weka Segmentation, Auto Local Threshold, Directionality,
-OrientationJ, Stitching, 3D Viewer, Skeleton analysis…) — none. Which matter is the user's (decision 6).
+OrientationJ, Stitching, 3D Viewer, Skeleton analysis…) — none. Which matter, and in what order: decision 6.
 
 **Kurve beyond ImageJ**, kept: Spots (2D Gaussians with errors), intensities with their shot noise, a profile's width fitted,
 the shift between scans, Find maxima's numbers, every result following its matrix.
@@ -84,8 +84,21 @@ the shift between scans, Find maxima's numbers, every result following its matri
 5. **A stack is a book's sheets of one size.** Image › Stacks acts on them (a slider under the image, Z Project, Plot Z-axis
    Profile, Make Montage, Reslice); Channels stays their composite. Whether a book's sheets are slices or channels is set per
    book (Fiji's hyperstacks), slices by default.
-6. **Fiji's plugins**: which, and in what order, is the user's. Proposed first: Auto Local Threshold, Coloc 2, Directionality;
-   Bio-Formats only for the file formats the user's instruments write.
+6. **Fiji's plugins** (chosen 25.12 for NV confocal scans, the user's word: *Fiji plugins, take example files for qudi scans that
+   involve NV centers to compare them*). In this order, each with what it is for on such a scan:
+   TrackMate's spot detector (emitters on an uneven glow), TrackMate's linking with StackReg and Correct 3D Drift (the same emitters
+   from scan to scan, and the scans laid on each other), Auto Local Threshold (what is bright for its surroundings), Coloc 2 (two
+   detectors, or two filters). Left until asked: Directionality and OrientationJ (fibres), Trainable Weka Segmentation, Stitching,
+   3D Viewer (Kurve has its own), Bio-Formats (only for formats the user's instruments write); ThunderSTORM and GDSC SMLM fit
+   single emitters, which Kurve's Spots and the objective test do already, with errors.
+8. **Written from the methods, not from the plugins' code** (proposed 25.12). ImageJ is in the public domain, so F.1 to F.7 follow its
+   source step by step. These plugins are GPL-3.0 (TrackMate, Auto Local Threshold, Coloc 2, ThunderSTORM, GDSC SMLM): a program
+   that copies their code has to be given out under the GPL. Kurve has no licence chosen yet, so nothing of theirs is copied: each
+   is written from its published method, checked against SciPy and by simulation. The numbers are then the method's, not promised to
+   be the plugin's to the last digit, and each command says so.
+9. **Real scans beside made ones** (proposed 25.12). Every slice is tried on a scan somebody took, not only on simulated ones: files
+   with a licence that allows it are kept in `tools/ref/qudi/real/` with their source; the others stay out of GitHub, in
+   `tools/ref/private/`.
 7. **The frequency domain has its own axes** (beyond ImageJ): an FFT's matrix is numbered in cycles per unit (1/µm), zero at its
    middle, and its readout says the period and the direction (ImageJ's *r = 12.8 p/c (1.63 µm/c), θ = 45°*).
 
@@ -128,11 +141,34 @@ the Text tool, Straighten, Tools and Gels, [second half](#f7b-done)). <a id="f7"
 Distribution, Set Scale, Calibrate, Label, Clear Results, a rectangle's profile; Straighten, the Text tool (F.6 left it: words on the image are
 a label, not a selection), Analyze › Tools' nine and Analyze › Gels.
 
-**F.8 Fiji's plugins**, as decision 6 says.
+**F.8 Fiji's plugins**, as decisions 6, 8 and 9 say. <a id="f8"></a> A **Plugins** menu on the image window after Analyze, as Fiji's, each
+command where Fiji files it.
+
+- **F.8a Spots of a size** (Plugins › Tracking, where TrackMate is). <a id="f8a"></a> TrackMate's detector: the scan filtered by the
+  Laplacian of a Gaussian tuned to the diameter asked for, a spot where the answer is highest among its neighbours, two within half
+  a diameter counted once. It takes no notice of what lies under a spot as long as that is level or a slope. Kurve adds: the answer
+  on the scale of the spot's height; the standard error of the height and of the position from the shot noise; a spot kept by how
+  many of its errors high it is; the diameter to begin with read from the scan. No width: that is a fit's, and a fit needs a
+  background it can describe (tried on the real scan below: the fit's flat background is wrong there, χ²/ν of 5 to 33).
+- **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration). <a id="f8b"></a> A stack's slices: each emitter
+  followed by the shortest moves (TrackMate's linking), the drift from all of them with its error, the slices moved onto the first.
+- **F.8c Auto Local Threshold** (Image › Adjust). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
+  Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
+  Particles.
+- **F.8d Coloc 2** (Analyze › Colocalization). <a id="f8d"></a> Two channels of a book over a region: Pearson's r, Manders' coefficients,
+  Costes' threshold and his randomisation, Li's ICQ, the scatter of the two.
+
+**What the first real scan showed** (25.12). `20230330-1113-04__confocal_xy_image_1.dat` from the test files of
+[qudi-hira-analysis](https://github.com/dineshpinto/qudi-hira-analysis) (Apache-2.0): qudi's classic format, 100 × 100 cells over
+10 µm, 10 ms a cell; a structure that glows at 10 to 30 thousand counts a second with brighter places on it, not single emitters on a
+dark field. Kurve reads the file as it is. Its emitter table finds one emitter there, 5.9 × 3.2 µm: it reads the spots' size from how far
+the highest place stands out over the scan's median, which the glow defeats. ImageJ's Find Maxima gives ten at a prominence of 8000.
+The detector of F.8a gives the bright places one sees, (4.86, 4.81), (9.03, 5.26), (6.38, 3.42), (7.41, 5.71), (6.17, 6.21) µm, each to a few
+nanometres to some tens. On the simulated scan of QUDI_SPEC it finds 12 of the 13 emitters, the pair 0.30 µm apart as one.
 
 ## 5. The order <a id="5-order"></a>
 
-F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, F.8 when its list is decided.
+F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d.
 
 ## 6. Done <a id="6-done"></a>
 
