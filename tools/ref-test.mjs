@@ -418,6 +418,21 @@ if (fixtures.spots) {
   }
 }
 
+/* ---- Spots of a size (FIJI_SPEC F.8a): detectSpots against the same definition in NumPy and SciPy (tools/ref/detect_fixtures.py), on made scans, on
+   the scan somebody took (tools/ref/qudi/real) and the simulated NV scan, both read by Kurve's own reader; noise-free spots against their truth; the plain filter
+   against scipy.ndimage.gaussian_laplace ---- */
+if (fixtures.detect) {
+  const DS = get("detectSpots"), LR = get("logResp"), QF = get("qudiFile"), MA = get("matAxis"), F = fixtures.detect;
+  const fromFile = (c) => { const q = QF(readFileSync(join(here, "ref", "qudi", ...c.file.split("/")), "utf8"), c.file.split("/").pop()); return { nx: q.nx, ny: q.ny, xs: MA(q.x, q.nx), ys: MA(q.y, q.ny), z: q.z }; };
+  for (const c of [...F.cases, ...F.files]) {
+    const m = c.m || fromFile(c), r = DS(m, c.o), w = c.want; if (r.fail) { refBad.push(`detectSpots ${c.name}: ${r.fail}`); continue; }
+    note("detectSpots.count", r.spots.length === w.length ? 0 : 1, `${c.name}: ${r.spots.length} against ${w.length}`); if (r.spots.length !== w.length) continue;
+    let ev = 0, ee = 0, at = ""; r.spots.forEach((s, i) => { const q = w[i]; for (const k of ["x", "y", "h"]) { const d = Math.abs(s[k] - q[k]) / (q["s" + k] || Math.abs(q[k]) + 1); if (d > ev) { ev = d; at = `spot ${i + 1} ${k}`; } } for (const k of ["sx", "sy", "sh"]) ee = Math.max(ee, (s[k] == null) !== (q[k] == null) ? Infinity : q[k] == null ? 0 : Math.abs(s[k] / q[k] - 1)); });
+    note("detectSpots.values", ev, `${c.name}, ${at} (against its standard error)`); note("detectSpots.errors", ee, c.name);
+  }
+  for (const c of F.truth) { const r = DS(c.m, c.o); let e = r.spots && r.spots.length === c.want.length ? 0 : Infinity; for (const w of c.want) { const s = (r.spots || []).slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; if (s) e = Math.max(e, Math.abs(s.x - w.x), Math.abs(s.y - w.y), Math.abs(s.h / w.A - 1)); } note("detectSpots.truth", e, `${c.name} (cells, and the height's share)`); }
+  for (const c of F.laplace) { const R = LR(Float64Array.from(c.z), c.nx, c.ny, c.s, c.s).R, top = Math.max(...c.want.map(Math.abs)); note("logResp.scipy", Math.max(...c.want.map((v, i) => Math.abs(v - R[i]))) / top, `σ ${c.s} cells, against its largest answer`); }
+}
 /* ---- Every emitter of a scan (OBJECTIVE_SPEC O.4): spotFit's "cut" shape with its patterns against SciPy's least_squares from the
    same definitions, the theory's own pattern against its integrals, and scans with no noise against what they were made of
    (tools/ref/emitter_fixtures.py) ---- */

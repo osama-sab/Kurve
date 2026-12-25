@@ -1403,6 +1403,14 @@ graph first, with the taskbar kept at the bottom of the screen.
   laser power in mW (`matClean`, `matKept`, Images to stack). The page (before *Across the field*): `st.obmd` "pow", `PW_U`, `obPref().pwu`, `pwNum`, `pwRead` (a power in the file's name or header), `pwOf`, `pwScans`, `pwOn` (`st.pwT` ticks by hand), `pwType`, `pwRun` (each scan's emitters by `emFitIn(id, "pw:" + id)`, then
   `emitterPower` in the worker, `st.pwR`, `st.pwJob`), `pwQs`, `pwStats`, `pwChart` (`[data-pwe]`, `[data-pwbg]`), `mxPwDraw` (`input[data-pwp]`, `[data-pws]`, `tr[data-pwq]`), `pwOut(id, copy)`. The model `satbg` (*Saturation on a rising background*, after `mm`) for a measured curve. `scans.mjs`' `saturated(name, {P, E, bg,
   shift})`. `tools/ref/laser_fixtures.py` → `fixtures/laser.json` (`power.json` is sample size's); ref-test's `satFit.*`, `emitterPower.*`; the fuzzer's `satFit`, `emitterPower`; img-test's *Brightness against the laser's power*.
+  **Spots of a size, on a glow** (FIJI_SPEC F.8a; the user's request of 25.12, *Fiji plugins … qudi scans that involve nv centers*; TrackMate's LoG detector written from the method, never from
+  its GPL code: FIJI_SPEC decision 8): in MAT, last, `LOG_D` (a diameter over σ, 2√2), `LOG_FW` (over a Gaussian's FWHM, 1.201), `logKer(s, h, x0)` → `{h, g, l}` (G and −2σ²·G″ along an axis for a
+  place x0 between the cells, l's moments put right: a level and a slope answer 0), `mirIdx`, `sepConv(z, nx, ny, kx, ky)` (mirrored about the edge cells), `logResp(z, nx, ny, sx, sy)`, `logSetup`, `logFill`
+  (empty cells), `logVar`, `logPeaks`, `detectSpots(M, {d, snr (5), hmin, noise, t, dark})` → `{spots [{x, sx, y, sy, h, sh, snr, c, r, edge}] from the highest, d, sx, sy (cells), close, empty, area}` | `{fail}` (each place
+  climbed to the top of the response by Newton's method; a place on the edge to a cell, `sx` null), `logSize(M, o)` the size read from the scan (scale space; null when nothing answers), `SPOT_LMAX`. In ANA `logspots`
+  (`typed`; `p.mat`, `d`, `snr`, `hmin`, `noise`, `t`, `dark`; the section `sn`, `sd`, `shmed`, `snmed`, `sdens`; `report.spt` as Spots', so its overlay, `spxShow` and `spxPlot`); its form `#aLGm`, `#aLGd`, `#aLGs`, `#aLGh`,
+  `#aLGn`, `#aLGt`, `#aLGk`, `#aLGmsg` the count; `lspStart(sid)`. The window's **Plugins** menu (`MX_MENUS`, `mxMenuItems(id, "plugins")`): Tracking › Spots of a size…. `tools/ref/qudi/real/` holds real scans with their licence and
+  `SOURCES.md`. `tools/ref/detect_fixtures.py` → `fixtures/detect.json` (its `detect` the fuzzer's `detectSpots`); ref-test's `detectSpots.*`, `logResp.scipy`; img-test's *Spots of a size, on a glow*.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -2003,7 +2011,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   Shift and Ctrl with them, Delete, Ctrl+A/C/V, a drag, headers selecting rows and columns, tabs with a double click to
   rename and a right-click menu), `matMenuItems(sid)` (Data › Matrix for the matrix in front, the cells' and tabs' right-click),
   **Fiji's menus on the window** (FIJI_SPEC F.1): the bar `.mxbar` is `.mxmenus` (`role=menubar`; `MX_MENUS` `[key, label, tooltip]`: file, edit,
-  image, process, analyze; a button `.mxmb[data-mxm]`, the Process one also `data-mxproc`; ← and → between them), the tools, the cell's
+  image, process, analyze, plugins; a button `.mxmb[data-mxm]`, the Process one also `data-mxproc`; ← and → between them), the tools, the cell's
   address and value (the Cells view), Plot, then Image and Cells; `mxMenuItems(id, k)` each menu in Fiji's order and names (File: New
   matrix…, Open a picture…, Save as › TIFF and PNG, Delete; Edit: Undo, Copy, Selection › Select all, Select none, Add to manager; Image:
   Adjust › Brightness/Contrast… (`mxBcOpen`), Threshold… (`mxThOpen`), Size… (Resample), Properties… (`matDimsDlg`), Color
@@ -4774,6 +4782,8 @@ angle, the magnifying glass, Restore selection, the manager's names, a reload; t
 circle cut out with Alt, the ring measured; a circle of 1 µm by Specify, a band by its dialog with Cancel, a mask of it and the selection
 back; each fit of an area drawn by hand, the dialogs showing what they make as it is typed, points on a rim with one taken out, a line typed
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
+`sizespots.mjs` spots of a size (FIJI_SPEC F.8a: a real qudi scan that glows, Plugins › Tracking, the size and the pixel time read, a size and a word refused, a height asked for, the rings, the positions plotted, a cell typed over
+followed and undone, a reload; the simulated NV scan's emitters where they were put; the dialog and the bar at 1024 and 390 px).
 `compare.mjs` two objectives compared (OBJECTIVE_SPEC §9: the NV scan beside a sharper, brighter one of the same place moved, the differences and their intervals, the same emitters one by one, each scan's own NA typed, an emitter left out in
 the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
 `asymmetry.mjs` the asymmetry along the axis (OBJECTIVE_SPEC §11: a depth scan with 0.6 radians of spherical aberration, five emitters each found once, the averages, the list, the averaged spot against what the scan was made with, one emitter's line, the copies, undo, a
@@ -6121,6 +6131,7 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   found, 5e-9 from statsmodels: near a kink of the median (the middle residual changing places) each round closed only 9 % of
   the gap, and it needed 245. The limit is 1000 rounds, and a fit that reaches it says it did not settle. A limit on rounds is
   set from the slowest case measured, not from the typical one.
+- **A method tested on made scans is tested on what was thought of.** Every emitter's finder was right on hundreds of simulated scans, all of them dark between the spots; the first real scan glowed. A real file is tried before a method is called done, and the simulations then take what it showed.
 - **Two implementations agreeing is not a reference.** The fixture's "Gander, Golub and Strebel's ellipse" had two of its eight
   points transposed; Kurve, SciPy's least squares and its ODR all agreed on the ellipse through the wrong points, and only the
   paper's printed values (2.6996, 3.8160, 6.5187, 3.0319, 0.3596 rad) showed it. A published example is checked against what is
@@ -7133,7 +7144,7 @@ measured chosen from ImageJ's list, limited to the threshold or read from anothe
 scale from a line of known length; Calibrate; a rectangle's profile; a Text tool; Straighten; Analyze › Tools' nine (XY coordinates, box counting,
 line graphs read off a picture, the calibration bar, the grid, windows in step) and Gels. Every number ImageJ 1.54f's (two more ports in Python,
 which found four mistakes). Its flow found the image window's foot taking a second line in the middle of a drag, so the image moved under the
-pointer: one line now, whatever it says. `tools/flows/analyze.mjs` and `analyze2.mjs` the stories. F.8, Fiji's plugins, waits for the user's list.
+pointer: one line now, whatever it says. `tools/flows/analyze.mjs` and `analyze2.mjs` the stories. F.8, Fiji's plugins, was chosen the day after.
 
 Then, 23.12, the user's choice: *Objective test* (OBJECTIVE_SPEC, the user's request of 17.12 and its answers). Done the same day for one
 emitter: a shape by its size where it is clicked, the counts along the lines through it beside the image as it moves, averaged over a width,
@@ -7156,6 +7167,10 @@ Then, 25.12, the user's word (*Do them in that order*): the four parts left of t
 encircled energy (§12), whose simulations found the averaged spot's feet a little too low in noisy scans, as each cell had been weighed by its own count; maps across the
 field (§13), whose reference found a wrong sign in an error the simulations had passed. and brightness against the laser's power (§14), where a check
 before building found that heights fitted plainly put the saturation power 47 % too high. `tools/flows/asymmetry.mjs`, `encircled.mjs`, `field.mjs` and `power.mjs` the stories.
+
+Then, 25.12, the user's request: *Fiji plugins, take example files for qudi scans that involve nv centers to compare them*. Four chosen for such scans (FIJI_SPEC F.8, its decisions 6, 8 and 9): spots by their size (TrackMate's detector), the same spots
+from scan to scan, Auto Local Threshold, Coloc 2; written from the published methods, as the plugins are GPL. The first real scan found (Apache-2.0, kept in `tools/ref/qudi/real/`) glows by itself: the emitter table, tested only on dark fields, finds one emitter
+6 µm wide there. F.8a done the same day; reading its peak by a parabola, as is usual, was up to 0.07 of a cell off, so it is read between the cells. `tools/flows/sizespots.mjs` the story.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7674,6 +7689,8 @@ user's choice; the objective test after FIJI_SPEC.
   (not kept in colour); a formula reads x, y, i, j, constants and other matrices of the same size, cell by cell (no
   neighbours, no sums over a row); a matrix's graph draws it alone (no curves beside it, no readers, no cuts of it as a
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
+- Spots of a size (F.8a): one size at a time, places and heights only (no width: a fit's flat background is wrong on a glow); TrackMate itself was never run beside it; the objective test's *Every emitter* and Spots still take the
+  background as flat and dark, and on a glowing scan the first finds the glow (one emitter 6 µm wide on the real scan)
 - Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
   Image no Type, Show Info or Overlay (nor Flatten: texts, bars and grids stay over the values);
   Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's eleven and Kurve's two

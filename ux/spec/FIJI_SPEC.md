@@ -144,7 +144,7 @@ a label, not a selection), Analyze › Tools' nine and Analyze › Gels.
 **F.8 Fiji's plugins**, as decisions 6, 8 and 9 say. <a id="f8"></a> A **Plugins** menu on the image window after Analyze, as Fiji's, each
 command where Fiji files it.
 
-- **F.8a Spots of a size** (Plugins › Tracking, where TrackMate is). <a id="f8a"></a> TrackMate's detector: the scan filtered by the
+- **F.8a Spots of a size** (done 25.12: [Done](#f8a-done); Plugins › Tracking, where TrackMate is). <a id="f8a"></a> TrackMate's detector: the scan filtered by the
   Laplacian of a Gaussian tuned to the diameter asked for, a spot where the answer is highest among its neighbours, two within half
   a diameter counted once. It takes no notice of what lies under a spot as long as that is level or a slope. Kurve adds: the answer
   on the scale of the spot's height; the standard error of the height and of the position from the shot noise; a spot kept by how
@@ -171,6 +171,26 @@ nanometres to some tens. On the simulated scan of QUDI_SPEC it finds 12 of the 1
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.8a, 25.12** <a id="f8a-done"></a>: **Plugins** on the image window after Analyze, its *Tracking* holding **Spots of a size…** (also Analyze ›
+Image and Data › Matrix). The diameter starts from the scan itself (the size at which its brightest spots answer strongest), the noise from the
+header; a spot is kept by how many of its own errors high it is, and by a height if one is typed. A row a spot: X, Y and the height with
+their errors, the nearest other spot, whether it lies at the edge; ringed on the image in cyan, on its map, and plotted.
+
+*Between the cells.* The usual reading, a parabola through the answers about the highest cell, put a spot two or three cells wide up to 0.07 of a
+cell off and its height up to 10 % low. Here the filter is worked out for a place anywhere and its answer climbed to the top by Newton's
+method: exact from 2.5 cells across up. The filter's weights are put right so that a level and a slope answer exactly 0 on the cells there are.
+
+*Checked* against the same definition in NumPy and SciPy (`tools/ref/detect_fixtures.py`) on six made scans, the real one and the simulated NV
+scan: the same spots, places and heights within 1.4 millionths of their errors; 750 random scans within 7 millionths; the plain filter
+against `scipy.ndimage.gaussian_laplace`. By simulation (`tools/img-test.mjs`): over 400 Poisson scans at each of three brightnesses the
+scatter of X, Y and the height is 0.89 to 1.06 of the error stated; a level of fifty times the spot and a slope under it change nothing;
+no spot in thirty empty scans. `tools/flows/sizespots.mjs` is the story, on the real scan.
+
+*What it does not do.* TrackMate itself was not run beside it (its program is not run here); its DoG and other detectors, its median filter
+and its thresholds on other features are not made. The height is a little high for the faintest spots (the highest of several places is
+taken): 0.1 to 0.2 of its error at four times the noise. Texture finer than the size asked for still answers on a real glow: a height is
+what tells it from the emitters.
 
 **F.7, its second half, 24.12** <a id="f7b-done"></a>: the **Text** tool (after the Wand: a click types a text there, a drag moves it, a
 double-click edits it; its size in the image's pixels, colour, background, alignment, angle); Edit › Selection › **Straighten…** (a band

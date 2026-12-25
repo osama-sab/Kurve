@@ -1124,6 +1124,32 @@ def spot_post(c, out):
                 if q > e: e, at = q, "as"
     return e, f"{at} {e:.2e} of its error"
 POST["spotCut"] = spot_post
+# Spots of a size (FIJI_SPEC F.8a): random scans, cells of either shape and direction, empty cells, dark spots, against tools/ref/detect_fixtures.py: every spot's
+# place and height against its standard error, and the errors.
+@gen("detectSpots", 2e-4, 0.1)
+def _():
+    import detect_fixtures as DFX
+    d0 = float(lognum(-2, 2)); dx, dy = d0 * (-1 if rng.random() < 0.3 else 1), d0 * float(rng.uniform(0.7, 1.4)); nx, ny = int(rng.integers(12, 34)), int(rng.integers(12, 34)); noise = str(rng.choice(["counts", "rate", "scatter"])); t = 0.01 if noise == "rate" else 1.0
+    w = float(rng.uniform(2.6, 6)) * d0; bg = float(lognum(0.5, 3)) / t; x0, y0 = float(rng.uniform(-50, 50)) * d0, float(rng.uniform(-50, 50)) * d0; dark = rng.random() < 0.2
+    S = [dict(x=x0 + dx * float(rng.uniform(0, nx - 1)), y=y0 + dy * float(rng.uniform(0, ny - 1)), A=(30 * bg ** 0.5 if noise == "counts" else 0.5 * bg) * float(lognum(0, 1)), w=w * float(rng.uniform(0.7, 1.4))) for _ in range(int(rng.integers(1, 7)))]
+    if dark: S = [dict(s, A=min(s["A"], 0.6 * bg)) for s in S]
+    m = DFX.scene(rng, nx, ny, dx, dy, S, bg, (float(rng.uniform(-0.5, 0.5)) * bg / (nx * d0), 0.0), noise=noise, x0=x0, y0=y0, t=t, holes=int(rng.integers(0, 12)) if rng.random() < 0.4 else 0, dark=dark)
+    if noise != "scatter": m["z"] = [None if v is None else max(v, 0.0) for v in m["z"]]
+    o = dict(d=w * 1.2 * float(rng.uniform(0.8, 1.3)), noise=noise, t=t, snr=float(rng.uniform(3, 8)), dark=bool(dark)); return [m, o], DFX.detect(m, o), "detectSpots"
+def detect_post(c, out):
+    if not isinstance(out, dict) or out.get("spots") is None: return float("inf"), f"no answer: {str(out)[:90]}"
+    W, G = c["want"], out["spots"]; e, at = 0.0, ""
+    # a place at the very limit (its height a rounding from what is asked, or two at half a diameter) may fall either way
+    if len(W) != len(G): return float("inf"), f"{len(G)} spots against {len(W)}"
+    for w in W:
+        s = min(G, key=lambda q: math.hypot(q["x"] - w["x"], q["y"] - w["y"]))
+        for k in ("x", "y", "h"):
+            if w["s" + k] is None: continue
+            if s.get("s" + k) is None: return float("inf"), f"{k} without its error"
+            for q in (abs(s[k] - w[k]) / w["s" + k], abs(s["s" + k] / w["s" + k] - 1)):
+                if q > e: e, at = q, k
+    return e, f"{at} {e:.2e} of its error"
+POST["detectSpots"] = detect_post
 # Emitters averaged (OBJECTIVE_SPEC O.4): 1 to 9 of random size, brightness and place, against the same surface solved with SciPy's B-splines
 # (tools/ref/average_fixtures.py), each profile's values, its errors and widths where cells lie.
 @gen("emitterMean", 1e-7, 0.02)

@@ -3073,6 +3073,21 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-25: spots of a size, on a glow (FIJI_SPEC F.8a)
+
+- **A Plugins menu with one thing in it.** People who know Fiji look for TrackMate under Plugins › Tracking. The command is there, and also
+  under Analyze › Image with Kurve's other spots, for those who do not. Its name says what it does; its tooltip says TrackMate, which is what
+  Find a command searches.
+- **The size is asked for, and answered first.** The one number the method needs starts from the scan's own brightest spots, so the first count is
+  already sensible; a start of 10, as a fixed number would be, is wrong in µm and in cells.
+- **Two limits, in words that say of what.** *Above its error* tells a spot from the noise; *Height, at least* tells it from the texture of a
+  real glow. One combined score would hide which of the two decided.
+- **No width is given, and the help says why.** On the real scan a fit's flat background was wrong and its widths with it. A number that means
+  nothing there is left out rather than marked.
+- **The bar keeps one row at 1024 px.** A sixth menu made two. Below 720 px of window the tools and the menus' words stand closer still.
+- **A method is named, not borrowed.** The report says the filter is TrackMate's method and Kurve's own program: the plugin's numbers are not
+  promised to the last digit, as ImageJ's own are.
+
 ### 2026-12-25: brightness against the laser's power (OBJECTIVE_SPEC O.6)
 
 - **A part of its own, not a drawing of Every emitter.** It needs several scans and a number typed for each, so it has a list of them at its top. The list folds away when it is filled.

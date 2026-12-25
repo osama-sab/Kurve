@@ -82,6 +82,8 @@ column, SciPy's map_coordinates of order 3 for a turned line, the mean across a 
 with SciPy's least_squares through those weights and the samples' covariance, on the NV scan, an edge in counts and noise-free spots between
 the cells, and works out a confocal objective's widths from the scalar theory by quad: `fixtures/profile.json`, judged by ref-test's
 `lineScan.*`, `besselJ1` (mpmath) and `confFwhm.*`.
+`tools/ref/detect_fixtures.py` (FIJI_SPEC F.8a) is the detector of spots of a size written again in NumPy and SciPy, on made scans, on a real qudi
+scan (`tools/ref/qudi/real/`, its source and licence in `SOURCES.md` there) and on the simulated one.
 `tools/ref/shift_fixtures.py` (QUDI_SPEC Q.8) is the registration of two scans in NumPy, written from Guizar-Sicairos, Thurman and
 Fienup (2008), on synthetic scans and a back scan of the NV scan: `fixtures/shift.json`, judged by ref-test's `regShift.*`.
 `tools/ref/ij_display.py` (IMAGE_SPEC I.3) is ImageJ 1.54f's display of a 32-bit image written again in Python from its source (read as

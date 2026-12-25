@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const get = loadKurve(process.argv[2] || join(here, "..", "kurve.html"));
 const spotFit = get("spotFit"), mul = get("mulberry32"), pois = get("poissonRand"), matAxis = get("matAxis");
 // the sections, each in a process of its own and four at once (ONLY="A line" runs those so named, here)
-const SECTIONS = ["Shapes by their size, and what stands out on a line", "Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "Every emitter of a scan: honest errors", "Every emitter of a scan: one or two", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands", "Asymmetry along the axis", "Projections and encircled energy", "Across the field", "Brightness against the laser's power"];
+const SECTIONS = ["Shapes by their size, and what stands out on a line", "Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "Every emitter of a scan: honest errors", "Every emitter of a scan: one or two", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands", "Asymmetry along the axis", "Projections and encircled energy", "Across the field", "Brightness against the laser's power", "Spots of a size, on a glow"];
 if (!process.env.ONLY) { const { spawn } = await import("node:child_process"); const out = [], left = SECTIONS.map((n, i) => [n, i]); let bad = 0, good = 0;
   const one = ([n, i]) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { env: { ...process.env, ONLY: n } }); let t = ""; p.stdout.on("data", (d) => t += d); p.stderr.on("data", (d) => t += d);
     p.on("close", (code) => { const m = /(\d+) passed, (\d+) failed/.exec(t); if (m) { good += +m[1]; bad += +m[2]; } else { bad++; t += `\n  FAIL the section stopped (code ${code})\n`; } out[i] = t.replace(/\n*\d+ passed, \d+ failed\s*$/, "\n"); done(); }); });
@@ -401,6 +401,33 @@ if (want("Edit › Selection (FIJI_SPEC F.6): random selections through random c
   check("the hull by sorting is ImageJ's walk round 3000 random clouds, corner for corner", bad === 0, bad);
   const far = { nx: 30, ny: 20, x: { a: 0, b: 29 }, y: { a: 0, b: 19 }, z: Array(600).fill(1) }, huge = { kind: "poly", pts: [[-9e6, -9e6], [9e6, -9e6], [9e6, 9.7], [-9e6, 9.7]] }, inv = S(far, huge, "inverse", {});
   check("an outline far past the image still holds the cells it covers: its inverse is the rows it leaves", !inv.fail && inv.roi.kind === "rect" && Math.min(inv.roi.y0, inv.roi.y1) === 10 && Math.max(inv.roi.y0, inv.roi.y1) === 19, JSON.stringify(inv)); }
+}
+
+if (want("Spots of a size, on a glow")) { console.log("Spots of a size, on a glow (FIJI_SPEC F.8a)");
+  const DS = get("detectSpots"), LZ = get("logSize"), FW = get("LOG_FW"), QF = get("qudiFile"), rnd = mul(812), n = 31, ax = grid(n, 0, 1);
+  const pull = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1))]; };
+  // a spot somewhere between the cells on a level and a slope, 400 Poisson scans: value less truth over the stated error
+  for (const [w, A, B, g] of [[3, 200, 20, 0.2], [2.6, 80, 60, 0.6], [4, 60, 100, 0.8]]) { const px = [], py = [], ph = []; let lost = 0;
+    for (let k = 0; k < 400; k++) { const x = 15 + rnd() - 0.5, y = 15 + rnd() - 0.5, z = []; for (const v of ax) for (const u of ax) z.push(pois(B + g * (u - 15) - g / 2 * (v - 15) + A * Math.exp(-L16 * ((u - x) ** 2 + (v - y) ** 2) / (w * w)), rnd));
+      const s = (DS({ nx: n, ny: n, xs: ax, ys: ax, z }, { d: w * FW, snr: 4, noise: "counts" }).spots || []).find((q) => Math.hypot(q.x - x, q.y - y) < w / 2); if (!s || s.sx == null) { lost++; continue; } px.push((s.x - x) / s.sx); py.push((s.y - y) / s.sy); ph.push((s.h - A) / s.sh); }
+    const [mx, sx] = pull(px), [my, sy] = pull(py), [mh, sh] = pull(ph);
+    check(`${w} cells wide, ${A} counts on ${B} and a slope: the scatter of X, Y and the height is the stated error's (${sx.toFixed(2)}, ${sy.toFixed(2)}, ${sh.toFixed(2)} of it), no bias in place`, [sx, sy, sh].every((v) => v > 0.88 && v < 1.13) && Math.abs(mx) < 0.18 && Math.abs(my) < 0.18 && Math.abs(mh) < 0.35 && lost < 12, JSON.stringify({ mx, my, mh, sx, sy, sh, lost })); }
+  // what lies under the spots does not matter while it is level or a slope: the same spots, to rounding
+  { const z0 = [], z1 = []; for (const v of ax) for (const u of ax) { const q = 100 * Math.exp(-L16 * ((u - 14.3) ** 2 + (v - 16.2) ** 2) / 9); z0.push(q); z1.push(q + 5000 + 40 * u - 25 * v); }
+    const o = { d: 3 * FW, snr: 0, hmin: 20 }, a = DS({ nx: n, ny: n, xs: ax, ys: ax, z: z0 }, o).spots[0], b = DS({ nx: n, ny: n, xs: ax, ys: ax, z: z1 }, o).spots.sort((p, q) => Math.hypot(p.x - 14.3, p.y - 16.2) - Math.hypot(q.x - 14.3, q.y - 16.2))[0];
+    check("a level of 50 times the spot's height and a slope under it change nothing", Math.hypot(a.x - b.x, a.y - b.y) < 1e-6 && Math.abs(a.h - b.h) < 1e-5 && Math.hypot(a.x - 14.3, a.y - 16.2) < 1e-4, JSON.stringify([a, b])); }
+  // noise alone: hardly ever a spot at five times the error
+  { let c = 0; for (let k = 0; k < 30; k++) { const z = []; for (let i = 0; i < 64 * 64; i++) z.push(pois(15, rnd)); c += DS({ nx: 64, ny: 64, xs: grid(64, 0, 1), ys: grid(64, 0, 1), z }, { d: 3.5, noise: "counts" }).spots.length; } check(`30 empty scans of 64 × 64 cells at 15 counts: ${c} spots in all`, c <= 3, c); }
+  const file = (f) => { const q = QF(readFileSync(join(here, "ref", "qudi", ...f.split("/")), "utf8"), f.split("/").pop()); return { nx: q.nx, ny: q.ny, xs: matAxis(q.x, q.nx), ys: matAxis(q.y, q.ny), z: q.z }; };
+  // the scan somebody took: the brightest cells one sees, found first; the size read from it
+  { const M = file("real/20230330-1113-04__confocal_xy_image_1.dat"), d = LZ(M, { noise: "rate", t: 0.01 }), t0 = Date.now(), r = DS(M, { d: 0.46, noise: "rate", t: 0.01 }), ms = Date.now() - t0, near = (x, y) => r.spots.slice(0, 6).some((s) => Math.hypot(s.x - x, s.y - y) < 0.2);
+    check(`the real qudi scan (a glow with brighter places on it): size ${d.toFixed(2)} µm read from it, its five brightest places among the first six spots, in ${ms} ms`, d > 0.38 && d < 0.56 && near(4.85, 4.8) && near(9.03, 5.25) && near(6.38, 3.42) && near(6.25, 6.23) && near(7.3, 5.7), JSON.stringify([d, r.spots.slice(0, 6)])); }
+  // the simulated scan of NV centres, whose truth is known: 13 emitters, two of them 0.30 µm apart
+  { const M = file("nv/20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), tr = JSON.parse(readFileSync(join(here, "ref", "fixtures", "spots.json"), "utf8")).scan.truth, d = LZ(M, { noise: "rate", t: 0.01 }), r = DS(M, { d: 0.42, noise: "rate", t: 0.01 }), T = tr;
+    const off = T.map((e) => Math.min(...r.spots.map((s) => Math.hypot(s.x - e.x, s.y - e.y)))).sort((a, b) => a - b);
+    check(`the simulated NV scan: size ${d.toFixed(2)} µm, ${r.spots.length} spots for 13 emitters (the pair 0.30 µm apart is one), eleven within ${(off[10] * 1000).toFixed(0)} nm of their truth`, d > 0.36 && d < 0.5 && r.spots.length === 12 && off[10] < 0.03, JSON.stringify(off)); }
+  { const M = { nx: n, ny: n, xs: ax, ys: ax, z: ax.flatMap(() => ax.map((u) => 5 + (u % 3))) }, f = (o, m) => DS(m || M, o).fail || "";
+    check("refused in words: no size, a size under two cells, one past the scan, a rate with no pixel time, counts below zero, X not even", /diameter is a number/.test(f({})) && /smaller than two cells/.test(f({ d: 1 })) && /larger than the scan/.test(f({ d: 99 })) && /pixel time/.test(f({ d: 4, noise: "rate" })) && /below zero/.test(f({ d: 4, noise: "counts" }, { ...M, z: M.z.map((v) => v - 6) })) && /not evenly spaced/.test(f({ d: 4 }, { ...M, xs: ax.map((v) => v * v) })), JSON.stringify([f({}), f({ d: 1 }), f({ d: 99 }), f({ d: 4, noise: "rate" }), f({ d: 4, noise: "counts" }, { ...M, z: M.z.map((v) => v - 6) }), f({ d: 4 }, { ...M, xs: ax.map((v) => v * v) })])); }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

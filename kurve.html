@@ -590,6 +590,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .mx-b{container:mxb/inline-size}
 /* a narrow window keeps the bar to one row: the tools closer together, Plot by its picture */
 @container mxb (max-width:820px){.mx-b .mxbar{gap:var(--sp-1);padding-inline:var(--sp-2)} .mxbar .seg.mini.mxtools button{padding-inline:6px;min-width:0} .mxbar .mxmenus .mxmb{padding-inline:var(--sp-1)} .mxbar .btn[data-mxplot]{font-size:0;gap:0;padding-inline:var(--sp-2)} .mxbar .seg.mini.mxview-sw button{padding-inline:var(--sp-2)}}
+@container mxb (max-width:720px){.mxbar .seg.mini.mxtools{gap:1px;padding-inline:2px} .mxbar .seg.mini.mxtools button{padding-inline:5px} .mxbar .mxmenus .mxmb{padding-inline:3px} .mxbar .seg.mini.mxview-sw button{padding-inline:var(--sp-1)}}
 .mxtools button[data-more]{position:relative}
 .mxtools button[data-more]::after{content:"";position:absolute;right:2px;bottom:2px;border:solid transparent;border-width:0 0 4px 4px;border-bottom-color:currentColor}
 .mxmenus{display:inline-flex;align-items:center;gap:0;min-width:0}
@@ -11191,6 +11192,22 @@ ANA_KINDS.spots={label:"Spots (Kurve)", base:"Spots", typed:true, typedWhat:"a m
         z[k]=p.out==="model"?v:M.z[k]-v; }); });
       mat={nx:M.nx,ny:M.ny,x:matAxisOf(M.xs),y:matAxisOf(M.ys),z,xname:M.xname||"X",xunit:xu,yname:M.yname||"Y",yunit:yu,zname:p.out==="model"?"Model":"Residual",zunit:zu}; }
     return {tables:[{cols}],report:{sections:secs,method,spt:{mat:p.mat||null,el,spots:ok.slice(0,2000).map(s=>[s.x,s.y,el?s.w1:s.w,el?s.w2:s.w,el?s.th:0])}},notes,mat}; }};
+// Spots of one size (FIJI_SPEC F.8a): detectSpots' spots, a row each, and the summary.
+ANA_KINDS.logspots={label:"Spots of a size", base:"Spots of a size", typed:true, typedWhat:"a matrix",
+  help:"Spots found by their size on an uneven background, the way Fiji's TrackMate detects them (the Laplacian of a Gaussian): where each is and how high above what lies under it, each with a standard error; a glow or a slope under them does not matter",
+  heavy(p,ins){ const q=ins.find(q=>q.mat); return !!q&&q.mat.z.length>250000; },
+  run(ins,p){ p=p||{}; const mq=ins.find(q=>q.mat); if(!mq) return {fail:"Its matrix has been deleted."}; const M=mq.mat, xu=M.xunit||"", yu=M.yunit||"", zu=M.zunit||"", U=(n,u)=>u?`${n} (${u})`:n;
+    if(xu!==yu) return {fail:"X and Y are in different units, so a diameter means nothing."}; const dk=!!p.dark, r=detectSpots({nx:M.nx,ny:M.ny,xs:M.xs,ys:M.ys,z:M.z},{d:+p.d,snr:p.snr,hmin:p.hmin,noise:p.noise||"scatter",t:+p.t,dark:dk}); if(r.fail) return {fail:r.fail};
+    const cols=[], secs=[], notes=[], L=r.spots, hs=L.map(s=>s.h).sort((a,b)=>a-b), nn=L.map((s,i)=>{ let m=Infinity; L.forEach((q,j)=>{ if(j!==i) m=Math.min(m,Math.hypot(q.x-s.x,q.y-s.y)); }); return Number.isFinite(m)?m:null; }); L.forEach((s,i)=>{ s.n=i+1; s.nn=nn[i]; });
+    const nw=nn.filter(v=>v!=null).sort((a,b)=>a-b), hn=dk?"Depth":"Height";
+    anaTab("Spots",[["n","Spots"],["d",U("Diameter",xu)],["hmed",U(hn+", median",zu)],["nmed",U("Nearest spot, median",xu)],["dens",xu?`Spots per ${xu}²`:"Spots per unit area"]],[{n:L.length,d:r.d,hmed:hs.length?quantileSorted(hs,0.5):null,nmed:nw.length?quantileSorted(nw,0.5):null,dens:r.area>0?L.length/r.area:null}],cols,secs,"s");
+    anaTab("",[["n","Spot"],["x",U("X",xu)],["sx",U("SE of X",xu)],["y",U("Y",yu)],["sy",U("SE of Y",yu)],["h",U(hn,zu)],["sh",U("SE of "+hn.toLowerCase(),zu)],["snr",hn+" over its error"],["nn",U("Nearest spot",xu)],["edge","At the edge"]],L,cols,[]);
+    cols.forEach(c=>{ if(c.k==="x") c.role="x"; if(c.k==="y") c.role="y"; if(c.k==="sy"){ c.role="e"; c.of="y"; } if(c.k==="sx"){ c.role="e"; c.of="y"; c.ax="x"; } });
+    if(!L.length) notes.push(`No place answers by ${fmt(r.snr,3)} times its error${+p.hmin>0?` and ${fmt(+p.hmin,4)}${zu?" "+zu:""}`:""}.`); if(r.close) notes.push(`${r.close} place${r.close===1?"":"s"} within half a diameter of a higher one left out.`); if(r.empty) notes.push(`${r.empty} empty cell${r.empty===1?"":"s"} filled with the mean of the cells about ${r.empty===1?"it":"them"} for the filter.`);
+    if(L.some(s=>s.sx==null)) notes.push("A spot whose highest answer is on the scan's edge has its position to a cell only, with no error.");
+    const nz=r.noise==="rate"?`each cell's shot noise, √N over the pixel time ${fmt(r.t,6)} s`:r.noise==="counts"?"each cell's shot noise, √N":"one noise for every cell, Immerkær's estimate from the scan";
+    const method=`${dk?"Dark spots":"Spots"} of ${fmt(r.d,4)}${xu?" "+xu:""} across on ${mq.name} (${M.ny} × ${M.nx}): the scan filtered by the Laplacian of a Gaussian of σ = d/(2√2) (${fmt(r.sx,3)} × ${fmt(r.sy,3)} cells), scaled so that a Gaussian spot of that size (FWHM d/${fmt(LOG_FW,4)}) answers with its height; a spot where the answer is highest among its eight neighbours and at least ${fmt(r.snr,3)} times its standard error, two within half a diameter counted once, its place and height where the answer between the cells is highest. Standard errors from ${nz}, carried through the filter's weights. The method of Fiji's TrackMate (its LoG detector), written from the method and not from its code.`;
+    return {tables:[{cols}],report:{sections:secs,method,spt:{mat:p.mat||null,el:false,spots:L.slice(0,2000).map(s=>[s.x,s.y,r.d,r.d,0])}},notes}; }};
 // The shift between two scans (QUDI_SPEC Q.8): shiftFit's shift with its error, in cells and in the matrices' units; optionally the
 // second scan moved onto the first, or the first less it, as a matrix.
 ANA_KINDS.shift={label:"Shift between scans (Kurve)", base:"Shift", typed:true, typedWhat:"two matrices",
@@ -11544,7 +11561,7 @@ ANA_KINDS.ijparticles={label:"Analyze particles (ImageJ)", base:"Particles", typ
     return {tables:[{cols}],report:{sections:secs,method:method_,ijpa:{mat:p.mat||null,polys:r.rows.slice(0,2000).map(q=>q.poly),labels:r.rows.slice(0,2000).map(q=>[q.x,q.y,q.n])}},notes,mat}; }};
 /* What an analysis of another's results reads (a.in.res): its table as an input {which: "r", name, kind, cols [{k, name, vals}]}; RES_MAIN
    the columns of its rows (not its summary's, a histogram's or its settings'). */
-const RES_MAIN={ijrois:k=>k!=="nm"&&k!=="kind",ijparticles:k=>IJ_PA_COLS.some(e=>e[0]===k)&&k!=="n"||k==="frac"||k==="slice",ijmaxima:k=>["x","y","v"].includes(k),spots:k=>["x","y","w","w1","w2","th","A","B","I","tA","chi2r"].includes(k)};
+const RES_MAIN={ijrois:k=>k!=="nm"&&k!=="kind",ijparticles:k=>IJ_PA_COLS.some(e=>e[0]===k)&&k!=="n"||k==="frac"||k==="slice",ijmaxima:k=>["x","y","v"].includes(k),spots:k=>["x","y","w","w1","w2","th","A","B","I","tA","chi2r"].includes(k),logspots:k=>["x","y","h","snr"].includes(k)};
 const resIn=ins=>ins.find(q=>q.which==="r");
 const resCols=R=>R?R.cols.filter(c=>(RES_MAIN[R.kind]||(()=>true))(c.k)&&c.vals.some(v=>typeof v==="number"&&Number.isFinite(v))):[];
 ANA_KINDS.ijsum={label:"Summary (ImageJ)", base:"Summary", typed:true, typedWhat:"a table of results",
@@ -14577,6 +14594,66 @@ function ijReslice(Zs,W,H,o){ const f=Math.fround, N=Zs.length, flip=!!o.flip, r
     if(inSp!==1.0){ const w2=rot?ijJint(N*inSp):len, h2=rot?len:ijJint(N*inSp); if(!(w2>=1&&h2>=1)) return {fail:"The slices' spacing makes the slice less than a pixel."}; ip=ijResize(ip,iw,ih,w2,h2,"bilinear"); iw=w2; ih=h2; }
     slices.push(ip); SW=iw; SH=ih; x1+=xI; x2+=xI; y1+=yI; y2+=yI; }
   return {slices,W:SW,H:SH,n:nOut,ortho:!anyI}; }
+/* Spots of one size on an uneven background (FIJI_SPEC F.8): the Laplacian of a Gaussian, the detector Fiji's TrackMate begins with, written from the
+   method (Marr and Hildreth 1980; Lindeberg 1998), not from its code. With σ = d/(2√2), d the diameter looked for (a disc of that size answers
+   strongest; a Gaussian spot's is 1.2 times its FWHM), each cell's response is Σ k·z with k = −2σ²·∇²G: the height a Gaussian spot of that
+   size there would have, whatever level or slope lies under it (k adds up to 0 over the cells, and so does k times X or Y). The scan is carried on past its
+   edges by mirroring; an empty cell takes the mean of the cells about it, weighted by G. */
+const LOG_D=2*Math.SQRT2, LOG_FW=LOG_D/2.3548200450309493;   // the diameter over σ, and over a Gaussian's FWHM
+const SPOT_LMAX=5000;   // the most places that may answer
+// The filter along one axis for a place x0 of a cell off the window's middle: G over the cells i = −h…h (u = i − x0), adding up to 1, and l the samples of −2σ²·G″ put right by a
+// parabola times G so that over these very cells Σl = 0, Σu·l = 0 and Σu²·l = −4σ², as the curve itself has: a level and a slope answer exactly 0, however few cells a spot has.
+function logKer(s,h,x0){ h=h||Math.max(2,Math.ceil(5*s)); x0=x0||0; const n=2*h+1, g=new Array(n), l=new Array(n); let t=0; for(let i=0;i<n;i++){ const u=i-h-x0; t+=g[i]=Math.exp(-u*u/(2*s*s)); } let a=0, b=0, c=0, d=0;
+  for(let i=0;i<n;i++){ const u=i-h-x0, w=g[i]/=t, q=u*u; a+=u*w; b+=q*w; c+=q*u*w; d+=q*q*w; }   // Σw = 1, a, b, c, d the first four moments: (p + q·u + r·u²)·w
+  const D=b*d-c*c-a*(a*d-b*c)+b*(a*c-b*b), S=-4*s*s, p=S*(a*c-b*b)/D, q=S*(a*b-c)/D, r=S*(b-a*a)/D; for(let i=0;i<n;i++){ const u=i-h-x0; l[i]=(p+q*u+r*u*u)*g[i]; } return {h,g,l}; }
+const mirIdx=(i,n)=>{ if(n===1) return 0; const p=2*(n-1); i=((i%p)+p)%p; return i<n?i:p-i; };
+function sepConv(z,nx,ny,kx,ky){ const hx=(kx.length-1)/2, hy=(ky.length-1)/2, a=new Float64Array(nx*ny), b=new Float64Array(nx*ny), row=new Float64Array(nx+2*hx);
+  for(let r=0;r<ny;r++){ for(let i=0;i<row.length;i++) row[i]=z[r*nx+mirIdx(i-hx,nx)]; for(let c=0;c<nx;c++){ let s=0; for(let j=0;j<kx.length;j++) s+=kx[j]*row[c+j]; a[r*nx+c]=s; } }
+  const w=new Int32Array(ny+2*hy); for(let i=0;i<w.length;i++) w[i]=mirIdx(i-hy,ny)*nx;
+  for(let r=0;r<ny;r++) for(let j=0;j<ky.length;j++){ const k=ky[j], q=w[r+j], o=r*nx; for(let c=0;c<nx;c++) b[o+c]+=k*a[q+c]; } return b; }
+function logResp(z,nx,ny,sx,sy){ const X=logKer(sx), Y=logKer(sy), a=sepConv(z,nx,ny,X.l,Y.g), b=sepConv(z,nx,ny,X.g,Y.l); for(let i=0;i<a.length;i++) a[i]+=b[i]; return {R:a,X,Y}; }
+function logSetup(M,o){ const nx=M.nx, ny=M.ny, z=M.z, X=M.xs||matAxis(M.x,nx), Y=M.ys||matAxis(M.y,ny); if(!(nx>=5&&ny>=5)) return {fail:"Spots of a size need a matrix of five cells by five at least."};
+  const dx=(X[nx-1]-X[0])/(nx-1), dy=(Y[ny-1]-Y[0])/(ny-1); for(const [v,n,d,w] of [[X,nx,dx,"X"],[Y,ny,dy,"Y"]]) for(let i=1;i<n;i++) if(Math.abs(v[i]-v[i-1]-d)>1e-3*Math.abs(d)) return {fail:`${w}'s values are not evenly spaced, so a size in cells is no one size.`};
+  const noise=["rate","counts"].includes(o.noise)?o.noise:"scatter", t=+o.t, v=new Float64Array(nx*ny), bad=[]; let neg=false;
+  for(let i=0;i<v.length;i++){ const q=z[i]; if(q==null||!Number.isFinite(q)) bad.push(i); else { v[i]=o.dark?-q:q; if(q<0) neg=true; } }
+  if(v.length-bad.length<25) return {fail:"The matrix has too few cells with a value."}; if(noise==="rate"&&!(t>0)) return {fail:"The shot noise of a count rate needs the pixel time, above 0 s."};
+  if(noise!=="scatter"&&neg) return {fail:"A count is below zero, so its shot noise means nothing: take the noise from the scatter."};
+  return {nx,ny,X,Y,dx,dy,adx:Math.abs(dx),ady:Math.abs(dy),noise,t,v,bad}; }
+function logFill(S,sx,sy){ if(!S.bad.length) return S.v; const v=S.v.slice(), m=new Float64Array(v.length).fill(1); for(const i of S.bad){ v[i]=0; m[i]=0; } let left=S.bad;
+  for(let k=1;left.length&&k<=64;k*=2){ const a=sepConv(v,S.nx,S.ny,logKer(sx*k).g,logKer(sy*k).g), b=sepConv(m,S.nx,S.ny,logKer(sx*k).g,logKer(sy*k).g), nxt=[]; const w=[]; for(const i of left) if(b[i]>1e-3) w.push([i,a[i]/b[i]]); else nxt.push(i); for(const [i,q] of w){ v[i]=q; m[i]=1; } left=nxt; } return v; }
+// The noise of a cell, squared: its shot noise, or Immerkær's one figure for the scan.
+function logVar(S,v){ const n=v.length, q=new Float64Array(n); if(S.noise==="scatter"){ const z=Array.from(v), s=immerkaer(z,S.nx,S.ny); q.fill(s*s); return q; } const k=S.noise==="rate"?S.t:1; for(let i=0;i<n;i++) q[i]=Math.max(Math.abs(v[i])*k,1)/(k*k); return q; }
+function logPeaks(R,nx,ny){ const P=[]; for(let r=0;r<ny;r++) for(let c=0;c<nx;c++){ const i=r*nx+c, v=R[i]; if(!(v>0)) continue; let ok=true; for(let a=-1;a<=1&&ok;a++) for(let b=-1;b<=1;b++){ if(!a&&!b) continue; const y=r+a, x=c+b; if(y<0||x<0||y>=ny||x>=nx) continue; const u=R[y*nx+x]; if(a<0||a===0&&b<0?u>=v:u>v){ ok=false; break; } } if(ok) P.push(i); } return P; }
+/* detectSpots(M, {d, snr (5), hmin, noise, t, dark}) → {spots [{x, sx, y, sy, h, sh, snr, c, r, edge}] from the highest, d, σ in cells, found, close (left out: within half a diameter of a
+   higher one), cells} or {fail}. A spot is a cell whose response is above its eight neighbours', at least snr of its own errors and hmin high; its
+   place the top of the response between the cells, found by Newton's method (a parabola through the cells about it, as is usual, is up to 0.07 of a cell off for a spot two cells wide, and its
+   height 10 % low); the errors the cells' noise carried through the sums. */
+function detectSpots(M,o){ o=o||{}; const d=+o.d, S=logSetup(M,o); if(S.fail) return S; if(!(d>0)) return {fail:"The spots' diameter is a number above 0."};
+  const {nx,ny,X,Y,dx,dy,adx,ady}=S, sx=d/LOG_D/adx, sy=d/LOG_D/ady, snr=o.snr>=0&&o.snr!==""&&o.snr!=null?+o.snr:5, hmin=+o.hmin>0?+o.hmin:0;
+  if(sx<0.6||sy<0.6) return {fail:`Spots of ${fmt(d,4)} are smaller than two cells across: ${fmt(0.6*LOG_D*Math.max(adx,ady),3)} at least here.`}; if(d>Math.max(nx*adx,ny*ady)) return {fail:`Spots of ${fmt(d,4)} are larger than the scan.`};
+  const v=logFill(S,sx,sy), L=logResp(v,nx,ny,sx,sy), R=L.R, V=logVar(S,v), KX=L.X, KY=L.Y, sq=a=>a.map(q=>q*q), pr=(a,b)=>a.map((q,i)=>q*b[i]);
+  const va=sepConv(V,nx,ny,sq(KX.l),sq(KY.g)), vb=sepConv(V,nx,ny,pr(KX.l,KX.g),pr(KY.l,KY.g)), vc=sepConv(V,nx,ny,sq(KX.g),sq(KY.l)), bad=new Uint8Array(nx*ny); S.bad.forEach(i=>{ bad[i]=1; });
+  let P=logPeaks(R,nx,ny).filter(i=>!bad[i]&&R[i]>=0.7*hmin&&R[i]>=0.6*snr*Math.sqrt(va[i]+2*vb[i]+vc[i])); if(P.length>SPOT_LMAX) return {fail:`${P.length.toLocaleString("en")} places answer, more than ${SPOT_LMAX.toLocaleString("en")}: look for larger spots, or ask for more than ${fmt(snr,3)} times the noise.`};
+  // Each place read between the cells: the filter worked out for a place anywhere (logKer's x0), its answer climbed to the top by Newton's method; then the cells' noise through the filter's
+  // weights there and through their slopes (a mirrored cell counted once, with its weights added).
+  P.sort((a,b)=>R[b]-R[a]||a-b); const Q=[], hx=KX.h+2, hy=KY.h+2, E=1e-3, NX=2*hx+1, NY=2*hy+1; let close=0;
+  for(const i of P){ const c=i%nx, r=(i-c)/nx, ci=Array.from({length:NX},(_,k)=>mirIdx(c+k-hx,nx)), ri=Array.from({length:NY},(_,k)=>mirIdx(r+k-hy,ny)*nx);
+    const at=(x0,y0)=>{ const kx=[-E,0,E].map(e=>logKer(sx,hx,x0+e)), ky=[-E,0,E].map(e=>logKer(sy,hy,y0+e)), A=[0,0,0,0,0,0,0,0,0]; for(let a=0;a<NY;a++) for(let e=0;e<3;e++){ let L=0, G=0; const l=kx[e].l, g=kx[e].g, o=ri[a]; for(let b=0;b<NX;b++){ const z=v[o+ci[b]]; L+=z*l[b]; G+=z*g[b]; } for(let f=0;f<3;f++) A[3*f+e]+=L*ky[f].g[a]+G*ky[f].l[a]; }
+      return {kx,ky,h:A[4],gx:(A[5]-A[3])/(2*E),gy:(A[7]-A[1])/(2*E),a:(A[5]-2*A[4]+A[3])/(E*E),b:(A[8]-A[6]-A[2]+A[0])/(4*E*E),e:(A[7]-2*A[4]+A[1])/(E*E)}; };
+    let ex=0, ey=0, q=at(0,0), ok=c>0&&r>0&&c<nx-1&&r<ny-1; const q0=q; for(let k=0;ok&&k<30;k++){ const D=q.a*q.e-q.b*q.b; if(!(q.a<0&&D>0)){ ok=false; break; } let p=-(q.e*q.gx-q.b*q.gy)/D, s=-(q.a*q.gy-q.b*q.gx)/D; const f=Math.min(1,0.5/Math.max(Math.abs(p),Math.abs(s),1e-300)); p*=f; s*=f; ex+=p; ey+=s; if(Math.abs(ex)>1.5||Math.abs(ey)>1.5){ ok=false; break; } q=at(ex,ey); if(Math.abs(p)<1e-9&&Math.abs(s)<1e-9) break; }
+    if(!ok){ ex=0; ey=0; q=q0; }
+    const W=new Map(); for(let a=0;a<NY;a++) for(let b=0;b<NX;b++){ const w=(e,f)=>q.kx[e].l[b]*q.ky[f].g[a]+q.kx[e].g[b]*q.ky[f].l[a], k=ri[a]+ci[b]; let u=W.get(k); if(!u) W.set(k,u=[0,0,0]); u[0]+=w(1,1); u[1]+=(w(2,1)-w(0,1))/(2*E); u[2]+=(w(1,2)-w(1,0))/(2*E); }
+    let v0=0, vx=0, vy=0, vxy=0; W.forEach((u,k)=>{ const s=V[k]; v0+=u[0]*u[0]*s; vx+=u[1]*u[1]*s; vy+=u[2]*u[2]*s; vxy+=u[1]*u[2]*s; }); const sh=Math.sqrt(v0), h=q.h; if(!(h>=snr*sh&&h>=hmin&&h>0)) continue;
+    const D=q.a*q.e-q.b*q.b, x=X[c]+ex*dx, y=Y[r]+ey*dy; if(Q.some(u=>(u.x-x)**2+(u.y-y)**2<d*d/4)){ close++; continue; }
+    Q.push({x,sx:ok?Math.sqrt(Math.max(0,q.e*q.e*vx-2*q.e*q.b*vxy+q.b*q.b*vy))/D*adx:null,y,sy:ok?Math.sqrt(Math.max(0,q.a*q.a*vy-2*q.a*q.b*vxy+q.b*q.b*vx))/D*ady:null,h,sh,snr:h/sh,c,r,edge:c*adx<d/2||r*ady<d/2||(nx-1-c)*adx<d/2||(ny-1-r)*ady<d/2?1:0}); }
+  Q.sort((a,b)=>b.h-a.h); return {spots:Q,d,sx,sy,snr,noise:S.noise,t:S.noise==="rate"?S.t:null,close,empty:S.bad.length,area:nx*adx*ny*ady}; }
+/* The size to look for, when none is typed: the response at a row of diameters a fifth apart (2.2 cells to 24, a third of the scan at most); a spot is highest at its own
+   place and its own diameter (Lindeberg's scale space), and the size is the median of those a fifth as high as the highest or more. A large matrix is read about its highest place. null when nothing answers. */
+function logSize(M,o){ const S=logSetup(M,o||{}); if(S.fail) return null; let {nx,ny,v}=S; { const q=logFill(S,1,1); let W=nx, H=ny, c0=0, r0=0; if(nx>400||ny>400){ let m=0; for(let i=1;i<q.length;i++) if(q[i]>q[m]) m=i; const mc=m%nx, mr=(m-mc)/nx; W=Math.min(nx,400); H=Math.min(ny,400); c0=Math.max(0,Math.min(nx-W,mc-200)); r0=Math.max(0,Math.min(ny-H,mr-200)); }
+    const u=new Float64Array(W*H); for(let r=0;r<H;r++) for(let c=0;c<W;c++) u[r*W+c]=q[(r+r0)*nx+c+c0]; v=u; nx=W; ny=H; }
+  const h=Math.max(S.adx,S.ady), D=[]; for(let d=2.2*h;d<=24*h&&(D.length<3||d<=Math.min(nx*S.adx,ny*S.ady)/3);d*=1.2) D.push(d); const A=D.map(d=>logResp(v,nx,ny,d/LOG_D/S.adx,d/LOG_D/S.ady).R), E=[];
+  for(let k=1;k<D.length-1;k++) for(const i of logPeaks(A[k],nx,ny)){ const c=i%nx, r=(i-c)/nx; if(!c||!r||c===nx-1||r===ny-1) continue; let ok=true; for(const e of [k-1,k+1]) for(let a=-1;a<=1&&ok;a++) for(let b=-1;b<=1;b++) if(A[e][i+a*nx+b]>=A[k][i]){ ok=false; break; } if(ok) E.push([A[k][i],D[k]]); }
+  if(!E.length) return null; const top=E.reduce((m,q)=>Math.max(m,q[0]),0), L=E.filter(q=>q[0]>=top/5).map(q=>q[1]).sort((a,b)=>a-b); return quantileSorted(L,0.5); }
 /* ==MAT:END== */
 /* ==SIG:START== Signal processing and mathematics (ux/spec/SIGNAL_SPEC.md, wave 5), pure: the transform of any
    length, windows and spectra (5.1); the later slices' filters, correlation, envelopes, wavelets, interpolation and
@@ -28471,6 +28548,27 @@ const ANA_FORMS={
       const G=ijGeom(s.x,s.y,s.nx,s.ny); return G.fail||""; },
     valid(r){ return !ANA_FORMS.spots.why(r); },
     inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
+  logspots:{noGroup:true,
+    html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), v=x=>x==null?"":esc(String(x)), s=matOf(sid)||{}, u=s.xunit?` (${esc(s.xunit)})`:"", zu=s.zunit?` (${esc(s.zunit)})`:"";
+      return `<div class="grid2 lsdlg"><label for="aLGm">Matrix</label><select id="aLGm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
+        <label for="aLGd" class="tipd" title="How large the spots are, as TrackMate's Estimated object diameter: about 1.2 times their FWHM; to begin with, read from the brightest spots of the scan">Diameter${u}</label><input id="aLGd" type="text" class="num" value="${v(p.d)}">
+        <label for="aLGs" class="tipd" title="A spot is kept when it is at least this many of its own standard errors high">Above its error ×</label><input id="aLGs" type="text" class="num" value="${v(p.snr==null?5:p.snr)}">
+        <label for="aLGh" class="tipd" title="And at least this high above what lies under it, in the matrix's values; empty for no limit (TrackMate's quality threshold)">Height, at least${zu}</label><input id="aLGh" type="text" class="num" placeholder="Any" value="${v(p.hmin)}">
+        <label for="aLGn" class="tipd" title="Where the errors come from: each cell's shot noise, √N, when its value is a count or a count rate whose pixel time is known; else one noise for the whole scan">Noise</label><select id="aLGn">${SPOT_NOISE.map(([k,t])=>`<option value="${k}"${k===(p.noise||"scatter")?" selected":""}>${t}</option>`).join("")}</select>
+        <label for="aLGt" class="tipd" title="How long each cell counted, in seconds: from the scan's header when it says (qudi's clock or pixel frequency)">Pixel time (s)</label><span class="anarows"><input id="aLGt" type="text" class="num" value="${v(p.t)}"></span>
+        <span></span><label class="chk tipd" title="Places darker than what lies about them"><input type="checkbox" id="aLGk"${p.dark?" checked":""}> Dark spots</label></div>
+        <p class="note" id="aLGmsg" aria-live="polite"></p>`; },
+    wire(box){ const F=ANA_FORMS.logspots, vals=()=>{ const r={}; box.querySelectorAll("input,select").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"?el.checked:el.value; }); return r; };
+      const msg=()=>{ const r=vals(), w=F.why(r), el=$("#aLGmsg"), row=$("#aLGt").closest(".anarows"); row.hidden=r.aLGn!=="rate"; box.querySelector('label[for="aLGt"]').hidden=row.hidden; if(w){ el.textContent=w; return; }
+        const o=F.read(r), s=matOf(o.mat); if(s.nx*s.ny>250000){ el.textContent="Counted when it is worked out."; return; } const D=detectSpots(s,o); el.textContent=D.fail?D.fail:`${D.spots.length} ${D.spots.length===1?"spot":"spots"}`; };
+      box.addEventListener("input",msg); box.addEventListener("change",msg); msg(); },
+    read(v){ const n=t=>{ const x=parseNum(String(t==null?"":t).trim()); return Number.isFinite(x)?x:null; };
+      return {mat:v.aLGm||null,d:n(v.aLGd),snr:n(v.aLGs),hmin:n(v.aLGh),noise:v.aLGn||"scatter",t:n(v.aLGt),dark:!!v.aLGk}; },
+    why(r){ const o=ANA_FORMS.logspots.read(r), s=o.mat&&matOf(o.mat); if(!s) return "Choose a matrix."; if((s.xunit||"")!==(s.yunit||"")) return "X and Y are in different units, so a diameter means nothing."; if(!(o.d>0)) return "The diameter is a number above 0.";
+      if(o.snr==null||o.snr<0) return "How many times its error: a number, 0 or more."; if(String(r.aLGh||"").trim()&&!(o.hmin>0)) return "The height is a number above 0, or empty for any.";
+      if(o.noise==="rate"&&!(o.t>0)) return "The shot noise of a count rate needs its pixel time, above 0 s."; return s.nx*s.ny>250000?"":detectSpots(s,o).fail||""; },
+    valid(r){ return !ANA_FORMS.logspots.why(r); },
+    inp(p,inp){ if(p.mat) inp.mat=p.mat; else delete inp.mat; }},
   shift:{noGroup:true,
     html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), s2=p.mat2&&matOf(p.mat2)?p.mat2:(shStart(sid).mat2||""), v=x=>x==null?"":esc(String(x)), opt=c=>M.map(q=>`<option value="${q.s.id}"${q.s.id===c?" selected":""}>${esc(matName(q.s.id))}</option>`).join("");
       return `<div class="grid2 shdlg"><label for="aSHa" class="tipd" title="The scan the other is measured against">First scan</label><select id="aSHa">${opt(sid)}</select>
@@ -29166,7 +29264,7 @@ function anaActs(a){ const rep=a.res&&a.res.report, ro=S.readOnly||!P(), n=rep&&
   if(a.kind==="power") return [{key:"curve",label:"Power curve",title:"Power against size, on a graph",enabled:!ro,run:()=>anaPowerPlot(a.id)}];
   if(a.kind==="lm") return [{key:"partial",label:"Partial residual plots",title:"For each column of numbers, the residuals plus its terms' share against it, with the line of those terms, a graph each, in a figure",enabled:!ro&&(a.res.report.nums||0)>0,run:()=>anaPartial(a.id)}];
   if(a.kind==="subsets") return [{key:"fit",label:"Fit one of them…",title:"A linear model of the response by the columns of a subset listed",enabled:!ro&&!!(rep.subsets&&rep.subsets.length),run:()=>anaSubsetFit(a.id)}];
-  if(a.kind==="spots") return [{key:"show",label:"Show the spots on its map",title:"The matrix's map with each spot ringed at its FWHM",enabled:!ro&&!!(rep.spt&&matOf(rep.spt.mat)&&rep.spt.spots.length),run:()=>spxShow(a.id)},
+  if(a.kind==="spots"||a.kind==="logspots") return [{key:"show",label:"Show the spots on its map",title:a.kind==="spots"?"The matrix's map with each spot ringed at its FWHM":"The matrix's map with a ring of the diameter at each spot",enabled:!ro&&!!(rep.spt&&matOf(rep.spt.mat)&&rep.spt.spots.length),run:()=>spxShow(a.id)},
     {key:"plot",label:"Plot the positions",title:"Each spot's Y against its X, with their standard errors as error bars",enabled:!ro,run:()=>spxPlot(a.id)}];
   if(a.kind==="shift") return [{key:"map",label:"Draw the map",title:"The matrix it made, as an image with its colour bar, on a new graph",enabled:!ro&&!!anaMatSheet(a),run:()=>anaMatPlot(a.id)}];
   if(a.kind==="ijmaxima") return [{key:"show",label:"Show the maxima on its map",title:"The matrix's map with a ring at each maximum",enabled:!ro&&!!(rep.ijx&&matOf(rep.ijx.mat)&&rep.ijx.pts.length),run:()=>ijxShow(a.id)}];
@@ -32267,7 +32365,8 @@ const MX_MENUS=[["file","File","Fiji's File menu: a new matrix, a picture opened
   ["edit","Edit","Fiji's Edit menu: undo, copy and the selection"],
   ["image","Image","Fiji's Image menu: Adjust (brightness and contrast, threshold, size), properties, colour, crop, transform, zoom and the lookup tables"],
   ["process","Process","Fiji's Process menu: filters, binary, math, FFT and the background, each a new matrix that follows this one"],
-  ["analyze","Analyze","Fiji's Analyze menu: measure, particles, histogram, profile, surface plot and the tools"]];
+  ["analyze","Analyze","Fiji's Analyze menu: measure, particles, histogram, profile, surface plot and the tools"],
+  ["plugins","Plugins","Fiji's Plugins menu: what Fiji adds to ImageJ, as Kurve has it"]];
 function mxSelDrawn(id,st){ if(st.view==="cells"){ mxDraw(id); mxBar(id); } else { mxImgDraw(id); mxRead(id); } mxFoot(id); mxRoiDraw(id); }
 // Edit › Selection › Select All (Ctrl+A) and Select None (Shift+A, Escape), as Fiji's.
 function mxSelectAll(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; mxRoiKeepLast(st); st.r=0; st.c=0; st.er=s.ny-1; st.ec=s.nx-1; st.roi={kind:"rect"}; st.roiId=null; st.isel=true; st.draft=null; mxSelDrawn(id,st); }
@@ -32326,6 +32425,7 @@ function mxMenuItems(id,k){ const st=mxSt(mxBid(id)), sid=st.sid, s=matOf(sid), 
     {label:"Profile across a width…",enabled:on,title:ANA_KINDS.ijprofile.help,run:()=>anaDlg("ijprofile",{p:ijpStart(sid)})},
     {label:"Spots…",enabled:on,title:ANA_KINDS.spots.help,run:()=>anaDlg("spots",{p:spxStart(sid)})},
     {label:"Shift between scans…",enabled:on&&matAll().length>1,title:matAll().length>1?ANA_KINDS.shift.help:"A second matrix of the same size is needed",run:()=>anaDlg("shift",{p:shStart(sid)})}];
+  if(k==="plugins") return [{label:"Tracking",title:"Where Fiji has TrackMate",sub:()=>[{label:"Spots of a size…",enabled:on,title:ANA_KINDS.logspots.help,run:()=>anaDlg("logspots",{p:lspStart(sid)})}]}];
   return []; }
 /* The tools in Fiji's order (FIJI_SPEC F.1, F.6), then Kurve's two. The line's button holds three, as ImageJ's: a second press on it, a
    right-click or the down arrow lists them (MX_LINES; st.lt the one last chosen); on the wand's, the same opens its settings. */
@@ -32915,6 +33015,7 @@ function matMenuItems(sid){ const s=matOf(sid), ro=S.readOnly, on=!!s&&!ro;
     {label:"Process",enabled:!!s,title:"ImageJ's Process menu: filters and arithmetic, each a new matrix that follows this one",sub:()=>ijProcItems(sid)},
     {label:"Analyze particles…",enabled:on,title:ANA_KINDS.ijparticles.help,run:()=>anaDlg("ijparticles",{p:ijpaStart(sid)})},
     {label:"Spots…",enabled:on,title:ANA_KINDS.spots.help,run:()=>anaDlg("spots",{p:spxStart(sid)})},
+    {label:"Spots of a size…",enabled:on,title:ANA_KINDS.logspots.help,run:()=>anaDlg("logspots",{p:lspStart(sid)})},
     {label:"Shift between scans…",enabled:on&&matAll().length>1,title:matAll().length>1?ANA_KINDS.shift.help:"A second matrix of the same size is needed",run:()=>anaDlg("shift",{p:shStart(sid)})},
     {label:"ImageJ",title:"ImageJ's measurements of this matrix, and the matrix as a TIFF ImageJ opens with its calibration",sub:()=>[
       {label:"Measure…",enabled:on,title:"ImageJ's Measure over the matrix, a rectangle (the cells selected, to begin with), an oval or a polygon",run:()=>anaDlg("ijmeasure",{p:ijmStart(sid)})},
@@ -33387,6 +33488,8 @@ function spxStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {
   const md=quantileSorted(v,0.5), dv=v.map(x=>Math.abs(x-md)).sort((a,b)=>a-b), sc=1.4826*quantileSorted(dv,0.5);
   return Object.assign({mat:sid,prom:sc>0?+(5*sc).toPrecision(2):0,shape:"round",split:true,out:"none"},noiseStart(s)); }
 // The report's Show the spots on its map: a ring at each spot's FWHM (an ellipse, or a turned one as a polygon), one undo step.
+// Spots of a size (FIJI_SPEC F.8a): the matrix in front, the diameter read from its brightest spots (two digits), five times the error, the noise from the header.
+function lspStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {}; const nz=noiseStart(s), d=logSize(s,nz); return Object.assign({mat:sid,d:d?+d.toPrecision(2):null,snr:5,dark:false},nz); }
 function spxShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const q=a.res&&a.res.report&&a.res.report.spt; if(!q||!matOf(q.mat)){ toast("Its matrix has gone."); return; }
   if(!q.spots.length){ toast("There are no spots to show."); return; } const g=ijMapOf(q.mat); if(!g) return; const s=matOf(q.mat), n7=v=>+(+v).toPrecision(12);
   const add=q.spots.slice(0,400).map(([x,y,w1,w2,th])=>{ const base={id:annoId(),lw:1.5,g,spt:id,xu:s.xunit||"",yu:s.yunit||""};
@@ -33394,7 +33497,7 @@ function spxShow(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; c
     const a=th*Math.PI/180, c=Math.cos(a), sn=Math.sin(a), pts=[]; for(let k=0;k<36;k++){ const u=Math.cos(k*Math.PI/18)*w1/2, v=Math.sin(k*Math.PI/18)*w2/2; pts.push([n7(x+u*c-v*sn),n7(y+u*sn+v*c)]); }
     return Object.assign(base,{t:"poly",pts,closed:true}); });
   pushUndo("showing the spots"); save({annos:(P().annos||[]).filter(an=>an.spt!==id).concat(add)},`drew the ${q.spots.length} spots of ${a.name} on the map of ${matName(q.mat)}`);
-  toast(`The spots of ${a.name} are ringed at their FWHM on the map of ${matName(q.mat)}${q.spots.length>400?" (the first 400)":""}.`,{action:"Undo",run:undo}); }
+  toast(`The spots of ${a.name} are ringed${a.kind==="logspots"?"":" at their FWHM"} on the map of ${matName(q.mat)}${q.spots.length>400?" (the first 400)":""}.`,{action:"Undo",run:undo}); }
 // The report's Plot the positions: Y against X as symbols, with their standard errors as error bars both ways.
 function spxPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const y=p.cols.find(c=>c.ana===id&&c.ak==="y"); if(!y){ toast("There are no spots: Recalculate first."); return; }
   plotCols([y.id],{type:"scatter",undo:"plotting the spots' positions",say:`the spots of ${a.name}`}); }
@@ -39659,6 +39762,7 @@ function analyzeMenu(){
         {label:"Set scale…", title:ok?IJ_SCALE_TIP:need, run:()=>ijScaleDlg(matFront()||matAll()[0].s.id), enabled:ok},
         {label:"Calibrate…", title:ok?ANA_KINDS.ijcal.help:need, run:()=>anaDlg("ijcal",{p:ijcalStart()}), enabled:ok},
         {label:"Spots…", title:ok?ANA_KINDS.spots.help:need, run:()=>anaDlg("spots",{p:spxStart()}), enabled:ok},
+        {label:"Spots of a size…", title:ok?ANA_KINDS.logspots.help:need, run:()=>anaDlg("logspots",{p:lspStart()}), enabled:ok},
         {label:"Shift between scans…", title:ok&&matAll().length>1?ANA_KINDS.shift.help:"Two matrices of one size are needed", run:()=>anaDlg("shift",{p:shStart()}), enabled:ok&&matAll().length>1}]; }},
     {label:"Statistics", sub:()=>[{label:"Quick statistics…", title:"The Statistics window: each column's numbers at a glance, the integral of the range in view, the noise and the signal to noise, with no sheet made", run:go("desc"), enabled:has},
       {label:"Descriptive", sub:()=>[{label:"Statistics on columns…", title:ANA_KINDS.desc.help, run:()=>anaDlg("desc"), enabled:!S.readOnly&&!!P()},
@@ -42138,6 +42242,10 @@ ${DL([["Transpose","Rows become columns, and X becomes Y."],["Flip","Left to rig
 <p>${MP("Analyze › Image › Spots…")} (or the window's Analyze › Spots…) measures each spot of a scan as ImageJ cannot: where it is to a small fraction of a cell, how wide, how bright above its background, and how sure each number is. The seeds are the maxima ImageJ's Find Maxima gives at the prominence (five times the values' scatter, to begin with). Each spot is fitted with a two-dimensional Gaussian, round or elliptical and turned, on a flat background, over the cells within the <em>window's radius</em> of it (1.5 times the median FWHM measured at the seeds, unless typed). Spots closer than twice that are fitted together, sharing their background, so a neighbour's light is not taken for one's own.</p>
 <p>When the scan's header says how long each cell counted (qudi's scanner clock, or the new format's pixel frequency), each cell is a count with its shot noise, √N: the fit is Poisson's maximum likelihood, the standard errors are those the counts allow, and the reduced χ² near 1 says Poisson's noise is all there is (above 1, the model is missing something: an elliptical spot fitted round, a second spot). Without the pixel time the errors come from the scatter about the fit. <em>Split spots that overlap</em> finds spots that make one maximum together: a spot is added where the residual is largest and kept when the likelihood ratio test of the two fits gives p below 0.001, the new spot is the size of the others and half a FWHM from them, and, for round spots, two round spots explain it better than one elliptical spot by a clear margin (Akaike's criterion, by more than 10). Two spots closer than their FWHM are found that way; for such pairs, choose round spots: two elliptical ones can share the light in several ways.</p>
 <p>A row a spot: X and Y with their standard errors (drawn as error bars when the positions are plotted), the FWHM (or both axes and the angle), the peak above the background, the background, the volume A·π·w₁·w₂/(4 ln 2), each with its error; the peak's t; the nearest other spot; its group; the reduced χ²; whether it settled, was added by splitting, or had its window cut by the edge. The summary gives the spots, the median FWHM and its spread (the point-spread function, the resolution), the median background and the density. The report rings each spot at its FWHM on the matrix's map and plots the positions; the model or the residuals can be written as a matrix. The analysis follows its matrix.</p>
+<h2 id="sizespots">Spots of a size, on a glow</h2>
+<p>${MP("Analyze › Image › Spots of a size…")} (or the window's Plugins › Tracking) finds spots by how large they are, whatever they lie on. A scan of a waveguide, a nanopillar or a scanning tip glows by itself, and the emitters are bright places on that glow: a prominence or a threshold then takes the glow for a spot, or misses the spots on it. Here the scan is filtered so that a level or a slope under a spot counts for nothing, and only what is as large as the <em>Diameter</em> answers. This is how Fiji's TrackMate detects its spots (its LoG detector, <em>Estimated object diameter</em>).</p>
+<p>The diameter is about 1.2 times a spot's FWHM; it starts from the brightest spots of the scan. A row a spot: X and Y with their standard errors (drawn as error bars when the positions are plotted), the <em>height</em> above what lies under it (a Gaussian spot of the size asked for answers with its own height; one smaller or larger with less), its error, how many of its errors high it is, the nearest other spot, and whether it lies at the scan's edge. The errors are the shot noise of the cells when the header gives the pixel time. <em>Above its error</em> and <em>Height, at least</em> say what is kept: on a glow with fine structure of its own, a height is what tells the emitters from the texture. Two spots within half a diameter count as one.</p>
+<p>It gives no width: a width is a fit's, and a fit needs a background it can describe. On a dark field use Spots… or the ${DA("objective","Objective test")}, which fit each emitter. The method is TrackMate's, the program is Kurve's own: TrackMate's <em>quality</em> is on another scale than the height here, so the two thresholds are not the same number.</p>
 <h2 id="shift">The shift between two scans</h2>
 <p>${MP("Analyze › Image › Shift between scans…")} (or the window's Analyze › Shift between scans…) says how far the second of two scans of one place has moved against the first: the drift between two scans, or the lag of a back scan behind its forward scan. The two must be the same size with cells of the same size. Their cross-correlation's peak gives the shift to a cell, and the correlation worked out again about it on a finer grid gives it to a hundredth of a cell (Guizar-Sicairos's method; the step can be set). Each shift has a standard error, found by splitting each scan into two halves of independent noise (from the cells' shot noise when the pixel time is known, else from the scan's scatter), registering the halves, and comparing. The shift is given in cells and in X and Y's units (counting where each grid starts). <em>Phase correlation</em> is sharper for scans with much detail and little noise; with few counts the cross-correlation is steadier. A matrix can be made of the second scan moved onto the first, or of the first less it, to see what changed beside the drift. A spot that enters or leaves the scan pulls the shift a little; scans that share most of their area give the truest one.</p>
 <h2 id="noise">Intensities with their noise</h2>
