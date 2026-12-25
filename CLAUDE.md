@@ -7170,7 +7170,7 @@ before building found that heights fitted plainly put the saturation power 47 % 
 
 Then, 25.12, the user's request: *Fiji plugins, take example files for qudi scans that involve nv centers to compare them*. Four chosen for such scans (FIJI_SPEC F.8, its decisions 6, 8 and 9): spots by their size (TrackMate's detector), the same spots
 from scan to scan, Auto Local Threshold, Coloc 2; written from the published methods, as the plugins are GPL. The first real scan found (Apache-2.0, kept in `tools/ref/qudi/real/`) glows by itself: the emitter table, tested only on dark fields, finds one emitter
-6 µm wide there. F.8a done the same day; reading its peak by a parabola, as is usual, was up to 0.07 of a cell off, so it is read between the cells. `tools/flows/sizespots.mjs` the story.
+6 µm wide there. On published nanopillars with NV centres (CC BY 4.0, a piece kept) both find the array. F.8a done the same day; reading its peak by a parabola, as is usual, was up to 0.07 of a cell off, so it is read between the cells. `tools/flows/sizespots.mjs` the story.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000

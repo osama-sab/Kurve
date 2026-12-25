@@ -8,3 +8,8 @@ licence; files without one that allows it are not kept here.
   `41f82061d7565001ea0f1c125d450f561ea09136`) by Dinesh Pinto and contributors, Apache License 2.0
   (`LICENSE-qudi-hira-analysis.txt`). Unchanged. What the sample is, its publishers do not say: a structure that glows, with brighter
   places on it.
+- `nanopillars-250x250.txt`: nanopillars etched in diamond, some with single nitrogen-vacancy centres, a confocal map in counts a second, 80 nm and
+  50 ms a cell. From *Dataset for: Medusa 84 SiH - A novel high Selectivity Electron Beam Resist for Diamond Quantum Technologies* by
+  Oliver Roman Opaluch, Sebastian Westrich and Elke Neu ([doi:10.5281/zenodo.14976451](https://doi.org/10.5281/zenodo.14976451), 2025),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut from `XY-Scan/ConfocalMicroscopy_XY_Scan.txt` (625 × 625 cells) to its rows 71 to 320 and
+  columns 46 to 295, and written as whole numbers, which its values are. Not a qudi file: a table of numbers.

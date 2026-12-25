@@ -166,6 +166,19 @@ the highest place stands out over the scan's median, which the glow defeats. Ima
 The detector of F.8a gives the bright places one sees, (4.86, 4.81), (9.03, 5.26), (6.38, 3.42), (7.41, 5.71), (6.17, 6.21) µm, each to a few
 nanometres to some tens. On the simulated scan of QUDI_SPEC it finds 12 of the 13 emitters, the pair 0.30 µm apart as one.
 
+**And a scan of nanopillars that hold NV centres** (25.12), published with
+[a paper on a resist for diamond](https://doi.org/10.5281/zenodo.14976451) (CC BY 4.0; not qudi's format): 625 × 625 cells over 50 µm, pillars on a
+grid 2.1 to 2.6 µm apart with letters etched beside them. The size read from it is 0.44 µm. Of 195 places of the grid that could be followed 187
+have a spot, 63 nm from a smooth grid at the median and 220 nm at most; the other eight pillars are hardly brighter than what lies about them. About ten faint
+spots lie off the grid, 280 to 400 counts a second high; a height asked for takes them away: in the piece kept as a test every one of its
+72 pillars is found once and nothing else. *Every emitter* works on the piece too, as its field
+between the pillars is dark: 84 found, 64 counted, typically 0.39 × 0.36 µm wide. Its χ²/ν is 0.40 at the median, not 1: a rate counted for 50 ms comes in steps of
+20 counts a second and these values do not, so the map was averaged or smoothed before it was published, and the errors from shot noise are too large there. The authors' own list of each pillar's brightest count rate was not made from this map (its largest is above
+anything in it), so it could not be compared.
+
+*Looked for and not had*: qudi's own files of NV centres. Zenodo's datasets about NV centres and diamond (119 found by fifteen searches, their zips read by name) hold none in qudi's format.
+The University of Warwick's qudi scans of laser-written NV arrays are on Figshare, whose files this session cannot fetch.
+
 ## 5. The order <a id="5-order"></a>
 
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d.
