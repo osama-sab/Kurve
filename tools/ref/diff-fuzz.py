@@ -1561,7 +1561,32 @@ def plscv_post(c, out):
     if not isinstance(out, dict) or "pred" not in out: return float("inf"), f"refused: {str(out)[:80]}"
     a = np.array([val(v) for v in out["pred"]]); b = np.array(w["pred"])
     if a.shape != b.shape: return float("inf"), f"{a.shape} against {b.shape}"
-    e = float(np.max(np.abs(a - b)) / w["ys"]); return e, f"predictions {e:.2e}"
+    e = float(np.max(np.abs(a - b)) / w["ys"])
+    if e <= 1e-11: return e, f"predictions {e:.2e}"
+    # past the limit: which of the two is off is settled by the same model in 60 digits, and Kurve held to the limit against that
+    # (seed 1's case 65, 25.12: 1.01e-11 apart, Kurve 9e-13 off and scikit-learn 9.6e-12)
+    t = _plscv_mp(*c["args"]); k = max(float(abs(mp.mpf(float(q)) - r)) for q, r in zip(a, t)) / w["ys"]
+    return k, f"predictions {k:.2e} from 60 digits, {e:.2e} from scikit-learn"
+def _plscv_mp(X, y, o):
+    """The cross-validated predictions of one response, by components then rows: PLS1 (NIPALS) from its definition, in 60 digits."""
+    with mp.workdps(60):
+        n, p, A, k, kind = len(X), len(X[0]), o["amax"], o["cv"]["k"], o["cv"]["kind"]; F = mp.fsum
+        if kind == "loo": folds = [[i] for i in range(n)]
+        elif kind == "venetian": folds = [list(range(f, n, k)) for f in range(k)]
+        else: at = np.cumsum([0] + [n // k + (f < n % k) for f in range(k)]); folds = [list(range(int(at[f]), int(at[f + 1]))) for f in range(k)]
+        XX = [[mp.mpf(v) for v in r] for r in X]; yy = [mp.mpf(v) for v in y]; out = [[None] * n for _ in range(A)]
+        for te in folds:
+            tr = [i for i in range(n) if i not in te]; N = len(tr); m = [F(XX[i][j] for i in tr) / N for j in range(p)]; my = F(yy[i] for i in tr) / N
+            sdof = lambda v, c: (mp.sqrt(F((q - c) ** 2 for q in v) / (N - 1)) or mp.mpf(1)) if o["scale"] else mp.mpf(1)
+            sd = [sdof([XX[i][j] for i in tr], m[j]) for j in range(p)]; sy = sdof([yy[i] for i in tr], my)
+            Z = [[(XX[i][j] - m[j]) / sd[j] for j in range(p)] for i in tr]; f = [(yy[i] - my) / sy for i in tr]; new = {i: [(XX[i][j] - m[j]) / sd[j] for j in range(p)] for i in te}; got = {i: my for i in te}
+            for a in range(A):
+                w = [F(Z[i][j] * f[i] for i in range(N)) for j in range(p)]; L = mp.sqrt(F(v * v for v in w)); w = [v / L for v in w]
+                t = [F(Z[i][j] * w[j] for j in range(p)) for i in range(N)]; tt = F(v * v for v in t); P = [F(Z[i][j] * t[i] for i in range(N)) / tt for j in range(p)]; q = F(f[i] * t[i] for i in range(N)) / tt
+                Z = [[Z[i][j] - t[i] * P[j] for j in range(p)] for i in range(N)]; f = [f[i] - t[i] * q for i in range(N)]
+                for i in te:
+                    s = F(new[i][j] * w[j] for j in range(p)); got[i] += s * q * sy; new[i] = [new[i][j] - s * P[j] for j in range(p)]; out[a][i] = got[i]
+        return [v for r in out for v in r]
 POST["plsCvFlat"] = plscv_post
 
 import mpmath as mp

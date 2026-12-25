@@ -2484,7 +2484,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `#aMy`), `pcaPlot(id, "scree"|"scores"|"loadings"|"tq"|"biplot")`, `pcaMaskOut(id)`. Analyze › Statistics › Multivariate ›
   Principal component analysis…; Help `multi`. References: `tools/ref/mv_fixtures.py` → `fixtures/mv-*.json` (scikit-learn,
   NumPy, SciPy, 40-digit mpmath), judged in `ref-test.mjs`'s Many variables section (`svd`, `sval`, `eig`, `obj`, `vec`, `fail`);
-  the fuzzer's `svd.s`, `symEig.vals`, `pcaFlat`, `kmeansFrom`, `linkFlat`, `ldaFlat`, `plsFlat`, `plsCvFlat` (against scikit-learn within its reach). **6.3**: `mvRows(Z, n)` (a row-major Float64Array),
+  the fuzzer's `svd.s`, `symEig.vals`, `pcaFlat`, `kmeansFrom`, `linkFlat`, `ldaFlat`, `plsFlat`, `plsCvFlat` (against scikit-learn within its reach; cross-validated predictions past the limit settled in 60 digits, `_plscv_mp`). **6.3**: `mvRows(Z, n)` (a row-major Float64Array),
   `mvD2`, `mvRenumber` (labels by the data, decision 8), `kmPP(R, n, m, k, rnd)` (greedy k-means++, 2 + ⌊ln k⌋ trials, refusing
   fewer distinct observations than k), `kmLloyd(R, n, m, C0, maxIter)` (Lloyd's with Hamerly's bounds, the lowest-numbered of equal
   centres, an empty cluster given the farthest observation), `kmeans(R, n, m, {k, seed, restarts, maxIter})` (the least within
