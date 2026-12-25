@@ -1,6 +1,6 @@
 """The averaged spot (OBJECTIVE_SPEC O.4): fixtures/average.json. The penalised surface through every emitter's cells worked out again from its
 definition: SciPy's cubic B-splines on uniform knots a quarter of an FWHM apart as a dense matrix, NumPy's solution of the penalised normal equations,
-the widths by brentq on the splines themselves, the theory's pattern through the same sums, the errors by solving again without each emitter, and with
+the widths by brentq on the splines themselves, the theory's profile a Gaussian of its FWHM, the errors by solving again without each emitter, and with
 fewer than four from the cells' noise through the weights.
 Usage: PYTHONPATH=$PYREF python3.13 tools/ref/average_fixtures.py"""
 import json, math, os, sys
@@ -44,9 +44,9 @@ def average(m, rows, use, lam, noise, th, R=2.0):
                 d[nm] = (e[0] - e[1]) * w
             out.append(d)
         return out
-    allc = np.ones(len(U), bool); c = read(allc, V); T = nums(c); yt = G((dx / th[0]) ** 2 + (dy / th[1]) ** 2); Th = nums(read(allc, yt)); n = len(use); res = dict(n=n, cells=len(U), x=T[0], y=T[1])
+    allc = np.ones(len(U), bool); c = read(allc, V); T = nums(c); n = len(use); res = dict(n=n, cells=len(U), x=T[0], y=T[1])
     for ax, nm in enumerate("xy"):
-        res[nm]["th"], res[nm]["t50"] = Th[ax]["v"], Th[ax]["w50"]
+        w = (wx, wy)[ax]; res[nm]["th"], res[nm]["t50"], res[nm]["t10"] = G((grid * w / th[ax]) ** 2), th[ax], th[ax] * math.sqrt(math.log2(10))
         if n >= 4:
             if ax == 0: J = [nums(read(g != j, V)) for j in range(n)]
             se = lambda f: np.sqrt((n - 1) / n * np.sum([(f(q[ax]) - np.mean([f(p[ax]) for p in J], axis=0)) ** 2 for q in J], axis=0)); res[nm]["e"], res[nm]["e50"] = se(lambda d: d["v"]), float(se(lambda d: d["w50"]))

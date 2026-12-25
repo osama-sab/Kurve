@@ -1133,7 +1133,7 @@ def mean_post(c, out):
     e, at = 0.0, ""
     for k in ("x", "y"):
         q, v = out[k], w[k]; big = max(float(np.nanmax(v["e"])), 1e-6); L = [("v", max(abs(a - float(b)) for a, b in zip(q["v"], v["v"]) if a is not None)), ("th", max(abs(a - float(b)) for a, b in zip(q["th"], v["th"]) if a is not None)), ("e", max(abs(a - float(b)) for a, b, s in zip(q["e"], v["e"], q["v"]) if s is not None and a is not None) / big)]
-        for f in ("w50", "w10", "t50"):
+        for f in ("w50", "w10", "t50", "t10"):
             if q[f] is not None: L.append((f, abs(q[f] / v[f] - 1)))
         for n1, d1 in L:
             if not d1 <= e: e, at = d1, f"{k}.{n1}"

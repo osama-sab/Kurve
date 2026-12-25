@@ -248,13 +248,13 @@ The second half of the user's word of 25.12 (*Start with the test, then the aver
   a band, the theory's dashed; under it the full widths at a half and at a tenth of its top, each beside the theory's.
 - **No pattern is fitted to it.** The average is a smooth surface (a spline of pieces a quarter of an FWHM apart) through all the emitters' cells, each cell counted by its
   noise. So it shows tails, a ring or one side longer than the other, and its width does not depend on the pattern chosen in *Fit*, which is used for the centres, the heights and the neighbours' light alone.
-- **As smooth as does no harm**: it may change the width by half a per cent, or by a third of what the noise does, not more. The theory's spot goes through the same sums from the same cells, so what the smoothing does to one it does to the other.
+- **As smooth as does no harm**: it may change the width by half a per cent, or by a third of what the noise does, not more. The theory beside it is the theory's own, not smoothed, so its widths are the ones the table above gives.
 - **Errors by leaving out an emitter at a time**, which holds all there is: the noise, the centres' errors and how one emitter differs from the next. Under four emitters the band is the noise alone and the widths have no error, and it says so.
 - ***Plot it*** takes out what is shown: the profiles, their errors, the theory and the widths on a sheet and a graph, the spot itself as a matrix (61 × 61), to be drawn in 3D or measured. A fixed copy, one undo step. *Copy* the same as text.
 - In *Compare*, *Widths* | ***Averaged spots***: the two scans' profiles over each other along each axis, each with its own theory, and both widths in a table. *The same in both* averages those emitters alone.
 - A depth scan the same, across and along z.
 
-**Checked**: the surface, the profiles, the theory's, the widths and the errors against the same definitions worked out with SciPy's splines and NumPy, to 2e-14 of the top (the errors to 1e-12); random scans of 1 to 9 emitters the same.
+**Checked**: the surface, the profiles, the widths and the errors against the same definitions worked out with SciPy's splines and NumPy, to 2e-14 of the top (the errors to 1e-12); random scans of 1 to 9 emitters the same.
 Without noise, spots of three shapes in cells of 2.3 and 6 to an FWHM, with a pattern that suits and one that does not: the width at a half within 0.8 %, at a tenth within 0.3 %, where the fits themselves are up to 12 % off with the wrong pattern. Over 110 noisy scans of nine emitters
 the width is right to 0.3 % on average; its error is 7 % too small, as an error told from so few is. 400 emitters take 0.4 s. `tools/flows/emitters.mjs` and `compare.mjs` do the task through the screen.
 
