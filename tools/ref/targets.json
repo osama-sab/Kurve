@@ -90,6 +90,18 @@
  "emitterStats": {
   "tol": 1e-14
  },
+ "emitterMean.profile": {
+  "tol": 1e-13
+ },
+ "emitterMean.theory": {
+  "tol": 1e-13
+ },
+ "emitterMean.errors": {
+  "tol": 1e-7
+ },
+ "emitterMean.widths": {
+  "tol": 1e-10
+ },
  "emitterCompare.p": {
   "tol": 1e-12
  },

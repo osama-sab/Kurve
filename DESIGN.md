@@ -3073,6 +3073,16 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-25: the averaged spot (OBJECTIVE_SPEC O.4)
+
+- **A choice of what is drawn, not a fourth part.** *Widths* and *Averaged spot* are two drawings of the same emitters, those ticked in the list under them. A tick changes both.
+- **The picture small, the profile large.** A spot of light tells the eye that it is round, or that it is not; how wide it is, and what its foot does, is read from the profile. The picture takes the scan's own colours, so it is seen as the scan is.
+- **The width at a tenth beside the one at a half.** One number cannot say whether a spot has tails. A theory's spot has both, so both have something beside them.
+- **The averages of the fits stay above it.** They answer the same question another way, and when the two disagree the pattern fitted is the wrong one; Help says so. No warning is shown: which of the two is wanted is the person's to say.
+- **No error on a width from fewer than four emitters.** An error told from two or three is no error. The band is then the noise's alone, and the line under the picture says so.
+- **Plot it takes out what is drawn.** With the averaged spot shown it copies that, not the table, and its tooltip says what will come. The spot itself is a matrix: whatever Kurve does with a scan can be done with it.
+- **The two scans' over each other along x and beside it along y**, on one scale, in the two colours of Compare. Four curves in one drawing with their theories would have been eight.
+
 ### 2026-12-25: two objectives compared (OBJECTIVE_SPEC O.7)
 
 - **A third part of the same panel.** The comparison starts from the scan being looked at, so it sits beside *Every emitter*, not in a dialog that asks for two

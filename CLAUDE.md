@@ -1367,6 +1367,12 @@ graph first, with the taskbar kept at the bottom of the screen.
   Space, Enter, K), `emLines` (*Show its lines*), `mxEmMarks`, `emChart`, `mxEmDraw`, `emPlot` (a copy: the sheet `<matrix> emitters` and its graph, one undo step), `emCopy`; the halves share
   `obHead` (`[data-obm]`), `obNum`, `obNoiseHtml`, `obTheoryHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json` (its `fit` and `scan` the fuzzer's `spotCut`); ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
   two *Every emitter of a scan* sections.
+  **The averaged spot** (OBJECTIVE_SPEC O.4, its §10; the user's word of 25.12): in MAT, after `emitterStats`, `cutPat(pat, deep)` (a fit's pattern as a function of the scaled offsets and lean) and `emitterMean(M, rows, o)`
+  (rows `emitterFit`'s, o `{use (indices), noise, t, pat, deep, R (2 FWHMs), th {x, y} | null, thpat, lam (the bench's)}`): each emitter's cells less the level 2.25 to 4 FWHMs out (`zero`; else its fit's B) and its neighbours' light, over its A,
+  on a penalised cubic B-spline surface (knots ¼ FWHM, third differences, banded Cholesky), λ by bisection so that a Gaussian of the width the average itself shows (`smooth(sz)`, the fits' width first) changes by ½ % or a third of the noise's effect at most; the
+  theory's pattern through the same sums; errors by leaving out an emitter (24 groups at most; under four the noise through the weights, `how` "noise", no error of a width) → `{n, cells, zero, w, R, lam, m (61), img, x, y {d, v, e, th, w50, e50, w10, e10, t50, t10}, how}` | `{fail}`.
+  The page (after `obCopy`'s emitters, before "Onto the spot inside"): `st.emvw` "s" (`emVw`, `emVwSeg`, `emVwSay`, `[data-emv]`), `emMeanIn(id, slot, s, E, use, nz, alive)` in the worker, kept in `st.mnA`, `st.mnB`; `emMeanA`, `cmMeans(id, R)`, `emProfSvg` (`[data-emprof]`), `emSpot(cv, m, s)`,
+  `emMeanTable`, `emMeanDraw`, `cmMeanDraw`, `emMeanTake`, `emMeanPlot(L, name)` (a sheet, a graph and a matrix book, one undo step), `emMeanOut(id, copy)`. `tools/ref/average_fixtures.py` → `fixtures/average.json` (its `average` the fuzzer's `emitterMean`); ref-test's `emitterMean.*`; img-test's *The averaged spot*.
   **Two scans compared** (OBJECTIVE_SPEC O.7, its §9; the user's word of 25.12): in MAT, after `emitterStats`, `emitterMatch(A, B, {tol, ext, scale})` (lists of `{x, y, A, ok}`: every shift laying one of
   A's 60 brightest on one of B's, the one chance would give least often (`DIST.binom.sf` times the shifts tried, under `MATCH_P` 0.01), else with `scale` two on two; the pair without which the others agree best
   left out while it lies 8 of their scatters off; → `{pairs, dx, dy, scale, sscale, turn, sturn, chance}`) and `emitterCompare(A, B, {pairs, keys, conf})` (B less A or B over A by `CMP_KEYS`: Welch's t, the paired t,
@@ -4750,7 +4756,7 @@ back; each fit of an area drawn by hand, the dialogs showing what they make as i
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
 `compare.mjs` two objectives compared (OBJECTIVE_SPEC §9: the NV scan beside a sharper, brighter one of the same place moved, the differences and their intervals, the same emitters one by one, each scan's own NA typed, an emitter left out in
 the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
-`emitters.mjs` every emitter's (OBJECTIVE_SPEC §8: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
+`emitters.mjs` every emitter's and their averaged spot (OBJECTIVE_SPEC §8 and §10: the NV scan's thirteen in the table with their averages beside the theory, a Gaussian chosen by its χ²/ν, one unticked, chosen by its ring and the
 arrows, its lines and back, fewer and more of them, another NA changing nothing measured, the copy and a histogram of it, a changed scan leaving the copy alone, undo, a reload; a depth scan; an empty one; 1024 and 390 px).
 `objective.mjs` the objective test's (OBJECTIVE_SPEC: the NV scan, a circle 2 µm across where it is clicked, an emitter's width along x, y and a
 turned line beside the theory's, dragged, by the arrows, centred when asked, an empty place, averaged, refusals, NA typed, the lines plotted as a
@@ -7108,8 +7114,8 @@ emitter: a shape by its size where it is clicked, the counts along the lines thr
 fitted (Gaussian, Airy, Lorentzian, ridge, edge) beside what theory gives for the objective across and along the axis, the lines out as a copy
 that does not follow the scan. Found on the way: Profile's fitted width had been 11 % too wide on average at the NV scan's cells, up to a third,
 from ImageJ's blurring reading of a line (corrected, one reading for both now); and a narrow window's image jumped down when the pointer entered
-it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked: the averaged spot,
-asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power, two objectives compared.
+it, as the line of numbers over it wrapped (it keeps its room). `tools/flows/objective.mjs` the story. Next, when asked:
+asymmetry along the axis, projections and encircled energy, maps across the field, brightness against power.
 
 Then, 24.12, the user's choice (*A table of …*): every emitter of a scan in one table (OBJECTIVE_SPEC §8), done the same day: each found and fitted in two dimensions, its FWHM along the scan's axes with its error,
 the averages of those ticked beside the theory, ringed on the image, copied out. Found on the way: the test's Gaussian, the fit to begin with, reads the theory's own spot 2 to 11 % narrower than its FWHM, so a perfect
@@ -7117,7 +7123,8 @@ objective looked better than the theory; the theory's pattern is the fit to begi
 
 Then, 25.12, the user's choice (*Start with the test, then the averaged spot*): two objectives compared (OBJECTIVE_SPEC §9), done the same day: this scan beside another, their widths and heights each beside its own theory, the
 differences with their intervals, the same emitters recognised in both and compared one by one, the scans' µm checked against each other. Its flow found the worker's waiting jobs lost when one was stopped. `tools/flows/compare.mjs` the
-story. Next: the averaged spot.
+story. Then, the same day, the averaged spot (§10): the emitters of a scan laid on their centres and averaged, finer than its cells and with no pattern fitted, beside the theory's; both scans' over each other in Compare. Found on the way: the
+smoothing was first allowed by the fits' width, which a pattern that does not suit reads too wide, so the average took on half of its fault; it is allowed by the width the average itself shows.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7671,7 +7678,7 @@ user's choice; the objective test after FIJI_SPEC.
 - Objective test, Compare: two scans at a time; which scan is B and whether the same emitters are compared last as long as the page (the copy keeps the result); heights compare the light collected only at the same laser power,
   pinhole and time a cell, which Kurve cannot check; the same emitters are found from about six in both scans on, moved along the plane by any amount but turned by less than 5°, never mirrored; no saturation, no comparison of an xy scan with a depth scan
 - Objective test, every emitter: a pair closer than about 0.8 FWHM (or a faint one on coarse cells) reads as one long emitter, to be unticked; the ticks and the emitter chosen are the page's, not the project's (the copy
-  keeps them); a flat background over each fit; no averaged spot, no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
+  keeps them); a flat background over each fit; the averaged spot read along the scan's axes only (no turned profile, no encircled energy), light spread past about 3 FWHMs not seen, its widths without an error under four emitters; no map of the widths across the field; the χ²/ν shown is the fit chosen's alone (the others are tried by choosing them)
 - Objective test, one emitter: a spot taken as round with its centre on the line
   (off it, a Lorentzian or an Airy pattern reads too wide: Centre on the spot); the theory scalar, a point, an evenly filled lens, no
   polarisation, no refractive index mismatch (deep in diamond the axial width is longer), nothing for a turned line on a depth scan or for an

@@ -126,7 +126,7 @@ and pinhole for both objectives, and several emitters (10 or more) at each place
 
 Where they stand: O.1, O.2 and O.3 done 23.12, with O.4's theory for one emitter and O.5's width along z beside its theory (§7). O.3's sheet is a
 fixed copy, as answer 4 says, not one that follows the scan. O.4's table of every emitter, with their averages and the theory, done 24.12 (§8); its
-averaged PSF is not. O.7 done 25.12 (§9). The rest waits for the user's word.
+averaged PSF 25.12 (§10). O.7 done 25.12 (§9). The rest waits for the user's word.
 
 **Checks**, as every slice since QUALITY_SPEC: a flow that does the user's task through the interface (an NV scan, a circle
 2 µm across snapped to an emitter, its profiles beside the image, one put on a graph and fitted); every number against an
@@ -206,7 +206,7 @@ in the worker. `tools/flows/emitters.mjs` does the task through the screen.
 **Known limits**: a pair closer than about 0.8 FWHM, or a faint one on coarse cells, still reads as one long emitter and is to be unticked; the emitters'
 background is flat over each fit; the ticks last as long as the page (the copy keeps them).
 
-**Not done of O.4**: the averaged PSF (the emitters lined up on their centres and averaged finer than a cell), and a histogram in the panel (the copy's
+**Not done of O.4**: a histogram in the panel (the copy's
 columns make one).
 
 ## 9. Done 25.12: two objectives compared <a id="9-done"></a>
@@ -237,4 +237,26 @@ sixteen emitters moved, a tenth of them lost and two strangers added, found 236 
 **Two faults found on the way and put right**: closing the test while a scan was being fitted could leave another job of the background worker waiting for ever; and
 the emitter finder's limit of 3 000 maxima was never applied.
 
-**Not done of O.7**: a printed report of both. The curves of the averaged spots of both come with the averaged spot.
+**Not done of O.7**: a printed report of both. The averaged spots of both came the same day (§10).
+
+## 10. Done 25.12: the averaged spot <a id="10-done"></a>
+
+The second half of the user's word of 25.12 (*Start with the test, then the averaged spot*), and the averaged PSF O.4 left.
+
+- In *Every emitter*, over the drawing: *Widths* | ***Averaged spot***. The emitters counted are laid on their fitted centres, each less the level about it and the light of
+  its neighbours, its height made 1, and averaged. The spot is drawn small (a ring at half its height, the theory's dashed), then its profile along each axis with its error as
+  a band, the theory's dashed; under it the full widths at a half and at a tenth of its top, each beside the theory's.
+- **No pattern is fitted to it.** The average is a smooth surface (a spline of pieces a quarter of an FWHM apart) through all the emitters' cells, each cell counted by its
+  noise. So it shows tails, a ring or one side longer than the other, and its width does not depend on the pattern chosen in *Fit*, which is used for the centres, the heights and the neighbours' light alone.
+- **As smooth as does no harm**: it may change the width by half a per cent, or by a third of what the noise does, not more. The theory's spot goes through the same sums from the same cells, so what the smoothing does to one it does to the other.
+- **Errors by leaving out an emitter at a time**, which holds all there is: the noise, the centres' errors and how one emitter differs from the next. Under four emitters the band is the noise alone and the widths have no error, and it says so.
+- ***Plot it*** takes out what is shown: the profiles, their errors, the theory and the widths on a sheet and a graph, the spot itself as a matrix (61 × 61), to be drawn in 3D or measured. A fixed copy, one undo step. *Copy* the same as text.
+- In *Compare*, *Widths* | ***Averaged spots***: the two scans' profiles over each other along each axis, each with its own theory, and both widths in a table. *The same in both* averages those emitters alone.
+- A depth scan the same, across and along z.
+
+**Checked**: the surface, the profiles, the theory's, the widths and the errors against the same definitions worked out with SciPy's splines and NumPy, to 2e-14 of the top (the errors to 1e-12); random scans of 1 to 9 emitters the same.
+Without noise, spots of three shapes in cells of 2.3 and 6 to an FWHM, with a pattern that suits and one that does not: the width at a half within 0.8 %, at a tenth within 0.3 %, where the fits themselves are up to 12 % off with the wrong pattern. Over 110 noisy scans of nine emitters
+the width is right to 0.3 % on average; its error is 7 % too small, as an error told from so few is. 400 emitters take 0.4 s. `tools/flows/emitters.mjs` and `compare.mjs` do the task through the screen.
+
+**What it does not do**: it averages emitters of different sizes into one of their middle size (the table shows how much they differ); the level taken as zero is the mean 2.25 to 4 FWHMs out, so light spread further than that is not seen; a turned profile
+or the encircled energy is not read off it yet (the matrix it copies out can be measured).

@@ -1117,6 +1117,28 @@ def spot_post(c, out):
                 if q > e: e, at = q, k
     return e, f"{at} {e:.2e} of its error"
 POST["spotCut"] = spot_post
+# Emitters averaged (OBJECTIVE_SPEC O.4): 1 to 9 of random size, brightness and place, against the same surface solved with SciPy's B-splines
+# (tools/ref/average_fixtures.py), each profile's values, its errors and widths where cells lie.
+@gen("emitterMean", 1e-7, 0.02)
+def _():
+    import average_fixtures as AFX
+    AFX.E.rng = rng; n = int(rng.integers(1, 10)); d = float(rng.uniform(0.07, 0.15)); w = float(rng.uniform(0.26, 0.36)); side = int(math.ceil(math.sqrt(n))); N = min(60, int((1.2 + 1.5 * side) / d)); L = N * d; bg = float(rng.uniform(5, 60))
+    S = [dict(x=1.2 + 1.5 * (i % side) + float(rng.uniform(-0.2, 0.2)), y=1.2 + 1.5 * (i // side) + float(rng.uniform(-0.2, 0.2)), A=float(rng.uniform(100, 900)), wx=w * float(rng.uniform(0.9, 1.1)), wy=w * float(rng.uniform(0.9, 1.1))) for i in range(n)]
+    m = AFX.E.scan(N, N, d, d, bg, S, "peak"); noise = "scatter" if rng.random() < 0.3 else "counts"; rows = [dict(x=s["x"], y=s["y"], A=s["A"], B=bg, wx=s["wx"], wy=s["wy"], rho=0.0, chi2r=float(rng.uniform(0.5, 2)) if noise == "counts" else float(rng.uniform(20, 60))) for s in S]
+    use = [int(i) for i in rng.permutation(n)[: max(1, n - int(rng.integers(0, 3)))]]; lam = float(lognum(-4, -1)); return [m, rows, dict(use=use, lam=lam, noise=noise, pat="peak", th=dict(x=0.29, y=0.3), thpat="peak")], AFX.average(m, rows, use, lam, noise, (0.29, 0.3)), "emitterMean"
+def mean_post(c, out):
+    w = c["want"]
+    if not isinstance(out, dict) or out.get("fail"): return float("inf"), f"none: {str(out)[:80]}"
+    if out["cells"] != w["cells"]: return float("inf"), f"{out['cells']} cells against {w['cells']}"
+    e, at = 0.0, ""
+    for k in ("x", "y"):
+        q, v = out[k], w[k]; big = max(float(np.nanmax(v["e"])), 1e-6); L = [("v", max(abs(a - float(b)) for a, b in zip(q["v"], v["v"]) if a is not None)), ("th", max(abs(a - float(b)) for a, b in zip(q["th"], v["th"]) if a is not None)), ("e", max(abs(a - float(b)) for a, b, s in zip(q["e"], v["e"], q["v"]) if s is not None and a is not None) / big)]
+        for f in ("w50", "w10", "t50"):
+            if q[f] is not None: L.append((f, abs(q[f] / v[f] - 1)))
+        for n1, d1 in L:
+            if not d1 <= e: e, at = d1, f"{k}.{n1}"
+    return e, at
+POST["emitterMean"] = mean_post
 # Two scans' emitters compared (OBJECTIVE_SPEC O.7): SciPy's tests, intervals and p at a ratio's ends (tools/ref/compare_fixtures.py), of 1 to 30 emitters a side.
 @gen("emitterCompare", 1e-9, 0.2)
 def _():

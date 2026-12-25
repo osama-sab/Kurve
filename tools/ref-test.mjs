@@ -435,6 +435,14 @@ if (fixtures.emitters) {
     note("emitterFit.truth", e, `${c.name}, ${at}`); const a = c.want.map((w) => w.wx), n = a.length, mn = a.reduce((s, v) => s + v, 0) / n, st = ES(c.want, "wx"); note("emitterStats", Math.max(Math.abs(st.mean / mn - 1), Math.abs(st.sd / Math.sqrt(a.reduce((s, v) => s + (v - mn) ** 2, 0) / (n - 1)) - 1), Math.abs(st.med / ((a.sort((x, y) => x - y)[(n - 1) >> 1] + a[n >> 1]) / 2) - 1)), c.name); }
 }
 
+/* ---- The averaged spot (OBJECTIVE_SPEC O.4): the penalised surface solved again with SciPy's B-splines and NumPy, its profiles, widths, the
+   theory's through the same sums, and the errors by leaving an emitter out (tools/ref/average_fixtures.py) ---- */
+if (fixtures.average) { const EM = get("emitterMean"), rel = (a, b) => Math.abs(a - b) / Math.abs(b);
+  for (const c of fixtures.average) { const r = EM(c.m, c.rows, c.o); if (r.fail || r.cells !== c.want.cells || r.n !== c.want.n || r.x.e50 == null !== (c.want.x.e50 == null)) { refBad.push(`emitterMean ${c.name}: ${r.fail || r.cells + " cells against " + c.want.cells}`); continue; }
+    for (const k of ["x", "y"]) { const q = r[k], w = c.want[k], big = Math.max(...w.e), at = `${c.name}, along ${k}`; let v = 0, t = 0, e = 0; q.v.forEach((u, i) => { if (u == null) return; v = Math.max(v, Math.abs(u - w.v[i])); t = Math.max(t, Math.abs(q.th[i] - w.th[i])); e = Math.max(e, Math.abs(q.e[i] - w.e[i]) / big); });
+      note("emitterMean.profile", v, at); note("emitterMean.theory", t, at); note("emitterMean.errors", Math.max(e, w.e50 ? rel(q.e50, w.e50) : 0), at); note("emitterMean.widths", Math.max(rel(q.w50, w.w50), rel(q.w10, w.w10), rel(q.t50, w.t50)), at); } }
+}
+
 /* ---- Two scans compared (OBJECTIVE_SPEC O.7): SciPy's tests and intervals, a ratio's interval by SciPy's p at its ends, the same emitters found
    by their places and NumPy's least squares through them (tools/ref/compare_fixtures.py) ---- */
 if (fixtures.compare) {
