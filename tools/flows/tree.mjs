@@ -66,6 +66,15 @@ await page("A tool window needs the room: folded to a strip of icons, and back",
   await p.keyboard.press("Alt+1"); await W(p, 600); check("Alt+1: beside the documents again", beside(await lay(p))); check("the document's rules", !(await errs(p)).length, J(await errs(p)));
 }, { vw: { width: 1440, height: 900 }, timeout: 240000 });
 
+await page("In use when its room goes", async p => {
+  p.setDefaultTimeout(8000); await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900); await row(p, "A_01").click(); await W(p, 400); await row(p, "A_02").click({ modifiers: ["Control"] }); await W(p, 200); await row(p, "A_02").click({ button: "right" }); await W(p, 300);
+  const it = t => p.locator(".menu:visible [role^=menuitem]", { hasText: t }).last(); await it("Process their columns").hover(); await W(p, 400); await it(/^Clean/).hover(); await W(p, 400); await it(/^Remove spikes/).click(); await W(p, 900); let L = await lay(p);
+  check("a step from its own menu: the Tool window opens with the keys in it, the tree folded", folded(L) && !!L.dock && await read(p, () => !!document.activeElement.closest("#w-tool")), J(L));
+  await p.locator("#w-tool button", { hasText: "Cancel" }).click(); await W(p, 600); check("cancelled: the tree back beside", beside(await lay(p)));
+  await row(p, "Graph 1").click(); await W(p, 500); await p.keyboard.press("F1"); await W(p, 700); L = await lay(p); check("F1 with the keys in the tree: Help in the dock, the tree kept over the documents for the keys", !!L.tree && L.over && !!L.dock, J(L)); await p.keyboard.press("ArrowDown"); await W(p, 200); check("…which still work", await read(p, () => document.querySelector('#xplTree [aria-selected="true"] .xn').textContent) === "Graph 2");
+  await p.locator("#w-help .win-b").click({ position: { x: 100, y: 200 } }); await W(p, 400); check("a press in Help: the tree folded", folded(await lay(p)));
+}, { vw: { width: 1440, height: 900 } });
+
 await page("What is made next goes beside what is worked on", async p => {
   p.setDefaultTimeout(8000); const sel = () => read(p, () => (document.querySelector('#xplTree [aria-selected="true"] .xn') || {}).textContent), where = () => read(p, () => { const g = P().graphs.slice(-1)[0]; return xFolderName(treeOf().at["g:" + g.id] || null); });
   const plot = async () => { await p.locator("#ws th.ch[data-ch='1'] .cl").click(); await W(p, 200); await p.locator("#wsPlotBtn").click(); await W(p, 300); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Line$/ }).first().click(); await W(p, 900); };

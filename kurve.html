@@ -35661,8 +35661,9 @@ const xplDrawer=()=>!!S.xplNarrow&&!xplBeside();
 const xplLive=()=>xplShown()||XPL.open&&xplCan();
 function applyXpl(){
   const a=$("#xpl"), sp=$("#xplSplit"), rail=$("#xplRail"); if(!a) return; const side=xplBeside(), was=!a.hidden;
-  // In use when a tool window takes its room, it lies over the documents until the next press beside it.
-  if(side) S.xplNarrow=false; else if(S.xplSide&&XPL.open&&xplCan()&&a.contains(document.activeElement)) S.xplNarrow=true;
+  // In use when a tool window takes its room, it lies over the documents until the next press beside it, or until the keys go on
+  // elsewhere (S.xplHeld: a command of its own menu that opened the tool window).
+  if(side) S.xplNarrow=false; else if(S.xplSide&&XPL.open&&xplCan()&&a.contains(document.activeElement)) S.xplNarrow=S.xplHeld=true;
   S.xplSide=side; const on=side||!!S.xplNarrow, strip=tabsOn()&&!side, set=(el,h)=>{ if(el&&el.hidden!==h) el.hidden=h; };
   set(a,!on); set(sp,!side); set(rail,!strip); a.classList.toggle("over",on&&!side); a.classList.toggle("railed",strip);
   document.documentElement.style.setProperty("--xplw",xplW()+"px");
@@ -35671,7 +35672,7 @@ function applyXpl(){
   if(!on&&was) xPeekHide(); if(on&&!was&&P()) renderXpl(); else renderXRail();
 }
 function toggleXpl(on,o){ on=on==null?!xplShown():!!on; const a=$("#xpl"), had=!!a&&a.contains(document.activeElement);
-  if(on){ if(xplCan()&&xplRoom(dockIds().length>0)){ XPL.open=true; xplSave(); } else S.xplNarrow=true; } else if(xplDrawer()) S.xplNarrow=false; else { XPL.open=false; xplSave(); }
+  S.xplHeld=false; if(on){ if(xplCan()&&xplRoom(dockIds().length>0)){ XPL.open=true; xplSave(); } else S.xplNarrow=true; } else if(xplDrawer()) S.xplNarrow=false; else { XPL.open=false; xplSave(); }
   if(!isNarrow()) S.animLayout=true;
   if(!on&&had) document.activeElement.blur(); applyXpl(); if(on){ renderXpl(); if(o&&o.focus) xFocus(); } else if(had){ const b=$("#xplRail [data-xrk]"); if(b&&!$("#xplRail").hidden) b.focus(); else $("#xplBtn").focus(); } }
 /* The project's documents, in the tree's order, each with its folder and whether it is in sight, has a tab, or is closed: what the
@@ -36141,6 +36142,7 @@ function wireXpl(){
   // Alt+1, as in Origin.
   document.addEventListener("keydown",e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==="Digit1"&&!document.querySelector(".modal:not([hidden])")){
     const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))&&!(t.id==="xplQ")) return; e.preventDefault(); toggleXpl(null,{focus:true}); } });
+  document.addEventListener("focusin",e=>{ if(!S.xplHeld) return; if(!xplDrawer()){ S.xplHeld=false; return; } if(e.target.closest&&!e.target.closest("#xpl,#xplRail,.menu,.modal")){ S.xplHeld=false; toggleXpl(false); } });
   // Over the documents, it goes with a press beside it.
   document.addEventListener("pointerdown",e=>{ if(!xplDrawer()) return; if(e.target.closest("#xpl,#xplBtn,#xplRail,.menu,.modal")) return; toggleXpl(false); },true);
   addEventListener("resize",()=>applyXpl());
