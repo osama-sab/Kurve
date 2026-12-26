@@ -350,6 +350,42 @@ What DESKTOP_SPEC D.6 and its decision 7 ask for, worked out for the tabs. The u
 of sample A opened from the tree, sample B's sheet gone to by its tab, and its plot was filed under A. A document selected in the tree now follows the
 one worked on; a folder selected stays, since it was chosen as the place.
 
+#### 6 to 8 worked out (26.12, the user's *Project tree*)
+
+**6. Colour label.**
+- **What**: one of seven colours (red, orange, yellow, green, blue, purple, grey) on a folder, a workbook, a sheet, a graph, a figure or one of its graphs, a trend
+  graph, a scan. The colour means what the person means by it; Kurve gives it none.
+- **Its name** is *Colour label*, not *Label*: the *Label* tool, a peak's label and labels from a column are other things.
+- **Where it is given**: *Colour label ›* in the right-click menu of the row, of the tab and of the sheet's tab, with several rows selected on all of them at once; and
+  *Window › Colour label ›* for the document in front, so the search finds it. *None* takes it off.
+- **Where it is seen**: a small square at the right end of the row, so the eye runs down one line; on the tab and the sheet's tab before the name; in the strip's lists
+  and the search. Its colour is said in the tooltip and to a screen reader. A dark edge round it, 3:1 against every surface, so that yellow is seen on white.
+- **How it helps to find**: the tree's filter takes a colour's name too (*red*).
+- **Kept** in the project (`p.labels`, by the tree's keys), one undo step, a log line; two windows' labels are put together one by one; what is deleted takes its
+  label with it, and Undo brings both back.
+
+**7. One folder at a time.**
+- **What**: *Show only this folder* in a folder's right-click menu, or *Window › Layout › Show folder ›* with every folder and *All documents*. The folder's documents, those of the
+  folders in it too, are the tabs. The others are put away, not closed.
+- **It says so and is taken back** by a chip over the tree, *Only Sample A*: pressed, it lists the folders, so one goes from sample to sample in two presses; its ×
+  shows all documents again. Folded, the strip has an icon for it in the accent colour, with the same list.
+- **Each folder keeps its own arrangement**, as left; the first time, its documents are laid out as a project's are the first time, ten at most, those that had tabs
+  first. **A graph closed by hand stays closed**: showing a folder changes nothing in the project.
+- **All documents, as they were**: the tabs and panes from before. What was closed meanwhile stays closed, what was opened or made meanwhile is among them, and what
+  only showing the folder had opened goes again.
+- **A document of another folder opened meanwhile** (from the tree, the search, *Back*) gets its tab and stays until the folder changes: a person who asks for it wants to
+  see it, and two samples can be compared.
+- **What is made goes into the folder shown**, unless something else is selected in the tree.
+- **Pin**, in a tab's menu and *Window › Layout*: a pinned tab stays when the folder changes and when others are closed, and does not go into *n more*. A pin stands in place of
+  its ×; pressed, it is unpinned.
+- *Undo layout* takes a change of folder back. The folder shown, the arrangements and the pins are kept with the layout, in the browser and in the `.kurve` file. With floating
+  windows it is not offered; the folder deleted, all documents are shown.
+
+**8. The filter in a folder.**
+- With a folder selected, the empty field says *Filter in Sample A*. Typed into, it searches that folder and what is in it, and a line under it says *In Sample A*, with *Whole
+  project (5)*, the number found there, to widen it.
+- What it searches is settled when typing begins, so a folder pressed among what was found does not change the list under the pointer.
+
 ### 6.4 Built on what is there
 
 - The windows stay what they are; in tabs a window takes its pane's rectangle, and its title bar is the right end of the pane's row. The windows' own
