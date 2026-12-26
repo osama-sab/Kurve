@@ -2606,7 +2606,7 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
     <span class="seg mxtools tm" role="radiogroup" aria-label="Pointer tool" id="mxTools" hidden></span>
     <button class="tb icon tm" id="mxFit" title="Fit to window (0)" aria-label="Fit to window" hidden><svg class="ic"><use href="#i-fitview"/></svg></button>
     <div class="tsep tm" hidden></div>
-    <button class="tb lbl tm" data-mxpn="mxbc" aria-pressed="false" title="Brightness and contrast (Shift+C)" hidden><svg class="ic"><use href="#i-contrast"/></svg><span>Contrast</span></button>
+    <button class="tb lbl tm" data-mxpn="mxbc" aria-pressed="false" title="Brightness/Contrast (Shift+C)" hidden><svg class="ic"><use href="#i-contrast"/></svg><span>Contrast</span></button>
     <button class="tb lbl tm" data-mxpn="mxth" aria-pressed="false" title="Threshold (Shift+T)" hidden><svg class="ic"><use href="#i-thresh"/></svg><span>Threshold</span></button>
     <button class="tb lbl tm" data-mxpn="mxroi" aria-pressed="false" title="ROI Manager" hidden><svg class="ic"><use href="#i-rois"/></svg><span>Selections</span></button>
     <button class="tb lbl tm" data-mxpn="mxob" aria-pressed="false" title="Objective test" hidden><svg class="ic"><use href="#i-target"/></svg><span>Objective</span></button>
@@ -2779,8 +2779,8 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
       <header class="win-h"><svg class="ic sm"><use href="#i-reader"/></svg><h2 class="win-t">Data reader</h2><span class="win-sub"></span><span class="sp"></span></header>
       <div class="win-b"></div>
     </section>
-    <section class="win mxpane" id="w-mxbc" data-win="mxbc" aria-label="Brightness and contrast">
-      <header class="win-h"><svg class="ic sm"><use href="#i-contrast"/></svg><h2 class="win-t">Brightness and contrast</h2><span class="win-sub"></span><span class="sp"></span></header>
+    <section class="win mxpane" id="w-mxbc" data-win="mxbc" aria-label="Brightness/Contrast">
+      <header class="win-h"><svg class="ic sm"><use href="#i-contrast"/></svg><h2 class="win-t">Brightness/Contrast</h2><span class="win-sub"></span><span class="sp"></span></header>
       <div class="win-b"></div>
     </section>
     <section class="win mxpane" id="w-mxroi" data-win="mxroi" aria-label="Selections">
@@ -19044,7 +19044,8 @@ function toast(msg,opt){
 // A message said quietly: in the status bar, in place of the hint, for six seconds (ten with a button), and in the toast's text
 // (hidden) so what reads the last message still finds it.
 let sbSayT=null;
-function sbSay(msg,opt){ const b=$("#sbMsg"); const tm=$("#toastMsg"); if(tm) tm.textContent=msg; if(!b){ return; }
+function sbSay(msg,opt){ const b=$("#sbMsg"); const tm=$("#toastMsg"), tb=$("#toast"); if(tb&&!tb.hidden){ clearTimeout(toastT); if(tb._out){ tb._out.cancel(); tb._out=null; } tb.hidden=true; }   // the message before it is over: its button is not this one's
+  if(tm) tm.textContent=msg; if(!b){ return; }
   b.hidden=false; b.title=msg; b.innerHTML=`<span class="sbm-t"></span>`; b.firstChild.textContent=msg;
   if(opt&&opt.action&&opt.run){ const a=document.createElement("button"); a.type="button"; a.className="sbm-a"; a.textContent=opt.action; a.onclick=()=>{ sbUnsay(); opt.run(); }; b.appendChild(a); }
   clearTimeout(sbSayT); sbSayT=setTimeout(sbUnsay,opt&&opt.action?10000:6000); }
@@ -24197,7 +24198,7 @@ function wsSelStats(){
 function wsSelLabel(){ const m=S.wsm; if(!m) return ""; const {r0,r1,c0,c1}=wsSelRect(), L=c=>(m.cols[c]||{}).letter||"?", R=r=>wsDR(m,r)+1;
   return `${L(c0)}${R(Math.max(0,r0))}:${L(c1)}${R(Math.min(r1,m.n-1))}`; }
 function sbStatsOf(){
-  const p=P(); if(!p) return null;
+  const p=P(); if(!p||scanWin()) return null;   // with a scan in front the sheet's cells and the graph's curve are not what is read
   // Each number as the window that has it writes it: the Statistics window's five digits, the Integrate window's own.
   const f=v=>Number.isFinite(v)?fmt(v,5):"—";
   if(S.wsTouch){ const w=wsSelStats(); if(!w) return null;
@@ -30968,7 +30969,7 @@ function mxBcDraw(id){ const box=mxPan(id,"mxbc"); if(!box||box.hidden) return; 
   const xs=v=>(v-dmin)/(dmax-dmin)*W, x0=xs(d.lo), x1=xs(d.hi);
   const svg=`<svg class="bchist" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true"><path d="${bars}" class="bcbars"/><path d="M${Math.max(-W,Math.min(2*W,x0)).toFixed(1)},${Hh}L${Math.max(-W,Math.min(2*W,x1)).toFixed(1)},0" class="bcline"/></svg>`;
   const sl=(k,lab,v,tip)=>`<label class="bcs" title="${esc(tip)}"><span>${lab}</span><input type="range" data-bck="${k}" min="0" max="${k==="min"||k==="max"?sr-1:sr}" step="1" value="${v}"${ro?" disabled":""}></label>`;
-  box.innerHTML=`<div class="bch"><b>Brightness and contrast</b><button class="btn icon sm" data-bcx title="Close (C)" aria-label="Close">${ICON("x","sm")}</button></div>
+  box.innerHTML=`<div class="bch"><b>Brightness/Contrast</b><button class="btn icon sm" data-bcx title="Close (C)" aria-label="Close">${ICON("x","sm")}</button></div>
     ${svg}<div class="bclut" style="background:${cmapCss((d.inv?"~":"")+d.lut)}" title="${esc(lutName(d.lut))}"></div>
     <div class="bcends"><span title="The lowest value shown, the table's first colour">${esc(fmt(d.lo,5))}</span><span title="The highest value shown, the table's last colour">${esc(fmt(d.hi,5))}</span></div>
     ${sl("min","Minimum",pl.min,"The lowest value shown: below it, the table's first colour")}${sl("max","Maximum",pl.max,"The highest value shown: above it, the table's last colour")}
@@ -31367,7 +31368,7 @@ function syncMatWins(){ const books=matBooks(), want=new Set(books.map(b=>mxWinI
       prev.insertAdjacentHTML("afterend",`<section class="win mxwin" id="w-${id}" data-win="${id}" aria-label="${esc(b.name)}"><header class="win-h">${ICON("grid","sm")}<h2 class="win-t">${esc(b.name)}</h2><span class="win-sub"></span><span class="mxmagt" title="The magnification, as ImageJ gives it in an image's title (Image › Zoom; + and −, 0 to fit)"></span><span class="sp"></span></header><div class="win-b mx-b">
         <div class="mxbar"><span class="mxaddr" title="The cell: its row and column"></span><input class="mxval" type="text" spellcheck="false" aria-label="The cell's value" title="The cell's value: type a number and press Enter"></div>
         <div class="mxinfo" hidden><span class="mxdim"></span><span class="mxdsp"></span><span class="mxread" aria-live="off"></span></div>
-        <div class="mxiw" hidden><div class="mximg" tabindex="0" role="img"><canvas></canvas></div><div class="mxside" hidden><section class="mxob" hidden aria-label="Objective test"></section><section class="mxrd" hidden aria-label="Reading the scan"></section><section class="mxbc" hidden aria-label="Brightness and contrast"></section><section class="mxroi" hidden aria-label="Selections"></section><section class="mxth" hidden aria-label="Threshold"></section></div></div>
+        <div class="mxiw" hidden><div class="mximg" tabindex="0" role="img"><canvas></canvas></div><div class="mxside" hidden><section class="mxob" hidden aria-label="Objective test"></section><section class="mxrd" hidden aria-label="Reading the scan"></section><section class="mxbc" hidden aria-label="Brightness/Contrast"></section><section class="mxroi" hidden aria-label="Selections"></section><section class="mxth" hidden aria-label="Threshold"></section></div></div>
         <div class="mxstk" hidden role="group" aria-label="The stack's slices"></div>
         <div class="mxgrid" tabindex="0" role="grid" aria-label="The matrix's values"><div class="mxview"></div><div class="mxsp"></div></div>
         <div class="mxtabw"><div class="wstabs mxtabs" role="tablist" aria-label="Matrix sheets"></div><div class="seg mini mxview-sw" role="group" aria-label="View"><button data-mxv="img" aria-pressed="true" title="As an image: each cell at its true shape">Image</button><button data-mxv="cells" aria-pressed="false" title="As cells: read and type values">Cells</button></div></div>
@@ -43647,7 +43648,7 @@ const WINS={
   // The panels of the scan in front (mxHouse): they open and close with its own switches
   mxob:{title:"Objective test", icon:"target", def:[.62,.04,.36,.9], open:false, dock:true, pane:true},
   mxrd:{title:"Data reader", icon:"reader", def:[.62,.04,.36,.66], open:false, dock:true, pane:true},
-  mxbc:{title:"Brightness and contrast", icon:"contrast", def:[.62,.04,.36,.66], open:false, dock:true, pane:true},
+  mxbc:{title:"Brightness/Contrast", icon:"contrast", def:[.62,.04,.36,.66], open:false, dock:true, pane:true},
   mxroi:{title:"Selections", icon:"rois", def:[.62,.04,.36,.66], open:false, dock:true, pane:true},
   mxth:{title:"Threshold", icon:"thresh", def:[.62,.04,.36,.66], open:false, dock:true, pane:true},
   tool:{title:"Tool", icon:"wand", def:[.62,.04,.36,.8], open:false, transient:true, dock:true}
