@@ -90,7 +90,7 @@ suite.
   its present value on the fold; the fitted values beside the starts. Done 26.12 (§5, U.4): the Format pane, then Fit, Peak fit, Peaks
   and Objective test.
 - <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs). Done 26.12, but for §6.3's points 6 to 8.
-- <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands; the plan is [§7](#goto).
+- <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands, as described in [§7](#goto). Done 26.12.
 
 <a name="menus"></a>
 ## 4. The menus
@@ -368,24 +368,28 @@ documents, folded by hand, the pictures, what is made next filed beside what is 
 <a name="goto"></a>
 ## 7. One box to go anywhere (U.6)
 
+Done 26.12, as described here.
+
 **Asked**: *"the ability to find a functionality in the most efficient way, is really important"* and yes to this plan (26.12); then *"Go ahead"* after the
 tree. DESKTOP_SPEC D.7 had two boxes, one for commands and one for documents; here they are one.
 
-**Today.** Ctrl+K finds commands only, and nothing on the screen says it exists. A document is found by its tab, or by scrolling the tree and opening
-folders; a column only by opening workbooks one after another. There is no way back to the document one was in before.
+**Before.** Ctrl+K found commands only, and nothing on the screen said it existed. A document was found by its tab, or by scrolling the tree and opening
+folders; a column only by opening workbooks one after another. There was no way back to the document one was in before.
 
 ### 7.1 The box
 
-1. **In sight.** A *Search* button in the title bar beside the project's name, with its key on it (Ctrl+K). An icon alone below 1200 px. *Help › Search…* opens it
+1. **In sight.** A *Search* button in the title bar beside the project's name, with its key on it (Ctrl+K). An icon alone below 1280 px. *Help › Search…* opens it
    too.
 2. **What it finds**, by any part of a name: the commands, as now; the project's **documents** (workbooks, sheets, graphs, figures and their panels, trend graphs,
    scans and matrices); its **columns**; and the other **projects**. Each result has its kind's icon, its name, and where it is: *Samples › Day 2 › Book 3*.
    Enter opens it: a closed document gets its tab back, a sheet is shown in its workbook, a column is selected in its sheet, a project is opened.
 3. **One list, in groups**: *This project*, then a group for each menu as now, *Projects* last among equals. The group with the best answer is first. A name typed
-   whole wins; else a command comes before a document of the same start, since documents are also in the tree. At most twelve documents, with their number
-   when there are more.
-4. **Nothing typed**: *Recent*, the documents worked on last, the one before this one first, so Ctrl+K and Enter go back and forth between two; then the
-   commands used last.
+   whole wins; else a command comes before a document of the same start, since documents are also in the tree. A menu's commands that answer worse than the
+   best document stand after the documents (*graph* had put thirty commands of Plot before *Graph 1*). At most twelve documents, with their number when there
+   are more. A document is listed once: the menus' own lists of documents (*Window*, *Sheets*, *Graphs*) are left out, and a command done to one says so,
+   *Add to graph: Graph 3*.
+4. **Nothing typed**: *Recent documents*, at most five, the one before this one first, so Ctrl+K and Enter go back and forth between two; then *Recent
+   commands*, or *Start here* before any was used.
 5. **A picture** of the document marked, beside the box, as the tree's (6.3, 5).
 6. **The rest of a search**: at the foot of what was found, *Search Help for "…"*, and there alone when nothing is.
 

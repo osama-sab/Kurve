@@ -2458,7 +2458,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   log-spaced over three decades below Nyquist). Steps `filt` (`kind`, `band`, `order`, `taps`, `f1`, `f2`, `rp`, `rs`, `phase`
   "zero"|"causal"; `init` f1 = fs/20, f2 = fs/8; `extra {resp {f, db}, edges, nyq, u, zero}`) and `notch` (`f0`, `q`, `harm`,
   `phase`), both `dep` in `PIPE_ROWS`; a param's `unit: "1/x"` is `sigRecip` of X's (`unitOfParam`); `filtRespSvg(extra)` in
-  `stepForm` (`.filtresp`). Find a command's `CMDK_SYN` has filters, notch, Welch. **5.3**: `convFull` (direct below 2·10⁶
+  `stepForm` (`.filtresp`). The search's `CMDK_SYN` has filters, notch, Welch. **5.3**: `convFull` (direct below 2·10⁶
   products, else by the FFT), `convSame`, `correlateFull` (numpy's "full"), `correlate(a, b|null, {norm "none"|"biased"|"unbiased"
   |"coeff", demean, maxlag})` → `{k, c, n}`, `csd(x, y, fs, o)` (`f`, `re`, `im`, `pxx`, `pyy`; the median of real and imaginary
   parts apart), `coherence`, `sigKernel(kind, w, dx, norm)` (sampled at j·dx, j = −h…h, cut at ±4 FWHM, ±25, the width, 12 decay
@@ -3346,7 +3346,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   A label is a name of two or three words, 28 characters at most, with an ellipsis when a dialog follows; what it does more is its tooltip. `sortViewItems(ci)`
   is Data › Sort and the cell menu's; Edit's Copy, Paste (`wsPasteMenu`), Clear, Fill and Find act on the worksheet. The menu bar
   moves to another menu only after the pointer rests 150 ms on its name.
-  **Find a command** (Ctrl+K in the global key handler, Help › Find a command…; `#cmdkModal`, a
+  **The search** (Ctrl+K in the global key handler, the title bar's `#findBtn`, Help › Search…; `#cmdkModal`, a
   modal through `openModal` with `_cancel`): `cmdkIndex()` walks both sets, the front document's first, each command once
   (its top menu, path and name; the scan's *Analyze (scan)*), to three levels, leaving out separators, headings and swatch rows, each entry `{top, icon, path, label, op, run,
   kbd, title, kw (DOC_KW[op]; `toolItem` returns its `op`), checked, enabled, why, front}`; a scan's commands are there with no scan too, greyed, built on a stub matrix, and
@@ -3355,14 +3355,25 @@ graph first, with the taskbar kept at the bottom of the screen.
   `CMDK_SAY["Menu › name"]`, `cmdkSay`, the whole phrase 40, begun 16; the name itself 45, its beginning 20; then word by word: the name's start 12, a word's start 9, a
   word of what it is called 8 (10 the whole), the submenu it is in 7, anywhere 6, a synonym in the name 8 (`cmdkSynOf`, `CMDK_SYN`), the menu's words 3, the step's search
   words 2, the tooltip 1; a word of one or two letters only at a word's start; +12 the front document's, +1 enabled, +2 a step; `spare` words may be missing);
-  `renderCmdk` (Recent from `kurve.cmdk`, `cmdkRecent`/
-  `cmdkRemember`, else six to start; else the best 40 grouped by menu in the order of each
+  `renderCmdk` (nothing typed: *Recent documents*, `gotoRecent`, then *Recent commands* from `kurve.cmdk`, `cmdkRecent`/
+  `cmdkRemember`, else *Start here*, six; else the best 40 grouped by menu in the order of each
   group's best, `cmdkMark` bolds the words, `.syn` says "matches <word>" or the tooltip,
   disabled ones `.off` titled *Not available now*, or *Needs a scan or a matrix*), `cmdkHi` (the highlight, `aria-activedescendant`,
   scrolled by hand), `cmdkMove` (↑/↓ and PageUp/PageDown over the disabled), `cmdkRun` (remembers,
   closes, then runs on a timer, an error logged and toasted), `setupCmdk` (Ctrl+K inside closes;
   a press on the backdrop closes). `tools/ux/terms.py` leaves `CMDK_SAY` and `CMDK_SYN` out: it is what people
   type, not what Kurve says.
+  **Documents in it** (FRAME_SPEC §7, U.6; before `CMDK`): `gotoDocs()` every workbook, sheet, graph, figure and its graphs, trend graph, matrix book and its sheets, folder,
+  named column with values (`{doc, key, what, icon, label, path, r, run}`) and other project (`proj`), made in one pass over the columns (2 000 columns 3 ms: ask nothing per
+  item that walks a list); `gotoScore(it, q, words)` (the whole name 62, its beginning 22, a word's start 9, inside 6, in its place 3, its kind 2; a word at least in its own name);
+  `renderCmdk` cuts a menu's group where the best document stands, `GOTO_MAX` (12) documents with *12 of 40*, `Projects` 5, at the foot *Search Help for “…”* (`openHelp(null,
+  {search})`). `cmdkPv` the picture of the one marked (`xPicture`), `goSheet`, `goColumn` (selected as a click on its letter), `xReveal(key)` a folder opened to in the tree;
+  `xAbout(r)` what a document holds, for the tree and the search. **A menu that lists documents** marks what opens one `goes: true` (left out of `cmdkIndex`: the document is in the
+  list itself) and a list of what a command can be done to `into: true` (its items named *Add to graph: Graph 3*). A new such list does the same.
+  **Back and forward** (`NAV`, after `gotoRecent`; `#navBack`, `#navFwd`, Alt+←/→, the mouse's buttons 3 and 4, Window › Back, Forward): `navOf()` the open project's `{L, i}`, at most
+  fifty places by key (`ws:`, `g:`, `t:`, `mxs:`), this session's; `navNote()` (from `renderXpl`) notes the document in front once it has rested 200 ms, `navNow()` at once;
+  `navStep(d)` passes over what is gone, `navGo(d)`, `renderNav` (their tooltips name where they lead). Not while the objective test places its shape (`data-tool="place"`:
+  Alt+arrows are its tenth of a cell).
   `openTool(op, {col, at, p})` opens the Tool window with a pending step (ops without settings
   are added at once by `addPipeStep`); `renderTool` shows the target spectrum, its **Input** (the
   data the step reads, which is where it goes: Original data, or After <a step's short name>,
@@ -4808,7 +4819,8 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `tree.mjs` the project tree beside them (FRAME_SPEC 6.3: what is open
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `goto.mjs` one box to go anywhere (FRAME_SPEC §7: documents, sheets, columns, folders and projects by part of their names, the one before
+this one by Ctrl+K and Enter, a picture, Help for what is left; Back and Forward by the arrows, the keys and the mouse, over a closed and a deleted graph; a scan; 1024 and 390 px); `tree.mjs` the project tree beside them (FRAME_SPEC 6.3: what is open
 seen in it, its edge, folded for the Fit window and back, the strip's lists, over the documents, by hand, a picture of a graph, a sheet, a figure and a scan, what
 is made next filed beside what is worked on, *Over* in Preferences, 1920 to 390 px and the floating desk); `tabs.mjs` documents as tabs (FRAME_SPEC §6: tabs pressed, closed and had back, dragged to an edge, a row and a pane, the lines
 sized, graphs beside read, zoomed and dragged, what is made beside its kind, eight workbooks, the project's file, floating and back, the dock put away,
@@ -4939,7 +4951,7 @@ section to it for each report fixed.
 `node tools/lab-day.mjs [path] [minutes] [seed]` (Playwright) is a working day of erratic use through
 the pointer and keys (typing junk into cells and fields, sizing columns and rows, zooming, every
 pointer tool, wandering the menus and right-click menus, dialogs answered at random, windows
-dragged, resized, maximised and minimised, the dock, undo bursts, Find a command, examples, files
+dragged, resized, maximised and minimised, the dock, undo bursts, the search, Back and Forward, examples, files
 imported, screen sizes, the theme, a sheet's own window, a matrix made, typed into and changed, Analyze › Curve fit…'s, Signal processing's,
 Calculus' and Statistics › Multivariate's dialogs with their lists and ticks changed at random and run or left, their tools' steps kept or cancelled, coffee breaks), sampling
 memory, page elements, listeners, lag, long tasks and storage every 30 s into a CSV, and at the end reloading and comparing
@@ -7326,7 +7338,9 @@ project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the
 Then, the same day, the user's *Yes* to the tree beside them (U.5's third part, FRAME_SPEC 6.3): the Project Explorer stays in view at the documents'
 left from 1100 px, folds to a strip of icons while a tool window needs its room, shows what is open, and a picture of what is not; a document
 selected in it follows the one worked on, found while building it (a plot of sample B went into sample A's folder). `tools/flows/tree.mjs` the story.
-Next: U.6, one box to go anywhere; colour labels, one folder at a time and the search in a folder after it.
+Then, the same day, *Go ahead*: U.6, one box to go anywhere (FRAME_SPEC §7), the last of the six: Ctrl+K and *Search* in the title bar find documents, columns, folders and projects
+beside the commands, with a picture; Back and Forward. Found on the way: the menus' own lists of documents had put four rows of one name in the search, and asking each column for its
+letter took 1.7 s in a project of 2 000. `tools/flows/goto.mjs` the story. Next, when asked: colour labels, one folder at a time and the search in a folder (6.3, points 6 to 8).
 
 ## Known gaps
 
@@ -7723,7 +7737,8 @@ Next: U.6, one box to go anywhere; colour labels, one folder at a time and the s
 - Tabs: Undo layout is this session's; a tab does not say that its document has unsaved work (a project is saved as a whole, DESKTOP_SPEC D.1); a
   second workbook in sight is a picture until pressed (one live grid); the pointer over a graph beside gives its values, not its points' tips or
   handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane;
-  the tree has no colour labels, no *one folder at a time* and no search within a folder yet (FRAME_SPEC 6.3, points 6 to 8)
+  the tree has no colour labels, no *one folder at a time* and no search within a folder yet (FRAME_SPEC 6.3, points 6 to 8); Back and Forward are this session's and go to documents, not to
+  the cell, zoom or panel one was in; the search finds names, not values or comments, and no column without a name
 - A fit's curves as columns: no confidence or prediction limits among them; a fit of every column's rows are in the lists up to a dozen (past
   that, the active column's), and not drawn all at once; a column's own fit cannot be subtracted from the column itself (*Residuals* and
   *less its baseline* are that), only on a column made from it

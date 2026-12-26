@@ -176,7 +176,7 @@ await page(async p => {
   check("and so is Plot › View", g.view === true, JSON.stringify(g));
 }, { name: "no graph" });
 
-console.log("Slice 3: Find a command");
+console.log("Slice 3: the search (Find a command, then FRAME_SPEC 7)");
 await page(async p => {
   await raman(p);
   await p.keyboard.press("Control+k"); await p.waitForTimeout(200);
@@ -184,7 +184,7 @@ await page(async p => {
     start: [...document.querySelectorAll("#cmdkL .cmdk-i .lab")].map(e => e.textContent) }));
   check("Ctrl+K opens it, the search box focused", o.open && o.focus === "cmdkQ", JSON.stringify(o));
   check("it knows every command of the menu bar", o.n > 150, o.n);
-  check("with nothing typed it offers where to start", o.start[0] === "Import…" && o.start.includes("Curve fit…"), o.start);
+  check("with nothing typed it offers where to start", o.start.includes("Import…") && o.start.includes("Curve fit…"), o.start);
   const first = async q => { await p.fill("#cmdkQ", q); await p.waitForTimeout(50);
     return p.evaluate(() => ({ labs: [...document.querySelectorAll("#cmdkL .cmdk-i")].map(e => e.querySelector(".lab").textContent),
       on: (document.querySelector("#cmdkL .cmdk-i.on .lab") || {}).textContent, where: (document.querySelector("#cmdkL .cmdk-i.on .where") || {}).textContent,
@@ -205,8 +205,8 @@ await page(async p => {
   const lg = await p.evaluate(() => ({ log: !!plotCfg().logY, closed: $("#cmdkModal").hidden }));
   check("Enter runs it and closes", lg.log && lg.closed, JSON.stringify(lg));
   await p.keyboard.press("Control+k"); await p.waitForTimeout(150);
-  const rec = await p.evaluate(() => ({ h: (document.querySelector("#cmdkL .cmdk-h") || {}).textContent, l: (document.querySelector("#cmdkL .cmdk-i .lab") || {}).textContent }));
-  check("what was run comes back under Recent", rec.h === "Recent" && rec.l === "Log Y", JSON.stringify(rec));
+  const rec = await p.evaluate(() => { const h = [...document.querySelectorAll("#cmdkL .cmdk-h")].find(e => e.textContent === "Recent commands"); return { h: h && h.textContent, l: h && h.nextElementSibling.querySelector(".lab").textContent }; });
+  check("what was run comes back under Recent commands", rec.h === "Recent commands" && rec.l === "Log Y", JSON.stringify(rec));
   await p.fill("#cmdkQ", "curve fit"); await p.waitForTimeout(50);
   await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowUp");
   const cf = await p.evaluate(() => (document.querySelector("#cmdkL .cmdk-i.on .lab") || {}).textContent);
@@ -214,7 +214,7 @@ await page(async p => {
   check("the arrows move and come back; Curve fit… opens the Fit window", cf === "Curve fit…" && await p.evaluate(() => winOpen("fit") && S.fitMode === "curve"), cf);
   await p.keyboard.press("Control+k"); await p.waitForTimeout(150);
   await p.fill("#cmdkQ", "zzzqqq"); await p.waitForTimeout(50);
-  check("nothing found says so", /No command matches/.test(await p.evaluate(() => $("#cmdkL").textContent)));
+  check("nothing found says so", /Nothing is called/.test(await p.evaluate(() => $("#cmdkL").textContent)));
   await p.keyboard.press("Control+k"); await p.waitForTimeout(150);
   check("Ctrl+K again closes it", await p.evaluate(() => $("#cmdkModal").hidden));
   await p.keyboard.press("Control+k"); await p.waitForTimeout(150); await p.keyboard.press("Escape"); await p.waitForTimeout(150);
@@ -225,8 +225,8 @@ await page(async p => {
   check("a command that cannot apply now is dimmed, not hidden", off && off.off && !off.on && off.title === "Not available now", JSON.stringify(off));
   await p.keyboard.press("Escape");
   // From the Help menu.
-  await p.evaluate(() => { menuItems("help").find(i => i && i.label === "Find a command…").run(); }); await p.waitForTimeout(200);
-  check("Help › Find a command… opens it", await p.evaluate(() => !$("#cmdkModal").hidden));
+  await p.evaluate(() => { menuItems("help").find(i => i && i.label === "Search…").run(); }); await p.waitForTimeout(200);
+  check("Help › Search… opens it", await p.evaluate(() => !$("#cmdkModal").hidden));
   await p.keyboard.press("Escape");
   // Unicode scripts in a flex box stay one piece of text.
   const fl = await p.evaluate(async () => { const l = document.createElement("label"); l.style.cssText = "display:flex;gap:9px"; l.textContent = "Weight (1/σ²)"; document.body.appendChild(l);

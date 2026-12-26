@@ -433,6 +433,8 @@ Window
     Cascade
     Undo (what it takes back)
     Reset layout
+  Back  [Alt+←]
+  Forward  [Alt+→]
   Move to new window  [Ctrl+Shift+D]
   Open on display
     Find the displays…
@@ -454,7 +456,7 @@ Window
 Help
   Kurve help  [F1]
   Search help…
-  Find a command…  [Ctrl+K]
+  Search…  [Ctrl+K]
   Getting started
   Examples
     Exponential decay (fluorescence)
@@ -773,6 +775,8 @@ Window
     Cascade
     Undo (what it takes back)
     Reset layout
+  Back  [Alt+←]
+  Forward  [Alt+→]
   Move to new window  [Ctrl+Shift+D]
   Open on display
     Find the displays…
@@ -794,7 +798,7 @@ Window
 Help
   Kurve help  [F1]
   Search help…
-  Find a command…  [Ctrl+K]
+  Search…  [Ctrl+K]
   Getting started
   Examples
     Exponential decay (fluorescence)

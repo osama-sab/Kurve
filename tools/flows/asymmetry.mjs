@@ -41,7 +41,7 @@ await page("A depth scan through an aberrated objective: how much longer the spo
   await p.locator(".tk", { hasText: "Confocal depth" }).first().click(); await W(p, 500); await test(p, "all");
   for (let k = 0; k < 3; k++) { await p.locator("#undoBtn").click(); await W(p, 300); } check("Undo three times: the copies gone, a step each", await read(p, () => drawGraphIds().length === 0 && sheetList().length === 1));
   await p.locator("#redoBtn").click(); await W(p, 400); await p.reload(); await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj); await W(p, 1000); check("a reload: the copy kept", await read(p, () => drawGraphIds().length === 1));
-  await menu(p, "help", "Find a command"); await p.keyboard.type("spherical aberration"); await W(p, 300); check("Find a command: spherical aberration leads to the objective test", /Objective test/.test(await p.locator("#cmdkModal").innerText())); await p.keyboard.press("Escape");
+  await menu(p, "help", "Search…"); await p.keyboard.type("spherical aberration"); await W(p, 300); check("Search: spherical aberration leads to the objective test", /Objective test/.test(await p.locator("#cmdkModal").innerText())); await p.keyboard.press("Escape");
 }, { timeout: 150000 });
 
 await page("The collar turned the other way, compared: the asymmetry turns its sign; a good objective, a scan of the plane", async p => {

@@ -3389,3 +3389,18 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **What was chosen as a place stays, what was opened does not.** New things go into the folder of the tree's selection. A document opened from it is
   not a choice of place, so the selection moves on with the work; a folder pressed is one, so it holds.
 - **Over, for who wants the whole width**: *Preferences › Layout*.
+
+### 2026-12-26: one box to go anywhere (FRAME_SPEC U.6)
+
+- **One box, not two.** Commands had Ctrl+K and documents were to have Ctrl+P. Nobody should have to know first which kind of thing a name is. Typed, *graph 3*
+  is a document and *linear detrend* a command, and the box can tell.
+- **It says that it is there.** Ctrl+K had been in Kurve for two months, in a menu. A button with its key on it teaches the key to those who press it.
+- **Columns too.** People remember what they measured, not which workbook they put it in. *b_02 int* is enough: a sheet's name and a column's, in part, in any order.
+- **A name whole wins, then commands, then documents, by how well each answers.** Thirty weak matches of one menu had stood before the graph asked for, because
+  the menu's best was good. A group is cut where the best document stands.
+- **Each thing once.** The *Window* menu lists the graphs, *Sheets* the sheets, and *Add to graph* the graphs again. Listed as commands they were four rows of the same
+  name with four meanings. What opens a document is left out; what does something to one says what: *Add to graph: Graph 3*.
+- **Nothing typed is a question too**: usually *back to what I had before*. The document before this one is first, so Ctrl+K, Enter goes back and forth.
+- **Back and forward name where they lead.** An arrow that may go anywhere is not pressed. *Back to Graph 3* is.
+- **Where one passed through is no place.** A command that opens three documents on its way leaves one in the list, the one where the work came to rest.
+- **No breadcrumb.** A row over every pane to repeat what the tree shows beside it costs more than it says.

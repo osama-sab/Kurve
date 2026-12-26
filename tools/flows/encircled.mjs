@@ -57,7 +57,7 @@ await page("An emitter of the NV scan: its projections, and the light within a r
   const kept = await read(p, () => { const c = P().cols.find(c => c.name === "Along x" && !/pattern|spot/.test(c.name)); return c && c.data.filter(v => v != null); }); check("a cell of the scan typed over: the copies stay as they were", kept && kept.length === v.length && kept.every((q, i) => q === v[i]) && await read(p, () => P().mats[0].sheets[0].z.includes(77000)), J(kept && kept.slice(0, 3))); await p.locator("#undoBtn").click(); await W(p, 400);
   for (let k = 0; k < 2; k++) { await p.locator("#undoBtn").click(); await W(p, 400); } check("Undo twice: both copies gone, a step each", await read(p, () => drawGraphIds().length === 0 && sheetList().length === 1)); await p.locator("#redoBtn").click(); await W(p, 600);
   await p.reload(); await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj); await W(p, 1000); check("a reload: the copy kept, its figure whole", await read(p, () => drawGraphIds().length === 2 && P().graphs.filter(g => g.fig).length === 1));
-  await menu(p, "help", "Find a command"); await p.keyboard.type("encircled energy"); await W(p, 300); check("Find a command: encircled energy leads to the objective test", /Objective test/.test(await p.locator("#cmdkModal").innerText())); await p.keyboard.press("Escape");
+  await menu(p, "help", "Search…"); await p.keyboard.type("encircled energy"); await W(p, 300); check("Search: encircled energy leads to the objective test", /Objective test/.test(await p.locator("#cmdkModal").innerText())); await p.keyboard.press("Escape");
 }, { timeout: 150000 });
 
 await page("A depth scan: projections along x and z; the averaged spot of a scan has the radii", async p => {
