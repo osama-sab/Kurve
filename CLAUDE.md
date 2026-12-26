@@ -3106,7 +3106,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   before `dockGeo` reads the desk) shows it beside, the strip `#xplRail` (38 px, wherever documents are tabs and the tree is not beside:
   `renderXRail`, `[data-xrk]` tree, t, g, m; `xDocs()` every document in the tree's order, `xKindItems(k)` a kind's list, opened to the
   icon's side by `openMenu`'s `side`), or both with the tree over the documents (`S.xplNarrow`, `xplDrawer()`, `.xpl.over`), which
-  goes with an item opened or a press outside. In use when its room goes it stays, over them. `xplLive()` whether what is made goes into the
+  goes with an item opened or a press outside. In use when its room goes it stays, over them, until the keys go on elsewhere (`S.xplHeld`). `xplLive()` whether what is made goes into the
   folder selected (shown, or folded for want of room only). `body.treeside` hides `#xplBtn` where the strip or the tree does its work.
   `dockFits()` counts the desk as it will be. **The selection follows** (`xFollow`): a document selected in the tree gives way to the one
   worked on when that changes elsewhere; a folder selected stays. **A picture on hover** (`xPeekSoon`, 500 ms, `xPeek`, `#xPeek`,
@@ -5330,6 +5330,9 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   check `isConnected` before recording anything.
 - **A class name is global, on the body too.** `body.tabs` for the mode and `.tabs{position:absolute}` for the rows laid the whole page out as a
   row of tabs. The mode's class is `tabdesk`, the rows' `tabhost`.
+- **What was hidden most of the day had rules nobody met.** New things go into the folder of the tree's selection; while the tree was a drawer the
+  rule was rarely on, and in view all day it filed a plot of one sample in another's folder. Showing something always means going through what its
+  presence does.
 - **What is not drawn is not brought up to date.** A sheet behind a tab kept its model (`S.wsm`) as it was when it was last drawn, and with it the
   whole project of that moment: a copy of a large scan held for nothing, and a selection read off columns of before. A thing that commands read is
   made again with the save, in sight or not. The memory budget found it; no story had.
