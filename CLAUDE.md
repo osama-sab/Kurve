@@ -42,6 +42,15 @@ made for screens with little contrast: a desk darker than its windows, dark wind
 front window's title bar filled, and whatever is on, chosen or in front filled rather than
 tinted (DESIGN.md; `tools/contrast-test.mjs` checks the ratios).
 
+**The project's documents are tabs** (FRAME_SPEC §6, U.5, 26.12): workbooks, graphs, figures, trend graphs and matrix books, in one *pane* or
+several beside and above each other, each pane a row of tabs (36 px: the kind's icon, the name, a ×; *n more* past what fits; +; at the right the
+document's own buttons) over one document in sight. A new document opens beside its own kind, the first graph beside the worksheet; a tab
+dragged onto an edge of a pane splits it, along a row or into another moves it, out of the browser gets a window of its own; the lines between
+panes are dragged. Closing a tab is no change of the project (*Undo* in its message, Window › Layout › Undo layout). Every graph in sight reads
+under the pointer and zooms by the wheel. The panes are kept per project in the browser and in its `.kurve` file. No taskbar: the dock put away
+is a strip of icons at the right. **Window › Layout › Floating windows** is the desk as described from here on, kept as a setting (and, below
+860 px, the one column with the taskbar).
+
 The desk holds **windows**, as in Origin: Graph, Worksheet, History, Overview, Peaks,
 Integrate, Fit, Results, Format, Batch, any number of Trend graphs and matrix books (a grid of Z with its X and Y in each
 of their sheets, Data › Matrix), Statistics, Discussion, Help, and the transient Tool dialog. Each moves by its title bar, resizes from
@@ -2959,6 +2968,27 @@ graph first, with the taskbar kept at the bottom of the screen.
   final data only, and opening the Fit window returns the graph there. A zoom (`S.view`) remembers
   the X units it was made in (`S.view.xu`), so a wavelength range is not applied to Raman
   shifts; the fit's view is `curView()`, the drawn one is `S.geo.v`.
+- **Tabs and splits** (FRAME_SPEC §6; before `tileWins`): `LAYOUT.mode` ("tabs", the default, or "float"), `tabsOn()` (tabs and wider than 860 px),
+  `tabLive()` (and the project's panes are there), `tabKind(id)` "t" tables | "m" matrices | "g" graphs. A pane is `{t: [window ids]}`, a split `{d: "r"
+  beside | "c" above, k: [panes or splits], s: [shares]}`; `TAB` `{pid, tree, vis (the documents in sight), rects, lines, undo, max, into, drag, hold,
+  narrow}`. **Which tab is in sight is not kept**: `paneOn(g)`, the pane's highest z among the open ones. `applyWins` asks `tabLay(W, H)` for each document
+  in sight's rectangle (`tabSync` first: an open document without a pane gets one from `tabPlace(id)`, closed ones and those gone leave,
+  `tabTidy`), sets `.win.tabbed` (its `.win-h` the right end of the row, its name, minimise and close hidden; `.slim` under 560 px) and draws what
+  came into sight (`renderWin`, unless `TAB.hold`); code that opens a document sets its window open as before and never a rectangle.
+  `winShown(id)`: open, on the desk and its tab in sight; `winOpen` stays *has a tab*: what draws or asks what is in front uses `winShown`
+  (`renderAll`, `runSnaps`, `frontDoc`, `frontWinId`, `graphOnDesk`). `tabDocs(p)` every document by its window's id (a closed graph's is none).
+  `tabGo(id)` brings a document into sight, worked on; `tabCloseMany(ids, what)`, `tabClose` (a graph marked `plot.shut` with no undo step),
+  `tabMove(id, {pane, zone: "row" with i | "in" | "l" "r" "t" "b"})`, `paneSplit`, `tabTile` (Side by side; `tileWins` calls it), `tabOne`,
+  `tabArrange(ids)` (tables left, graphs right), `toggleMax` a pane over the whole area; `layPush(what)`/`layUndo()` (30 layouts, this session's);
+  `tabMenuItems`, `tabNewItems` (the +: `TAB.into` keeps the pane for what is made next), `tabClosed()`, `layoutItems` (Window › Layout),
+  `setLayoutMode`. `renderTabs` draws `#tabs` (`.tabstrip`, its tabs `.tk[data-tk]` as the taskbar's, `.front`, `.on` in sight, `.behind`; `[data-tkx]`,
+  `[data-tk-more]`, `[data-tabnew]`; `.tsplit[data-tl]`; `.tabempty`), `tabFit` folds what does not fit; `wireTabs`, `tabDrag` with `tabDropAt` and
+  `#tabMark`, `tabLineDrag`, `tabSize`. The dock put away: `railIds()`, `#dockRail`, `dockUnfold`. Kept in `LAYOUT.tabs[pid]` `{tree, x (closed), z
+  (last used last)}` (`tabStored`, `tabStore` from `saveLayout`; 60 projects) and as `extra.layout` of a project file (`pfLayout`, `pfOpenDoc`);
+  `tabRestore` once a project, from `tabReady` in `renderAll` after every window is made (the first time: what was open, ten at most). More than
+  `TAB_MANY` (6) workbooks made at once get no tab but the one shown. **Graphs beside the one worked on** (`wireSnaps`): `renderSnap` keeps each
+  picture's geometry (`S.snapGeo[id]` `{geo, ps, u, w, h, xu}`, dropped when out of sight); `graphReading(ro, g, x, y, d, xu, yu)` the status bar's
+  reading and `wheelView(x, y, dy)` the wheel's zoom are the live graph's too; `snapPass(e)` hands a drag begun on a picture to the live graph.
 - **Windows** (`WINS`, `LAYOUT`): each window is `section.win#w-<id>` with a `.win-h` title bar
   and a `.win-b` body; `LAYOUT.wins[id]` keeps `{g: [x, y, w, h] as fractions of the desk,
   open, max, z, dock}`, saved per browser under `kurve.layout` (version 3, with `dockOrder`,
@@ -4764,7 +4794,9 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `fitdata.mjs` a fit as data (FIT2_SPEC 4.9: two samples fitted one after the other, both
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `tabs.mjs` documents as tabs (FRAME_SPEC §6: tabs pressed, closed and had back, dragged to an edge, a row and a pane, the lines
+sized, graphs beside read, zoomed and dragged, what is made beside its kind, eight workbooks, the project's file, floating and back, the dock put away,
+1024 and 390 px); `fitdata.mjs` a fit as data (FIT2_SPEC 4.9: two samples fitted one after the other, both
 fits kept, read by the X–Y lines and the Reader, one differentiated, integrated, subtracted from the other sample, made a curve, its values on
 a sheet, refitted, removed and undone; a peak fit's peaks each a curve); `panels.mjs` the Fit, Peak fit, Peaks and Objective test panels' (FRAME_SPEC U.4: a curve fitted with its folds set and said, three peaks a row each, peaks marked, every panel's height at 1440, 1366 and 390 px); `format.mjs` the Format pane's
 (FRAME_SPEC U.4: three curves' colours by their squares and together, the eye, the axes and the graph's parts, another graph, a scan's map, every page at 1440, 1024 and 390 px); `week.mjs` is
@@ -5280,6 +5312,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 - **A `<details>` created open fires `toggle` later**, after a re-render may already have
   replaced it, and the stale event reopened a group the user had just seen close. Toggle handlers
   check `isConnected` before recording anything.
+- **A class name is global, on the body too.** `body.tabs` for the mode and `.tabs{position:absolute}` for the rows laid the whole page out as a
+  row of tabs. The mode's class is `tabdesk`, the rows' `tabhost`.
+- **Keep one fact once.** A pane's tab in sight could have been stored beside the windows' order; it follows from the order, so nothing that
+  brings a window forward had to learn of tabs, and the two cannot disagree.
 - **One of a thing is a limit nobody chose.** `p.fit` was one fit because the first Kurve had one column. With two samples on a graph the
   first fit vanished when the second was made, in every version since, and no test noticed, as each fitted one column. Ask of every single
   value in the document whose it is; one that belongs to a column is kept by column.
@@ -7249,11 +7285,15 @@ line (4 of 632 past the rule where 116 were), what is in plain sight said in the
 (`tools/flows/messages.mjs`, `tools/ux/said.mjs`). U.4, panels that do not scroll, begun the same day with the user's report on the Format pane's
 *Selected* list (*it includes the data, axes and graphs … I don't know what to click*): three parts, this graph's curves alone, a colour changed by the square beside
 its name; and the X–Y lines' profiles as graphs with ticks, numbers and titles (`tools/flows/format.mjs`, `scan.mjs`). Then, *Rework those panels*: Fit, Peak fit, Peaks and Objective test, from up to three screens on a
-laptop to next to nothing to scroll (`tools/flows/panels.mjs`). Next: U.5, tabs, splits and the tree beside them.
+laptop to next to nothing to scroll (`tools/flows/panels.mjs`). Then U.5, below.
 
 Then, 26.12, the user's question: *why can I not do analysis operations on the fits? Nor can I use for the other tools such as the x-y lines,
 it appears as an extra visual, not some data that I can operate on*. A fit's curves are columns now (FIT2_SPEC 4.9), taken by every tool that
 takes one, and each column keeps its own fit (a project had kept the last one alone). `tools/flows/fitdata.mjs` the story.
+
+Then, the same day, *start tabs and splits* (FRAME_SPEC U.5, DESKTOP_SPEC decision 6): the documents as tabs in panes, beside and above each
+other, in place of windows over each other and the taskbar; every graph in sight answers the pointer and the wheel; the layout kept with the
+project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the story. Next: the tree beside them (U.5's third part), then U.6.
 
 ## Known gaps
 
@@ -7648,6 +7688,9 @@ takes one, and each column keeps its own fit (a project had kept the last one al
 - Weights: counting is Neyman's χ² (σ² = y from the data, not the model), so it is biased a little
   low on counts of a few; a column's weights are not used with the X errors, nor by fits of every
   column; a global fit takes the Y error or counting only
+- Tabs: Undo layout is this session's; a tab does not say that its document has unsaved work (a project is saved as a whole, DESKTOP_SPEC D.1); a
+  second workbook in sight is a picture until pressed (one live grid); the pointer over a graph beside gives its values, not its points' tips or
+  handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane
 - A fit's curves as columns: no confidence or prediction limits among them; a fit of every column's rows are in the lists up to a dozen (past
   that, the active column's), and not drawn all at once; a column's own fit cannot be subtracted from the column itself (*Residuals* and
   *less its baseline* are that), only on a column made from it

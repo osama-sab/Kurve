@@ -89,7 +89,7 @@ suite.
 - <a name="u4"></a>**U.4 Panels that do not scroll**: Fit, Peak fit, Peaks, Format, Objective test: the few settings most uses need, the rest folded with
   its present value on the fold; the fitted values beside the starts. Done 26.12 (§5, U.4): the Format pane, then Fit, Peak fit, Peaks
   and Objective test.
-- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there.
+- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs).
 - <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands.
 
 <a name="menus"></a>
@@ -273,3 +273,67 @@ Found by its story (`tools/flows/panels.mjs`), all three there before, and put r
   panel keeps the field the keys are in, and what is typed there;
 - *gaussian* and Enter in the list of models took a step whose other words hold it: Enter takes the best match by its name, marked in the list;
 - a range typed after the model kept starting values measured on the old one, and the fit ran off: values nobody typed are measured again.
+
+<a name="tabs"></a>
+## 6. Tabs and splits (U.5)
+
+6.1 and 6.2 done 26.12, as described here; 6.3 is next.
+
+**Asked**: *"how would you rework the UI"*, the plan's *documents as tabs with splits* (DESKTOP_SPEC decision 6, 10.12), then *"start tabs and
+splits"* (26.12). In three parts: tabs and splits together (a split is only a second row of tabs), every visible graph alive, the tree beside them.
+
+**What is wrong with the desk.** Its windows lie over each other: with a workbook, three graphs and a scan open, what is wanted is behind
+something, and finding it is a search along the taskbar. Each window has a title bar (32 px) and the taskbar 42 px more. Making two things stand side by
+side is dragging edges. And where a window was is forgotten with the browser.
+
+### 6.1 How it works
+
+1. **The document area is filled.** Every open document (workbook, graph, figure, trend graph, matrix book) is a tab. The area holds one *pane* or
+   several beside and above each other, each with its row of tabs and one document in sight. Nothing lies over a document but what a person floats
+   there on purpose (a tool window taken out of the dock).
+2. **One row, 36 px, in place of the title bar and the taskbar.** From the left: the tabs (the kind's icon, the name, a ×), `+`, and at the right the
+   buttons the document's title bar had (a graph's options, move to a window of its own, help, the whole area); a pane under 560 px keeps only those
+   that are in no menu.
+3. **Which tab is in sight** is the one used last in its pane; the pane worked in has its tab marked with the accent. Closing a tab shows the one
+   used before it.
+4. **Where a new document opens**: beside its own kind. Graphs open where graphs are, tables where tables are, scans where scans are. The first graph
+   of a project opens beside the worksheet when there is room for both (780 px), as before. So a second graph is a tab over the first, not a
+   third column; side by side is one drag, or *Window › Layout › Side by side*.
+5. **A tab is dragged**: along its row or into another (a line shows where), onto the middle of a pane (it joins its tabs), onto an edge of a pane (the
+   half it would take is shown; it makes a new pane there), or out of the browser's window (a window of its own). Esc lets go of it.
+6. **The line between panes** is dragged, or moved by the arrow keys; a double click makes the two even.
+7. **A tab's menu** (right-click, Shift+F10): Close, Close others, Close to the right · Split right, Split down · Move to new window · Rename…, Show in
+   Project Explorer.
+8. **Closing is not deleting, and not a change of the project.** The document stays in the Project Explorer, and `+` lists what is closed. The
+   message has *Undo*, and *Window › Layout › Undo layout* takes back the last closing, move, split or resize, one after another.
+9. **Too many tabs**: they narrow to 96 px, then the least recently used go into *n more*, a list. An import that makes more than six
+   workbooks opens the first; the others are in the tree.
+10. **Kept**: the open tabs, the panes, their sizes and which was in front, per project in this browser, and in the project's file when it is saved, so
+    a project opened on another computer looks as it did.
+11. **The floating desk stays a choice**: *Window › Layout › Tabs* or *Floating windows*. Changing over keeps every document about where it was.
+12. **A phone** keeps its one column and the row at the bottom.
+13. **The dock folded** (its Hide button) is a strip of icons at the right edge, one per tool window: the taskbar held them before.
+
+### 6.2 Every graph in sight is alive
+
+Today the graph in front is live and the others are pictures. The one worked on still is what the commands act on; but the pointer over any graph
+in sight reads its values in the status bar, the wheel zooms it, and a press works on it at once: the drag that begins on it is not lost.
+
+### 6.3 The tree beside them (U.5's third part)
+
+DESKTOP_SPEC D.6: beside the documents from 1100 px (now 1600), folded to a strip of icons or over them by preference; thumbnails on hover; colour labels;
+*Show this folder's documents only* and pinned tabs; the search over a folder.
+
+### 6.4 Built on what is there
+
+- The windows stay what they are; in tabs a window takes its pane's rectangle, and its title bar is the right end of the pane's row. The windows' own
+  code (the live graph, the live grid, the pictures behind) does not change.
+- One new thing is kept: the tree of panes. Which tab is in sight follows from what was used last, so it cannot disagree with it.
+- Everything that opens a document goes on doing so; one place gives an open document without a pane its pane.
+
+### 6.5 Checked by
+
+`tools/flows/tabs.mjs`, a person's story: last week's project with its workbooks to the left and graphs to the right; a tab closed and had back, a reload;
+tabs dragged to an edge, into a row and a pane, let go with Esc; the line between panes; a graph beside read, zoomed and dragged; plotted beside the
+worksheet, a second graph a tab, a scan, eight workbooks; the project saved to a file and opened again as it was; floating and back; the dock put away;
+1440, 1024 and 390 px. Then every flow and drive, on the tabs; the drives' sections on windows run on the floating desk.

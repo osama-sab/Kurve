@@ -425,15 +425,20 @@ Window
     Discussion
     Help
   Project Explorer  [Alt+1]
-  Tile
-  Cascade
+  Layout
+    Tabs
+    Floating windows
+    Side by side
+    One pane
+    Cascade
+    Undo (what it takes back)
+    Reset layout
   Move to new window  [Ctrl+Shift+D]
   Open on display
     Find the displays…
   Return all windows
-  Minimise others
+  Close other tabs
   Close tool windows
-  Reset layout
   Graphs
     Figure 1 · 2 panels
     Combine graphs…
@@ -760,15 +765,20 @@ Window
     Discussion
     Help
   Project Explorer  [Alt+1]
-  Tile
-  Cascade
+  Layout
+    Tabs
+    Floating windows
+    Side by side
+    One pane
+    Cascade
+    Undo (what it takes back)
+    Reset layout
   Move to new window  [Ctrl+Shift+D]
   Open on display
     Find the displays…
   Return all windows
-  Minimise others
+  Close other tabs
   Close tool windows
-  Reset layout
   Graphs
     Figure 1 · 2 panels
     Combine graphs…

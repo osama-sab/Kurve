@@ -3345,3 +3345,25 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **The fit over the data.** Its line was drawn under them, which hid it where a curve is dense. It is on top, as in every plot of a fit.
 - **Read, not interpolated.** The X–Y lines give the formula's value at the X, not one between two of its points.
 - **Both fits stay.** Fitting the second sample used to take the first one's fit off the graph.
+
+### 2026-12-26: documents as tabs, side by side in panes (FRAME_SPEC U.5, its first two parts)
+
+- **Nothing over anything.** With a workbook, three graphs and a scan open, windows hid each other and the taskbar was where one looked for
+  them. Panes fill the area; what is not in sight is a tab with its name. Origin kept its windows and has spent several releases adding ways to
+  find them; Excel, JMP and every editor left them.
+- **One row where there were two.** A title bar per window and the taskbar said the same names twice, 74 px of height. The row of tabs is 36, and
+  the document's buttons stand at its right end, where the title bar had them.
+- **Beside its own kind.** A new graph over the worksheet, or a new table over the graph, would hide what one is working from. Graphs gather with
+  graphs; the first one opens beside the table it came from.
+- **A second graph is a tab, not a third column.** Splitting for each new graph made narrow columns nobody asked for. Side by side is one drag, or
+  one command for all.
+- **The half that would be taken is shown** while a tab is held over an edge, and the words beside the pointer say where: *To the right*.
+- **Closing a tab is not a change.** It deletes nothing, so it is not among the project's undo steps; its own Undo is in the message, and Window ›
+  Layout › Undo layout goes further back. Ctrl+Z after closing a tab takes back the last change of the data, as before it.
+- **The tab in sight is marked twice over**: raised in every pane, with the accent's bar only where one works.
+- **A graph beside answers.** Comparing two graphs meant pressing one to read it, and losing the other's place. Reading and zooming need no
+  press; pressing works on it, and a drag begun on it is not lost.
+- **A narrow pane keeps the buttons that are nowhere else.** Help, the window of its own and Combine are in menus too; under 560 px they go.
+- **A scan shown whole stays whole** when its pane narrows; one magnified keeps its magnification, as ImageJ's.
+- **Floating windows stay a setting**, for who arranges by hand, and come back about where the panes were.
+- **Departure from the design system**: its taskbar and title bars are the floating desk's now.

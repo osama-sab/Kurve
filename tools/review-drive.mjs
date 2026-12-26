@@ -33,6 +33,7 @@ async function page(fn, opt = {}) {
   p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await p.route(/fonts\.(googleapis|gstatic)\.com|jsdelivr/, r => r.abort());
   await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); localStorage.setItem("kurve.pref.anim", "false"); } catch (e) {} });
+  if (opt.float) await p.addInitScript(() => { try { if (!localStorage.getItem("kurve.layout")) localStorage.setItem("kurve.layout", JSON.stringify({ v: 3, mode: "float", wins: {}, z: 10, dockOrder: [] })); } catch (e) {} });   // the floating desk (Window › Layout)
   await p.goto(URL); await ready(p);
   await p.evaluate(() => { prefSet("anim", false); applyAnim(); });
   try { await Promise.race([fn(p, ctx), new Promise((_, rej) => setTimeout(() => rej(new Error("timed out: the page hung")), opt.timeout || 90000))]); }
@@ -216,7 +217,7 @@ await page(async p => {
   check("…until a double click on the line", (await p.evaluate(() => Math.round(document.querySelector("#ws tr.dr").getBoundingClientRect().height))) === 22);
   // An error column in German is error bars; "not plotted" fits its column after a fit to contents.
   check("error columns named Fehler, Std.Abw., erreur or incertitude are error bars", await p.evaluate(() => ["Fehler", "Std.Abw.", "erreur", "incertitude (mg/L)", "errore"].every(h => ERR_NAME.test(h)) && !ERR_NAME.test("Device")));
-}, { name: "keys, windows and rows" });
+}, { name: "keys, windows and rows", float: true });
 await page(async (p, ctx) => {
   // A graph in a window of its own narrower than 860 px took the phone layout and filled half of it.
   await p.evaluate(() => loadExample("decay")); await p.waitForTimeout(1200);
@@ -727,6 +728,7 @@ await page(async p => {
   const ids = await p.evaluate(() => yCols().filter(c => !c.src).map(c => c.id));
   for (const id of ids) { await p.evaluate(id => { plotCols([id], {}); }, id); await W(700);
     await p.evaluate(id => { const g = graphIds().find(g => graphOf(g).cols.includes(id)); activateGraph(g, id); openTool("norm", { col: id }); S.pending.dest = "graph"; applyTool(); }, id); await W(700); }
+  await p.evaluate(() => tileWins()); await W(500);   // side by side, so that both are drawn
   // What every open graph window draws, against its graph's own curves.
   const desk = () => p.evaluate(() => [...document.querySelectorAll(".win.gwin")].filter(w => winOpen(w.dataset.win)).map(w => { const id = w.dataset.win;
     const own = graphCols(id).map(c => c.id).sort(), drawn = [...new Set([...w.querySelectorAll("[data-ser]")].map(e => e.dataset.ser))].sort();

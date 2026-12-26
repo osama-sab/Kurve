@@ -167,6 +167,18 @@ const ACTIONS = [
   [3, "resize a window", async () => { const es = await vis("section.win:not(.docked) .win-rz"); if (!es.length) return "none"; const [x, y] = mid(pick(es).b); await drag(x, y, x + between(-250, 250), y + between(-200, 200)); }],
   [3, "maximise or minimise", async () => { if (R() < .4) { const hs = await vis("section.win > .win-h .win-t"); if (!hs.length) return; const h = pick(hs); await page.mouse.dblclick(h.b.x + 10, h.b.y + h.b.height / 2); return "title"; } const ms = await vis("section.win [data-wmin]"); if (!ms.length) return "none"; await clickAt(...mid(pick(ms).b)); return "minimised"; }],
   [4, "the taskbar", async () => { const ts = await vis("#taskbar .tk, #taskbar button"); if (!ts.length) return "none"; await clickAt(...mid(pick(ts).b)); }],
+  // Documents as tabs (FRAME_SPEC §6): pressed, closed, dragged anywhere (an edge, a row, the middle, let go with Esc), their menus, the
+  // lines between the panes, and the layouts, the floating windows among them.
+  [7, "the tabs", async () => { const k = R(), ts = await vis("#tabs .tk[data-tk]"), vw = page.viewportSize(); if (!ts.length) return "none"; const t = pick(ts);
+    if (k < .4) { await clickAt(...mid(t.b)); if (R() < .3) await key(pick(["ArrowRight", "ArrowLeft", "Home", "End", "Delete"])); return "pressed"; }
+    if (k < .48) { const x = await vis("#tabs .tkx"); if (x.length) await clickAt(...mid(pick(x).b)); return "closed"; }
+    if (k < .75) { const x = between(5, vw.width - 5), y = R() < .3 ? t.b.y + 10 : between(120, vw.height - 40); await moveTo(t.b.x + 20, t.b.y + 12); await page.mouse.down(); await page.mouse.move(x, y, { steps: 8 }); if (R() < .15) await page.keyboard.press("Escape"); await page.mouse.up(); return "dragged"; }
+    if (k < .83) { await clickAt(...mid(t.b), { button: "right" }); await pause(200, 300); return pickFromMenu(/new window/); }
+    if (k < .92) { const b = await vis("#tabs [data-tabnew], #tabs [data-tk-more]"); if (!b.length) return "no +"; await clickAt(...mid(pick(b).b)); await pause(200, 300); return pickFromMenu(); }
+    const l = await vis("#tabs .tsplit"); if (!l.length) return "no line"; const [x, y] = mid(pick(l).b); if (R() < .2) { await page.mouse.dblclick(x, y); return "made even"; } await drag(x, y, x + between(-400, 400), y + between(-300, 300)); return "a line dragged"; }],
+  [2, "the layout", async () => { const b = await vis('.menubar .mb[data-menu="window"]'); if (!b.length) return "no menu"; await clickAt(...mid(b[0].b)); await pause(200, 300); const it = page.locator(".menu .mi", { hasText: /^Layout$/ }); if (!(await it.count())) { await key("Escape"); return "no item"; } await it.first().hover(); await pause(300, 400);
+    const L = page.locator(".menu .mi:not(:disabled)", { hasText: R() < .25 ? /^(Floating windows|Tabs|Cascade)$/ : /^(Tabs|Side by side|One pane|Undo layout|Reset layout)$/ }), n = await L.count(); if (!n) { await key("Escape", 2); return "nothing"; } const q = L.nth(Math.floor(R() * n)), w = await q.innerText(); await q.click(); return w; }],
+  [1, "a graph beside", async () => { const g = await vis(".win.tabbed .gsnap"); if (!g.length) return "none"; const b = pick(g).b, p = () => [b.x + b.width * between(.1, .9), b.y + b.height * between(.1, .9)]; await moveTo(...p()); for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, between(-200, 200)); await page.waitForTimeout(40); } if (R() < .5) await drag(...p(), ...p()); return "read, zoomed"; }],
   [2, "the dock", async () => { const ts = await vis("#dockBar [data-dtab], #dockBar button"); if (!ts.length) return "no dock"; const t = pick(ts); if (R() < .2) { await drag(t.b.x + 10, t.b.y + 10, between(200, 900), between(200, 600)); return "out"; } await clickAt(...mid(t.b)); }],
   [3, "the toolbar", async () => { const ts = await vis(".toolbar button:not(#importBtn)"); if (!ts.length) return; await clickAt(...mid(pick(ts).b)); }],
   [3, "undo and redo", async () => { const n = Math.ceil(R() * 8); for (let i = 0; i < n; i++) await key(R() < .7 ? "Control+z" : "Control+y"); return n + " keys"; }],
@@ -182,10 +194,10 @@ const ACTIONS = [
   // picture, a window closed; with one sheet, a new one first.
   [2, "a sheet's own window", async () => { const k = R();
     if (k < .35) { const pics = await vis(".wssnap td[data-r]"); if (pics.length) { await clickAt(...mid(pick(pics).b)); if (R() < .5) await type(junk().slice(0, 12)); await key(pick(["Enter", "Tab", "Escape"])); return "a picture's cell"; } }
-    if (k < .45) { const x = await vis(".win.wswin [data-wmin]"); if (x.length) { await clickAt(...mid(x[0].b)); return "minimised one"; } }
+    if (k < .45) { const x = await vis('.win.wswin [data-wmin], #tabs [data-tkx^="wb-"]'); if (x.length) { await clickAt(...mid(x[0].b)); return "put one away"; } }
     // The worksheet brought forward by its taskbar button, a second sheet made, then a sheet's tab asked.
     let tabs = await vis("#wsTabs [data-wst]");
-    if (!tabs.length) { const b = await vis('#taskbar .tk[data-tk="ws"]'); if (!b.length) return "no worksheet"; await clickAt(...mid(b[0].b)); await pause(300, 500); tabs = await vis("#wsTabs [data-wst]"); }
+    if (!tabs.length) { const b = await vis('.tk[data-tk="sheet"]'); if (!b.length) return "no worksheet"; await clickAt(...mid(b[0].b)); await pause(300, 500); tabs = await vis("#wsTabs [data-wst]"); }
     if (tabs.length < 2) { const nb = await vis("#wsTabs [data-wstnew]"); if (!nb.length) return "no tabs"; await clickAt(...mid(nb[0].b)); await pause(300, 500); tabs = await vis("#wsTabs [data-wst]"); }
     for (const t of tabs.sort(() => R() - .5)) { await clickAt(...mid(t.b), { button: "right" }); await pause(200, 400);
       const it = page.locator(".menu .mi:not(:disabled)", { hasText: "Move to workbook" }); if (await it.count()) { await it.first().hover(); await pause(300, 450); const nw = page.locator(".menu .mi:not(:disabled)", { hasText: "New workbook" }); if (await nw.count()) { await nw.last().click(); return "a workbook of its own"; } }

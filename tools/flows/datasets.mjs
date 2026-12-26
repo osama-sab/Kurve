@@ -48,7 +48,7 @@ await page("Two samples, each processed on its own graph; a file imported, a col
   check("the file imported is the column worked on, on its own sheet", a1 && a1.sheet === "beta" && !a1.own, JSON.stringify(a1));
   await allOwn(p, "…and alpha's graph draws its own curve alone, not beta's over it (it drew both)");
   await plotSheet(p);
-  await graphTool(p, "Transform", /Normalize/); await p.click("#tlOk"); await W(p, 900);
+  await graphTool(p, "Transform", /Normalize/); await p.click("#tlOk"); await W(p, 900); await menu(p, "window", "Layout", "Side by side");   // both graphs in sight
   let d = await allOwn(p, "two graphs, each drawing its own processed sample");
   check("…the second graph is in front, the first a picture", d.length === 2 && d.filter(w => w.live).length === 1, JSON.stringify(d.map(w => [w.name, w.live])));
   const gB = d.find(w => w.live);

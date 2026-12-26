@@ -2449,6 +2449,52 @@ select:not([multiple]):not([size]){width:auto;max-width:100%}
 .tksep{width:1px;height:20px;margin:0 var(--sp-3);background:var(--rule)}
 .tdot{width:6px;height:6px}
 .taskbar .tkacts{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--rule-2);border-radius:var(--r);background:color-mix(in srgb,var(--panel) 50%,transparent);flex:0 0 auto}
+/* Documents as tabs (FRAME_SPEC §6): a pane's row is its tabs over the left of its document's title bar, whose buttons are its right end. */
+body.tabdesk .taskbar{display:none}
+.win.tabbed{border:0;border-radius:0;box-shadow:none}
+.win.tabbed>.win-rz{display:none}
+.win.tabbed>.win-h,.win.tabbed.active>.win-h{height:36px;background:var(--chrome);color:var(--ink);border-bottom:1px solid var(--rule);padding:0 var(--sp-2)}
+.win.tabbed>.win-h>.ic,.win.tabbed>.win-h>.win-t,.win.tabbed>.win-h>.win-sub,.win.tabbed>.win-h>[data-wmin],.win.tabbed>.win-h>[data-wclose]{display:none}
+.win.tabbed>.win-h>.sp{order:0}
+.win.tabbed>.win-h>.mxmagt{order:1;min-width:46px;text-align:right;padding-right:var(--sp-2)}
+.win.tabbed>.win-h>.tb{order:2}
+.win.tabbed.active>.win-h .tb,.win.tabbed.active>.win-h .tb.sm,.win.tabbed.active>.win-h .mxmagt{color:var(--muted)}
+.win.tabbed.active>.win-h .tb:hover:not(:disabled){background:var(--btn-bg-h);border-color:var(--rule-2);color:var(--ink)}
+.win.tabbed.active>.win-h :focus-visible{outline-color:var(--focus)}
+body:not(.splitdesk) .win.tabbed>.win-h>[data-wmax]{display:none}
+.win.tabbed.slim>.win-h>[data-gdrag],.win.tabbed.slim>.win-h>[data-wpop],.win.tabbed.slim>.win-h>[data-whelp]{display:none}
+.tabhost[hidden],.dockrail[hidden]{display:none}
+.tabhost{position:absolute;inset:0;z-index:2;pointer-events:none}
+.tabhost>*{pointer-events:auto}
+.tabhost>.tablines{pointer-events:none}
+.tabstrip{position:absolute;height:36px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 var(--sp-1) 0 var(--sp-2);background:var(--chrome);border-bottom:1px solid var(--rule);overflow:hidden;overflow:clip}
+.tabstrip .tk[data-tk]{flex:0 1 auto;min-width:96px;max-width:220px;height:28px;gap:var(--sp-2);padding:0 var(--sp-1) 0 var(--sp-3);user-select:none;touch-action:none}
+.tabstrip .tk[hidden]{display:none}
+.tabstrip .tkn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tabstrip .tk.on{background:var(--panel);border-color:var(--rule-2);color:var(--ink)}
+.tabstrip .tk.on::after{bottom:1px}
+.tabstrip .tk.front{border-color:var(--rule)}
+.tabstrip .tk.more{flex:0 0 auto;height:26px}
+.tkx{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:var(--r-s);background:transparent;color:var(--muted);cursor:pointer;flex:0 0 auto}
+.tkx:hover{background:var(--btn-bg-h);color:var(--ink)}
+.tabstrip .tkx .ic{width:12px;height:12px;color:inherit}
+.win.gwin.live.tabbed:not(.active)>.win-h{box-shadow:none}
+.tabnew{flex:0 0 auto}
+.tsplit{position:absolute;pointer-events:auto;touch-action:none;background:var(--chrome);box-sizing:border-box}
+.tsplit.r{cursor:ew-resize;border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+.tsplit.c{cursor:ns-resize;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.tsplit:hover,.tsplit:focus-visible,body.tsizer .tsplit.r:active,body.tsizec .tsplit.c:active{background:var(--accent);outline:none}
+body.tsizer,body.tsizer *{cursor:ew-resize!important}
+body.tsizec,body.tsizec *{cursor:ns-resize!important}
+#tabMark{position:absolute;z-index:8500;pointer-events:none;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);box-sizing:border-box}
+#tabMark.line{border:0;background:var(--accent)}
+.tabempty{position:absolute;left:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-3);padding:var(--sp-6);text-align:center;color:var(--muted)}
+.tabempty h2{margin:0;font:600 var(--fs-head)/1.3 var(--sans);color:var(--ink)}
+.tabempty p{margin:0}
+.tabempty .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2)}
+.dockrail{position:absolute;right:0;top:0;bottom:0;width:38px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-2) 0;background:var(--chrome);border-left:1px solid var(--rule);box-sizing:border-box;overflow-y:auto;scrollbar-width:none}
+.dockrail .tb{position:relative;flex:0 0 auto}
+.dockrail .badge,.dockrail .tdot{position:absolute;right:1px;top:1px}
 /* Results: value and standard error in their own columns, figures on tabular numerals. */
 table.rtab{font-variant-numeric:tabular-nums}
 .rtab th{background:transparent;color:var(--ink-2);border-bottom:1.5px solid var(--ink-2)}
@@ -2891,6 +2937,8 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
 
     <div class="dockbar" id="dockBar" role="tablist" aria-label="Tool windows" hidden></div>
     <div class="dockedge" id="dockEdge" role="separator" aria-orientation="vertical" aria-label="Width of the dock" tabindex="0" hidden></div>
+    <div class="tabhost" id="tabs" hidden></div>
+    <div class="dockrail" id="dockRail" role="toolbar" aria-orientation="vertical" aria-label="Tool windows put away" hidden></div>
     <nav class="taskbar" id="taskbar" aria-label="Windows"></nav>
   </main>
   </div>
@@ -25642,28 +25690,7 @@ function setupGraph(){
     if(!S.geo||!P()) return; const [x,y]=localXY(ev); S.altKey=ev.altKey;
     const d=toData(x,y);
     const ro=$("#readout"); if(ro){ const [xu,yu]=drawnUnits(), g=S.geo; S.sbHover=true; ro._sig=null;
-      // On a map: X, where up the side (the series value, or the spectrum), and the value there.
-      if(g.pie){ const h=pieHit(g,x,y), c=h&&colById(h.ring.id), u=c?finalOf(c).yu||"":"";
-        ro.textContent=h?`${h.z.name}   ${fmt(h.z.v,6)}${u?" "+u:""}   ${(h.z.share*100).toFixed(Math.max(1,g.pie.o.dec))} % of ${c?specName(c):"the ring"}`:""; }
-      else if(g.radar){ const h=g.radar.verts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=10&&(!b||r<b.r)?{r,q}:b; },null); ro.textContent=h?h.q.txt:""; }
-      else if(g.tern){ const G=g.tern, f=ternInv(G.F,x,y), ok=f.every(v=>v>=-1e-9);
-        ro.textContent=ok?f.map((v,i)=>`${texPlain(G.names[i])} ${fmt(Math.max(0,v)*G.o.sum,5)}${G.o.sum===100?" %":""}`).join("   "):""; }
-      else if(g.d3){ const h=S.d3drag?null:d3Hit(g.d3,x,y), m=g.d3.mat?matOf(g.d3.mat):null, A=g.d3.autos||{};
-        if(h&&h.c){ const d=finalOf(h.c)||{}, u=(v,un)=>fmt(v,6)+(un?" "+un:""), zc=colById(((GP().series||{})[h.c.id]||{}).zcol);
-          ro.textContent=h.trace?`${specName(h.c)}   ${d.xn||"x"} ${u(h.x,d.xu)}   ${d.yn||"value"} ${u(h.z,d.yu)}   (row ${h.row+1})`
-            :`${specName(h.c)}   ${d.xn||"x"} ${u(h.x,d.xu)}   ${d.yn||"y"} ${u(h.y,d.yu)}   ${zc?zc.name||colLetter(zc):"z"} ${u(h.z,zc&&zc.unit)}   (row ${h.row+1})`; }
-        else ro.textContent=h&&m?`x ${fmt(h.x,6)}${m.xunit?" "+m.xunit:""}   y ${fmt(h.y,6)}${m.yunit?" "+m.yunit:""}   ${m.zname||"value"} ${fmt(h.z,6)}${m.zunit?" "+m.zunit:""}   (row ${h.row+1}, column ${h.col+1})`:S.d3drag?ro.textContent:""; }
-      else if(g.polar){ const G=g.polar, iv=polarInv(G.F,x,y), inside=iv.rho>=G.F.hole-1e-9&&iv.rho<=1+1e-9&&!!polarFwd(G.F,iv.th,iv.r), m=G.mat?matOf(G.mat):null, z=inside&&G.z?G.z(iv.th,iv.r):null;
-        const tu=G.po.unit==="deg"?"°":G.po.unit==="rad"?" rad":" grad", ru=m?(m.yunit||""):G.po.map==="theta-r"?yu:xu;
-        ro.textContent=inside?`θ ${fmt(iv.th,6)}${tu}   r ${fmt(iv.r,6)}${ru?" "+ru:""}${m?`   ${m.zname||"value"} ${z==null?"empty":fmt(z,6)}${m.zunit?" "+m.zunit:""}`:""}`:""; }
-      else if(g.dist&&d&&d.inside){ const q=(g.distK||[]).reduce((b,q)=>Math.abs(q.x-d.x)<=q.w/2&&(!b||Math.abs(q.x-d.x)<Math.abs(b.x-d.x))?q:b,null), c=q&&q.c;
-        ro.textContent=c?`${specName(c)}${q.g!=null&&g.distBy?`   ${g.distBy.name||colLetter(g.distBy)} ${typeof q.g==="number"?fmt(q.g,6):q.g}`:""}   y ${fmt(d.y,5)}${yu?" "+yu:""}`:""; }
-      else if(g.mat&&d&&d.inside){ const m=matOf(g.mat), c=g.matCell?g.matCell(d.x,d.y):null;
-        ro.textContent=c?`x ${fmt(c.x,6)}${xu?" "+xu:""}   y ${fmt(c.y,6)}${yu?" "+yu:""}   ${m&&m.zname||"value"} ${c.v==null?"empty":fmt(c.v,6)}${m&&m.zunit?" "+m.zunit:""}   (row ${c.i+1}, column ${c.j+1})`:`x ${fmt(d.x,6)}   y ${fmt(d.y,6)}`; }
-      else if(g.heat&&d&&d.inside){ const z=g.mapZ?g.mapZ(d.x,d.y):null, near=mapNearest(d.y);
-        ro.textContent=`x ${fmt(d.x,6)}${xu?" "+xu:""}   ${g.mapSeries?`${seriesLabel()} ${fmt(d.y,5)}`:near?specName(near.c):""}   ${z!=null?`value ${fmt(z,5)}${yu?" "+yu:""}`:""}`; }
-      else { const ze=d&&d.inside&&g.tmapErr?g.tmapErr(x,y):null, tz=ze?null:d&&d.inside&&g.tmapZ?g.tmapZ(x,y):null, va=g.vecPts&&d&&d.inside?g.vecPts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=8&&(!b||r<b.r)?{r,q}:b; },null):null;
-        ro.textContent=d&&d.inside?`x ${fmt(d.x,6)}${xu?" "+xu:""}   y ${fmt(d.y,5)}${yu?" "+yu:""}${ze?`   value ${fmtPM(ze.z,ze.e)}`:tz!=null?`   value ${fmt(tz,5)}`:""}${va?"   "+va.q.txt:""}`:""; } }
+      graphReading(ro,g,x,y,d,xu,yu); }
     if(heldAt(x,y,ev)) return;
     const hA=drag?null:(ev.target&&ev.target.closest?ev.target.closest("[data-anno]"):null), hAn=hA&&annoById(hA.dataset.anno);
     const h=drag?null:hitHandle(ev);
@@ -25783,17 +25810,8 @@ function setupGraph(){
   svg.addEventListener("dblclick",ev=>{ if(Date.now()-(S.noDbl||0)<600) return; onGraphDouble(downEl&&document.contains(downEl)?downEl:ev.target); });
   svg.addEventListener("contextmenu",ev=>{ const an=ev.target.closest&&ev.target.closest("[data-anc]"); if(an&&anchorStep()&&!S.readOnly){ ev.preventDefault(); removeAnchor(+an.dataset.anc); return; } hideTip(); openGraphMenu(ev); });
   svg.addEventListener("wheel",ev=>{ if(S.geo&&S.geo.d3) return; const hb=heldBefore(), [wx,wy]=localXY(ev), held=()=>heldAfter(hb,wx,wy,ev);
-    if(S.geo&&S.geo.polar&&P()){ ev.preventDefault(); const v=S.geo.v, k=ev.deltaY>0?1.18:1/1.18; S.view=Object.assign({},v,{pol:true,y1:v.y0+(v.y1-v.y0)*k}); renderPlot(); held(); return; }
-    if(!S.geo||!P()||S.geo.pie||S.geo.tern||S.geo.radar) return; ev.preventDefault(); const [x,y]=localXY(ev); const c=toData(x,y); const v=S.geo.v; const k=ev.deltaY>0?1.18:1/1.18;
-    if(S.geo.fx||S.geo.fy){ const g=S.geo, sx=axScale(v.x0,v.x1,g.fx||g.logX,[],0), sy=axScale(v.y0,v.y1,g.fy||g.logY,[],0), tx=sx.f(c.x), ty=sy.f(c.y);
-      const nx=[sx.inv(tx-tx*k),sx.inv(tx+(1-tx)*k)], ny=[sy.inv(ty-ty*k),sy.inv(ty+(1-ty)*k)], okx=nx.every(q=>Number.isFinite(q)&&(!g.fx||g.fx.ok(q))), oky=ny.every(q=>Number.isFinite(q)&&(!g.fy||g.fy.ok(q)));
-      if(!(nx[1]>nx[0])||!(ny[1]>ny[0])) return;
-      S.view={x0:okx?nx[0]:v.x0,x1:okx?nx[1]:v.x1,y0:oky?ny[0]:v.y0,y1:oky?ny[1]:v.y1}; renderPlot(); held(); renderFitRangeOnly(); clearTimeout(wheelT); wheelT=setTimeout(afterView,240); return; }
-    const nv=S.geo.logX?(()=>{ const lx=Math.log10(c.x); return {x0:10**(lx-(lx-Math.log10(v.x0))*k),x1:10**(lx+(Math.log10(v.x1)-lx)*k)}; })():{x0:Math.min(c.x-(c.x-v.x0)*k, c.x+(v.x1-c.x)*k), x1:Math.max(c.x-(c.x-v.x0)*k, c.x+(v.x1-c.x)*k)};
-    if(S.geo.logY){ const ly=Math.log10(c.y); nv.y0=10**(ly-(ly-Math.log10(v.y0))*k); nv.y1=10**(ly+(Math.log10(v.y1)-ly)*k); } else { nv.y0=c.y-(c.y-v.y0)*k; nv.y1=c.y+(v.y1-c.y)*k; }
-    // Past the precision of the numbers the zoom stops, rather than drawing nothing.
-    const sx=saneRange(nv.x0,nv.x1,S.geo.logX); if(ev.deltaY<0&&sx[1]-sx[0]>(nv.x1-nv.x0)*1.0001) return;
-    S.view=nv; renderPlot(); held(); renderFitRangeOnly();
+    if(!S.geo||!P()||S.geo.pie||S.geo.tern||S.geo.radar) return; ev.preventDefault(); const nv=wheelView(wx,wy,ev.deltaY); if(!nv) return;
+    S.view=nv; renderPlot(); held(); if(nv.pol) return; renderFitRangeOnly();
     // The fit panel follows once the wheel settles, so its stale notes and range agree.
     clearTimeout(wheelT); wheelT=setTimeout(afterView,240); },{passive:false});
   document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>b.dataset.mode==="shape"?shapeMenu(b):setMode(b.dataset.mode)));
@@ -25804,6 +25822,60 @@ function setupGraph(){
   svg.addEventListener("focus",()=>{ $("#hint").textContent=GRAPH_KEYS; $("#hint").title=GRAPH_KEYS; });
   svg.addEventListener("blur",()=>setMode(S.mode,true));
 }
+// What the pointer reads on a drawn graph g (its geometry), written into ro: the live graph's status bar, and a graph's beside it.
+function graphReading(ro,g,x,y,d,xu,yu){
+    // On a map: X, where up the side (the series value, or the spectrum), and the value there.
+    if(g.pie){ const h=pieHit(g,x,y), c=h&&colById(h.ring.id), u=c?finalOf(c).yu||"":"";
+      ro.textContent=h?`${h.z.name}   ${fmt(h.z.v,6)}${u?" "+u:""}   ${(h.z.share*100).toFixed(Math.max(1,g.pie.o.dec))} % of ${c?specName(c):"the ring"}`:""; }
+    else if(g.radar){ const h=g.radar.verts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=10&&(!b||r<b.r)?{r,q}:b; },null); ro.textContent=h?h.q.txt:""; }
+    else if(g.tern){ const G=g.tern, f=ternInv(G.F,x,y), ok=f.every(v=>v>=-1e-9);
+      ro.textContent=ok?f.map((v,i)=>`${texPlain(G.names[i])} ${fmt(Math.max(0,v)*G.o.sum,5)}${G.o.sum===100?" %":""}`).join("   "):""; }
+    else if(g.d3){ const h=S.d3drag?null:d3Hit(g.d3,x,y), m=g.d3.mat?matOf(g.d3.mat):null, A=g.d3.autos||{};
+      if(h&&h.c){ const d=finalOf(h.c)||{}, u=(v,un)=>fmt(v,6)+(un?" "+un:""), zc=colById(((GP().series||{})[h.c.id]||{}).zcol);
+        ro.textContent=h.trace?`${specName(h.c)}   ${d.xn||"x"} ${u(h.x,d.xu)}   ${d.yn||"value"} ${u(h.z,d.yu)}   (row ${h.row+1})`
+          :`${specName(h.c)}   ${d.xn||"x"} ${u(h.x,d.xu)}   ${d.yn||"y"} ${u(h.y,d.yu)}   ${zc?zc.name||colLetter(zc):"z"} ${u(h.z,zc&&zc.unit)}   (row ${h.row+1})`; }
+      else ro.textContent=h&&m?`x ${fmt(h.x,6)}${m.xunit?" "+m.xunit:""}   y ${fmt(h.y,6)}${m.yunit?" "+m.yunit:""}   ${m.zname||"value"} ${fmt(h.z,6)}${m.zunit?" "+m.zunit:""}   (row ${h.row+1}, column ${h.col+1})`:S.d3drag?ro.textContent:""; }
+    else if(g.polar){ const G=g.polar, iv=polarInv(G.F,x,y), inside=iv.rho>=G.F.hole-1e-9&&iv.rho<=1+1e-9&&!!polarFwd(G.F,iv.th,iv.r), m=G.mat?matOf(G.mat):null, z=inside&&G.z?G.z(iv.th,iv.r):null;
+      const tu=G.po.unit==="deg"?"°":G.po.unit==="rad"?" rad":" grad", ru=m?(m.yunit||""):G.po.map==="theta-r"?yu:xu;
+      ro.textContent=inside?`θ ${fmt(iv.th,6)}${tu}   r ${fmt(iv.r,6)}${ru?" "+ru:""}${m?`   ${m.zname||"value"} ${z==null?"empty":fmt(z,6)}${m.zunit?" "+m.zunit:""}`:""}`:""; }
+    else if(g.dist&&d&&d.inside){ const q=(g.distK||[]).reduce((b,q)=>Math.abs(q.x-d.x)<=q.w/2&&(!b||Math.abs(q.x-d.x)<Math.abs(b.x-d.x))?q:b,null), c=q&&q.c;
+      ro.textContent=c?`${specName(c)}${q.g!=null&&g.distBy?`   ${g.distBy.name||colLetter(g.distBy)} ${typeof q.g==="number"?fmt(q.g,6):q.g}`:""}   y ${fmt(d.y,5)}${yu?" "+yu:""}`:""; }
+    else if(g.mat&&d&&d.inside){ const m=matOf(g.mat), c=g.matCell?g.matCell(d.x,d.y):null;
+      ro.textContent=c?`x ${fmt(c.x,6)}${xu?" "+xu:""}   y ${fmt(c.y,6)}${yu?" "+yu:""}   ${m&&m.zname||"value"} ${c.v==null?"empty":fmt(c.v,6)}${m&&m.zunit?" "+m.zunit:""}   (row ${c.i+1}, column ${c.j+1})`:`x ${fmt(d.x,6)}   y ${fmt(d.y,6)}`; }
+    else if(g.heat&&d&&d.inside){ const z=g.mapZ?g.mapZ(d.x,d.y):null, near=mapNearest(d.y);
+      ro.textContent=`x ${fmt(d.x,6)}${xu?" "+xu:""}   ${g.mapSeries?`${seriesLabel()} ${fmt(d.y,5)}`:near?specName(near.c):""}   ${z!=null?`value ${fmt(z,5)}${yu?" "+yu:""}`:""}`; }
+    else { const ze=d&&d.inside&&g.tmapErr?g.tmapErr(x,y):null, tz=ze?null:d&&d.inside&&g.tmapZ?g.tmapZ(x,y):null, va=g.vecPts&&d&&d.inside?g.vecPts.reduce((b,q)=>{ const r=Math.hypot(q.x-x,q.y-y); return r<=8&&(!b||r<b.r)?{r,q}:b; },null):null;
+      ro.textContent=d&&d.inside?`x ${fmt(d.x,6)}${xu?" "+xu:""}   y ${fmt(d.y,5)}${yu?" "+yu:""}${ze?`   value ${fmtPM(ze.z,ze.e)}`:tz!=null?`   value ${fmt(tz,5)}`:""}${va?"   "+va.q.txt:""}`:""; }
+}
+// The view a turn of the wheel at x, y leaves on the graph whose geometry is S.geo: zoomed about that place, null where it changes nothing.
+function wheelView(x,y,dy){ const g=S.geo; if(!g||g.d3||g.pie||g.tern||g.radar) return null; const v=g.v, k=dy>0?1.18:1/1.18;
+  if(g.polar) return Object.assign({},v,{pol:true,y1:v.y0+(v.y1-v.y0)*k});
+  const c=toData(x,y); if(!c) return null;
+  if(g.fx||g.fy){ const sx=axScale(v.x0,v.x1,g.fx||g.logX,[],0), sy=axScale(v.y0,v.y1,g.fy||g.logY,[],0), tx=sx.f(c.x), ty=sy.f(c.y);
+    const nx=[sx.inv(tx-tx*k),sx.inv(tx+(1-tx)*k)], ny=[sy.inv(ty-ty*k),sy.inv(ty+(1-ty)*k)], okx=nx.every(q=>Number.isFinite(q)&&(!g.fx||g.fx.ok(q))), oky=ny.every(q=>Number.isFinite(q)&&(!g.fy||g.fy.ok(q)));
+    if(!(nx[1]>nx[0])||!(ny[1]>ny[0])) return null;
+    return {x0:okx?nx[0]:v.x0,x1:okx?nx[1]:v.x1,y0:oky?ny[0]:v.y0,y1:oky?ny[1]:v.y1}; }
+  const nv=g.logX?(()=>{ const lx=Math.log10(c.x); return {x0:10**(lx-(lx-Math.log10(v.x0))*k),x1:10**(lx+(Math.log10(v.x1)-lx)*k)}; })():{x0:Math.min(c.x-(c.x-v.x0)*k, c.x+(v.x1-c.x)*k), x1:Math.max(c.x-(c.x-v.x0)*k, c.x+(v.x1-c.x)*k)};
+  if(g.logY){ const ly=Math.log10(c.y); nv.y0=10**(ly-(ly-Math.log10(v.y0))*k); nv.y1=10**(ly+(Math.log10(v.y1)-ly)*k); } else { nv.y0=c.y-(c.y-v.y0)*k; nv.y1=c.y+(v.y1-c.y)*k; }
+  // Past the precision of the numbers the zoom stops, rather than drawing nothing.
+  const sx=saneRange(nv.x0,nv.x1,g.logX); return dy<0&&sx[1]-sx[0]>(nv.x1-nv.x0)*1.0001?null:nv; }
+/* A graph in sight that is not the one worked on is a picture, but answers (FRAME_SPEC §6.2): the pointer over it reads its values in
+   the status bar, the wheel zooms it, and a drag that begins on it goes on on the live graph the press put there. The commands still act on the graph worked on, until this one is pressed. */
+function wireSnaps(){ const desk=$("#desk"), at=e=>{ const b=e.target.closest&&e.target.closest(".gsnap"), w=b&&b.closest(".win"), id=w&&graphIn(b,w), q=id&&(S.snapGeo||{})[id], sv=b&&b.querySelector("svg"); if(!q||!q.geo||!sv||id===S.gid) return null;
+    const r=sv.getBoundingClientRect(); return r.width>4?{id,q,x:(e.clientX-r.left)*q.w/r.width,y:(e.clientY-r.top)*q.h/r.height}:null; };
+  const as=(o,fn)=>{ const keep=[S.gctx,S.geo,S.ps]; S.gctx=o.id; S.geo=o.q.geo; S.ps=o.q.ps; try{ return fn(); }finally{ [S.gctx,S.geo,S.ps]=keep; } }; let over=null;
+  const leave=()=>{ if(!over) return; over=null; const ro=$("#readout"); if(ro){ ro.textContent=""; ro._sig=null; } S.sbHover=false; renderSbStats(); };
+  desk.addEventListener("pointermove",e=>{ const o=at(e); if(!o||S.ptrDown){ leave(); return; } const ro=$("#readout"); if(!ro) return; over=o.id; S.sbHover=true; ro._sig=null; as(o,()=>graphReading(ro,S.geo,o.x,o.y,toData(o.x,o.y),o.q.u[0],o.q.u[1])); });
+  desk.addEventListener("pointerleave",leave);
+  const setV=(id,v)=>{ const f=figOf(S.gid), same=!!f&&f===figOf(id); S.gv[id]=v;
+    // Zooms that go together (linked, or panels sharing an axis): the graph worked on follows.
+    if(v&&(S.linkX||same&&figSharedWith(f.fig,S.gid,id,"x"))){ S.view=resolveYAuto({x0:v.x0,x1:v.x1,xu:v.xu,yAuto:true}); renderPlot(); afterView(); } scheduleSnaps(0); };
+  desk.addEventListener("wheel",e=>{ const o=at(e); if(!o) return; e.preventDefault(); const v=as(o,()=>wheelView(o.x,o.y,e.deltaY)); if(v) setV(o.id,Object.assign(v,v.xu==null&&!v.pol?{xu:o.q.xu}:{})); },{passive:false}); }
+// A press on a picture works on its graph; dragged, the live graph now under the pointer takes the drag from where it began.
+function snapPass(e){ const x0=e.clientX, y0=e.clientY, id=e.pointerId, end=()=>{ removeEventListener("pointermove",mv,true); removeEventListener("pointerup",end,true); removeEventListener("pointercancel",end,true); };
+  const mv=ev=>{ if(ev.pointerId!==id) return; if(!(ev.buttons&1)){ end(); return; } if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<4) return; end(); const el=document.elementFromPoint(x0,y0); if(!el||!el.closest("#plot")) return;
+    el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,composed:true,clientX:x0,clientY:y0,pointerId:id,pointerType:e.pointerType,isPrimary:e.isPrimary,button:0,buttons:1,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey})); };
+  addEventListener("pointermove",mv,true); addEventListener("pointerup",end,true); addEventListener("pointercancel",end,true); }
 function togglePlot(key){
   const p=P(); if(!p||S.readOnly) return;
   const gp=GP(), val=key==="resid"?!residOn(gp,activeFit()||residHint()):!gp[key];
@@ -26310,7 +26382,7 @@ function xhMove(x,y){ const xh=S.xh, dr=S.xhdrag, g=S.geo; if(!xh||!dr||!g) retu
 /* The graph's tools are the graph's: their menu and their part of the toolbar
    are there only while a graph is open on the desk (UX: "they shouldn't be
    there when I am using the worksheet and no graph is open"). */
-function graphOnDesk(){ return !!P()&&graphWinIds().some(id=>winOpen(id)); }
+function graphOnDesk(){ return !!P()&&graphWinIds().some(id=>winShown(id)); }
 // The readers' card stays whole inside the window when the window changes size.
 addEventListener("resize",()=>{ const c=document.getElementById("rdCard"); if(c&&!c.hidden) placeRdCard(c); });
 function syncGraphTools(){
@@ -31366,7 +31438,7 @@ const MX_ANIM={fps:7,bounce:false};
 function mxPlay(id,on){ const bid=mxBid(id), st=mxSt(bid);
   if(st.play){ clearInterval(st.play.t); st.play=null; }
   if(on){ const b=matBooks().find(q=>q.id===bid), s=matOf(st.sid), SK=b&&s?stackOf(b,s):null; if(!SK||SK.n<2||mxCompOn(b,s)){ toast("Animation needs a stack: two matrices of one size or more in the book, not shown as a composite."); }
-    else { const pl={dir:1}; pl.t=setInterval(()=>{ const el=$("#w-"+id); if(!el||!winOpen(id)||mxSt(bid).play!==pl){ clearInterval(pl.t); if(mxSt(bid).play===pl) mxSt(bid).play=null; return; }
+    else { const pl={dir:1}; pl.t=setInterval(()=>{ const el=$("#w-"+id); if(!el||!winShown(id)||mxSt(bid).play!==pl){ clearInterval(pl.t); if(mxSt(bid).play===pl) mxSt(bid).play=null; return; }
         const s2=matOf(mxSt(bid).sid), SK2=s2?stackOf(matBooks().find(q=>q.id===bid),s2):null; if(!SK2||SK2.n<2){ mxPlay(id,false); return; }
         let k=SK2.k+pl.dir; if(k>=SK2.n){ if(MX_ANIM.bounce){ pl.dir=-1; k=SK2.n-2; } else k=0; } else if(k<0){ pl.dir=1; k=1; }
         mxStkGo(id,k); },Math.max(1,Math.round(1000/MX_ANIM.fps))); st.play=pl; } }
@@ -31717,7 +31789,7 @@ function matDispSet(sid,d,o){ o=o||{}; const s=matOf(sid); if(!s||S.readOnly) re
 function dispText(d,s){ const r=matDispOf(Object.assign({},s,{disp:d}));
   return `in ${lutName(r.lut)}${r.inv?" inverted":""}, ${r.auto?"over its values' range":`from ${fmt(r.lo,6)} to ${fmt(r.hi,6)}${s.zunit?" "+s.zunit:""}`}`; }
 // The image (and the panel, the info line) drawn again for a preview, without saving.
-function mxDispRedraw(sid){ matWinIds().forEach(id=>{ if(mxSt(mxBid(id)).sid===sid&&winOpen(id)){ mxImgDraw(id); mxImgBar(id); mxBcDraw(id); mxThDraw(id); } }); }
+function mxDispRedraw(sid){ matWinIds().forEach(id=>{ if(mxSt(mxBid(id)).sid===sid&&winShown(id)){ mxImgDraw(id); mxImgBar(id); mxBcDraw(id); mxThDraw(id); } }); }
 /* ---- A threshold (IMAGE_SPEC I.6): the sheet's `thr` {method (one of IJ_TH_METHODS, or "manual"), dark, skip, lo, hi}, kept with the
    matrix as its display is (undone with it, never in its record), its cells drawn in ImageJ's red on the image; the Threshold panel
    beside the image sets it by a method or by hand. As in ImageJ, the range stays as numbers when the values change; Auto works it out
@@ -31855,7 +31927,7 @@ function mxAxPref(){ let o=null; try{ o=JSON.parse(localStorage.getItem("kurve.m
   return {ax:o.ax!==false,bar:o.bar!==false,grid:o.grid===true}; }   // axes and the colour bar unless switched off (the user's report of 17.12), grid lines when asked
 function mxAxSet(k,on){ const p=mxAxPref(); p[k]=on==null?!p[k]:!!on; try{ localStorage.setItem("kurve.mxaxes",JSON.stringify(p)); }catch(e){}
   // a view at its fit is fitted again in the room left; a zoom is kept
-  matWinIds().forEach(id=>{ if(!winOpen(id)) return; const st=mxSt(mxBid(id)); if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null; mxImgDraw(id); mxImgBar(id); }); }
+  matWinIds().forEach(id=>{ if(!winShown(id)) return; const st=mxSt(mxBid(id)); if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null; mxImgDraw(id); mxImgBar(id); }); }
 function mxAxItems(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), p=mxAxPref(), bk=s&&matBookOf(s.id), comp=!!s&&mxCompOn(bk,s);
   return [{group:"Shown with the image"},
     {label:"Axes",checked:p.ax,note:s?`${s.xname||"X"}, ${s.yname||"Y"}`:"",title:"Along the image, numbered in the matrix's units and titled by its names as the file gives them (x and y, or z for a depth scan)",run:()=>mxAxSet("ax")},
@@ -33219,7 +33291,8 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
       {label:"Add to manager",kbd:"T",title:"The selection into the book's ROI Manager",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxRoiAdd(id)},
       {label:"Copy cells",kbd:"Ctrl+C",run:()=>copyText(mxSelText(s,mxSel(st)),"The cells")},
       {label:"Crop to selection…",enabled:!S.readOnly&&(q.r0!==q.r1||q.c0!==q.c1),run:()=>matCropDlg(s.id)},"-"].concat(matMenuItems(s.id).filter(q=>q.label!=="Crop…")),{label:"Image"}); });
-  new ResizeObserver(()=>{ if(winOpen(id)&&!box.hidden&&!box._rz) box._rz=requestAnimationFrame(()=>{ box._rz=0; mxImgDraw(id); mxImgBar(id); }); }).observe(box); }
+  new ResizeObserver(()=>{ if(winShown(id)&&!box.hidden&&!box._rz) box._rz=requestAnimationFrame(()=>{ box._rz=0; const st=mxSt(mxBid(id)); if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null;   // shown whole, it stays whole when its pane changes; zoomed, it keeps its magnification
+    mxImgDraw(id); mxImgBar(id); }); }).observe(box); }
 /* Typing into a cell: a box over it; Enter, Tab and the arrows enter the value, Escape leaves it. */
 function mxEdBegin(id,init){ const bid=mxBid(id), st=mxSt(bid), s=matOf(st.sid); if(!s||S.readOnly) return;
   if(s.fx){ toast(`${s.name} is worked out by = ${s.fx.src}. Keep values only to type in it.`,{action:"Set values…",run:()=>matSetValuesDlg(s.id)}); return; }
@@ -33310,7 +33383,7 @@ function wireMx(el,id){ const grid=el.querySelector(".mxgrid"), bid=()=>mxBid(id
     if(!(r>=q.r0&&r<=q.r1&&c>=q.c0&&c<=q.c1)){ st.r=st.er=r; st.c=st.ec=c; mxShow(id); }
     const s=matOf(st.sid); openMenu(pointerAnchor(e.clientX,e.clientY),[{label:"Copy",kbd:"Ctrl+C",run:()=>copyText(mxSelText(s,mxSel(st)),"The cells")},{label:"Clear",kbd:"Delete",enabled:!S.readOnly&&!s.fx,run:()=>{ const q2=mxSel(st), cells=[]; for(let i=q2.r0;i<=q2.r1;i++) for(let j=q2.c0;j<=q2.c1;j++) cells.push([i,j,null]); mxWrite(s.id,cells,`cleared rows ${q2.r0+1}–${q2.r1+1}, columns ${q2.c0+1}–${q2.c1+1}`); }},
       {label:"Crop to selection…",enabled:!S.readOnly,run:()=>matCropDlg(s.id)},"-"].concat(matMenuItems(s.id)),{label:"Matrix"}); });
-  new ResizeObserver(()=>{ if(winOpen(id)&&!grid._rz) grid._rz=requestAnimationFrame(()=>{ grid._rz=0; mxDraw(id); }); }).observe(grid); }
+  new ResizeObserver(()=>{ if(winShown(id)&&!grid._rz) grid._rz=requestAnimationFrame(()=>{ grid._rz=0; mxDraw(id); }); }).observe(grid); }
 // The Matrix menu: of the window's sheet, or Data › Matrix's for the one in front.
 function matMenuItems(sid){ const s=matOf(sid), ro=S.readOnly, on=!!s&&!ro, bk=s&&matBookOf(sid), id=bk?mxWinId(bk.id):null, pick=(k,l)=>id&&s?mxMenuItems(id,k).find(q=>q&&q.label===l):null;
   // The right-click of a scan's image, cells and tabs: what is done to this matrix; everything else is in the menu bar.
@@ -33670,7 +33743,7 @@ function mxXYText(st,s){ const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G;
 async function mxSaveXY(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const q=mxXYText(st,s); if(q.fail){ toast(q.fail); return; } const ok=await saveFile(safeName(`${s.name} XY`,".txt"),q.text+"\n","text/plain;charset=utf-8"); if(ok===false) return; toast(`Saved ${q.n} point${q.n===1?"":"s"}: X and Y${s.xunit?` in ${s.xunit}`:""}, a point a line.`); }
 /* Synchronize Windows: the images of the same units show the same part at the same size, and the place under the pointer is marked, and
    read, on every one. */
-function mxSyncOthers(id){ const s=matOf(mxSt(mxBid(id)).sid); return s?matWinIds().filter(w=>{ if(w===id||!winOpen(w)||winMin(w)) return false; const t=mxSt(mxBid(w)), o=matOf(t.sid), el=$("#w-"+w); return !!o&&t.view==="img"&&!!el&&!!el.querySelector(".mximg")._g&&(o.xunit||"")===(s.xunit||"")&&(o.yunit||"")===(s.yunit||""); }):[]; }
+function mxSyncOthers(id){ const s=matOf(mxSt(mxBid(id)).sid); return s?matWinIds().filter(w=>{ if(w===id||!winShown(w)) return false; const t=mxSt(mxBid(w)), o=matOf(t.sid), el=$("#w-"+w); return !!o&&t.view==="img"&&!!el&&!!el.querySelector(".mximg")._g&&(o.xunit||"")===(s.xunit||"")&&(o.yunit||"")===(s.yunit||""); }):[]; }
 function mxSyncView(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||st.mag==null) return; const key=[st.sid,st.mag,st.cx,st.cy].join(); if(st.synK===key) return; st.synK=key; const e=matExtent(s), x=e.x0+st.cx/s.nx*(e.x1-e.x0), y=e.y1-st.cy/s.ny*(e.y1-e.y0), px=Math.abs(e.x1-e.x0)/s.nx/st.mag; S.mxSyncing=true;
   try{ mxSyncOthers(id).forEach(w=>{ const t=mxSt(mxBid(w)), o=matOf(t.sid), f=matExtent(o); t.mag=Math.max(IJ_ZOOM[0],Math.min(256,Math.abs(f.x1-f.x0)/o.nx/px)); t.cx=(x-f.x0)/(f.x1-f.x0)*o.nx; t.cy=(f.y1-y)/(f.y1-f.y0)*o.ny; mxImgDraw(w); mxImgBar(w); t.synK=[t.sid,t.mag,t.cx,t.cy].join(); }); } finally{ S.mxSyncing=false; } }
 function mxSyncPt(id,p){ const box=$(`#w-${id} .mximg`), g=box&&box._g; if(!g) return; const q=p?mxS2D(g,p.x,p.y):null; S.mxSyncing=true; try{ mxSyncOthers(id).forEach(w=>{ const t=mxSt(mxBid(w)), b=$(`#w-${w} .mximg`); t.synPt=q; mxImgDraw(w); mxRead(w,q?mxD2S(b._g,q[0],q[1]):null); }); } finally{ S.mxSyncing=false; } }
@@ -33831,13 +33904,14 @@ function syncSheetWins(){ const p=P(), list=bookWins(p), want=new Set(list.map(b
   { const nm=p&&bookList(p).length>1?bookName(bookList(p)[0].id,p):"Worksheet", el=$("#w-sheet");
     if(WINS.sheet&&WINS.sheet.title!==nm){ WINS.sheet.title=nm; if(el){ el.querySelector(".win-t").textContent=nm; el.setAttribute("aria-label",nm); } } }
   Object.keys(WINS).forEach(k=>{ if(WINS[k].book&&!want.has(k)){ if(wsLiveWin()===k) moveWsLive("sheet",{keepSheet:!p}); const el=$("#w-"+k); if(el) el.remove(); delete WINS[k]; } });
-  let prev=$("#w-sheet"), made=false;
+  let prev=$("#w-sheet"), made=false; const fresh=list.filter(bid=>!WINS["wb-"+bid]).length;
   list.forEach((bid,k)=>{ const id="wb-"+bid, nm=bookName(bid)||"Workbook";
     if(!WINS[id]){ const o=Math.min(0.2,0.04*k), had=!!(LAYOUT.wins&&LAYOUT.wins[id]); WINS[id]={title:nm,icon:"table",def:[0.5,o,0.5,1-o],open:true,book:bid};
       // A workbook's window made now, beside the worksheet window, which gives up its right half when it has the whole desk.
-      if(!had&&p){ const ms=winState("sheet"); if(!ms.max&&ms.g[2]>0.6) ms.g=[0,0,0.5,ms.g[3]]; }
+      if(!had&&p&&tabMode()&&TAB.pid===S.pid&&fresh>TAB_MANY) WINS[id].many=true;   // many at once: the first shown is opened by what made them, the others wait in the Project Explorer
+      if(!had&&p&&!tabMode()){ const ms=winState("sheet"); if(!ms.max&&ms.g[2]>0.6) ms.g=[0,0,0.5,ms.g[3]]; }
       prev.insertAdjacentHTML("afterend",`<section class="win wswin" id="w-${id}" data-win="${id}" aria-label="${esc(nm)}"><header class="win-h">${ICON("table","sm")}<h2 class="win-t">${esc(nm)}</h2><span class="win-sub"></span><span class="sp"></span></header><div class="win-b sheet-win">${SW_SNAP}</div></section>`);
-      const el=$("#w-"+id); wireWin(el); wireSwSnap(el,id); winState(id); made=true; }
+      const el=$("#w-"+id); wireWin(el); wireSwSnap(el,id); const st=winState(id); if(WINS[id].many){ delete WINS[id].many; st.open=false; } made=true; }
     if(WINS[id].title!==nm){ WINS[id].title=nm; const el=$("#w-"+id); if(el){ el.querySelector(".win-t").textContent=nm; el.setAttribute("aria-label",nm); } }
     prev=$("#w-"+id)||prev; });
   if(!$("#w-sheet .win-b").contains($("#ws"))&&!$("#w-sheet .win-b > .wssnap")) $("#w-sheet .win-b").insertAdjacentHTML("beforeend",SW_SNAP);
@@ -33900,7 +33974,7 @@ function swSig(sid,top,n){ const p=P(), cs=sheetCols(sid), refs=[], fs=S.wsFilt&
   const key=JSON.stringify([sid,top,n,S.theme||"",sheetName(sid),wsRowsPref(),cols,(p.graphs||[]).map(g=>[g.id,g.cols,g.plot&&g.plot.shut]),
     cs.map(c=>[(p.wsw||{})[c.id],(p.wsAlign||{})[c.id],(p.wsCf||{})[c.id]]),(p.wsrh||{})[sid],p.wsHide||null,(p.wsFilter||{})[sid]||null,fs?[fs.hid,fs.stale,fs.ck]:null,p.rawLock||false,p.activeY]);
   return {key,refs}; }
-function renderSwSnap(id){ const el=$("#w-"+id), box=el&&el.querySelector(".win-b > .wssnap"); if(!box||!P()||wsLiveWin()===id||!winOpen(id)) return;
+function renderSwSnap(id){ const el=$("#w-"+id), box=el&&el.querySelector(".win-b > .wssnap"); if(!box||!P()||wsLiveWin()===id||!winShown(id)) return;
   const sid=bookShown(winBook(id)); if(!sid) return;
   S.swTop=S.swTop||{}; const k=S.pid+":"+sid, mem=S.wsMem&&S.wsMem[k], rh=(P().wsrh&&P().wsrh[sid])||WS_RH;
   if(S.swTop[k]==null) S.swTop[k]=mem?Math.max(0,Math.floor(mem.top/(rh+3))):0;
@@ -38628,7 +38702,7 @@ function openProject(id){
   // A tool left open on the last project would record its step on this one.
   S.pending=null; if(winOpen("tool")){ winState("tool").open=false; applyWins(); }
   S.flowSel=null; S.pfPreview=null; S.pfOpen=null; S.plotPreview=null; S.annoSel=null; S.legSel=null; S.gsel=null; S.andrag=null; S.lgdrag=null; S.pkLast=null; S.pkReg=null; S.bandSel=null; S.bdrag=null;
-  S.gid=null; S.gctx=null; S.gv={}; S.glead={}; S.dstash={}; S.snap={};
+  S.gid=null; S.gctx=null; S.gv={}; S.glead={}; S.dstash={}; S.snap={}; S.snapGeo={};
   { const ed=document.querySelector(".inled"); if(ed) ed.remove(); }
   const tipEl=document.getElementById("tip"); if(tipEl) tipEl.style.display="none";
   const roEl=document.getElementById("readout"); if(roEl) roEl.textContent="";
@@ -38804,7 +38878,9 @@ function pfComments(pid){ if(pid===S.pid) return (S.comments||[]).map(c=>clone(c
 function pfDoc(pid){ const q=pid===S.pid?P():(S.projects||[]).find(x=>x.id===pid); if(!q) return null;
   if(pid!==S.pid&&isColdProj(pid)) throw new Error("the project's values are not in memory");
   const pr=Object.assign({},q); delete pr.id; pr.cols=(q.cols||[]).map(pfPackCol); if(Array.isArray(q.mats)) pr.mats=matsMapZ(q.mats,z=>pfPackCol({data:z}).data);
-  return {format:"kurve-project",fv:PF_FV,v:q.v||null,saved:new Date().toISOString(),by:who(),fp:(q.raw&&q.raw.fp)||"",project:pr,comments:pfComments(pid),extra:{}}; }
+  return {format:"kurve-project",fv:PF_FV,v:q.v||null,saved:new Date().toISOString(),by:who(),fp:(q.raw&&q.raw.fp)||"",project:pr,comments:pfComments(pid),extra:pfLayout(pid)}; }
+// The panes and tabs the project was last seen with, so that it opens elsewhere as it was left.
+function pfLayout(pid){ if(pid===S.pid) tabStore(); const o=LAYOUT.tabs&&LAYOUT.tabs[pid]; return o&&o.tree?{layout:clone(o)}:{}; }
 // Any project's, its values read first when they are not in memory.
 async function pfDocOf(pid){ if(pid!==S.pid) await warmProj(pid); return pfDoc(pid); }
 async function pfGzip(text){ const s=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")); return new Response(s).blob(); }
@@ -38890,6 +38966,7 @@ async function pfOpenDoc(doc,fname){
   const pid=await new Promise(res=>{ let n=0; const look=()=>{ if(S.pid&&!before.has(S.pid)&&P()) res(S.pid); else if(++n>200) res(null); else setTimeout(look,25); }; look(); });
   if(!pid){ toast(`${fname} was read, but its project did not open.`); return; }
   if(doc.comments&&doc.comments.length&&S.store.importComments) try{ await S.store.importComments(pid,doc.comments); }catch(e){ writeErr(e); }
+  { const o=doc.extra&&typeof doc.extra==="object"?doc.extra.layout:null; if(o&&typeof o==="object"&&o.tree&&typeof o.tree==="object"){ LAYOUT.tabs=LAYOUT.tabs||{}; LAYOUT.tabs[pid]={tree:clone(o.tree),x:Array.isArray(o.x)?o.x.filter(k=>typeof k==="string").slice(0,400):[],z:Array.isArray(o.z)?o.z.filter(k=>typeof k==="string").slice(0,400):[]}; TAB.pid=null; if(tabMode()) renderAll(); } }
   const p=P(), n=(p.cols||[]).filter(c=>c.role==="y").length, g=(p.graphs||[]).length;
   toast(`Opened ${fname}: ${n} column${n===1?"":"s"}, ${g} graph${g===1?"":"s"}${doc.comments&&doc.comments.length?`, ${doc.comments.length} comment${doc.comments.length===1?"":"s"}`:""}`);
   pfVerify(pid,doc.fp,fname); }
@@ -41883,7 +41960,7 @@ function toggleMenu(btn,itemsFn,opt){ if(menuOpen&&menuOpen.trigger===btn){ clos
 const MB_DOC=[["file","File"],["edit","Edit"],["data","Data"],["plot","Plot"],["analyze","Analyze"],["figure","Figure"],["publish","Export"],["window","Window"],["help","Help"]];
 const MB_SCAN=[["file","File"],["edit","Edit"],["image","Image"],["process","Process"],["mxanalyze","Analyze"],["plugins","Plugins"],["confocal","Confocal"],["window","Window"],["help","Help"]];
 // The scan in front: the window of the matrix that lies over the other documents, or null when a graph or a sheet does.
-function frontDoc(){ if(typeof WINS==="undefined"||!P()) return null; return docWinIds().filter(id=>winOpen(id)&&!winAway(id)).sort((a,b)=>winState(b).z-winState(a).z)[0]||null; }
+function frontDoc(){ if(typeof WINS==="undefined"||!P()) return null; return docWinIds().filter(winShown).sort((a,b)=>winState(b).z-winState(a).z)[0]||null; }
 function scanWin(){ if(MB_AS!==undefined) return MB_AS; const id=frontDoc(); return id&&WINS[id]&&WINS[id].mx?id:null; }
 const barKind=()=>scanWin()?"scan":"doc";
 function renderMenuBar(){ const nav=document.querySelector(".menubar"); if(!nav) return; const k=barKind(); if(nav.dataset.kind===k) return;
@@ -42092,6 +42169,7 @@ const CMDK_SAY={
   "Project Explorer":["object manager","navigator","folders","tree"],
   "New sheet":["add sheet","new worksheet"],
   "New workbook":["new book"],
+  "Side by side":["tile","tile windows","split","split screen","next to each other","beside each other","two graphs"], "One pane":["single pane","unsplit","join panes"], "Undo layout":["reopen closed tab","reopen tab","bring back tab"], "Floating windows":["free windows","classic layout","windows"], "Tabs":["tabbed","documents as tabs"], "Close other tabs":["minimise others","close others"],
   "Brightness/Contrast":["contrast","brightness","window level","display range","colour scale range","auto contrast","b&c"],
   "Threshold":["otsu","segmentation","segment","binarize"],
   "Lookup tables":["lut","colormap"],
@@ -42472,29 +42550,34 @@ const DOCS=[
 <h2>Two promises</h2>
 <ul><li><strong>The analysis never changes the original data.</strong> Every processing step sits on top of them, and you can edit, reorder, switch off or delete it. The original data change only when you edit them in the worksheet, and every such change is recorded; lock them to keep them as they are. ${DA("rawdata","Original data and its check code")}</li>
 <li><strong>Everything can be undone.</strong> ${K("Ctrl","Z")} takes back your last change, whatever window it was made in.</li></ul>`},
-{id:"desk", g:"Basics", t:"Windows and the desk", kw:"window move resize maximise minimise close panels documents switch taskbar tile cascade layout second display monitor screen detach new window pop out popout return to desk live paused toolbar status bar phone theme dark style bench graphite appearance dock tab drawer pin float",
- lead:"The worksheet and the graph share the desk; the tool windows (Fit, History, Peaks…) open in a dock at its right. Arrange them the way you work.",
- body:`<p>A new project opens with the worksheet alone, across the desk. Nothing is plotted until you choose to: select columns and press <em>Plot</em> on the worksheet's bar (${DA("plotting","Plotting columns")}), and the graph then shares the desk with the worksheet. The other windows open when you ask for them, from the menus.</p>
+{id:"desk", g:"Basics", t:"Tabs, panes and windows", kw:"tab tabs pane panes split splits side by side beside close reopen closed layout undo layout windows and the desk window move resize maximise minimise close panels documents switch taskbar tile cascade layout second display monitor screen detach new window pop out popout return to desk live paused toolbar status bar phone theme dark style bench graphite appearance dock tab drawer pin float",
+ lead:"The project's documents are tabs, side by side in panes; the tool windows (Fit, History, Peaks…) open in a dock at the right.",
+ body:`<p>A new project opens with the worksheet alone. Nothing is plotted until you choose to: select columns and press <em>Plot</em> on the worksheet's bar (${DA("plotting","Plotting columns")}), and the graph opens beside the worksheet.</p>
+<h2 id="tabs">Tabs and panes</h2>
+<p>Every open document (a workbook, a graph, a figure, a trend graph, a matrix book) has a tab. A new one opens beside its own kind: graphs with graphs, tables with tables. The tab of the document you work on has a coloured bar under it; a document in sight in another pane has a grey one.</p>
+${DL([["Beside each other","Drag a tab onto an edge of a pane: the half it would take is shown, and it opens in a pane of its own there. Onto the middle, it joins that pane's tabs; onto a row of tabs, it goes where the line shows; out of the browser's window, it gets a window of its own. "+K("Esc")+" lets go. "+MP("Window › Layout › Side by side")+" gives every graph a pane."],["Size","Drag the line between two panes, or focus it and press the arrow keys; double-click it to make them even. The square button at the right of a row gives that pane the whole area, and back."],["Close","The × on the tab, the middle mouse button, or "+K("Delete")+" on it. Closing deletes nothing: the document stays in the "+DA("explorer","Project Explorer")+", and the + at the end of a row lists what is closed. A right-click has <em>Close others</em>, <em>Split right</em>, <em>Rename…</em>."],["Take it back",MP("Window › Layout › Undo layout")+" takes back the last tab closed or moved and the last pane split or sized, one after another. "+MP("Window › Layout › Reset layout")+": tables to the left, graphs to the right."],["Too many","Tabs that do not fit in their row are under <em>n more</em>. A file imported into a workbook each opens the first few; the others are in the Project Explorer."]])}
+<p>Any graph in sight answers: its values are read under the pointer, the wheel zooms it, and a press works on it. The tabs, the panes and their sizes are kept with the project in this browser, and in its file when it is saved.</p>
 <h2 id="dock">The dock</h2>
-<p>The tool windows (Fit, Results, Peaks, Integrate, History, Statistics, the Overview, Help, Discussion and the processing tools) open in the <strong>dock</strong>, a column at the right of the desk. Its strip, headed <em>Tools</em>, has a tab for each: the window shown has its name and an ×, the others their icon (hover for the name). One shows at a time: click a tab to bring its window forward. At the strip's right, <strong>?</strong> opens the shown window's help, <em>Undock</em> floats it, and <em>Hide</em> puts the dock away (its windows wait in the taskbar). The worksheet and the graph share what is left of the desk, and get it back when the dock is empty.</p>
-${DL([["Width","Drag the dock's left edge (or focus it and press "+K("←")+" "+K("→")+")."],["Read at full size","Double-click a tab: its window takes the whole desk. Again to give it back."],["Float","Drag a tab out of the dock, or press Undock on its strip: it becomes a window of its own, where you let go. The dock button in its title bar puts it back."],["A smaller screen","Below 1100 pixels, or when the worksheet and a 480-pixel graph would not fit beside it, the dock lies over the right of the desk as a drawer. Its pin puts it beside them instead; the arrow puts it away, its windows waiting in the taskbar."]])}
+<p>The tool windows (Fit, Results, Peaks, Integrate, History, Statistics, the Overview, Help, Discussion and the processing tools) open in the <strong>dock</strong>, a column at the right of the desk. Its strip, headed <em>Tools</em>, has a tab for each: the window shown has its name and an ×, the others their icon (hover for the name). One shows at a time: click a tab to bring its window forward. At the strip's right, <strong>?</strong> opens the shown window's help, <em>Undock</em> floats it, and <em>Hide</em> puts the dock away: a strip of icons at the right edge holds its windows, and one pressed brings it back. The documents share what is left of the desk, and get it back when the dock is empty.</p>
+${DL([["Width","Drag the dock's left edge (or focus it and press "+K("←")+" "+K("→")+")."],["Read at full size","Double-click a tab: its window takes the whole desk. Again to give it back."],["Float","Drag a tab out of the dock, or press Undock on its strip: it becomes a window of its own, where you let go. The dock button in its title bar puts it back."],["A smaller screen","Below 1100 pixels, or when the worksheet and a 480-pixel graph would not fit beside it, the dock lies over the right of the desk as a drawer. Its pin puts it beside them instead."]])}
 <p>A window that floated stays floating the next time it opens, and a docked one docked; the dock's width and its pin are remembered in this browser. History opens in the dock by itself with a column's first processing step.</p>
-<h2>Arranging windows</h2>
-${DL([["Move","Drag the title bar."],["Resize","Drag an edge or the bottom-right corner."],["Maximise","Double-click the title bar, or its square button. Again to restore."],["Minimise","The dash button. The window leaves the desk; its button stays in the taskbar."],["Close","The × button, on tool windows and graphs. The window leaves the desk and the taskbar; the menu it came from, or "+MP("Window › Tool windows")+", opens it again. A graph closed is kept in the project: "+MP("Window › Graphs")+" opens it again. "+DA("plotting#close","Closing a graph")],["Help","The <strong>?</strong> button opens the article about that window. "+K("F1")+" does the same for the window in front."]])}
+<h2 id="float">Floating windows</h2>
+<p>${MP("Window › Layout › Floating windows")} gives each document a window that is moved and sized by itself, with a taskbar along the bottom; <em>Tabs</em> there goes back. A tool window taken out of the dock floats in either.</p>
+${DL([["Move","Drag the title bar."],["Resize","Drag an edge or the bottom-right corner."],["Maximise","Double-click the title bar, or its square button. Again to restore."],["Minimise","The dash button. The window leaves the desk; its button stays in the taskbar."],["Close","The × button, on tool windows and graphs; the menu it came from, or "+MP("Window › Tool windows")+", opens it again. A graph closed is kept in the project. "+DA("plotting#close","Closing a graph")],["Help","The <strong>?</strong> button opens the article about that window. "+K("F1")+" does the same for the window in front."]])}
 <h2 id="motion">Animations</h2>
-<p>Windows move as a desktop's do: an opened window grows in, a closed one fades, a minimised one shrinks into its taskbar button and grows out of it again, and a maximised, tiled or cascaded one glides to its place. Menus, dialogs and messages come in from a few pixels away, and the worksheet's active cell glides from cell to cell. Only what you do moves: dragging, resizing the browser and opening a project do not animate. ${MP("File › Preferences…")} turns animations off; so does your system's <em>reduce motion</em> setting. ${DA("prefs","Preferences")}</p>
-<h2 id="states">What the taskbar shows</h2>
-<p>As a workbook keeps a tab for each sheet, the taskbar keeps a button for each of the project's <strong>documents</strong>: its graphs, the worksheet and its trend graphs. They minimise; a graph can also be closed, and then leaves the taskbar until it is opened again. After them come the <strong>tool windows</strong> in use (History, Peaks, Fit…), only while they are open or minimised: one you never opened is not there, and one you close leaves.</p>
+<p>A tab comes at once. Windows move as a desktop's do: an opened window grows in, a closed one fades, a minimised one shrinks into its taskbar button and grows out of it again, and a maximised, tiled or cascaded one glides to its place. Menus, dialogs and messages come in from a few pixels away, and the worksheet's active cell glides from cell to cell. Only what you do moves: dragging, resizing the browser and opening a project do not animate. ${MP("File › Preferences…")} turns animations off; so does your system's <em>reduce motion</em> setting. ${DA("prefs","Preferences")}</p>
+<h2 id="states">The taskbar, with floating windows</h2>
+<p>The taskbar keeps a button for each of the project's <strong>documents</strong>: its graphs, the worksheet and its trend graphs. They minimise; a graph can also be closed, and then leaves the taskbar until it is opened again. After them come the <strong>tool windows</strong> in use (History, Peaks, Fit…), only while they are open or minimised: one you never opened is not there, and one you close leaves.</p>
 ${DL([["In front","A raised white key with a short coloured bar under it. Click it to minimise the window."],["Open","Flat, with a short grey bar under it. Click it to bring the window forward."],["Minimised","Flat, no bar, its name lighter. Click it to bring the window back where it was."],["In a window of its own","A dashed edge, no bar, a display's tag. Click it to bring that browser window forward. "+DA("desk#away","Two displays")]])}
-<p>The taskbar starts with the project's name: every window on the desk is that project's, and a click switches projects. <em>Tile</em> and <em>Cascade</em> sit together at its right end. With more than four graphs they share one <em>Graphs</em> button that lists them, and so do more than three trend graphs. When the buttons do not fit in one row, those least recently used go into a <em>more</em> button at the end, never the window in front.</p>
+<p>The taskbar starts with the project's name: every window on the desk is that project's, and a click switches projects. <em>Tile</em> and <em>Cascade</em>, at its right end, arrange the windows. With more than four graphs they share one <em>Graphs</em> button that lists them, and so do more than three trend graphs. When the buttons do not fit in one row, those least recently used go into a <em>more</em> button at the end, never the window in front.</p>
 <h2 id="menus">The menus</h2>
 <p>The menu bar follows the stage of work, left to right: <em>File</em> and <em>Edit</em>, then <em>Data</em> (the worksheet, and what prepares the data: cleaning, the baseline, transforms), <em>Plot</em> (making graphs and looking at them), <em>Analyze</em> (fits, peaks, integrals, signal processing, calculus, statistics, spectroscopy, the results), <em>Figure</em> (how a graph looks: format, axes, fonts, legend, annotations) and <em>Publish</em> (exports, the report, copies), then <em>Window</em> and <em>Help</em>. Each command has one place. A graph window repeats Data, Plot, Analyze and Figure on its own bar.</p>
 <p id="cmdk"><strong>Find a command</strong> (${K("Ctrl","K")}, or ${MP("Help › Find a command…")}) finds any command of the menu bar by its name, by the menu it is in, or by a word people use for it: <em>background</em> finds <em>Subtract baseline…</em> and <em>Linear detrend…</em>, <em>fourier</em> the FFT filter. Type, move with ↑ and ↓, and press Enter; it runs what the menu item runs. With nothing typed it lists the commands used last. A command that cannot apply now is listed dimmed, so a search still says where it is.</p>
 <h2 id="winmenu">The Window menu</h2>
-<p>${MP("Window")} lists the windows in use, as Excel's <em>Switch Windows</em> does: the one in front is ticked, a minimised one says so, one in a window of its own says where, and a click brings any to the front. With many, it offers a search instead. ${MP("Window › Tool windows")} lists every tool window (History, Fit, Results and the rest), ticked while it is in use: click to open one or to close it. <em>Minimise the others</em> leaves only the window in front on the desk; <em>Close the tool windows</em> closes every one and keeps the documents. A badge counts open comment threads; a dot shows a fit's state or a warning in the processing. <em>Tile</em> and <em>Cascade</em>, also at the taskbar's right, arrange the open windows; <em>Restore the default arrangement</em> starts again.</p>
-<p>The arrangement is remembered in this browser, as fractions of the desk, so it survives a resized window; graph windows are remembered per project. ${DA("graphs","Several graphs")}</p>
+<p>${MP("Window")} lists the documents and tool windows in use, as Excel's <em>Switch Windows</em> does: the one in front is ticked, one in a window of its own says where, and a click brings any to the front. With many, it offers a search instead. ${MP("Window › Tool windows")} lists every tool window (History, Fit, Results and the rest), ticked while it is in use: click to open one or to close it. <em>Close other tabs</em> leaves only the document in front; <em>Close tool windows</em> closes every one and keeps the documents. ${MP("Window › Layout")} chooses tabs or floating windows and arranges them.</p>
+<p>The arrangement is remembered in this browser, per project. ${DA("graphs","Several graphs")}</p>
 <h2 id="away">Two displays</h2>
-<p>A graph, or the Results, Statistics, Help, Overview or Discussion window, can be moved into a browser window of its own, to put on another display: its title bar's ${ICON("popout","sm")} button, ${MP("Window › Move to new window")} or ${K("Ctrl","Shift","D")} for the window in front, or ${MP("Window › Open on display")} where the browser can list the screens (it asks once). This window keeps the project, undo and saving; the other is kept up to date from here. A graph is drawn there at that window's size: turn the wheel to zoom, drag to pan, double-click to see it all; its X and Y are read off under the pointer. A tool window works there as here: its buttons, lists and fields act on the window here, which stays hidden while it is away.</p>
+<p>A graph, or the Results, Statistics, Help, Overview or Discussion window, can be moved into a browser window of its own, to put on another display: the ${ICON("popout","sm")} button at the right of its tabs or in its title bar, ${MP("Window › Move to new window")} or ${K("Ctrl","Shift","D")} for the window in front, or ${MP("Window › Open on display")} where the browser can list the screens (it asks once). This window keeps the project, undo and saving; the other is kept up to date from here. A graph is drawn there at that window's size: turn the wheel to zoom, drag to pan, double-click to see it all; its X and Y are read off under the pointer. A tool window works there as here: its buttons, lists and fields act on the window here, which stays hidden while it is away.</p>
 ${DL([["Live, Paused","Its strip says <em>Live</em> while this window keeps it up to date. If this window is closed or reloaded it says <em>Paused</em> and waits: <em>Reconnect</em> asks to be kept up to date again, <em>Close</em> closes it."],["Return to desk","Or its own window closed, or "+K("Ctrl","Shift","D")+" there: the window comes back where it was. "+MP("Window › Return all windows")+" brings every one back."],["Display","Its strip's list moves it to another display, once the browser has been allowed to list them."]])}
 <p>Switching projects brings every one back first; Preferences can offer to reopen them when the project opens again. The worksheet, the History, a figure and the tool windows that are mostly typed into stay on the desk.</p>
 <h2>The toolbar</h2>
@@ -42512,7 +42595,7 @@ ${DL([["Import, Export","Bring a file in; save the graph, data or a report."],["
  lead:"A project is one table of data with its processing, peaks, bands, fits, figure and discussion. It saves itself as you work.",
  body:`<h2>Projects</h2>
 <p>The project's name is in the middle of the title bar: click it to rename. The arrow beside it lists your projects, each with how many columns and graphs it holds, and creates or deletes one. ${MP("File › New project")} starts an empty one with a worksheet to paste into.</p>
-<p>The desk shows one project at a time: every window on it, every graph included, belongs to the project named first in the taskbar (click it to switch). A new project is never given a name another already has: files imported together name it after what their names share (<em>sample (12 columns)</em>, or <em>A1 to A3</em>), and a second <em>Columns</em> becomes <em>Columns (2)</em>.</p>
+<p>The desk shows one project at a time: every document on it belongs to the project named in the title bar (the arrow beside it switches). A new project is never given a name another already has: files imported together name it after what their names share (<em>sample (12 columns)</em>, or <em>A1 to A3</em>), and a second <em>Columns</em> becomes <em>Columns (2)</em>.</p>
 <h2 id="delete">Deleting a project</h2>
 <p>${MP("File › Delete project…")} removes the project, its graphs and its comments, after asking. The desk then shows the project you used most recently (the message says which), or a new empty one if none is left, so the next import never goes into the project you deleted.</p>
 <h2 id="bring">Columns from another project</h2>
@@ -42616,7 +42699,7 @@ ${DL([[K("↑")+" "+K("↓")+" "+K("←")+" "+K("→"),"Move between boxes"],[K(
  lead:"A spreadsheet grid, as in Excel, with Origin's label rows, and sheets as a workbook has. It holds the original data; a column's processed values are shown when asked for (its menu's Show its processed values, or Data › Columns › Show processed values), read only, with a chip that goes back.",
  body:`<h2 id="sheets">Sheets</h2>
 <h2 id="books">Workbooks</h2>
-<p>A project holds <strong>workbooks</strong>, as Origin's and Excel's: each is a window with the tabs of its own sheets, and is filed in a folder as a whole. A project starts with one, Book 1, in the worksheet window. ${MP("File › New workbook")} or ${MP("File › New workbook")} makes another in a window of its own beside it; a folder's right-click has <em>New workbook here</em>, <em>New sheet here</em> and <em>Import files here…</em>, so what you make or bring in goes into that folder's workbook. A tab's right-click has <em>Move to workbook ›</em>; drag a tab onto another workbook's window or its taskbar button to move the sheet there (one Undo). The window in front is worked in; the others show their sheet's cells (the wheel scrolls them) and a click on a cell brings that window forward with the cell selected. Drag a column's letter onto another workbook's window to move the column to the sheet it shows. Sheet names are the project's, so a formula reads another workbook's sheet by its name alone (<code>A_02!B</code>). A workbook's window minimises and is never closed; deleting the workbook (its right-click in the Explorer) takes its sheets. A project from before workbooks opens with the sheets of each folder as one workbook there, and the top level's as Book 1.</p>
+<p>A project holds <strong>workbooks</strong>, as Origin's and Excel's: each has a tab, with the tabs of its own sheets at its foot, and is filed in a folder as a whole. A project starts with one, Book 1. ${MP("File › New workbook")} makes another, a tab beside it; a folder's right-click has <em>New workbook here</em>, <em>New sheet here</em> and <em>Import files here…</em>, so what you make or bring in goes into that folder's workbook. A tab's right-click has <em>Move to workbook ›</em>; drag a sheet's tab onto another workbook, or onto its tab at the top, to move the sheet there (one Undo). With two workbooks in sight, one is worked in; the other shows its sheet's cells (the wheel scrolls them), and a click on a cell works there with the cell selected. Drag a column's letter onto another workbook's window to move the column to the sheet it shows. Sheet names are the project's, so a formula reads another workbook's sheet by its name alone (<code>A_02!B</code>). A workbook's window minimises and is never closed; deleting the workbook (its right-click in the Explorer) takes its sheets. A project from before workbooks opens with the sheets of each folder as one workbook there, and the top level's as Book 1.</p>
 <p>The worksheet has sheets; their tabs are under the grid. Click a tab to show its sheet, double-click it (or ${K("F2")}) to rename it, right-click it to move or delete it, and <strong>+</strong> for a new one; ${MP("Data › Sheets")} and the Project Explorer do the same. A sheet has its own columns, lettered from A, its own rows, sort and hidden rows. A Y column is plotted against the nearest X to its left on its own sheet, and a formula's letters are its own sheet's columns. A file imported beside data goes on a sheet of its own, named after the file, unless you choose the sheet shown in the import dialog; files dropped on the window and columns copied from another project do the same. ${MP("Move › To another sheet")} in a column's menu moves it with its error bars, keeping the X it is plotted against. Graphs show columns from any sheet, and deleting a sheet takes its columns off them (Undo brings them back).</p>
 <h2>Columns</h2>
 <p>Columns are lettered A, B, C… and each has a role, shown after its letter: <strong>(X)</strong>, <strong>(Y)</strong>, <strong>(yEr±)</strong> for error bars (or <strong>(yEr+)</strong>, <strong>(yEr−)</strong>, <strong>(xEr±)</strong>…: ${DA("errbars","Error bars")}), or <strong>(—)</strong> for other data, kept for formulas. A Y column is plotted against the nearest X column to its left, so columns measured on different axes each keep their own X. Every Y column has its own ${DA("spectra","processing")}.</p>
@@ -42738,7 +42821,7 @@ ${DL([["Confocal spot","The pattern the theory below gives for the objective, it
 <h2 id="qudi">From qudi's confocal scans</h2>
 <p>A scan saved by qudi (the measurement suite of confocal microscopes) becomes a matrix when it is imported, dropped or chosen with other files: its X and Y (Z for a depth scan) are the scan's positions, in micrometres when the scan spans less than a millimetre, its values the channel's (the channel names it), and every line of the file's header is kept with it, listed in <em>Dimensions and labels…</em> and carried by the project file. qudi's two kinds of file are read: the classic one (<code>…_confocal_xy_image_&lt;channel&gt;.dat</code>, and the data file of x, y and z positions and count rates beside it; in the files of some versions of qudi the image's header gives the scan's size and not its place, so import the two together: alone, the image's X and Y start at 0 at the scan's edge, and the message says so) and qudi-iqo-modules' (<code>…_2D-scan_with_x_y_axes_from_channel_….dat</code>; a scan back says so, and pixels a stopped scan never reached are empty cells). The files of one scan go into one book, a sheet a channel; a data file whose z changes over the image (a tilted sample) adds a sheet of its z. A scan along one axis opens the import dialog as a curve against its positions. The matrix is original data, and its record says the file it was read from.</p>
 <h2>The matrix window</h2>
-<p>Each book has a window of its own, a document in the taskbar and the ${DA("explorer","Project Explorer")}, which shows a matrix as an <b>image</b> (one with nothing in it yet as cells); <b>Image</b> and <b>Cells</b> at its foot switch. With it in front, the menu bar holds Fiji's menus in Fiji's order and under Fiji's names (Image › Adjust › Brightness/Contrast…, Process › FFT, Analyze › Measure), and Kurve's instruments under <b>Confocal</b>; the toolbar holds the image's tools, then <b>Contrast</b>, <b>Threshold</b>, <b>Selections</b> and <b>Objective</b>, each showing its settings at the right of the desk (in the scan's window on a narrow screen) or putting them away. The image's right-click has the commands used most. Fiji's keys with ${K("Shift")}, as Fiji takes them: ${K("Shift+C")} Brightness/Contrast, ${K("Shift+T")} Threshold, ${K("Shift+X")} Crop, ${K("Shift+P")} Properties, ${K("Shift+A")} Select none. The image is drawn as ImageJ draws one: each cell a block of the screen's pixels at the scan's true shape (square when X and Y have the same unit and step), X to the right and Y up, the window's size never stretching it (a larger window shows more of it, or the space around it). It zooms through ImageJ's magnifications, from 1/72 to 32: the wheel about the pointer, ${K("+")} and ${K("−")} (or Image › Zoom), Image › Zoom › Set's list, ${K("0")}, To fit or a double click for the whole image (each cell a whole number of the screen's pixels where they are two or more), 100 % for a cell a pixel; two fingers on a touch screen. A drag moves it, kept in reach. The magnification is in the window's title, as ImageJ's. The line above the image is ImageJ's (the size in the scan's units, the cells, the values' unit), and beside it the cell under the pointer: X, Y, the value, row and column. A click selects a cell, Shift a rectangle of them (the commands start from it), the arrows move it with Y up, ${K("F2")} types into it in the Cells view, ${K("Esc")} or ${K("Shift+A")} lets go. A tab is a sheet of the book, as ImageJ's channels: sheets of one size keep the zoom and the place.</p>
+<p>Each book has a tab of its own and a row in the ${DA("explorer","Project Explorer")}; it shows a matrix as an <b>image</b> (one with nothing in it yet as cells); <b>Image</b> and <b>Cells</b> at its foot switch. With it in front, the menu bar holds Fiji's menus in Fiji's order and under Fiji's names (Image › Adjust › Brightness/Contrast…, Process › FFT, Analyze › Measure), and Kurve's instruments under <b>Confocal</b>; the toolbar holds the image's tools, then <b>Contrast</b>, <b>Threshold</b>, <b>Selections</b> and <b>Objective</b>, each showing its settings at the right of the desk (in the scan's window on a narrow screen) or putting them away. The image's right-click has the commands used most. Fiji's keys with ${K("Shift")}, as Fiji takes them: ${K("Shift+C")} Brightness/Contrast, ${K("Shift+T")} Threshold, ${K("Shift+X")} Crop, ${K("Shift+P")} Properties, ${K("Shift+A")} Select none. The image is drawn as ImageJ draws one: each cell a block of the screen's pixels at the scan's true shape (square when X and Y have the same unit and step), X to the right and Y up, the window's size never stretching it (a larger window shows more of it, or the space around it). It zooms through ImageJ's magnifications, from 1/72 to 32: the wheel about the pointer, ${K("+")} and ${K("−")} (or Image › Zoom), Image › Zoom › Set's list, ${K("0")}, To fit or a double click for the whole image (each cell a whole number of the screen's pixels where they are two or more), 100 % for a cell a pixel; two fingers on a touch screen. A drag moves it, kept in reach. The magnification is in the window's title, as ImageJ's. The line above the image is ImageJ's (the size in the scan's units, the cells, the values' unit), and beside it the cell under the pointer: X, Y, the value, row and column. A click selects a cell, Shift a rectangle of them (the commands start from it), the arrows move it with Y up, ${K("F2")} types into it in the Cells view, ${K("Esc")} or ${K("Shift+A")} lets go. A tab is a sheet of the book, as ImageJ's channels: sheets of one size keep the zoom and the place.</p>
 <p>The image is shown as ImageJ shows a 32-bit image: each value scaled into 256 steps between the range shown (below it the table's first colour, above it its last) and coloured by a <b>lookup table</b> (Image › Lookup tables): ImageJ's own (Grays, Fire, Ice, Spectrum, 3-3-2 RGB, Red, Green, Blue, Cyan, Magenta, Yellow, Red/Green, HiLo, which marks the lowest step blue and the highest red) or Kurve's maps, and <em>Inverted</em> for its colours in the other order. <b>Image › Adjust › Brightness/Contrast…</b> (or ${K("C")}) opens ImageJ's Brightness and Contrast beside the image: the values' histogram with the range shown drawn over it, the table under it with the range's ends, and Minimum, Maximum, Brightness and Contrast as ImageJ's sliders (the image follows as one moves; letting go is one undo step). <em>Auto</em> is ImageJ's: each press leaves more of the brightest and darkest values out of the range, and after a few presses starts again; <em>Reset</em> the values' whole range; <em>Set…</em> two numbers (for every sheet of the book, if asked); <em>Enhance…</em> ImageJ's Enhance Contrast, the share of the values shown in the end colours (0.35 % to begin with). The table and range are kept with the matrix and undone with it, but are no change of its values (nothing in its record): a graph of the matrix uses them unless it has a colour map of its own, a TIFF saved for ImageJ carries the range as its display range, and File › Save image as › PNG writes the image as shown, each cell a block of pixels, with a calibration bar beside it.</p>
 <p><b>Selections</b> are made as in ImageJ, with the tools on the toolbar, in ImageJ's order: Rectangle (chosen to begin with), Oval, Polygon (a click at each corner, a double click, ${K("Enter")} or a click on the first corner to finish, ${K("Backspace")} for the last corner), Freehand (drag round an area), the lines, Angle (three clicks, the second its corner), Points (a click each), the Wand, the Magnifying glass (a click zooms in about the pointer, ${K("Alt")}+click or a right-click out) and the Hand (to move the image; Space+drag or the middle button with any tool). The window's foot says what the selection is: an area's cells with their mean, least and greatest, a line's length, an angle's degrees, also while they are drawn. The selection is drawn in ImageJ's yellow with its handles: drag a handle to resize it (a rectangle's and an oval's edges go to the cells' boundaries), drag inside it to move it, and the arrows move it a cell; ${K("Esc")} or ${K("Shift+A")} lets go of it, ${K("Ctrl+A")} selects every cell (Edit › Selection). ImageJ's keys: ${K("M")} measures the selection, ${K("K")} plots a line's profile at once, ${K("T")} keeps it. ${K("Shift+E")} (Edit › Selection › Restore selection) brings back the selection before this one. ${K("Shift")}+drag on a corner of a polygon or a segmented line puts another corner there, ${K("Alt")}+click takes one out. Measure…, Profile… and the rest start from the selection.</p>
 <p id="lines"><b>Three lines</b> share a button, marked with a small corner: press it again (or right-click it) for the <em>Straight line</em> (a drag), the <em>Segmented line</em> (a click at each point, a double click or ${K("Enter")} to finish) or the <em>Freehand line</em> (drag along it). ${K("K")} plots the profile of any of them. Along a bent line the samples are a cell from one to the next in a straight line, as ImageJ takes them, so a little more of the line lies between two samples round a corner: the profile's sheet has the distance along the line beside ImageJ's. A freehand line's length is of its points' running mean of three, as ImageJ smooths out the hand's trembling. <em>Edit › Selection › Straighten…</em> lays the band about any of them out straight, as ImageJ's Straighten: a new matrix as long as the line and as wide as the <em>Line width</em>, the distance along the line its X and across it its Y (0 on the line, above 0 to its left), a cell apart; <em>Process the entire stack</em> does it to every slice.</p>
@@ -42970,27 +43053,27 @@ ${DL([["Kind","A button with the kind's picture, opening the gallery: each kind 
 ${DL([["A Y column","As it is: a column, with its processing."],["Other data","Plotting it makes it a Y column. "+DA("import#columns","Other data")],["An X column","Selected with Y columns, it is what they are plotted against: each against the selected X nearest to its left."],["Error bars","Come with their column."]])}
 <p>Every graph keeps its own list of columns: a column you make later is not added to one until you plot it there, or tick it in its ⋯ menu's <em>Columns on it</em>.</p>
 <h2 id="close">Closing a graph</h2>
-<p>The × on a graph's title bar (or <em>Close this graph</em> in its ⋯ menu) closes it: it leaves the desk and the taskbar but stays in the project with its columns, format and labels, for everyone who opens the project. ${MP("Window › Graphs")} lists every graph, the closed ones marked, and open one again; so does its box in the History. Undo opens a graph closed by mistake. Deleting a graph is in its ⋯ menu.</p>
+<p>The × on a graph's tab (or <em>Close this graph</em> in its ⋯ menu) closes it: it leaves the desk but stays in the project with its columns, format and labels, for everyone who opens the project. ${MP("Window › Graphs")} lists every graph, the closed ones marked, and open one again; so does its box in the History. The message has <em>Undo</em>. Deleting a graph is in its ⋯ menu.</p>
 <p>The tools that work on the graph (${MP("Analyze › Find peaks…")}, the Fit window, ${MP("Analyze › Integrate…")}) open it when it is closed, and when the active column is on no graph they plot it.</p>`},
 {id:"graphs", g:"Graph", t:"Several graphs", kw:"graphs windows several many multiple each spectrum own graph tile grid link zoom compare sample series panel figure new duplicate rename delete combine merge drag drop hold together one graph overlay add",
  lead:"A project can have as many graphs as it needs, each in its own window: one per sample, or a few columns together. The graph you click is the one you work on; the others wait beside it.",
  body:`<h2>Making graphs</h2>
 ${DL([["One for each column",MP("Plot › New graph › One per column")+": every column on a graph of its own, tiled on the desk. A column that has a graph of its own already keeps it."],["With the active column","A new graph with it, taking half of the window of the graph you are on."],["With every column","A new graph with all of them overlaid, to compare."],["From the worksheet","Select columns and press <em>Plot</em>: a new graph, or added to one. "+DA("plotting","Plotting columns")],["From a curve","<em>Open in a new graph</em> in the graph's right-click menu, or <em>Plot</em> in a column's header menu."],["When importing","Several files, or one file with several Y columns, can come in with a graph each, in one graph, or on none yet. "+DA("import#plot","Plot, or not yet")]])}
 <h2>Working on one</h2>
-<p>Click anywhere on a graph to work on it: it comes to the front with its own zoom, the column you were last working on on it becomes the active one, and every window (the History, Peaks, Integrate, Fit, the worksheet) follows. Its title bar has a coloured line underneath. The chips along the top of a graph that is not in front name its columns: click one to work on that column there.</p>
+<p>Click anywhere on a graph to work on it: it comes to the front with its own zoom, the column you were last working on on it becomes the active one, and every window (the History, Peaks, Integrate, Fit, the worksheet) follows. The chips along the top of a graph that is not in front name its columns: click one to work on that column there.</p>
 <p>A peak fit you were building stays with its column, so coming back to a graph finds it where you left it.</p>
 <h2 id="combine">Putting graphs together</h2>
 <p>Graphs plotted one by one can be put on one graph by holding and dropping:</p>
-${DL([["A whole graph","Hold the grip "+ICON("grip","sm")+" in its title bar and drop it on another graph (or on that graph's button in the taskbar). Its columns join that graph, with their colours and lines, and so do its labels; the graph you dropped goes. Hold "+K("Ctrl")+" as you drop to keep it."],["One spectrum","Hold a column's chip along the top of a graph that is not in front and drop it on another graph to add it there, or on the empty desk for a graph of its own."],["Changed your mind",K("Esc")+" while holding cancels; Undo takes a drop back."]])}
+${DL([["A whole graph","Hold the grip "+ICON("grip","sm")+" at the right of its tabs and drop it on another graph (or on that graph's tab). Its columns join that graph, with their colours and lines, and so do its labels; the graph you dropped goes. Hold "+K("Ctrl")+" as you drop to keep it."],["One spectrum","Hold a column's chip along the top of a graph that is not in front and drop it on another graph to add it there, or on a worksheet for a graph of its own."],["Changed your mind",K("Esc")+" while holding cancels; Undo takes a drop back."]])}
 <p>Without dragging: click the grip, or <em>Combine</em> in the graph's ⋯ menu, for <em>Merge it into</em> another graph or <em>Merge every other graph into this one</em>. ${MP("Window › Graphs › Combine graphs…")} takes any of the graphs, onto one of them or a new graph, laid out as you choose (overlaid, offset, stacked panels, double Y, heat map), and keeps the graphs merged or lets them go. Columns in another project are brought in with ${DA("projects#bring","Bring in from another project")}.</p>
 <h2>Each graph's settings</h2>
-<p>Plot type, layout, axes, legend, fonts, titles, lines and text belong to the graph they were made on; peaks found with the Peaks window belong to the column and show on every graph that draws it. The <strong>⋯</strong> on a graph's title bar renames it, chooses the columns on it, duplicates, exports, closes or deletes it. Closing keeps the graph in the project, off the desk; deleting removes it, never its data. Any graph can be deleted, the first one too, and Undo brings it back. ${DA("plotting#close","Closing a graph")}</p>
+<p>Plot type, layout, axes, legend, fonts, titles, lines and text belong to the graph they were made on; peaks found with the Peaks window belong to the column and show on every graph that draws it. The <strong>⋯</strong> at the right of a graph's tabs renames it, chooses the columns on it, duplicates, exports, closes or deletes it. Closing keeps the graph in the project, off the desk; deleting removes it, never its data. Any graph can be deleted, the first one too, and Undo brings it back. ${DA("plotting#close","Closing a graph")}</p>
 <h2>Zoom together</h2>
 <p><em>Link the X zoom of the graphs</em> (in ${MP("Window › Graphs")} and a graph's ⋯ menu, off until it is ticked): zooming one graph shows the same X range on every graph in the same units, each with its own Y range. Off, each keeps its own zoom.</p>
 <h2>Arranging them</h2>
-<p><em>Tile</em> (the taskbar's button, or ${MP("Window › Tile")}) puts the graphs in a grid on the left of the desk and the other windows in a column on the right; when that would make the graphs too small to read, the graphs take the whole desk and the other windows wait in the taskbar. With more than four graphs the taskbar gathers them under one <em>Graphs</em> button that lists them all. Each project remembers where its graph windows were.</p>
+<p>Drag a graph's tab onto an edge of a pane to put it beside another, or ${MP("Window › Layout › Side by side")} for every graph in a pane of its own, the tables in one to their left; graphs there is no room for stay tabs of the last pane. Each project remembers how it was left. ${DA("desk#tabs","Tabs and panes")}</p>
 <h2>Fast with many</h2>
-<p>Only the graph in front is live. The others are pictures, drawn again only when something they show changes (their data, processing, settings, zoom or labels), a few at a time, so twelve graphs cost little more than one.</p>
+<p>Every graph in sight can be read and zoomed where it is; a press works on it. The ones not worked on are drawn again only when something they show changes (their data, processing, settings, zoom or labels), a few at a time, so twelve graphs cost little more than one.</p>
 <h2>History and exports</h2>
 <p>With several graphs, the History has a box for each, below the columns it shows, with its layout, what is drawn on it, its recent changes and its own discussion; the log names the graph each change was made on. ${MP("Export › All graphs")} lays every graph out in one SVG or PNG, lettered (a), (b)…; <em>Every column's processed data as CSV</em> writes them side by side; the report shows every graph. ${DA("export","Exporting")}</p>`},
 {id:"maps", g:"Graph", t:"Maps of a series", kw:"map heat map contour contours image colour map color map levels xyz x y z scattered triangulation delaunay triangulated wafer surface series temperature time series variable cut profile slice real spacing interpolate colour bar color bar filled",
@@ -43843,7 +43926,7 @@ function helpFor(win){
   if(WINS[win]&&WINS[win].mx) return mxSt(mxBid(win)).obOn&&mxSt(mxBid(win)).view==="img"?"objective":"matrices";
   return WIN_DOC[win]||"start";
 }
-function frontWin(){ return Object.keys(WINS).filter(id=>winOpen(id)&&id!=="help").sort((a,b)=>winState(b).z-winState(a).z)[0]; }
+function frontWin(){ return Object.keys(WINS).filter(id=>winShown(id)&&id!=="help").sort((a,b)=>winState(b).z-winState(a).z)[0]; }
 /* Opens the Help window on an article ("id" or "id#anchor"; the old section
    names still work), or on the last one read. */
 function openHelp(id,opt){
@@ -43983,6 +44066,7 @@ function saneWin(st,def){
 function loadLayout(){
   try{ const o=JSON.parse(localStorage.getItem("kurve.layout")||"{}"); if(o&&o.v===3&&o.wins&&typeof o.wins==="object") Object.assign(LAYOUT,o); }catch(e){}
   if(!Number.isFinite(+LAYOUT.z)||LAYOUT.z>1e6) LAYOUT.z=10;
+  if(LAYOUT.mode!=="float") LAYOUT.mode="tabs"; if(!LAYOUT.tabs||typeof LAYOUT.tabs!=="object"||Array.isArray(LAYOUT.tabs)) LAYOUT.tabs={};
   if(!Array.isArray(LAYOUT.dockOrder)) LAYOUT.dockOrder=[];
   // Sheets' windows, per project: lists of ids, nothing else.
   { const sw=LAYOUT.swin, ok={}; if(sw&&typeof sw==="object"&&!Array.isArray(sw)) Object.keys(sw).slice(0,200).forEach(k=>{ if(Array.isArray(sw[k])) ok[k]=sw[k].filter(x=>typeof x==="string"&&x.length<40).slice(0,20); }); LAYOUT.swin=ok; }
@@ -43997,7 +44081,7 @@ function saveLayout(){ saveGraphLayout(); try{ localStorage.setItem("kurve.layou
 /* Graph windows are placed per project: twelve tiled graphs in one project
    leave the next project's single graph at its own size. A project with one
    graph shares the single-graph arrangement. */
-function saveGraphLayout(){
+function saveGraphLayout(){ if(tabMode()){ tabStore(); return; }
   const pid=S.layoutPid; if(!pid||pid!==S.pid) return;
   const ids=graphWinIds(); if(!ids.length) return; const o={}; ids.forEach(id=>{ const st=LAYOUT.wins[id]; if(st) o[id]={g:st.g.slice(),open:st.open||winShut(id),max:st.max}; });
   LAYOUT.proj=LAYOUT.proj||{};
@@ -44006,6 +44090,8 @@ function saveGraphLayout(){
 }
 function restoreGraphLayout(){
   const p=P(), o=(LAYOUT.proj||{})[S.pid], ids=graphWinIds(), first=!S.layoutPid; S.layoutPid=S.pid;
+  if(tabMode()){ Object.keys(WINS).forEach(k=>{ if(WINS[k].pane&&LAYOUT.wins[k]) Object.assign(LAYOUT.wins[k],{open:false,min:false,max:false}); });
+    const gone=Object.keys(LAYOUT.wins).filter(k=>!WINS[k]); if(gone.length>200) gone.slice(0,gone.length-100).forEach(k=>delete LAYOUT.wins[k]); return; }   // the panes come back once every window is made (tabReady)
   // Kept before version 5, the first graph's place was the window called "graph".
   const mw=p&&p.mainWas&&p.mainWas.id; if(o&&mw&&o.graph&&!o[mw]){ o[mw]=o.graph; delete o.graph; }
   if(o) ids.forEach(id=>{ if(o[id]&&typeof o[id]==="object") saneWin(Object.assign(winState(id),o[id]),WINS[id].def); });
@@ -44035,7 +44121,7 @@ function dockIds(){ if(isNarrow()) return [];
   Object.keys(WINS).forEach(id=>{ if(winOpen(id)&&isDocked(id)&&!winAway(id)&&!o.includes(id)) o.push(id); }); return o; }
 const dockDefW=()=>{ const v=window.innerWidth; return v<1320?360:v<1700?380:420; };
 function dockGeo(){
-  const d=$("#desk"), tb=$("#taskbar"), W=d?d.clientWidth:0, H=d?Math.max(120,d.clientHeight-(tb?tb.offsetHeight:0)):0, ids=dockIds(), on=ids.length>0;
+  const d=$("#desk"), tb=$("#taskbar"), W=d?d.clientWidth:0, H=d?Math.max(120,d.clientHeight-(tb?tb.offsetHeight:0)):0, ids=dockIds(), on=ids.length>0, rail=!on&&railIds().length>0;
   let dw=on?Math.round(Math.max(300,Math.min(W-200,+LAYOUT.dockW||dockDefW()))):0;
   // Its width alone never pushes the documents under it: on a wide screen it stops where they would
   // lose their 780 px (dragged wider, it once became a drawer over the whole desk with no edge to drag back).
@@ -44044,7 +44130,7 @@ function dockGeo(){
   // otherwise over them, unless pinned (and then they keep 300 px at least).
   const drawer=on&&!LAYOUT.dockPin&&(window.innerWidth<=1100||W-dw<780);
   if(on&&!drawer) dw=Math.max(240,Math.min(dw,W-300));
-  return {W,H,ids,on,dw,drawer,docsW:on&&!drawer?W-dw:W}; }
+  return {W,H,ids,on,dw,drawer,rail,docsW:on&&!drawer?W-dw:rail?W-TAB_RAIL:W}; }
 // The part of the desk the documents and floating windows share.
 // Whether a tool window opened now would stand beside the documents (true) or lie over them.
 function dockFits(){ if(isNarrow()) return false; if(LAYOUT.dockPin) return true; const W=$("#desk")?$("#desk").clientWidth:0; let dw=Math.round(Math.max(300,Math.min(W-200,+LAYOUT.dockW||dockDefW()))); if(window.innerWidth>1100) dw=Math.min(dw,Math.max(300,W-780)); return window.innerWidth>1100&&W-dw>=780; }
@@ -44114,18 +44200,24 @@ function wireDock(){
     edge.addEventListener("keydown",e=>{ if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; e.preventDefault(); LAYOUT.dockW=Math.max(300,Math.min(dockMax(),dockGeo().dw+(e.key==="ArrowLeft"?16:-16))); applyWins(); saveLayout(); }); }
 }
 function applyWins(){
-  const desk=$("#desk"); if(!desk) return;
+  const desk=$("#desk"); if(!desk) return; const tabs=tabsOn(); document.body.classList.toggle("tabdesk",tabs);
+  if(tabMode()&&P()&&TAB.pid!==S.pid&&S.tabCan===S.pid) tabRestore();
   const dg=dockGeo(), H=dg.H, W=Math.max(1,dg.docsW), narrow=isNarrow(), TABH=36, mo=winMotionBegin();
   // The dock shows one tool window, the one brought forward last.
   const dfront=dg.ids.slice().sort((a,b)=>winState(b).z-winState(a).z)[0]||null;
+  // Documents as tabs: the one in sight in each pane has the pane's rectangle, the others are hidden.
+  const at=tabs?tabLay(W,H):null;
   let front=null;
   // The dock's edge lies over whatever window it touches, so it can be held.
   const ex=dg.W-dg.dw; dg.ez=4;
   Object.keys(WINS).forEach(id=>{ const el=$("#w-"+id), st=winState(id); if(!el) return;
-    const dk=dg.ids.includes(id);
+    const dk=dg.ids.includes(id), td=tabs&&isDoc(id), tr=td?(at?at.get(id):P()?null:{x:0,y:0,w:W,h:H}):null;
     // A window on its way out that is opened again stops going.
     if(el.classList.contains("wout")&&st.open) winStop(el);
-    el.hidden=!st.open||winAway(id)||(dk&&id!==dfront);
+    el.hidden=!st.open||winAway(id)||(dk&&id!==dfront)||(td&&!tr); el.classList.toggle("tabbed",!!td);
+    if(td){ if(el.classList.contains("wout")) winStop(el); el.hidden=!st.open||winAway(id)||!tr; el.classList.remove("max","docked","drawer"); if(!tr) return;
+      if(!el.hidden&&(!front||st.z>winState(front).z)) front=id;
+      el.style.left=tr.x+"px"; el.style.top=tr.y+"px"; el.style.width=tr.w+"px"; el.style.height=tr.h+"px"; el.style.zIndex="1"; const mb=el.querySelector(".win-h [data-wmax]"); if(mb) mb.title=TAB.max?"Back beside the others":"The whole area"; return; }
     if(el.classList.contains("wout")) el.hidden=false;
     el.classList.toggle("docked",dk); el.classList.toggle("drawer",dk&&dg.drawer);
     if(st.open&&!el.hidden&&(!front||st.z>winState(front).z)) front=id;
@@ -44142,10 +44234,13 @@ function applyWins(){
     if(!el.hidden&&x<=ex+4&&x+w>=ex-4) dg.ez=Math.max(dg.ez,st.z+1);
   });
   document.querySelectorAll(".win").forEach(el=>el.classList.toggle("active",el.dataset.win===front));
+  // What came into sight with this layout is drawn (a tab behind is not kept up to date), unless its caller draws it.
+  let wake=[]; if(tabs){ const was=TAB.vis; TAB.vis=new Set(at?at.keys():P()?[]:["sheet"]); if(P()&&!S.inAll) wake=[...TAB.vis].filter(id=>!was.has(id)&&id!==TAB.hold); }
   winMotionEnd(mo,dg);
-  renderDock(dg,dfront);
+  renderDock(dg,dfront); renderRail(dg);
   renderTaskbar(); if(multiGraph()) scheduleSnaps(60);
   syncGraphTools(); syncWsLive(); renderMenuBar(); renderHint(); mxHouse(); syncScanTools();
+  wake.forEach(id=>{ if(winShown(id)) renderWin(id); });
 }
 function focusWin(id){ const st=winState(id); if(st.z<LAYOUT.z){ st.z=++LAYOUT.z; applyWins(); saveLayout(); } }
 /* ---- Motion of windows ----------------------------------------------------------
@@ -44170,6 +44265,7 @@ function winMotionEnd(mo,dg){
   const key=Math.round(dg.W)+"x"+Math.round(dg.H), first=!WIN_DESK, resized=!first&&WIN_DESK!==key&&!S.animLayout; WIN_DESK=key; S.animLayout=false;
   const moves=[];
   Object.keys(WINS).forEach(id=>{ const el=$("#w-"+id); if(!el) return; const st=winState(id);
+    if(el.classList.contains("tabbed")){ WIN_VIS.set(id,{vis:!el.hidden,min:false}); return; }   // a tab comes at once, as a browser's
     const prev=WIN_VIS.get(id)||{vis:false,min:false}, vis=!el.hidden&&!el.classList.contains("wout");
     WIN_VIS.set(id,{vis,min:winMin(id)});
     if(!mo||first) return; const b=mo[id]||{vis:false};
@@ -44224,17 +44320,19 @@ function docWinIds(){ return graphWinIds().filter(id=>!winShut(id)).concat(WINS.
 function panelIds(){ return WIN_ORDER.filter(id=>!isDoc(id)).concat(["help"]).filter(id=>WINS[id]); }
 // The windows in use, in the taskbar's order: the documents, then the panels.
 function barWinIds(){ return docWinIds().concat(panelIds().filter(inBar)); }
-const winMin=id=>!!(LAYOUT.wins[id]&&!LAYOUT.wins[id].open&&(LAYOUT.wins[id].min||keepsBtn(id)));
+const winMin=id=>!!(LAYOUT.wins[id]&&!LAYOUT.wins[id].open&&(tabsOn()&&isDoc(id)?false:LAYOUT.wins[id].min||keepsBtn(id)));
 const inBar=id=>winOpen(id)||winMin(id);
-function winStateName(id){ return winAway(id)?awayWhere(id):winOpen(id)?(id===frontWinId()?"in front":"open"):winMin(id)?"minimised":"closed"; }
+function winStateName(id){ return winAway(id)?awayWhere(id):winOpen(id)?(id===frontWinId()?"in front":winShown(id)?"open":"open, behind another tab"):winMin(id)?"minimised":"closed"; }
 const awayWhere=id=>{ const a=AWAY.get(id), s=a&&(screenOf(a.w)||(a.disp?{n:a.disp}:null)); return s?`on Display ${s.n}`:"in a window of its own"; };
-function frontWinId(){ return Object.keys(WINS).filter(id=>winOpen(id)&&!winAway(id)).sort((a,b)=>winState(b).z-winState(a).z)[0]||null; }
+function frontWinId(){ return Object.keys(WINS).filter(winShown).sort((a,b)=>winState(b).z-winState(a).z)[0]||null; }
 function minimiseWin(id){ const st=winState(id); if(!st.open) return; S.winMinAnim=id; closeWin(id); S.winMinAnim=null; if(id!=="tool"&&id!=="help"&&!WINS[id].pane){ st.min=true; applyWins(); saveLayout(); } }
 function openWin(id,opt){
   const st=winState(id), was=st.open;
+  // The dock put away comes back whole, this window in front of it.
+  const back=!was&&tabsOn()&&isDocked(id)&&!dockIds().length?railIds().filter(k=>k!==id&&isDocked(k)):[]; back.forEach(k=>{ const s=winState(k); s.open=true; s.min=false; dockRemember(k); });
   st.open=true; st.min=false; st.z=++LAYOUT.z;
   if(!was) dockRemember(id);
-  applyWins(); saveLayout();
+  if(!was||(opt&&opt.render)) TAB.hold=id; try{ applyWins(); }finally{ TAB.hold=null; } saveLayout(); back.forEach(k=>renderWin(k));
   if(!was||(opt&&opt.render)) renderWin(id);
   if(isNarrow()&&!(opt&&opt.quiet)){ const el=$("#w-"+id); if(el) el.scrollIntoView({block:"start",behavior:"smooth"}); }
 }
@@ -44255,7 +44353,10 @@ function winTakeFocus(id){ const el=$("#w-"+id); if(!el||el.hidden||!winOpen(id)
   const t=el.contains($("#ws"))?($("#ws input.wsed")||$("#ws")):el.contains($("#plot"))?$("#plot"):mxBid(id)?mxFocusEl(id)||el:el; if(!t) return;
   if(t===el&&!el.hasAttribute("tabindex")) el.tabIndex=-1;
   t.focus({preventScroll:true}); }
-function toggleMax(id){ const st=winState(id); st.max=!st.max; st.z=++LAYOUT.z; applyWins(); saveLayout(); }
+function toggleMax(id){
+  // A document's pane takes the whole area, and gives it back.
+  if(tabLive()&&isDoc(id)){ const g=paneOf(id); if(!g||(panes(TAB.tree).length<2&&!TAB.max)) return; TAB.max=TAB.max===g?null:g; winState(id).z=++LAYOUT.z; applyWins(); saveLayout(); return; }
+  const st=winState(id); st.max=!st.max; st.z=++LAYOUT.z; applyWins(); saveLayout(); }
 function renderWin(id){ return inRender(()=>renderWin0(id)); }
 function renderWin0(id){
   if(id==="help"){ renderHelp(); return; }
@@ -44277,9 +44378,264 @@ function renderWin0(id){
   else if(WINS[id]&&WINS[id].trend) renderTrendWin(id);
   else if(id==="tool") renderTool();
 }
+/* ---- Tabs and splits (FRAME_SPEC §6, U.5) ------------------------------------------------------
+   The project's documents (workbooks, graphs, figures, trend graphs, matrix books) as tabs, in one pane or several beside and
+   above each other. A pane is {t: [the ids of its tabs]}, a split {d: "r" (beside) | "c" (above), k: [panes or splits], s: [their
+   shares]}; TAB.tree is the project on the desk's. Which tab is in sight follows from what was used last (the highest z among the
+   pane's, paneOn), so it is kept nowhere and cannot disagree. The windows stay what they are: applyWins gives each document in
+   sight its pane's rectangle and hides the rest, and the window's title bar is the right end of its pane's row (TAB_H high),
+   whose tabs lie over it in #tabs. Everything that opens a document sets its window open as before; tabSync, before every layout,
+   gives an open document without a pane its pane (tabPlace: beside its own kind) and drops what is closed or gone. The floating
+   desk (LAYOUT.mode "float", Window › Layout) works as it always did, and below 860 px the windows stack in one column.
+   Kept per project in LAYOUT.tabs[pid] {tree, x: the documents closed, z: the open ones, last used last} and in its file. */
+const TAB={pid:null,tree:null,vis:new Set(),rects:new Map(),lines:[],undo:[],max:null,into:null,drag:null,hold:null,moved:0};
+const TAB_H=36, TAB_LINE=5, PANE_MINW=240, PANE_MINH=170, TAB_MIN=96, TAB_RAIL=38, TAB_MANY=6;
+const tabMode=()=>LAYOUT.mode!=="float";
+const tabsOn=()=>tabMode()&&!isNarrow();
+// Whether the project on the desk has its panes (from the first render on).
+const tabLive=()=>tabsOn()&&!!P()&&TAB.pid===S.pid;
+const tabKind=id=>id==="sheet"||id.startsWith("wb-")?"t":id.startsWith("mx-")?"m":"g";
+// Whether a window can be seen: open, on the desk, and a document's tab the one in sight in its pane.
+const winShown=id=>winOpen(id)&&!winAway(id)&&(!tabsOn()||!isDoc(id)||TAB.vis.has(id));
+// The documents of the project by their windows' ids, those not made yet too; a closed graph's is not one until it is opened.
+function tabDocs(p){ p=p||P(); if(!p) return []; return bookList(p).map((b,i)=>i?"wb-"+b.id:"sheet").concat((p.graphs||[]).filter(g=>!(g.plot&&g.plot.shut)&&!figOf(g.id,p)).map(g=>g.id),matBooks(p).map(b=>mxWinId(b.id)),(p.trends||[]).map(t=>t.id)); }
+const isPane=n=>!!(n&&Array.isArray(n.t));
+function panes(n,out){ out=out||[]; if(!n) return out; if(isPane(n)) out.push(n); else n.k.forEach(q=>panes(q,out)); return out; }
+const paneOf=id=>panes(TAB.tree).find(g=>g.t.includes(id))||null;
+const tabZ=id=>LAYOUT.wins[id]?LAYOUT.wins[id].z:0;
+// The tab in sight in a pane: the one used last that is on the desk.
+function paneOn(g){ let b=null; g.t.forEach(id=>{ if(WINS[id]&&winOpen(id)&&!winAway(id)&&(b==null||tabZ(id)>tabZ(b))) b=id; }); return b; }
+const paneZ=g=>Math.max(0,...g.t.map(tabZ));
+function paneParent(n,x){ if(!n||isPane(n)) return null; const i=n.k.indexOf(x); if(i>=0) return {n,i}; for(const q of n.k){ const r=paneParent(q,x); if(r) return r; } return null; }
+// A tree with only the documents ok() takes, each once; empty panes go, a split of one is what it holds, a split in a split of the
+// same direction is one. Panes stay the objects they are. Also what reads a tree back from storage or a file.
+function tabTidy(n,ok,seen,d){ seen=seen||new Set(); d=d||0; if(!n||typeof n!=="object"||d>12) return null;
+  if(Array.isArray(n.t)){ n.t=n.t.filter(id=>typeof id==="string"&&id.length<80&&ok(id)&&!seen.has(id)&&!!seen.add(id)); return n.t.length?n:null; }
+  if(!Array.isArray(n.k)) return null; const dir=n.d==="c"?"c":"r", s0=Array.isArray(n.s)?n.s:[], k=[], s=[], share=v=>Number.isFinite(+v)&&+v>0.001?+v:0;
+  n.k.slice(0,40).forEach((q,i)=>{ const c=tabTidy(q,ok,seen,d+1); if(!c) return; const w=share(s0[i])||1/n.k.length;
+    if(!isPane(c)&&c.d===dir) c.k.forEach((x,j)=>{ k.push(x); s.push(w*c.s[j]); }); else { k.push(c); s.push(w); } });
+  if(!k.length) return null; if(k.length===1) return k[0]; const sum=s.reduce((a,b)=>a+b,0); n.d=dir; n.k=k; n.s=s.map(v=>v/sum); return n; }
+// A pane beside (d "r") or above and below (d "c") another, after it or before; keep: the share the first one keeps.
+function paneSplit(g,d,after,ids,keep){ keep=keep||0.5; const nw={t:ids.slice()}, pr=paneParent(TAB.tree,g);
+  if(pr&&pr.n.d===d){ const w=pr.n.s[pr.i], a=w*keep, b=w*(1-keep); pr.n.k.splice(pr.i+(after?1:0),0,nw); pr.n.s.splice(pr.i,1,...(after?[a,b]:[b,a])); }
+  else { const nd={d,k:after?[g,nw]:[nw,g],s:after?[keep,1-keep]:[1-keep,keep]}; if(pr) pr.n.k[pr.i]=nd; else TAB.tree=nd; }
+  return nw; }
+const paneRect=g=>TAB.rects.get(g)||(()=>{ const {W,H}=deskSize(); return {x:0,y:0,w:W/Math.max(1,panes(TAB.tree).length),h:H}; })();
+/* Where a document opened now goes: the pane whose + was pressed, else beside its own kind (graphs with graphs, tables with
+   tables, scans with scans; the pane used last of those), a scan with the tables when there is none, and the first graph in a pane
+   of its own beside the worksheet or the scan when that leaves both their room (300 px and 480). */
+function tabPlace(id){
+  const L=panes(TAB.tree); if(!L.length){ TAB.tree={t:[id]}; return; }
+  const into=TAB.into; TAB.into=null; if(into&&L.includes(into)){ into.t.push(id); return; }
+  const k=tabKind(id), rec=L.slice().sort((a,b)=>paneZ(b)-paneZ(a)), has=(g,q)=>g.t.some(t=>tabKind(t)===q);
+  const same=rec.find(g=>has(g,k)); if(same){ same.t.push(id); return; }
+  if(k==="g"){ const g=rec[0], w=paneRect(g).w; if(w>=780){ paneSplit(g,"r",true,[id],has(g,"t")?Math.max(300,Math.min(w*0.44,w-480))/w:0.5); return; } }
+  ((k==="m"&&rec.find(g=>has(g,"t")))||rec[0]).t.push(id); }
+// Before every layout: open documents have a pane, closed ones and those gone have none.
+function tabSync(){ const docs=tabDocs(), has=new Set(docs), open=id=>!!WINS[id]&&winState(id).open;
+  docs.forEach(id=>{ if(open(id)&&!paneOf(id)) tabPlace(id); });   // first, so that a figure takes the place of the graphs put in it
+  TAB.tree=tabTidy(TAB.tree,id=>has.has(id)&&(!WINS[id]||open(id))); if(TAB.max&&!panes(TAB.tree).includes(TAB.max)) TAB.max=null; }
+// The panes' rectangles in the documents' area, and the lines between them.
+function tabRects(n,x,y,w,h){ if(!n) return; if(isPane(n)){ TAB.rects.set(n,{x,y,w,h}); return; }
+  const row=n.d==="r", tot=Math.max(1,(row?w:h)-TAB_LINE*(n.k.length-1)); let at=row?x:y;
+  n.k.forEach((q,i)=>{ const last=i===n.k.length-1, sz=last?Math.max(1,(row?x+w:y+h)-at):Math.round(n.s[i]*tot);
+    if(row) tabRects(q,at,y,sz,h); else tabRects(q,x,at,w,sz); at+=sz;
+    if(!last){ TAB.lines.push(row?{n,i,tot,x:at,y,w:TAB_LINE,h}:{n,i,tot,x,y:at,w,h:TAB_LINE}); at+=TAB_LINE; } }); }
+// The rectangle of each document in sight, for applyWins; null while the project has no panes yet.
+function tabLay(W,H){ TAB.rects=new Map(); TAB.lines=[]; if(!P()||TAB.pid!==S.pid) return null; tabSync(); if(TAB.narrow){ TAB.narrow=false; TAB.tree=tabArrange(tabOpen()); }
+  if(TAB.max){ let f=null; panes(TAB.tree).forEach(g=>{ const id=paneOn(g); if(id&&(f==null||tabZ(id)>tabZ(f))) f=id; }); if(f&&!TAB.max.t.includes(f)) TAB.max=null; }
+  if(TAB.max) TAB.rects.set(TAB.max,{x:0,y:0,w:W,h:H}); else tabRects(TAB.tree,0,0,W,H);
+  const at=new Map(); TAB.rects.forEach((r,g)=>{ const id=paneOn(g); if(id){ at.set(id,r); $("#w-"+id).classList.toggle("slim",r.w<560); } }); return at; }   // a narrow pane keeps only the buttons that are nowhere else
+/* ---- Kept, and brought back ---- */
+const tabPlain=n=>!n?null:isPane(n)?{t:n.t.slice()}:{d:n.d,k:n.k.map(tabPlain),s:n.s.map(v=>+v.toFixed(5))};
+const tabOpen=()=>panes(TAB.tree).flatMap(g=>g.t);
+function tabStored(){ const on=tabOpen(), has=new Set(on); return {tree:tabPlain(TAB.tree),x:Object.keys(WINS).filter(id=>isDoc(id)&&!has.has(id)).slice(0,400),z:on.slice().sort((a,b)=>tabZ(a)-tabZ(b))}; }
+function tabStore(){ if(!P()||TAB.pid!==S.pid) return; if(isNarrow()) tabSync(); const T=LAYOUT.tabs=LAYOUT.tabs&&typeof LAYOUT.tabs==="object"&&!Array.isArray(LAYOUT.tabs)?LAYOUT.tabs:{};
+  delete T[S.pid]; T[S.pid]=tabStored(); if(TAB.narrow) T[S.pid].n=1; const ks=Object.keys(T); if(ks.length>60) delete T[ks[0]]; }
+/* A project's panes as they were; the first time, what was open on its desk (ten at most: the sheet and the graph worked on first),
+   tables and scans to the left, graphs to the right. */
+function tabRestore(){ const p=P(), pid=S.pid; if(!p) return; const o=(LAYOUT.tabs&&typeof LAYOUT.tabs==="object"&&LAYOUT.tabs[pid])||null, docs=tabDocs(p).filter(id=>WINS[id]), has=new Set(tabDocs(p));
+  TAB.pid=pid; TAB.undo=[]; TAB.max=null; TAB.into=null; TAB.vis=new Set(); TAB.rects=new Map(); TAB.tree=null; TAB.narrow=!!(o&&o.n);
+  docs.forEach(id=>{ const st=winState(id); st.min=false; st.max=false; });
+  if(o&&typeof o==="object"&&"tree" in o){
+    const tree=tabTidy(clone(o.tree),id=>has.has(id)), on=new Set(panes(tree).flatMap(g=>g.t)), shut=new Set(Array.isArray(o.x)?o.x:[]); TAB.tree=tree;
+    docs.forEach(id=>{ winState(id).open=on.has(id)||(!shut.has(id)&&!!WINS[id].open); });
+    (Array.isArray(o.z)?o.z:[]).forEach(id=>{ if(on.has(id)&&WINS[id]) winState(id).z=++LAYOUT.z; });
+    // The graph worked on is the one last in sight there, not whichever shows the active column.
+    const w=panes(tree).map(paneOn).filter(id=>id&&graphOfWin(id)).sort((a,b)=>tabZ(b)-tabZ(a))[0], g0=w&&graphOfWin(w), g1=g0&&isFigId(g0)?(figOrder(graphOf(g0).fig)[0]||{}).gid:g0;
+    if(g1&&g1!==S.gid&&winOfGraph(S.gid)!==w){ S.gid=g1; S.view=S.gv[g1]||null; S.pickQuiet=p.activeY; moveLive(); } }
+  else { const kept=(LAYOUT.proj||{})[pid]||{}; docs.forEach(id=>{ const st=winState(id); if(kept[id]&&typeof kept[id]==="object") st.open=kept[id].open!==false; if(id==="sheet"&&!docs.some(k=>winState(k).open)) st.open=true; });
+    let on=docs.filter(id=>winState(id).open); if(on.length>10){ const first=[wsLiveWin(),S.gid?winOfGraph(S.gid):null,"sheet"].filter(id=>id&&on.includes(id)); const keep=new Set([...new Set(first.concat(on))].slice(0,10)); on.forEach(id=>{ if(!keep.has(id)) winState(id).open=false; }); on=on.filter(id=>keep.has(id)); }
+    TAB.tree=tabArrange(on); TAB.narrow=isNarrow(); if(on.includes(wsLiveWin())) winState(wsLiveWin()).z=++LAYOUT.z; }
+  // The graph the project opens on is the one in sight in its pane (over those of its pane alone: the pane worked on last stays so).
+  const g=S.gid?winOfGraph(S.gid):null, q=g&&paneOf(g); if(q&&paneOn(q)!==g) winState(g).z=++LAYOUT.z; }
+// After every render's windows are made: the panes brought back once a project, and laid out again when a document came or went.
+function tabReady(){ if(!P()){ return; } S.tabCan=S.pid; if(!tabMode()) return;
+  if(TAB.pid!==S.pid){ applyWins(); saveLayout(); return; } if(!tabsOn()) return;
+  const docs=new Set(tabDocs()), on=new Set(tabOpen()); if([...on].some(id=>!docs.has(id))||[...docs].some(id=>WINS[id]&&winState(id).open!==on.has(id))) { applyWins(); saveLayout(); } }
+// The usual arrangement of these documents: tables and scans to the left, graphs to the right, in one pane when there is no room.
+function tabArrange(ids){ const W=deskSize().W, a=ids.filter(id=>tabKind(id)!=="g"), b=ids.filter(id=>tabKind(id)==="g");
+  if(a.length&&b.length&&W>=780){ const sw=a.some(id=>tabKind(id)==="t")?Math.max(300,Math.min(W*0.44,W-480))/W:0.5; return {d:"r",k:[{t:a},{t:b}],s:[sw,1-sw]}; }
+  const all=a.concat(b); return all.length?{t:all}:null; }
+/* ---- What a person does with them ---- */
+const tabName=id=>WINS[id]?WINS[id].title:id;
+const tabKey=id=>id==="sheet"||id.startsWith("wb-")?"wb:"+winBook(id):id.startsWith("mx-")?"mx:"+WINS[id].mx:WINS[id]&&WINS[id].trend?"t:"+id:"g:"+id;
+function tabWhere(id){ const t=treeOf(), out=[]; let f=t.at[tabKey(id)], n=0; while(f&&n++<20){ const q=xFolder(t,f); if(!q) break; out.unshift(q.name); f=q.parent; } return out.join(" › "); }
+// A document brought into sight, worked on, with the keys.
+function tabGo(id,o){ if(!WINS[id]) return; if(winAway(id)){ try{ AWAY.get(id).w.focus(); }catch(e){} return; }
+  if(!winOpen(id)) openWin(id,{render:true}); else focusWin(id);
+  const g=graphOfWin(id); S.wsTouch=isBookWin(id); S.place=g?"graph":isBookWin(id)?"ws":"other"; if(g&&P()) activateGraph(g); renderSubj(); if(!(o&&o.quiet)) winTakeFocus(id); }
+// The state before a change of the layout, for Undo layout.
+function layPush(what){ if(!tabLive()) return; TAB.undo.push(Object.assign(tabStored(),{what,shut:graphIds().filter(graphShut)})); if(TAB.undo.length>30) TAB.undo.shift(); }
+function layUndo(){ const o=tabLive()?TAB.undo.pop():null; if(!o){ toast("No change of the layout to undo."); return; }
+  // Graphs that were open then and are closed now come back; what was opened since stays open.
+  const tree=clone(o.tree), want=new Set(panes(tree).flatMap(g=>g.t)); graphIds().filter(graphShut).forEach(id=>{ if(want.has(id)&&!o.shut.includes(id)) setGraphShut(id,false,{noUndo:true}); });
+  const has=new Set(tabDocs()); TAB.tree=tabTidy(tree,id=>has.has(id)); TAB.max=null; const on=new Set(tabOpen());
+  on.forEach(id=>{ if(WINS[id]){ const st=winState(id); st.open=true; st.min=false; } }); o.z.forEach(id=>{ if(on.has(id)&&WINS[id]) winState(id).z=++LAYOUT.z; });
+  applyWins(); saveLayout(); const f=frontDoc(); if(f) tabGo(f,{quiet:true}); renderAll(); toast(o.what?`Undone: ${o.what}`:"The layout is as it was"); }
+/* Closing a tab is not a change of the project's data, so it is no undo step of the project: the layout's own Undo brings it back.
+   A graph is marked closed in the project, as before, so it is off the desk wherever the project is opened. */
+function tabCloseMany(ids,what,o){ ids=ids.filter(id=>WINS[id]&&winOpen(id)); if(!ids.length) return; const f=frontDoc(), was=f&&ids.includes(f)?paneOf(f):null;
+  layPush(what); ids.forEach(id=>{ if(winAway(id)) returnWin(id,true); const st=winState(id); st.open=false; st.min=false; st.max=false; });
+  const gs=ids.map(graphOfWin).filter(g=>g&&!graphShut(g)); if(gs.length&&!S.readOnly) save({graphs:(P().graphs||[]).map(g=>gs.includes(g.id)?Object.assign({},g,{plot:Object.assign({},g.plot,{shut:true})}):g)},null);
+  applyWins(); saveLayout();
+  if(was){ const L=panes(TAB.tree), to=L.includes(was)?paneOn(was):frontDoc(); if(to) tabGo(to); }
+  if(graphShut(S.gid)){ const g=graphFallback({open:true}); if(g&&g!==S.gid) activateGraph(g); }
+  renderXpl(); if(!(o&&o.quiet)) toast(ids.length===1?`${tabName(ids[0])} closed`:`${ids.length} tabs closed`,{action:"Undo",run:layUndo}); }
+function tabClose(id){ tabCloseMany([id],`closing ${tabName(id)}`); }
+// A tab moved: into a pane (at a place among its tabs, or last) or onto an edge of one, which makes a new pane there.
+function tabMove(id,to){ const from=paneOf(id); if(!from||!to||!panes(TAB.tree).includes(to.pane)) return; const alone=from.t.length===1;
+  if(to.pane===from&&(to.zone==="in"||(alone&&to.zone!=="row"))) return;
+  layPush(`moving ${tabName(id)}`); const i=from.t.indexOf(id); from.t.splice(i,1);
+  if(to.zone==="row"){ let k=to.i; if(to.pane===from&&k>i) k--; to.pane.t.splice(Math.max(0,Math.min(to.pane.t.length,k)),0,id); }
+  else if(to.zone==="in") to.pane.t.push(id);
+  else paneSplit(to.pane,to.zone==="l"||to.zone==="r"?"r":"c",to.zone==="r"||to.zone==="b",[id]);
+  TAB.max=null; winState(id).z=++LAYOUT.z; applyWins(); saveLayout(); tabGo(id); }
+function tabCanSplit(g,zone){ const r=paneRect(g); return zone==="l"||zone==="r"?r.w>=2*PANE_MINW+TAB_LINE:r.h>=2*PANE_MINH+TAB_LINE; }
+async function tabRename(id){ if(S.readOnly||!P()) return; const g=graphOfWin(id); if(g) renameGraph(g); else if(isBookWin(id)) renameBook(winBook(id)); else if(WINS[id].mx) matRenameBook(WINS[id].mx); else if(WINS[id].trend) renameTrend(id); }
+function tabReveal(id){ const k=tabKey(id), t=treeOf(); let f=t.at[k], n=0; const e=xExp(); while(f&&n++<20){ e["d:"+f]=true; const q=xFolder(t,f); f=q&&q.parent; } S.xplQ=""; const q=$("#xplQ"); if(q) q.value=""; S.xplSel=k; S.xplMany=null; toggleXpl(true); renderXpl(); xFocus(); }
+function tabMenuItems(id){ const g=paneOf(id); if(!g) return []; const i=g.t.indexOf(id), rest=g.t.filter(k=>k!==id), right=g.t.slice(i+1);
+  return [{group:tabName(id),plain:true},{label:"Close",run:()=>tabClose(id)},{label:"Close others",enabled:rest.length>0,title:"The other tabs of this pane",run:()=>tabCloseMany(rest,`closing ${rest.length} tab${rest.length===1?"":"s"}`)},
+    {label:"Close to the right",enabled:right.length>0,run:()=>tabCloseMany(right,`closing ${right.length} tab${right.length===1?"":"s"}`)},
+    "-",{label:"Split right",enabled:rest.length>0&&tabCanSplit(g,"r"),title:"In a pane of its own to the right",run:()=>tabMove(id,{pane:g,zone:"r"})},{label:"Split down",enabled:rest.length>0&&tabCanSplit(g,"b"),title:"In a pane of its own below",run:()=>tabMove(id,{pane:g,zone:"b"})},
+    {label:"Move to new window",kbd:"Ctrl+Shift+D",enabled:canDetach(id),title:"In a browser window of its own, for another display",run:()=>detachWin(id)},
+    "-",{label:"Rename…",enabled:!S.readOnly,run:()=>tabRename(id)},{label:"Show in Project Explorer",run:()=>tabReveal(id)}]; }
+// Every document that has no tab, a closed graph too, as a list that opens them.
+function tabClosed(){ const on=new Set(tabOpen()), out=[]; if(!P()) return out;
+  bookList().forEach((b,i)=>{ const id=i?"wb-"+b.id:"sheet"; if(!on.has(id)) out.push({id,label:i||bookList().length>1?b.name:"Worksheet",icon:"table",run:()=>showSheet(bookShown(b.id))}); });
+  deskGraphIds().forEach(id=>{ if(!on.has(id)) out.push({id,label:graphName(id),icon:isFigId(id)?"tile":"chart",run:()=>{ showGraph(id); tabGo(id); }}); });
+  matBooks().forEach(b=>{ const id=mxWinId(b.id); if(!on.has(id)) out.push({id,label:b.name,icon:"grid",run:()=>matOpen(b.id)}); });
+  trendList().forEach(t=>{ if(!on.has(t.id)) out.push({id:t.id,label:t.name,icon:"chart",run:()=>tabGo(t.id)}); }); return out; }
+// The + of a pane: something new there, or what is closed.
+function tabNewItems(g){ const ro=S.readOnly||!P(), here=fn=>()=>{ TAB.into=g; fn(); }, C=tabClosed();
+  return [{label:"New plot…",enabled:!ro,title:"Plot setup with nothing in it",run:here(()=>openPlotDlg(null,{fresh:true}))},{label:"New workbook",enabled:!ro,run:here(()=>newBook())},{label:"New matrix…",enabled:!ro,run:here(matNewDlg)}]
+    .concat(C.length?["-",{group:"Closed"}].concat(C.slice(0,14).map(c=>({label:c.label,note:tabWhere(c.id),run:here(c.run)})),C.length>14?[{label:`All ${C.length} in the Project Explorer`,run:()=>toggleXpl(true)}]:[]):[]); }
+// Window › Layout.
+function layoutItems(){ const t=tabMode(), n=panes(TAB.tree).length, ph=isNarrow();
+  return [{label:"Tabs",radio:true,checked:t,title:"The documents as tabs, side by side in panes",run:()=>setLayoutMode("tabs")},{label:"Floating windows",radio:true,checked:!t,title:"Each document in a window that is moved and sized by itself",run:()=>setLayoutMode("float")},
+    "-",{label:"Side by side",enabled:!ph,title:t?"Each graph in a pane of its own":"The graphs in a grid, the other windows beside them",run:tileWins},{label:"One pane",enabled:t&&n>1&&!ph,title:"Every tab in one row",run:tabOne},{label:"Cascade",enabled:!t&&!ph,title:"Floating windows, each a step from the last",run:cascadeWins},
+    "-",{label:"Undo layout",enabled:t&&TAB.undo.length>0,title:"Take back the last tab closed or moved, pane split or sized",run:layUndo},{label:"Reset layout",title:t?"The tables to the left, the graphs to the right, the tool windows in their places":"Every window back where it starts",run:resetWins}]; }
+function tabOne(){ if(!tabLive()) return; layPush("one pane"); const f=frontDoc(); TAB.tree={t:tabOpen()}; TAB.max=null; if(f) winState(f).z=++LAYOUT.z; applyWins(); saveLayout(); }
+/* Side by side: every graph in a pane of its own, in a grid as near square as the desk allows, the tables and scans in one to their
+   left; with one graph or none, each document in its own. What there is no room for stays a tab of the last pane. */
+function tabTile(){ if(!tabLive()) return; const all=tabOpen().filter(id=>!winAway(id)&&WINS[id]); if(all.length<2) return; const {W,H}=deskSize(), f=frontDoc();
+  const gs=all.filter(id=>tabKind(id)==="g"), rest=all.filter(id=>tabKind(id)!=="g"), away=tabOpen().filter(id=>!all.includes(id));
+  const shape=(n,w,h)=>{ let b=null; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), cw=w/c, ch=h/r; if(cw<PANE_MINW+10||ch<PANE_MINH+40) continue; const s=Math.min(cw/1.3,ch); if(!b||s>b.s+0.5) b={c,r,s}; } return b; };
+  const grid=(L,w,h)=>{ let n=L.length, sh=null; while(n>1&&!(sh=shape(n,w,h))) n--; if(!sh) return {t:L.slice()}; const cells=L.slice(0,n).map(id=>({t:[id]})); cells[n-1].t.push(...L.slice(n));
+    const rows=[]; for(let i=0;i<n;i+=sh.c){ const k=cells.slice(i,i+sh.c); rows.push(k.length===1?k[0]:{d:"r",k,s:k.map(()=>1/k.length)}); } return rows.length===1?rows[0]:{d:"c",k:rows,s:rows.map(()=>1/rows.length)}; };
+  layPush("side by side"); let tree;
+  if(gs.length>1&&rest.length){ const lw=gs.length>2?0.26:0.4, side=shape(gs.length,W*(1-lw),H)&&W*lw>=PANE_MINW; if(side) tree={d:"r",k:[{t:rest},grid(gs,W*(1-lw),H)],s:[lw,1-lw]}; else { tree=grid(gs,W,H); const L=panes(tree); L[L.length-1].t.push(...rest); } }
+  else tree=grid(rest.concat(gs),W,H);
+  if(away.length) panes(tree)[0].t.push(...away); TAB.tree=tree; TAB.max=null; if(f) winState(f).z=++LAYOUT.z;
+  // A graph is seen before a table that shares its pane for want of room.
+  panes(tree).forEach(g=>{ const q=g.t.filter(id=>gs.includes(id)); if(q.length&&q.length<g.t.length&&!q.includes(paneOn(g))) winState(q[0]).z=++LAYOUT.z; }); if(f&&winShown(f)) winState(f).z=++LAYOUT.z;
+  applyWins(); saveLayout(); }
+// Tabs or floating windows, each document kept about where it was.
+function setLayoutMode(m){ if((tabMode()?"tabs":"float")===m) return;
+  if(m==="float"){ if(TAB.pid===S.pid){ const {W,H}=deskSize(), lay=TAB.rects; tabStore(); panes(TAB.tree).forEach(g=>{ const r=lay.get(g); if(r) g.t.forEach(id=>{ if(WINS[id]) Object.assign(winState(id),{g:[r.x/W,r.y/H,r.w/W,r.h/H],max:false}); }); }); }
+    LAYOUT.mode="float"; TAB.pid=null; TAB.tree=null; TAB.vis=new Set(); S.layoutPid=S.pid; }
+  else { LAYOUT.mode="tabs"; if(LAYOUT.tabs) delete LAYOUT.tabs[S.pid]; if(LAYOUT.proj) delete LAYOUT.proj[S.pid]; TAB.pid=null; }
+  applyWins(); saveLayout(); renderAll(); toast(m==="float"?"Documents in floating windows":"Documents as tabs"); }
+/* ---- The rows of tabs, the lines between the panes ---- */
+function renderTabs(){ const host=$("#tabs"); if(!host) return; const live=tabLive(); host.hidden=!live; if(!live){ if(host.firstChild) host.innerHTML=""; return; }
+  if(TAB.drag) return; const L=[...TAB.rects.keys()], front=frontDoc(), many=panes(TAB.tree).length;
+  document.body.classList.toggle("splitdesk",many>1);
+  let rows=[...host.querySelectorAll(":scope > .tabstrip")]; while(rows.length>L.length) rows.pop().remove(); while(rows.length<L.length){ const d=document.createElement("div"); d.className="tabstrip"; d.setAttribute("role","tablist"); d.setAttribute("aria-label","Open documents"); host.appendChild(d); rows.push(d); }
+  L.forEach((g,i)=>{ const el=rows[i], r=TAB.rects.get(g), on=paneOn(g), h=on&&$(`#w-${on} > .win-h`), sp=h&&h.querySelector(".sp"), aw=sp?Math.ceil(h.getBoundingClientRect().right-sp.getBoundingClientRect().right):0; el._pane=g;
+    const w=Math.max(60,r.w-aw), pos=[r.x,r.y,w].join(); if(el._pos!==pos){ el._pos=pos; el.style.left=r.x+"px"; el.style.top=r.y+"px"; el.style.width=w+"px"; }
+    const tabs=g.t.filter(id=>WINS[id]).map(id=>{ const a=AWAY.get(id), s=a?screenOf(a.w)||(a.disp?{n:a.disp}:null):null; return {id,name:tabName(id),icon:WINS[id].icon,cls:a?"away":id===on?(id===front?"on front":"on"):"behind",disp:a?(s?String(s.n):"·"):null,bd:winBadge(id),tip:[tabName(id),a?awayWhere(id):"",tabWhere(id)].filter(Boolean).join(" · ")}; });
+    const sig=JSON.stringify([tabs,S.readOnly]); if(el._sig===sig&&el._w===w) return; const same=el._sig===sig; el._sig=sig; el._w=w;
+    if(!same){ const f=document.activeElement&&el.contains(document.activeElement)?(document.activeElement.closest("[data-tk]")||{dataset:{}}).dataset.tk:null;
+      el.innerHTML=tabs.map(t=>`<div class="tk ${t.cls}" role="tab" data-tk="${esc(t.id)}" aria-selected="${/^on/.test(t.cls)}" tabindex="${t.id===(on||g.t[0])?0:-1}" title="${esc(t.tip)}" aria-label="${esc(t.name)}">${ICON(t.icon,"sm")}<span class="tkn">${esc(t.name)}</span>${t.disp?`<span class="tk-disp">${ICON("display","sm")}${t.disp==="·"?"":t.disp}</span>`:""}${t.bd}<button type="button" class="tkx" data-tkx="${esc(t.id)}" tabindex="-1" title="Close" aria-label="Close ${esc(t.name)}">${ICON("x","sm")}</button></div>`).join("")
+        +`<button type="button" class="tk more" data-tk-more aria-haspopup="menu" hidden></button><button type="button" class="tb sm icon tabnew" data-tabnew aria-haspopup="menu" title="New, or open what is closed" aria-label="New document, or open a closed one">${ICON("plus","sm")}</button>`;
+      if(f){ const b=el.querySelector(`[data-tk="${CSS.escape(f)}"]`); if(b) b.focus({preventScroll:true}); } }
+    tabFit(el,g); });
+  // The lines between the panes, and an area with nothing open.
+  const ls=TAB.lines, lsig=JSON.stringify(ls.map(l=>[l.x,l.y,l.w,l.h,l.n.d])); let box=host.querySelector(":scope > .tablines"); if(!box){ box=document.createElement("div"); box.className="tablines"; host.appendChild(box); }
+  if(box._sig!==lsig){ box._sig=lsig; box.innerHTML=ls.map((l,i)=>`<div class="tsplit ${l.n.d}" data-tl="${i}" role="separator" tabindex="0" aria-orientation="${l.n.d==="r"?"vertical":"horizontal"}" aria-label="The line between two panes" title="Drag to size; double-click to make even" style="left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px"></div>`).join(""); }
+  let em=host.querySelector(":scope > .tabempty"); if(L.length){ if(em) em.remove(); } else { if(!em){ em=document.createElement("div"); em.className="tabempty"; host.appendChild(em); } const C=tabClosed().slice(-6), s=C.map(c=>c.id+c.label).join("|"); em.style.width=deskSize().W+"px";
+    if(em._sig!==s){ em._sig=s; em.innerHTML=`<h2>Nothing is open</h2><p>The project's documents are in the Project Explorer.</p><div class="acts">${C.map(c=>`<button type="button" class="btn sm" data-topen="${esc(c.id)}">${ICON(c.icon,"sm")}${esc(c.label)}</button>`).join("")}</div>`; } } }
+// Tabs narrow to TAB_MIN; past that the ones used longest ago go into "n more", never the one in sight.
+function tabFit(el,g){ const more=el.querySelector("[data-tk-more]"), tabs=[...el.querySelectorAll(".tk[data-tk]")]; tabs.forEach(b=>b.hidden=false); more.hidden=true; el._more=[]; if(el.scrollWidth<=el.clientWidth+1) return;
+  const keep=paneOn(g), c=tabs.filter(b=>b.dataset.tk!==keep).sort((a,b)=>tabZ(a.dataset.tk)-tabZ(b.dataset.tk)); more.hidden=false; const say=()=>{ more.innerHTML=`<span>${el._more.length||1} more</span>${ICON("chev","sm")}`; more.title=`${el._more.length} more`; more.setAttribute("aria-label",`${el._more.length} more tab${el._more.length===1?"":"s"}`); }; say();
+  const fits=Math.max(1,Math.floor((el.clientWidth-more.offsetWidth-44)/(TAB_MIN+2))); let i=0; const hide=()=>{ c[i].hidden=true; el._more.push(c[i].dataset.tk); i++; say(); };
+  while(i<c.length&&tabs.length-i>fits) hide(); while(i<c.length&&el.scrollWidth>el.clientWidth+1) hide(); el._more.sort((a,b)=>g.t.indexOf(a)-g.t.indexOf(b)); }
+/* The dock put away (its Hide button): a strip of icons at the desk's right edge, one for each tool window waiting; one pressed
+   brings the dock back with it in front. The taskbar holds them in the floating desk. */
+const railIds=()=>tabsOn()?panelIds().filter(id=>!winOpen(id)&&LAYOUT.wins[id]&&LAYOUT.wins[id].min):[];
+function renderRail(dg){ const el=$("#dockRail"); if(!el) return; const ids=dg.rail?railIds():[]; el.hidden=!ids.length; if(!ids.length){ el._sig=""; el.innerHTML=""; return; } const sig=JSON.stringify(ids.map(id=>[id,WINS[id].title,winBadge(id)])); if(el._sig===sig) return; el._sig=sig;
+  el.innerHTML=ids.map(id=>`<button type="button" class="tb icon" data-rail="${id}" title="${esc(WINS[id].title)}" aria-label="${esc(WINS[id].title)}">${ICON(WINS[id].icon)}${winBadge(id)}</button>`).join(""); }
+function dockUnfold(id){ const L=railIds().filter(k=>k===id||isDocked(k)); L.forEach(k=>{ const st=winState(k); st.open=true; st.min=false; dockRemember(k); }); winState(id).z=++LAYOUT.z; applyWins(); saveLayout(); L.forEach(k=>renderWin(k)); }
+function wireTabs(){ const host=$("#tabs"), rail=$("#dockRail"); if(!host) return;
+  const tabAt=e=>e.target.closest&&e.target.closest(".tk[data-tk]"), stripOf=el=>el.closest(".tabstrip");
+  rail.addEventListener("click",e=>{ const b=e.target.closest("[data-rail]"); if(b) dockUnfold(b.dataset.rail); });
+  // The pane whose + was pressed keeps what is made next, unless something else is pressed first.
+  addEventListener("pointerdown",e=>{ if(TAB.into&&!(e.target.closest&&e.target.closest(".menu,.modal,[data-tabnew]"))) TAB.into=null; },true);
+  host.addEventListener("click",e=>{ if(Date.now()-TAB.moved<350) return; const x=e.target.closest("[data-tkx]"); if(x){ tabClose(x.dataset.tkx); return; }
+    const op=e.target.closest("[data-topen]"); if(op){ const c=tabClosed().find(q=>q.id===op.dataset.topen); if(c) c.run(); return; }
+    const mb=e.target.closest("[data-tk-more]"); if(mb){ const el=stripOf(mb); toggleMenu(mb,()=>(el._more||[]).map(id=>({label:tabName(id),note:tabWhere(id),run:()=>tabGo(id)})),{label:"More tabs"}); return; }
+    const nb=e.target.closest("[data-tabnew]"); if(nb){ const g=stripOf(nb)._pane; toggleMenu(nb,()=>tabNewItems(g),{label:"New, or open what is closed"}); return; }
+    const b=tabAt(e); if(b) tabGo(b.dataset.tk); });
+  host.addEventListener("auxclick",e=>{ const b=tabAt(e); if(b&&e.button===1){ e.preventDefault(); tabClose(b.dataset.tk); } });
+  host.addEventListener("dblclick",e=>{ const l=e.target.closest("[data-tl]"); if(l){ const q=TAB.lines[+l.dataset.tl]; if(q){ layPush("sizing the panes"); const s=(q.n.s[q.i]+q.n.s[q.i+1])/2; q.n.s[q.i]=q.n.s[q.i+1]=s; applyWins(); saveLayout(); } return; }
+    const b=tabAt(e); if(b&&!e.target.closest("button")) tabRename(b.dataset.tk); });
+  host.addEventListener("contextmenu",e=>{ const b=tabAt(e); if(!b) return; e.preventDefault(); openMenu(pointerAnchor(e.clientX,e.clientY),tabMenuItems(b.dataset.tk),{label:tabName(b.dataset.tk)}); });
+  host.addEventListener("keydown",e=>{ const l=e.target.closest("[data-tl]"); if(l){ const q=TAB.lines[+l.dataset.tl], row=q&&q.n.d==="r", d={ArrowLeft:row?-1:0,ArrowRight:row?1:0,ArrowUp:row?0:-1,ArrowDown:row?0:1}[e.key]; if(!d) return; e.preventDefault(); layPush("sizing the panes"); tabSize(q,d*(e.shiftKey?64:16),q.n.s.slice()); applyWins(); saveLayout(); const i=l.dataset.tl, f=host.querySelector(`[data-tl="${i}"]`); if(f) f.focus(); return; }
+    const b=tabAt(e); if(!b||e.target.closest("button")) return; const id=b.dataset.tk, all=[...stripOf(b).querySelectorAll(".tk[data-tk]:not([hidden])")], i=all.indexOf(b), go=n=>{ e.preventDefault(); const k=all[(n+all.length)%all.length].dataset.tk; tabGo(k,{quiet:true}); const f=host.querySelector(`.tk[data-tk="${CSS.escape(k)}"]`); if(f) f.focus(); };
+    if(e.key==="ArrowRight") go(i+1); else if(e.key==="ArrowLeft") go(i-1); else if(e.key==="Home") go(0); else if(e.key==="End") go(all.length-1);
+    else if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tabGo(id); } else if(e.key==="Delete"){ e.preventDefault(); tabClose(id); } else if(e.key==="F2"){ e.preventDefault(); tabRename(id); }
+    else if(e.key==="ContextMenu"||(e.key==="F10"&&e.shiftKey)){ e.preventDefault(); const r=b.getBoundingClientRect(); openMenu(pointerAnchor(r.left+12,r.bottom),tabMenuItems(id),{label:tabName(id)}); } });
+  host.addEventListener("pointerdown",e=>{ if(e.button!==0) return; const l=e.target.closest("[data-tl]"); if(l){ tabLineDrag(e,l); return; } const b=tabAt(e); if(b&&!e.target.closest("button")) tabDrag(e,b.dataset.tk); }); }
+// The line i of a split moved by px from the shares s0: the two panes beside it give and take, neither below its least size.
+function tabSize(q,px,s0){ const row=q.n.d==="r", least=Math.min((row?PANE_MINW:PANE_MINH)/q.tot,(s0[q.i]+s0[q.i+1])/2), sum=s0[q.i]+s0[q.i+1], a=Math.max(least,Math.min(sum-least,s0[q.i]+px/q.tot)); q.n.s[q.i]=a; q.n.s[q.i+1]=sum-a; }
+function tabLineDrag(e,l){ const q=TAB.lines[+l.dataset.tl]; if(!q) return; e.preventDefault(); const x0=e.clientX, y0=e.clientY, s0=q.n.s.slice(), row=q.n.d==="r"; let on=false; winMoving(true); document.body.classList.add(row?"tsizer":"tsizec");
+  const mv=ev=>{ const d=row?ev.clientX-x0:ev.clientY-y0; if(!on){ if(Math.abs(d)<3) return; on=true; layPush("sizing the panes"); } tabSize(q,d,s0); applyWins(); };
+  const up=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); winMoving(false); document.body.classList.remove("tsizer","tsizec"); if(on) saveLayout(); };
+  addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up); }
+/* Where a tab held at x, y would go: among a pane's tabs ({pane, zone:"row", i}), onto an edge of a pane (zone l, r, t, b: a new
+   pane there) or into it (zone in); null where it would change nothing. */
+function tabDropAt(x,y,id){ const d=$("#desk").getBoundingClientRect(), px=x-d.left, py=y-d.top, from=paneOf(id);
+  for(const [g,r] of TAB.rects){ if(px<r.x||px>=r.x+r.w||py<r.y||py>=r.y+r.h) continue;
+    if(py<r.y+TAB_H){ const el=[...document.querySelectorAll("#tabs > .tabstrip")].find(q=>q._pane===g), bs=el?[...el.querySelectorAll(".tk[data-tk]:not([hidden])")]:[]; let i=g.t.length, at=null;
+      for(const b of bs){ const q=b.getBoundingClientRect(); if(x<q.left+q.width/2){ i=g.t.indexOf(b.dataset.tk); at=q.left-1; break; } at=q.right+1; }
+      return {pane:g,zone:"row",i,at:(at==null?r.x+d.left:at)-d.left,r}; }
+    const h=r.h-TAB_H, fx=(px-r.x)/r.w, fy=(py-r.y-TAB_H)/h, alone=g===from&&g.t.length===1, e=[["l",fx],["r",1-fx],["t",fy],["b",1-fy]].filter(q=>tabCanSplit(g,q[0])).sort((a,b)=>a[1]-b[1])[0];
+    if(!alone&&e&&e[1]<0.25) return {pane:g,zone:e[0],r}; return g===from?null:{pane:g,zone:"in",r}; }
+  return null; }
+function tabMark(t){ let m=$("#tabMark"); if(!t){ if(m) m.hidden=true; return; } if(!m){ m=document.createElement("div"); m.id="tabMark"; $("#desk").appendChild(m); } m.hidden=false; const r=t.r, h=r.h-TAB_H, y=r.y+TAB_H; let b;
+  if(t.zone==="row") b=[t.at-1,r.y+4,3,TAB_H-8]; else if(t.zone==="l") b=[r.x,y,r.w/2,h]; else if(t.zone==="r") b=[r.x+r.w/2,y,r.w/2,h]; else if(t.zone==="t") b=[r.x,y,r.w,h/2]; else if(t.zone==="b") b=[r.x,y+h/2,r.w,h/2]; else b=[r.x,y,r.w,h];
+  m.className=t.zone==="row"?"line":""; ["left","top","width","height"].forEach((k,i)=>{ m.style[k]=Math.round(b[i])+"px"; }); }
+function tabDrag(e,id){ const x0=e.clientX, y0=e.clientY; let on=false, ghost=null, t=null, out=false;
+  const say=()=>out?"A window of its own":!t?tabName(id):t.zone==="row"||t.zone==="in"?`${tabName(id)}`:{l:"To the left",r:"To the right",t:"Above",b:"Below"}[t.zone];
+  const mv=ev=>{ if(!on){ if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<6) return; on=true; TAB.drag=id; winMoving(true); closeMenu(false); ghost=document.createElement("div"); ghost.className="gghost"; document.body.appendChild(ghost); }
+    out=canDetach(id)&&(ev.clientX<0||ev.clientY<0||ev.clientX>innerWidth||ev.clientY>innerHeight); t=out?null:tabDropAt(ev.clientX,ev.clientY,id); tabMark(t); ghost.textContent=say(); ghost.style.left=Math.max(4,Math.min(innerWidth-160,ev.clientX+14))+"px"; ghost.style.top=Math.max(4,Math.min(innerHeight-34,ev.clientY+14))+"px"; };
+  const end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",cancel); removeEventListener("keydown",key,true); if(ghost) ghost.remove(); tabMark(null); TAB.drag=null; if(on){ winMoving(false); TAB.moved=Date.now(); } };
+  const up=()=>{ end(); if(!on) return; if(out) detachWin(id); else if(t) tabMove(id,t); else renderTabs(); }, cancel=()=>{ end(); renderTabs(); };
+  const key=ev=>{ if(ev.key==="Escape"&&on){ ev.preventDefault(); ev.stopPropagation(); cancel(); } };
+  addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",cancel); addEventListener("keydown",key,true); }
 /* Tile: the graph takes the left three fifths, the others share the rest in
    up to three rows per column. Cascade: stepped, each the same size. */
-function tileWins(){
+function tileWins(){ if(tabLive()){ tabTile(); return; }
   const open=Object.keys(WINS).filter(id=>winOpen(id)&&id!=="tool"&&!isDocked(id));
   // Help goes last, so it tiles beside what it explains.
   open.sort((a,b)=>(a==="help")-(b==="help"));
@@ -44301,14 +44657,18 @@ function tileWins(){
     Object.assign(winState(id),{g:[left+c*cw,r/inCol,cw,1/inCol],max:false}); });
   applyWins(); saveLayout();
 }
-function cascadeWins(){
+function cascadeWins(){ if(tabsOn()) return;
   const open=Object.keys(WINS).filter(id=>winOpen(id)&&id!=="tool"&&!isDocked(id)).sort((a,b)=>winState(a).z-winState(b).z);
   open.forEach((id,i)=>Object.assign(winState(id),{g:[0.02+i*0.035,0.03+i*0.05,0.6,0.7],max:false,z:++LAYOUT.z}));
   applyWins(); saveLayout();
 }
-function resetWins(){ LAYOUT.wins={}; LAYOUT.dockOrder=[]; delete LAYOUT.dockW; LAYOUT.dockPin=false; Object.keys(WINS).forEach(id=>{ winState(id).min=false; }); applyWins(); saveLayout(); Object.keys(WINS).forEach(id=>{ if(winOpen(id)) renderWin(id); }); }
+function resetWins(){
+  if(tabLive()){ layPush("resetting the layout"); const f=frontDoc(), on=tabOpen(); Object.keys(WINS).forEach(id=>{ if(!isDoc(id)) delete LAYOUT.wins[id]; }); LAYOUT.dockOrder=[]; delete LAYOUT.dockW; LAYOUT.dockPin=false; TAB.max=null; TAB.tree=tabArrange(on); if(f) winState(f).z=++LAYOUT.z;
+    applyWins(); saveLayout(); renderAll(); return; }
+  LAYOUT.wins={}; LAYOUT.dockOrder=[]; delete LAYOUT.dockW; LAYOUT.dockPin=false; Object.keys(WINS).forEach(id=>{ winState(id).min=false; }); applyWins(); saveLayout(); Object.keys(WINS).forEach(id=>{ if(winOpen(id)) renderWin(id); }); }
 function renderTaskbar(){
   const tb=$("#taskbar"); if(!tb) return;
+  renderTabs(); if(tabsOn()){ if(tb.firstChild) tb.innerHTML=""; refreshDock(); renderCtx(); if(typeof renderXpl==="function") renderXpl(); return; }
   const front=frontWinId(), pj=P(), gs=graphWinIds().filter(id=>!winShut(id)), ts=trendWinIds();
   // One button per window in use: open ones have a bar under them and the one
   // in front is in colour; minimised ones are flat, with no bar.
@@ -44362,7 +44722,7 @@ function setupWins(){
     const mb=e.target.closest("[data-tk-more]"); if(mb){ toggleMenu(mb,()=>(S.tkMore||[]).map(winItem),{label:"More windows"}); return; }
     const a=e.target.closest("[data-tk-act]"); if(a) (a.dataset.tkAct==="tile"?tileWins:cascadeWins)(); });
   new ResizeObserver(()=>applyWins()).observe(desk);
-  wireDock(); wireScanTools();
+  wireDock(); wireTabs(); wireSnaps(); wireScanTools();
 }
 /* A window's title-bar buttons, moving, resizing and bringing to the front.
    A graph window also has its options (⋯), and a click anywhere on it makes
@@ -44392,7 +44752,7 @@ function wireWin(el){
     ["e","s","se","w"].forEach(k=>el.insertAdjacentHTML("beforeend",`<div class="win-rz ${k}" data-rz="${k}" aria-hidden="true"></div>`));
     el.addEventListener("pointerdown",e=>{ focusWin(id); const g=graphOfWin(id)?graphIn(e.target,el):null;
       // A chip or the grip may be the start of a drag: they bring the graph forward on a click of their own.
-      if(g&&P()&&g!==S.gid&&!(e.target.closest&&e.target.closest("[data-gchip],[data-gdrag]"))) activateGraph(g);
+      if(g&&P()&&g!==S.gid&&!(e.target.closest&&e.target.closest("[data-gchip],[data-gdrag]"))){ const pic=e.button===0&&e.target.closest&&e.target.closest(".gsnap"); activateGraph(g); if(pic) snapPass(e); }
       // The keys follow the pointer into the window, as on a desktop: a press on a graph's numbers or
       // a title bar, which take no focus of their own, left them in the worksheet, where Delete and
       // Ctrl+V then acted on cells nobody was looking at. Whatever the press focused itself stays.
@@ -44406,7 +44766,7 @@ function wireWin(el){
     h.addEventListener("dblclick",e=>{ if(!e.target.closest("button")) toggleMax(id); });
     // Move by the title bar.
     h.addEventListener("pointerdown",e=>{
-      if(e.button!==0||e.target.closest("button,select,input")||isNarrow()) return;
+      if(e.button!==0||e.target.closest("button,select,input")||isNarrow()||el.classList.contains("tabbed")) return;
       const st=winState(id); if(st.max) return;
       e.preventDefault(); h.setPointerCapture(e.pointerId); winMoving(true);
       let {W,H}=deskSize(), g0=st.g.slice(), x0=e.clientX, y0=e.clientY, docked=isDocked(id);
@@ -44456,14 +44816,14 @@ function windowItems(){
   const others=ids.filter(id=>winOpen(id)&&id!==front&&id!=="tool"), panelsIn=panelIds().filter(inBar);
   return [{group:"Windows in use"}].concat(list,[{label:"Tool windows", sub:panelItems},
     {label:"Project Explorer", kbd:"Alt+1", checked:xplShown(), title:"The project's folders, files and graphs, in a tree beside the desk", run:()=>toggleXpl(null,{focus:true})},
-    "-",{label:"Tile", run:tileWins},{label:"Cascade", run:cascadeWins},
+    {label:"Layout", title:"Tabs or floating windows, and how they are arranged", sub:layoutItems},
     "-",{label:"Move to new window", kbd:"Ctrl+Shift+D", enabled:!!front&&canDetach(front), title:front?`${awayTitle(front)} in a browser window of its own, for another display`:"", run:()=>detachWin(front)}]
     .concat(screensApi()&&!isNarrow()?[{label:"Open on display", enabled:!!front&&canDetach(front), sub:()=>S.screens&&S.screens.length?S.screens.map(s=>({label:`Display ${s.n}`, note:`${s.label?s.label+", ":""}${s.w} × ${s.h}`, radio:true, checked:false, run:()=>detachWin(front,s)}))
       :[{label:"Find the displays…", title:"The browser asks once to see the screens", run:async()=>{ await loadScreens(); if(S.screens&&S.screens.length) toast(`${S.screens.length} display${S.screens.length===1?"":"s"} found`); else toast("The displays could not be listed in this browser."); }}]}]:[])
     .concat([{label:"Return all windows", enabled:AWAY.size>0, run:()=>returnAllToDesk()},
-    {label:"Minimise others", enabled:!!others.length, title:"Keep only the window in front on the desk", run:()=>{ others.forEach(id=>{ if(isDoc(id)) Object.assign(winState(id),{open:false}); else Object.assign(winState(id),{open:false,min:true}); }); applyWins(); saveLayout(); }},
+    tabsOn()?{label:"Close other tabs", enabled:tabOpen().length>1, title:"Keep only the document in front; the others stay in the Project Explorer", run:()=>{ const f=frontDoc(), L=tabOpen().filter(id=>id!==f); tabCloseMany(L,`closing ${L.length} tab${L.length===1?"":"s"}`); }}
+    :{label:"Minimise others", enabled:!!others.length, title:"Keep only the window in front on the desk", run:()=>{ others.forEach(id=>{ if(isDoc(id)) Object.assign(winState(id),{open:false}); else Object.assign(winState(id),{open:false,min:true}); }); applyWins(); saveLayout(); }},
     {label:"Close tool windows", enabled:!!panelsIn.length, title:"Close every tool window; the graphs and the worksheet stay", run:()=>{ panelsIn.forEach(id=>closeWin(id)); }},
-    {label:"Reset layout", run:resetWins},
     "-",
     {label:"Graphs", sub:graphsMenuItems, enabled:!!P(), note:nShut?`${nShut} closed`:""}]));
 }
@@ -45222,7 +45582,7 @@ function syncTrendWins(){
     if(!WINS[t.id]&&prev){ WINS[t.id]={title:t.name,icon:"chart",def:[0.22+(i%6)*0.03,0.08+(i%6)*0.04,0.5,0.62],open:true,trend:true};
       prev.insertAdjacentHTML("afterend",`<section class="win twin" id="w-${t.id}" data-win="${t.id}" aria-label="${esc(t.name)}"><header class="win-h">${ICON("chart","sm")}<h2 class="win-t">${esc(t.name)}</h2><span class="win-sub"></span><span class="sp"></span><button class="tb sm icon" data-tmenu aria-haspopup="menu" title="Trend options" aria-label="Options for this trend">${ICON("more","sm")}</button></header><div class="win-b trend-win"></div></section>`);
       const el=$("#w-"+t.id), id=t.id; wireWin(el); const mb=el.querySelector("[data-tmenu]"); mb.onclick=()=>toggleMenu(mb,()=>trendWinItems(id),{label:"Trend options"});
-      new ResizeObserver(()=>{ if(winOpen(id)&&!el._rz){ el._rz=requestAnimationFrame(()=>{ el._rz=0; drawTrendPlot(id); }); } }).observe(el.querySelector(".win-b"));
+      new ResizeObserver(()=>{ if(winShown(id)&&!el._rz){ el._rz=requestAnimationFrame(()=>{ el._rz=0; drawTrendPlot(id); }); } }).observe(el.querySelector(".win-b"));
       winState(t.id); applyWins(); }
     if(WINS[t.id]){ WINS[t.id].title=t.name; const h=$(`#w-${t.id} .win-t`); if(h&&h.textContent!==t.name){ h.textContent=t.name; $("#w-"+t.id).setAttribute("aria-label",t.name); } }
     prev=$("#w-"+t.id)||prev; });
@@ -45467,7 +45827,7 @@ function figCells(fid){
 // Lays out every open figure, and redraws what moved.
 function layoutFigs(only,o){
   const p=P(); if(!p) return; S.figLay=S.figLay||{}; S.figSmall=S.figSmall||{}; let live=false;
-  (p.graphs||[]).filter(g=>g.fig&&(!only||g.id===only)).forEach(g=>{ const el=$("#w-"+g.id), grid=el&&el.querySelector(".figgrid"); if(!grid||!winOpen(g.id)) return;
+  (p.graphs||[]).filter(g=>g.fig&&(!only||g.id===only)).forEach(g=>{ const el=$("#w-"+g.id), grid=el&&el.querySelector(".figgrid"); if(!grid||!winShown(g.id)) return;
     figCells(g.id); const W=grid.clientWidth, H=grid.clientHeight; if(W<40||H<40) return;
     // Every panel's text the same size: small when the panels are narrow.
     S.figSmall[g.id]=W/Math.max(1,g.fig.cols)<400;
@@ -45655,7 +46015,7 @@ function syncGraphWins(){
   list.forEach((g,i)=>{ if(figOf(g.id,p)) return; const fw=!!g.fig;
     if(!WINS[g.id]){ WINS[g.id]={title:g.name, icon:fw?"tile":"chart", def:fw?[0.03,0.03,0.6,0.88]:nDesk===1?GRAPH_DEF.slice():[0.04+(i%8)*0.03,0.04+(i%8)*0.04,0.46,0.56], open:true, graph:true, fig:fw};
       prev.insertAdjacentHTML("afterend",fw?`<section class="win gwin figw" id="w-${g.id}" data-win="${g.id}" aria-label="${esc(g.name)}"><header class="win-h">${ICON("tile","sm")}<h2 class="win-t">${esc(g.name)}</h2><span class="win-sub"></span><span class="sp"></span></header><div class="win-b graph-win"><div class="gbar fbar" role="toolbar" aria-label="Panels of this figure"></div><div class="figgrid"></div></div></section>`
-        :`<section class="win gwin" id="w-${g.id}" data-win="${g.id}" aria-label="${esc(g.name)}"><header class="win-h">${ICON("chart","sm")}<h2 class="win-t">${esc(g.name)}</h2><span class="win-sub"></span><span class="sp"></span></header><div class="win-b graph-win"><div class="gbar" role="toolbar" aria-label="Curves on this graph"></div><div class="gsnap" title="Click to work on this graph"></div></div></section>`);
+        :`<section class="win gwin" id="w-${g.id}" data-win="${g.id}" aria-label="${esc(g.name)}"><header class="win-h">${ICON("chart","sm")}<h2 class="win-t">${esc(g.name)}</h2><span class="win-sub"></span><span class="sp"></span></header><div class="win-b graph-win"><div class="gbar" role="toolbar" aria-label="Curves on this graph"></div><div class="gsnap"></div></div></section>`);
       wireWin($("#w-"+g.id)); winState(g.id); made=true;
       // A figure lays its panels out again whenever its window changes size.
       if(fw){ const grid=$("#w-"+g.id+" .figgrid"); new ResizeObserver(()=>{ if(!grid._rz) grid._rz=requestAnimationFrame(()=>{ grid._rz=0; if(grid.isConnected) layoutFigs(g.id); }); }).observe(grid); } }
@@ -45673,7 +46033,7 @@ function syncGraphWins(){
   document.body.classList.toggle("mgraph",graphWinIds().filter(w=>!winShut(w)).length>1);
   if(p&&S.layoutPid!==S.pid) restoreGraphLayout();
   // Back to one graph in the same project (an undo, a delete): it gets its own size back.
-  else if(p&&S.gcount>1&&nWin===1){ const w=graphWinIds()[0]; saneWin(Object.assign(winState(w),LAYOUT.single?clone(LAYOUT.single):{g:WINS[w].def.slice(),open:true,max:false}),WINS[w].def); applyWins(); saveLayout(); }
+  else if(p&&!tabMode()&&S.gcount>1&&nWin===1){ const w=graphWinIds()[0]; saneWin(Object.assign(winState(w),LAYOUT.single?clone(LAYOUT.single):{g:WINS[w].def.slice(),open:true,max:false}),WINS[w].def); applyWins(); saveLayout(); }
   else if(made) applyWins();
   // A closed graph is off the desk wherever the project is open, and one
   // opened again (here, by undo, or by a colleague) comes back onto it.
@@ -45815,11 +46175,11 @@ function scheduleSnaps(delay){ if(snapT) return; snapT=setTimeout(()=>{ snapT=0;
 function runSnaps(){ return inRender(runSnaps0); }
 function runSnaps0(){ const p=P(); if(!p||!multiGraph()) return;
   const pk=JSON.stringify(readPalette()), t0=performance.now();
-  for(const id of drawGraphIds()){ if(id===S.gid) continue; const w=winOfGraph(id); if(!WINS[w]||!winOpen(w)) continue;
+  for(const id of drawGraphIds()){ if(id===S.gid) continue; const w=winOfGraph(id); if(!WINS[w]||!winShown(w)){ if(S.snapGeo) delete S.snapGeo[id]; continue; }
     // A panel's picture fills its cell exactly, with the margins of its row and column.
     const f=figOf(id), box=document.querySelector(f?`#w-${w} .fcell[data-fcell="${id}"] .gsnap`:`#w-${w} .gsnap`); if(!box||box.hidden) continue;
     const pad=f?0:12, W=box.clientWidth-pad, H=box.clientHeight-pad; if(W<10||H<10) continue;
-    const sig=pk+"\n"+snapSig(id,W,H)+(f?"\n"+JSON.stringify([f.fig,((S.figLay||{})[f.id]||{m:{}}).m[id]||null,(S.figSmall||{})[f.id],f.fig.shareX||f.fig.shareY?figShareRng(f,(f.fig.cells||[]).find(q=>q.gid===id)):null]):""); if(S.snap[id]===sig) continue;
+    const sig=pk+"\n"+snapSig(id,W,H)+(f?"\n"+JSON.stringify([f.fig,((S.figLay||{})[f.id]||{m:{}}).m[id]||null,(S.figSmall||{})[f.id],f.fig.shareX||f.fig.shareY?figShareRng(f,(f.fig.cells||[]).find(q=>q.gid===id)):null]):""); if(S.snap[id]===sig&&(S.snapGeo||{})[id]) continue;
     renderSnap(id,box,W,H,!!f); S.snap[id]=sig;
     // A few per frame, so a desk of graphs never holds the page up.
     if(performance.now()-t0>24){ scheduleSnaps(16); return; } }
@@ -45828,7 +46188,7 @@ function renderSnap(id,box,W,H,exact){
   let str="";
   // A small window gets the graph drawn at a size its labels fit, scaled down to the window.
   const k=exact?1:Math.max(1,160/H,250/W), w=Math.round(W*k), h=Math.round(H*k);
-  withGraph(id,()=>{ const c=activeYCol(); if(!matGraph(id)&&(!c||!(pointsAll().length||plotState().d.x.length))) return; str=buildPlot(w,h,readPalette(),false); });
+  withGraph(id,()=>{ const c=activeYCol(); if(!matGraph(id)&&(!c||!(pointsAll().length||plotState().d.x.length))) return; str=buildPlot(w,h,readPalette(),false); const d=c&&finalOf(c); (S.snapGeo=S.snapGeo||{})[id]={geo:S.geo,ps:S.ps,u:drawnUnits(),w,h,xu:d&&!matGraph(id)?d.xu||"":null}; });
   // Ids inside a picture are its own, so its clip paths never borrow another's.
   const pre="s"+id+"-";
   box.innerHTML=str?str.replace(/\bid="([^"]+)"/g,`id="${pre}$1"`).replace(/url\(#([^)]+)\)/g,`url(#${pre}$1)`):`<p class="gsnap-empty">No data on this graph</p>`;
@@ -45874,6 +46234,7 @@ function newGraphFrom(ids,opt){
   toast(`${graphName(made[0])} is on the desk. Click a graph to work on it.`,{action:"Undo",run:undo});
 }
 function splitInto(from,to){ if(!WINS[to]) return;
+  if(tabsOn()){ const b=winState(to); b.open=true; b.min=false; b.max=false; b.z=++LAYOUT.z; applyWins(); saveLayout(); return; }
   if(!from||!WINS[from]||!winOpen(from)) from=winOpen("sheet")&&!graphWinIds().some(w=>w!==to&&winOpen(w))?"sheet":null;
   if(!from){ const b=winState(to); b.open=true; b.min=false; b.z=++LAYOUT.z; applyWins(); saveLayout(); return; }
   const a=winState(from), b=winState(to);
@@ -46037,6 +46398,7 @@ function setGraphShut(id,on,o){
 }
 function closeGraph(id){
   { const f=figOf(id); if(f) id=f.id; }
+  if(tabLive()&&paneOf(winOfGraph(id))){ tabClose(winOfGraph(id)); return; }
   const w=winOfGraph(id), nm=graphName(id), front=winOfGraph(S.gid)===w;
   if(!setGraphShut(id,true)){ closeWin(w); return; }
   closeWin(w); renderAll();
@@ -46894,7 +47256,7 @@ function graphWinItems(id){
     {label:"Export", sub:()=>[{label:"Graph for a paper or slides…",run:openExportFigure,enabled:has},{label:"Graph as SVG",run:exportSvg,enabled:has},{label:"Graph as PDF",run:()=>exportVec("pdf"),enabled:has},{label:"Graph as EPS",run:()=>exportVec("eps"),enabled:has},{label:"Graph as PNG",run:exportPng,enabled:has},{label:"Copy the graph as a picture",run:copyGraphPicture,enabled:has},
       "-",{label:"All graphs as one SVG",run:exportAllSvg,enabled:multiGraph()},{label:"All graphs as one PNG",run:exportAllPng,enabled:multiGraph()}]},
     "-",{label:"New graph", sub:()=>newGraphItems(), enabled:!ro},
-    "-",{label:"Close this graph", enabled:!!p, title:"Off the desk and out of the taskbar, kept in the project: Window › Graphs opens it again", run:()=>closeGraph(id)},
+    "-",{label:"Close this graph", enabled:!!p, title:"Off the desk, kept in the project: the Project Explorer and Window › Graphs open it again", run:()=>closeGraph(id)},
     {label:"Delete this graph", danger:true, enabled:!ro, title:"Its columns stay in the project; Undo brings the graph back", run:()=>deleteGraph(id)}];
 }
 
@@ -46940,6 +47302,7 @@ function combineGraphs(srcs,into,opt){
   return tid;
 }
 function placeWinAt(id,pt){ const d=$("#desk").getBoundingClientRect(), {W,H}=deskSize(), w=Math.min(0.46,Math.max(300/W,0.3)), h=Math.min(0.56,Math.max(240/H,0.36));
+  if(tabsOn()){ splitInto(null,id); return; }
   const x=Math.max(0,Math.min(1-w,(pt.x-d.left)/W-w/2)), y=Math.max(0,Math.min(1-h,(pt.y-d.top)/H-0.03));
   Object.assign(winState(id),{g:[x,y,w,h],open:true,max:false,z:++LAYOUT.z}); applyWins(); saveLayout(); }
 // Where a graph (o.gid) or a spectrum (o.cid) held at x, y would go.
@@ -46949,8 +47312,8 @@ function gDropAt(x,y,o){
     const tk=el.closest("[data-tk]"); if(tk){ const g=graphOfWin(tk.dataset.tk); return g?isFigId(g)?figTarget(g,o,tk):dropTarget(g,o,tk):null; }
     // On a figure a spectrum goes onto the panel under it, or into a panel of its own;
     // a graph becomes a panel.
-    const w=el.closest(".win"); if(w){ const g=graphOfWin(w.dataset.win); if(g&&isFigId(g)){ const c=el.closest(".fcell"); return o.cid&&c?dropTarget(c.dataset.fcell,o,c):figTarget(g,o,w); } return g?dropTarget(g,o,w):null; }
-    if(el.id==="desk") return o.cid?{kind:"desk"}:null;
+    const w=el.closest(".win"); if(w){ const g=graphOfWin(w.dataset.win); if(g&&isFigId(g)){ const c=el.closest(".fcell"); return o.cid&&c?dropTarget(c.dataset.fcell,o,c):figTarget(g,o,w); } return g?dropTarget(g,o,w):tabsOn()&&o.cid&&isDoc(w.dataset.win)?{kind:"desk"}:null; }
+    if(el.id==="desk"||el.closest(".tabstrip")) return o.cid?{kind:"desk"}:null;
     if(el.closest("#taskbar")) return null;
   }
   return null;
@@ -47314,11 +47677,11 @@ function menuItems0(which){
     "-",{label:"About Kurve", run:()=>openHelp("about")}];
   return [];
 }
-function onThemeChange(){ renderTop(); renderPlot(); Object.keys(WINS).forEach(id=>{ if(id!==winOfGraph(S.gid)&&winOpen(id)) renderWin(id); }); }
+function onThemeChange(){ renderTop(); renderPlot(); Object.keys(WINS).forEach(id=>{ if(id!==winOfGraph(S.gid)&&(isDoc(id)?winShown(id):winOpen(id))) renderWin(id); }); }
 let renderCount=0;
 function renderAll(){ scheduleAway();
-  normalize(S.proj); clampStage(); CM=null;
-  inRender(renderAll0); }
+  normalize(S.proj); clampStage(); CM=null; const was=S.inAll; S.inAll=true;
+  try{ inRender(renderAll0); }finally{ S.inAll=was; } }
 function renderAll0(){
   // A set that follows its spectrum is found again first; with this browser's
   // store the save has already drawn everything by the time it returns.
@@ -47327,11 +47690,11 @@ function renderAll0(){
   const rc2=++renderCount; if(followFits()&&renderCount!==rc2) return;
   const rc3=++renderCount; if(followAnas()&&renderCount!==rc3) return;
   if(S.pending&&(!P()||!colById(S.pending.col))) S.pending=null;
-  syncGraphWins(); syncTrendWins(); syncSheetWins(); syncMatWins(); layoutFigs(null,{quiet:true});
+  syncGraphWins(); syncTrendWins(); syncSheetWins(); syncMatWins(); tabReady(); layoutFigs(null,{quiet:true});
   renderTop(); renderPlot(); renderStages(); renderTabMarks(); renderGraphHeads(); scheduleSnaps(0);
-  ["sheet"].concat(bookWins().map(b=>"wb-"+b).filter(id=>WINS[id]),["flow","over","peaks","integ","fit","res","batch","disc","stats","tool","format"]).forEach(id=>{ if(winOpen(id)) renderWin(id); });
-  trendWinIds().forEach(id=>{ if(winOpen(id)) renderTrendWin(id); });
-  matWinIds().forEach(id=>{ if(winOpen(id)) renderMatWin(id); });
+  ["sheet"].concat(bookWins().map(b=>"wb-"+b).filter(id=>WINS[id]),["flow","over","peaks","integ","fit","res","batch","disc","stats","tool","format"]).forEach(id=>{ if(isDoc(id)?winShown(id):winOpen(id)) renderWin(id); });
+  trendWinIds().forEach(id=>{ if(winShown(id)) renderTrendWin(id); });
+  matWinIds().forEach(id=>{ if(winShown(id)) renderMatWin(id); });
   renderUndo(); renderTaskbar(); renderXpl();
 }
 
@@ -47538,7 +47901,7 @@ async function deleteProject(){
 }
 /* Off a project that has gone: its waiting edits are dropped, its layout
    forgotten, and the desk is cleared until another opens. */
-function leaveProject(pid){ if(S.pid===pid) awayLeave();
+function leaveProject(pid){ if(S.pid===pid) awayLeave(); if(LAYOUT.tabs) delete LAYOUT.tabs[pid];
   if(wsPid===pid){ clearTimeout(wsTimer); wsPatch={}; wsLog=null; }
   if(LAYOUT.proj) delete LAYOUT.proj[pid];
   if(S.layoutPid===pid) S.layoutPid=null;

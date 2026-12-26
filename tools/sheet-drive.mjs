@@ -25,6 +25,7 @@ async function page(fn, opt = {}) {
   p.on("pageerror", e => errors.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)\.com|jsdelivr/, r => r.abort());
   await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); localStorage.setItem("kurve.pref.anim", "false"); } catch (e) {} });
+  if (opt.float) await p.addInitScript(() => { try { if (!localStorage.getItem("kurve.layout")) localStorage.setItem("kurve.layout", JSON.stringify({ v: 3, mode: "float", wins: {}, z: 10, dockOrder: [] })); } catch (e) {} });   // the floating desk (Window › Layout)
   await p.goto(URL); await ready(p); await p.evaluate(() => { prefSet("anim", false); applyAnim(); });
   try { await Promise.race([fn(p, ctx), new Promise((_, rej) => setTimeout(() => rej(new Error("timed out: the page hung")), 240000))]); }
   catch (e) { check(opt.name + ": ran", false, e.message); }
@@ -288,7 +289,7 @@ if (want("3.2")) {
     await p.evaluate(() => undo()); await p.waitForTimeout(400);
     r = await st(p); check("…undone: the sheet, its workbook and its window back", r.wins.join() === bw, JSON.stringify(r));
     pid = await p.evaluate(() => { flushEdits(); saveLayout(); return S.pid; }); await p.waitForTimeout(600);
-  }, { name: "two workbook windows", ctx });
+  }, { name: "two workbook windows", ctx, float: true });
   await page(async p => {
     await p.evaluate(pid => { if (S.pid !== pid) switchProject(pid); }, pid); await p.waitForTimeout(600);
     let r = await st(p); const bw = r.wins[0];
@@ -305,7 +306,7 @@ if (want("3.2")) {
     for (const [w, h] of [[1024, 768], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400);
       r = await p.evaluate(bw => { const a = $("#w-sheet").getBoundingClientRect(), b = $("#w-" + bw).getBoundingClientRect(); return { a: [a.width, a.height], b: [b.width, b.height], grid: $("#ws").closest(".win").id }; }, bw);
       check(`at ${w} px both windows are on the desk with something to see`, r.a[0] > 150 && r.a[1] > 100 && r.b[0] > 150 && r.b[1] > 100, JSON.stringify(r)); }
-  }, { name: "workbook windows after a reload", ctx });
+  }, { name: "workbook windows after a reload", ctx, float: true });
   await ctx.close();
 }
 
@@ -672,9 +673,9 @@ if (want("3.6")) {
     await p.click("#formOk"); await p.waitForTimeout(500);
     await p.evaluate(() => matWinIds().forEach(id => mxSetView(id, "cells"))); await p.waitForTimeout(150);   // typed into as cells (it opens as an image, IMAGE_SPEC I.2)
     let b = await book(p, 0), want = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) want.push(c * 10 + r);
-    let w = await p.evaluate(id => ({ open: winOpen(mxWinId(id)), cells: document.querySelectorAll(`#w-${mxWinId(id)} .mxt td`).length, foot: $(`#w-${mxWinId(id)} .mxfoot`).textContent, tk: !!document.querySelector(`#taskbar .tk[data-tk="${mxWinId(id)}"]`), log: P().log.slice(-1)[0].text }), b.id);
+    let w = await p.evaluate(id => ({ open: winOpen(mxWinId(id)), cells: document.querySelectorAll(`#w-${mxWinId(id)} .mxt td`).length, foot: $(`#w-${mxWinId(id)} .mxfoot`).textContent, tk: !!document.querySelector(`#tabs .tk.front[data-tk="${mxWinId(id)}"]`), log: P().log.slice(-1)[0].text }), b.id);
     check("a name that a formula cannot read is refused in words", dis && /begins with a letter/.test(why), why);
-    check("made: 6 × 8 worked out from x*10 + y, its window open in the taskbar with the cells drawn, the foot saying it is computed, a log line", b && b.sheets[0].nx === 8 && b.sheets[0].ny === 6 && same(b.sheets[0].z, want) && b.sheets[0].fx && w.open && w.cells >= 48 && w.tk && /Computed: = x\*10 \+ y/.test(w.foot) && /made the matrix Surf/.test(w.log), JSON.stringify([b && b.sheets[0].z.slice(0, 9), w]));
+    check("made: 6 × 8 worked out from x*10 + y, its tab in front with the cells drawn, the foot saying it is computed, a log line", b && b.sheets[0].nx === 8 && b.sheets[0].ny === 6 && same(b.sheets[0].z, want) && b.sheets[0].fx && w.open && w.cells >= 48 && w.tk && /Computed: = x\*10 \+ y/.test(w.foot) && /made the matrix Surf/.test(w.log), JSON.stringify([b && b.sheets[0].z.slice(0, 9), w]));
     // A recorded matrix, typed into as a spreadsheet is.
     await p.evaluate(() => { matNewDlg(); }); await p.waitForTimeout(150); await p.fill("#mnNm", "Rec"); await p.fill("#mnR", "6"); await p.fill("#mnC", "8"); await p.fill("#mnX0", "0"); await p.fill("#mnX1", "7"); await p.fill("#mnY0", "0"); await p.fill("#mnY1", "5"); await p.fill("#mnV", "1"); await p.click("#formOk"); await p.waitForTimeout(500);
     const rb = (await book(p, 1)).id, sel = `#w-mx-${rb}`;
