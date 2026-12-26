@@ -431,6 +431,10 @@ Window
     Side by side
     One pane
     Cascade
+    Show folder
+      (…)
+    Pin tab
+    Close other tabs
     Undo (what it takes back)
     Reset layout
   Back  [Alt+←]
@@ -439,8 +443,16 @@ Window
   Open on display
     Find the displays…
   Return all windows
-  Close other tabs
   Close tool windows
+  Colour label
+    Red
+    Orange
+    Yellow
+    Green
+    Blue
+    Purple
+    Grey
+    None
   Graphs
     Figure 1 · 2 panels
     Combine graphs…
@@ -773,6 +785,10 @@ Window
     Side by side
     One pane
     Cascade
+    Show folder
+      (…)
+    Pin tab
+    Close other tabs
     Undo (what it takes back)
     Reset layout
   Back  [Alt+←]
@@ -781,8 +797,16 @@ Window
   Open on display
     Find the displays…
   Return all windows
-  Close other tabs
   Close tool windows
+  Colour label
+    Red
+    Orange
+    Yellow
+    Green
+    Blue
+    Purple
+    Grey
+    None
   Graphs
     Figure 1 · 2 panels
     Combine graphs…

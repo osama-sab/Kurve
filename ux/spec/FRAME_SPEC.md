@@ -89,7 +89,7 @@ suite.
 - <a name="u4"></a>**U.4 Panels that do not scroll**: Fit, Peak fit, Peaks, Format, Objective test: the few settings most uses need, the rest folded with
   its present value on the fold; the fitted values beside the starts. Done 26.12 (§5, U.4): the Format pane, then Fit, Peak fit, Peaks
   and Objective test.
-- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs). Done 26.12, but for §6.3's points 6 to 8.
+- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs). Done 26.12.
 - <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands, as described in [§7](#goto). Done 26.12.
 
 <a name="menus"></a>
@@ -277,7 +277,7 @@ Found by its story (`tools/flows/panels.mjs`), all three there before, and put r
 <a name="tabs"></a>
 ## 6. Tabs and splits (U.5)
 
-6.1, 6.2 and 6.3's points 1 to 5 done 26.12, as described here; 6.3's 6 to 8 after U.6.
+Done 26.12, as described here.
 
 **Asked**: *"how would you rework the UI"*, the plan's *documents as tabs with splits* (DESKTOP_SPEC decision 6, 10.12), then *"start tabs and
 splits"* (26.12). In three parts: tabs and splits together (a split is only a second row of tabs), every visible graph alive, the tree beside them.
@@ -322,7 +322,7 @@ Today the graph in front is live and the others are pictures. The one worked on 
 in sight reads its values in the status bar, the wheel zooms it, and a press works on it at once: the drag that begins on it is not lost.
 
 <a name="tree"></a>
-### 6.3 The tree beside them (U.5's third part): 1 to 5 done 26.12
+### 6.3 The tree beside them (U.5's third part): done 26.12
 
 What DESKTOP_SPEC D.6 and its decision 7 ask for, worked out for the tabs. The user's *Yes* of 26.12 to it, folding by itself included; 6 to 8 come after U.6.
 
@@ -350,15 +350,15 @@ What DESKTOP_SPEC D.6 and its decision 7 ask for, worked out for the tabs. The u
 of sample A opened from the tree, sample B's sheet gone to by its tab, and its plot was filed under A. A document selected in the tree now follows the
 one worked on; a folder selected stays, since it was chosen as the place.
 
-#### 6 to 8 worked out (26.12, the user's *Project tree*)
+#### 6 to 8 worked out (26.12, the user's *Project tree*); done the same day, as described here
 
 **6. Colour label.**
 - **What**: one of seven colours (red, orange, yellow, green, blue, purple, grey) on a folder, a workbook, a sheet, a graph, a figure or one of its graphs, a trend
   graph, a scan. The colour means what the person means by it; Kurve gives it none.
 - **Its name** is *Colour label*, not *Label*: the *Label* tool, a peak's label and labels from a column are other things.
 - **Where it is given**: *Colour label ›* in the right-click menu of the row, of the tab and of the sheet's tab, with several rows selected on all of them at once; and
-  *Window › Colour label ›* for the document in front, so the search finds it. *None* takes it off.
-- **Where it is seen**: a small square at the right end of the row, so the eye runs down one line; on the tab and the sheet's tab before the name; in the strip's lists
+  *Window › Colour label ›* for the document in front, so the search finds it. *None*, last, takes it off.
+- **Where it is seen**: a small square at the right end of the row, so the eye runs down one line; on the corner of a tab's icon (beside it, five labelled tabs had lost the ends of their names); before the name of a sheet's tab; in the strip's lists
   and the search. Its colour is said in the tooltip and to a screen reader. A dark edge round it, 3:1 against every surface, so that yellow is seen on white.
 - **How it helps to find**: the tree's filter takes a colour's name too (*red*).
 - **Kept** in the project (`p.labels`, by the tree's keys), one undo step, a log line; two windows' labels are put together one by one; what is deleted takes its
@@ -370,14 +370,14 @@ one worked on; a folder selected stays, since it was chosen as the place.
 - **It says so and is taken back** by a chip over the tree, *Only Sample A*: pressed, it lists the folders, so one goes from sample to sample in two presses; its ×
   shows all documents again. Folded, the strip has an icon for it in the accent colour, with the same list.
 - **Each folder keeps its own arrangement**, as left; the first time, its documents are laid out as a project's are the first time, ten at most, those that had tabs
-  first. **A graph closed by hand stays closed**: showing a folder changes nothing in the project.
+  first, its own in sight before a pinned one. **A graph closed by hand stays closed**: showing a folder changes nothing in the project.
 - **All documents, as they were**: the tabs and panes from before. What was closed meanwhile stays closed, what was opened or made meanwhile is among them, and what
   only showing the folder had opened goes again.
 - **A document of another folder opened meanwhile** (from the tree, the search, *Back*) gets its tab and stays until the folder changes: a person who asks for it wants to
   see it, and two samples can be compared.
 - **What is made goes into the folder shown**, unless something else is selected in the tree.
-- **Pin**, in a tab's menu and *Window › Layout*: a pinned tab stays when the folder changes and when others are closed, and does not go into *n more*. A pin stands in place of
-  its ×; pressed, it is unpinned.
+- **Pin**, in a tab's menu and *Window › Layout*: a pinned tab stays when the folder changes and when others are closed, and goes last into *n more*. A pin stands in place of
+  its ×; pressed, it is unpinned. *Close other tabs* stands beside *Pin tab* in *Layout* now, as *Window* had grown to 16 entries.
 - *Undo layout* takes a change of folder back. The folder shown, the arrangements and the pins are kept with the layout, in the browser and in the `.kurve` file. With floating
   windows it is not offered; the folder deleted, all documents are shown.
 
@@ -399,7 +399,8 @@ one worked on; a folder selected stays, since it was chosen as the place.
 tabs dragged to an edge, into a row and a pane, let go with Esc; the line between panes; a graph beside read, zoomed and dragged; plotted beside the
 worksheet, a second graph a tab, a scan, eight workbooks; the project saved to a file and opened again as it was; floating and back; the dock put away;
 1440, 1024 and 390 px. `tools/flows/tree.mjs`: the tree in view, what is open seen in it, its edge, folded for a tool window and back, the strip's lists, over the
-documents, folded by hand, the pictures, what is made next filed beside what is worked on, *Over*, 1920 to 390 px, the floating desk. Then every flow and drive, on the tabs; the drives' sections on windows run on the floating desk.
+documents, folded by hand, the pictures, what is made next filed beside what is worked on, *Over*, 1920 to 390 px, the floating desk. `tools/flows/samples.mjs`: two samples kept apart by
+labels, by showing one folder at a time and by the filter, in a file, at 1024 and 390 px, on the floating desk. Then every flow and drive, on the tabs; the drives' sections on windows run on the floating desk.
 
 <a name="goto"></a>
 ## 7. One box to go anywhere (U.6)

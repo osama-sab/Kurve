@@ -84,6 +84,9 @@ for (const theme of ["light", "dark"]) for (const style of ["bench", "graphite"]
       out.push({ n: "a disabled ghost button, as drawn", v: cr(s.color, bgc), need: 4.5, f: s.color, b: bgc });
       out.push({ n: "a disabled ghost button has no edge, as when it works", v: s.borderTopStyle !== "dashed" && s.borderTopColor === on && s.cursor === "not-allowed" ? 99 : 0, need: 1, f: s.borderTopStyle + " " + s.borderTopColor + " " + s.cursor, b: on });
       gb.remove(); }
+    // A colour label's edge (FRAME_SPEC 6.3), as drawn, on every surface a row, a tab or a menu has; a yellow one too.
+    { const box = document.createElement("div"); box.innerHTML = LABS.map(q => labSq(q[0])).join(""); host.appendChild(box);
+      [...box.children].forEach((e, i) => { const c = getComputedStyle(e).borderTopColor, w = ["--panel", "--panel-3", "--chrome", "--accent-soft", "--hi"].map(b => [b, cr(c, tok(b))]).sort((a, b) => a[1] - b[1])[0]; out.push({ n: `a ${LABS[i][0]} label's edge, on ${w[0]} where it is least`, v: w[1], need: 3, f: c, b: tok(w[0]) }); }); box.remove(); }
     probe.remove(); return out;
   }, [theme, style, PAIRS]);
   for (const q of r) check(`${q.n}: ${q.v.toFixed(2)}:1 (at least ${q.need}:1)`, q.v >= q.need, `${q.f} on ${q.b}`);

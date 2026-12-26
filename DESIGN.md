@@ -3404,3 +3404,19 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Back and forward name where they lead.** An arrow that may go anywhere is not pressed. *Back to Graph 3* is.
 - **Where one passed through is no place.** A command that opens three documents on its way leaves one in the list, the one where the work came to rest.
 - **No breadcrumb.** A row over every pane to repeat what the tree shows beside it costs more than it says.
+
+### 2026-12-26: two samples kept apart (FRAME_SPEC 6.3, points 6 to 8)
+
+- **A label has no meaning of ours.** Seven colours, no names to fill in. *Done*, *measure again*, *for the paper* is what people use them for, and each lab
+  has its own.
+- **Named for what it is.** *Label* is a tool on the graph and a peak's name already; this is a *Colour label*.
+- **At the end of the row, on the corner of the icon.** In the tree the squares stand under each other, so one look finds the red ones. On a tab the first try took
+  14 px and the names became *Graph…*; the name is worth more than the square, so the square moved onto the icon.
+- **An edge does what a pale colour cannot.** Yellow on white is 1.5:1. Each square has a dark edge (light on dark), 3:1 against every surface, and is said in words.
+- **One folder at a time is about the desk, not the project.** Nothing is closed, hidden or changed in it: tabs are put away and come back as they were, so
+  it is safe to press. That is also why a graph closed by hand is not opened by it.
+- **What only the folder opened goes with the folder.** Going through five samples and back had otherwise ended with fifty tabs.
+- **What a person opens, stays.** A graph of sample A opened while B is shown is wanted for comparing. It is not refused, nor does it change the folder under them.
+- **Each folder keeps its arrangement**, as a desk one leaves and comes back to.
+- **The way back is where the change is seen**: a filled button over the tree with ×, an icon on the strip when the tree is folded, *Show all* in the status bar.
+- **The filter's place is settled when typing begins.** Had it followed the selection, a folder pressed among the results would have changed the results under the pointer.

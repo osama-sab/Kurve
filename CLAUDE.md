@@ -2971,7 +2971,7 @@ graph first, with the taskbar kept at the bottom of the screen.
 - **Tabs and splits** (FRAME_SPEC §6; before `tileWins`): `LAYOUT.mode` ("tabs", the default, or "float"), `tabsOn()` (tabs and wider than 860 px),
   `tabLive()` (and the project's panes are there), `tabKind(id)` "t" tables | "m" matrices | "g" graphs. A pane is `{t: [window ids]}`, a split `{d: "r"
   beside | "c" above, k: [panes or splits], s: [shares]}`; `TAB` `{pid, tree, vis (the documents in sight), rects, lines, undo, max, into, drag, hold,
-  narrow}`. **Which tab is in sight is not kept**: `paneOn(g)`, the pane's highest z among the open ones. `applyWins` asks `tabLay(W, H)` for each document
+  narrow, only, by, pin}`. **Which tab is in sight is not kept**: `paneOn(g)`, the pane's highest z among the open ones. `applyWins` asks `tabLay(W, H)` for each document
   in sight's rectangle (`tabSync` first: an open document without a pane gets one from `tabPlace(id)`, closed ones and those gone leave,
   `tabTidy`), sets `.win.tabbed` (its `.win-h` the right end of the row, its name, minimise and close hidden; `.slim` under 560 px) and draws what
   came into sight (`renderWin`, unless `TAB.hold`); code that opens a document sets its window open as before and never a rectangle.
@@ -2989,6 +2989,11 @@ graph first, with the taskbar kept at the bottom of the screen.
   `TAB_MANY` (6) workbooks made at once get no tab but the one shown. **Graphs beside the one worked on** (`wireSnaps`): `renderSnap` keeps each
   picture's geometry (`S.snapGeo[id]` `{geo, ps, u, w, h, xu}`, dropped when out of sight); `graphReading(ro, g, x, y, d, xu, yu)` the status bar's
   reading and `wheelView(x, y, dy)` the wheel's zoom are the live graph's too; `snapPass(e)` hands a drag begun on a picture to the live graph.
+  **One folder at a time** (FRAME_SPEC 6.3, 7; before `tabClose`): `tabOnly(f|null, {noPush, quiet})` swaps the panes: `TAB.only` `{f, all: {tree, z} the panes of all documents, auto: the documents only showing the folder opened, more: those opened by hand while a
+  folder is shown}`, `TAB.by[folder]` each folder's own arrangement; `tabApply(a, ids, strict)`. A document put away has no tab and `winState(id).open` false, nothing else (`tabPut(id)`); back in all, `auto` go and `more` stay. `onlyF()` the folder shown,
+  `onlyCan()`, `onlyHas(f)`, `onlyItems()` the list of the chip, the strip's icon (`[data-xrk="only"]`) and Window › Layout › Show folder; `tabForget(ids)` (in `tabCloseMany`) takes a tab closed by hand out of every arrangement kept. `TAB.pin` the pinned tabs
+  (`tabPin(id)`, `[data-tkpin]` in place of the ×): they stay through both and are left by *Close others*. Kept by `tabMore()` in `LAYOUT.tabs[pid]` `{…, only, by, pin}` and the project file, read back by `tabExtra(o)` (junk is nothing), `tabTake`. What is made
+  is filed there (`xFileRule`). The folder gone, `tabReady` shows all. Left before the floating desk and Reset layout.
 - **Windows** (`WINS`, `LAYOUT`): each window is `section.win#w-<id>` with a `.win-h` title bar
   and a `.win-b` body; `LAYOUT.wins[id]` keeps `{g: [x, y, w, h] as fractions of the desk,
   open, max, z, dock}`, saved per browser under `kurve.layout` (version 3, with `dockOrder`,
@@ -3113,6 +3118,12 @@ graph first, with the taskbar kept at the bottom of the screen.
   `xPicture(r)`): a graph by `buildPlot` at 320 × 208, a figure by `figSvg`, a sheet by `wsSnapHtml`, a scan by `mxImage`; none for what is
   in sight, whose facts are the row's `title`; the arrow keys show it too; gone with any press, key or wheel. `renderXpl` writes only what
   differs (`box._h`): every layout asks for it.
+  **Colour labels** (FRAME_SPEC 6.3, 6): `p.labels` (`{key: colour}`, in `UNDO_KEYS`; the tree's keys, `d:` `wb:` `ws:` `g:` `t:` `mx:`), `LABS` seven colours; `labOf(key)` the one reader, `setLab(keys, colour|null)` the one
+  writer (one undo step, a log line), `labItems`, `labMenu(keys)` (a row's, a tab's and a sheet tab's menu, several rows', Window › Colour label); `labRule(p, patch)` in `save` drops the label of what has gone, `labClean` in `migrate`, `mergeMap(base,
+  mine, theirs)` puts two windows' together (and an undo's); `labSq(colour)` the square (`.lsq[data-lab]`, its edge mixed with the ink) on a row, a tab's icon (`.tki`), a sheet's tab, the taskbar, a menu item (`lab`), a search result;
+  `labSay` its words. `projCheck` holds each to a thing there.
+  **The filter in a folder** (6.3, 8): `S.xplIn` the folder searched, set when typing begins from the folder selected; `xScopeF()`, `S.xplAll` how many there are in the project, `xHead()` the field's placeholder, the line `#xplScope` with `#xplWhole`, and the chip `#xplOnly`.
+  A colour's name typed finds what has that label.
 - **Graphs**: `p.graphs` (in `UNDO_KEYS`) is `[{id, name, cols, plot}]`, every graph the
   project has and none until something is plotted (a new project, `blankProject`, has
   `graphs:[]`); each shows its own list `cols`, in order, so a column made later joins no graph
@@ -4819,7 +4830,8 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `goto.mjs` one box to go anywhere (FRAME_SPEC §7: documents, sheets, columns, folders and projects by part of their names, the one before
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `samples.mjs` two samples kept apart (FRAME_SPEC 6.3: colour labels on rows, tabs and sheets, undone, deleted and back; one folder at a time by its menu, the chip, the strip and Window, a guest, a tab closed and a workbook made meanwhile, all
+back as they were; pins; the filter in a folder; a project file; 1024 and 390 px, the floating desk); `goto.mjs` one box to go anywhere (FRAME_SPEC §7: documents, sheets, columns, folders and projects by part of their names, the one before
 this one by Ctrl+K and Enter, a picture, Help for what is left; Back and Forward by the arrows, the keys and the mouse, over a closed and a deleted graph; a scan; 1024 and 390 px); `tree.mjs` the project tree beside them (FRAME_SPEC 6.3: what is open
 seen in it, its edge, folded for the Fit window and back, the strip's lists, over the documents, by hand, a picture of a graph, a sheet, a figure and a scan, what
 is made next filed beside what is worked on, *Over* in Preferences, 1920 to 390 px and the floating desk); `tabs.mjs` documents as tabs (FRAME_SPEC §6: tabs pressed, closed and had back, dragged to an edge, a row and a pane, the lines
@@ -7340,7 +7352,10 @@ left from 1100 px, folds to a strip of icons while a tool window needs its room,
 selected in it follows the one worked on, found while building it (a plot of sample B went into sample A's folder). `tools/flows/tree.mjs` the story.
 Then, the same day, *Go ahead*: U.6, one box to go anywhere (FRAME_SPEC §7), the last of the six: Ctrl+K and *Search* in the title bar find documents, columns, folders and projects
 beside the commands, with a picture; Back and Forward. Found on the way: the menus' own lists of documents had put four rows of one name in the search, and asking each column for its
-letter took 1.7 s in a project of 2 000. `tools/flows/goto.mjs` the story. Next, when asked: colour labels, one folder at a time and the search in a folder (6.3, points 6 to 8).
+letter took 1.7 s in a project of 2 000. `tools/flows/goto.mjs` the story. 
+
+Then, the same day, the user's *Project tree*: the last of it (FRAME_SPEC 6.3, 6 to 8): colour labels, one folder at a time with pinned tabs, the filter in a folder. Found on the way: a word selected in the
+tree and dragged threw (a drag that starts on text; the random user, once it had folders to play with), and labels beside the icons took the ends of the tabs' names. `tools/flows/samples.mjs` the story.
 
 ## Known gaps
 
@@ -7737,7 +7752,7 @@ letter took 1.7 s in a project of 2 000. `tools/flows/goto.mjs` the story. Next,
 - Tabs: Undo layout is this session's; a tab does not say that its document has unsaved work (a project is saved as a whole, DESKTOP_SPEC D.1); a
   second workbook in sight is a picture until pressed (one live grid); the pointer over a graph beside gives its values, not its points' tips or
   handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane;
-  the tree has no colour labels, no *one folder at a time* and no search within a folder yet (FRAME_SPEC 6.3, points 6 to 8); Back and Forward are this session's and go to documents, not to
+  colour labels have no names of their own and are not in the report or the exports, a matrix book is labelled as a whole; one folder is shown at a time (not two together: pin what is to be compared), not with floating windows; Back and Forward are this session's and go to documents, not to
   the cell, zoom or panel one was in; the search finds names, not values or comments, and no column without a name
 - A fit's curves as columns: no confidence or prediction limits among them; a fit of every column's rows are in the lists up to a dozen (past
   that, the active column's), and not drawn all at once; a column's own fit cannot be subtracted from the column itself (*Residuals* and

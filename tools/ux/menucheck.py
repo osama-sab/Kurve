@@ -22,7 +22,7 @@ crawl = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 SETS = [("doc", "A graph or a worksheet in front"), ("scan", "A scan in front")]
 # Lists the app fills in: by path below the menu's name.
 LISTS = [("Window", "Windows in use"), ("Window", "Graphs", "Graphs"), ("Figure", "Text", "Font"), ("Figure", "Styles"), ("Plot", "Templates"), ("Analyze", "Fit tools", "Fit settings"),
-         ("Plot", "Plot selected", "Into template"), ("Plot", "Plot selected", "Add to graph"), ("Figure", "Layout"), ("Data", "Sheets", "Move to workbook"), ("Image", "Stacks", "Move to workbook")]
+         ("Plot", "Plot selected", "Into template"), ("Plot", "Plot selected", "Add to graph"), ("Figure", "Layout"), ("Data", "Sheets", "Move to workbook"), ("Window", "Layout", "Show folder"), ("Image", "Stacks", "Move to workbook")]
 SAY = [(re.compile(r"^(Undo|Redo)\b(?! list).*"), r"\1 (what it takes back)"), (re.compile(r"\bcolumns? [A-Z]{1,2}(?=…|$|\b)"), "column (its letter)"),
        (re.compile(r"^(Rows?) \d.*"), "Rows (selected)"), (re.compile(r"^Columns? [A-Z].*"), "Columns (selected)"), (re.compile(r"^With (?!all).*"), "With (the active column)"),
        (re.compile(r" \(\d+\)$"), "")]

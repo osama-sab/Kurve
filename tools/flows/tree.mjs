@@ -111,7 +111,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1100, 800], [1024, 768]]) awai
 
 await page("On a phone, and on the floating desk", async p => {
   p.setDefaultTimeout(8000); await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900); await menu(p, "window", "Layout", "Floating windows"); await W(p, 700); let L = await lay(p); check("floating windows at 1440 px: as they were, the switch in the toolbar", !L.tree && !L.strip && !!L.btn, J(L));
-  await p.click("#xplBtn"); await W(p, 400); L = await lay(p); check("…the tree over the desk", !!L.tree && L.over && L.tree.x === 0, J(L)); await p.click("#xplBtn"); await W(p, 300); await menu(p, "window", "Layout", "Tabs"); await W(p, 700); check("tabs again: beside", beside(await lay(p)));
+  await p.click("#xplBtn"); await W(p, 400); L = await lay(p); check("…the tree over the desk", !!L.tree && L.over && L.tree.x === 0, J(L)); await p.click("#xplBtn"); await W(p, 300); await menu(p, "window", "Layout", /^Tabs$/); await W(p, 700); check("tabs again: beside", beside(await lay(p)));
   await p.setViewportSize({ width: 390, height: 844 }); await W(p, 800); L = await lay(p); check("390 px: no strip, no tree, the switch in the toolbar", !L.tree && !L.strip && !!L.btn && L.scroll <= 390, J(L)); await p.click("#xplBtn"); await W(p, 400); L = await lay(p); check("…a drawer over the screen", !!L.tree && L.over && L.tree.w <= 344, J(L)); await row(p, "Graph 2").click(); await W(p, 800); check("…which gives way to what was opened", !(await lay(p)).tree);
   await p.setViewportSize({ width: 1440, height: 900 }); await W(p, 800); check("the screen wide again: beside", beside(await lay(p)));
 }, { vw: { width: 1440, height: 900 } });
