@@ -150,8 +150,8 @@ command where Fiji files it.
   on the scale of the spot's height; the standard error of the height and of the position from the shot noise; a spot kept by how
   many of its errors high it is; the diameter to begin with read from the scan. No width: that is a fit's, and a fit needs a
   background it can describe (tried on the real scan below: the fit's flat background is wrong there, χ²/ν of 5 to 33).
-- **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration). <a id="f8b"></a> A stack's slices: each emitter
-  followed by the shortest moves (TrackMate's linking), the drift from all of them with its error, the slices moved onto the first.
+- **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration; worked out 26.12: [below](#f8b-plan)). <a id="f8b"></a> Scans of one
+  place: each emitter followed by the shortest moves (TrackMate's linking), the drift from all of them with its error, the scans moved onto the first.
 - **F.8c Auto Local Threshold** (Image › Adjust). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
   Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
   Particles.
@@ -188,6 +188,52 @@ filters, 15 µm wide at 5 ms a cell. What they showed:
   (to come with F.8b).
 
 *Looked for and not had*: such files with a licence. Zenodo's datasets about NV centres and diamond (119 found by fifteen searches, their zips read by name) hold none in qudi's format.
+
+### F.8b, worked out (26.12) <a id="f8b-plan"></a>
+
+**The task.** Someone scans the same place again and again: overnight, through other filters, at other powers, after an adjustment. They want to know
+which spot is which, how far the sample has moved and how fast, what each spot's brightness did, and to lay the scans on each other so that
+they can be averaged.
+
+**Tried first on the six real scans** (above). Followed by the shortest moves alone, as TrackMate does, the spots are lost: the sample
+moved by 2 µm while the nearest other spot is 1.0 to 1.6 µm away. Matching the pattern of the spots (the objective test's `emitterMatch`) answers for nine of the
+fifteen pairs of scans at one diameter and for one at another, and one of the nine is wrong by 11 µm. Laying the whole images on each other answers for all
+fifteen, and the answers agree with one another to two cells (0.3 µm), *if* the images are first filtered for the size of the spots, as the detector
+filters them; unfiltered, the glow pulls one of the six to a wrong place. So the scans are laid on each other as images first, and the
+spots are followed after that.
+
+1. **Two commands, where Fiji files them.** Plugins › Tracking › **Follow spots…** (TrackMate) and Plugins › Registration › **Align scans…** (StackReg,
+   Correct 3D Drift), Registration before Tracking as Fiji lists them. Align scans works from the images alone, for scans with no spots in them.
+2. **Any scans, not only a stack.** qudi's scans come in one by one, each a book of its own, and may cover different ranges with different cells. The
+   dialog lists the scans of the project in the same unit, each with the time it was taken, ticked: the slices of the stack in front, or
+   else the scans of the same channel that cover the same place. They are taken in the order of their times, or as listed when a time is missing.
+3. **How two scans are laid on each other.** Each filtered by the Laplacian of a Gaussian at the spots' size (F.8a's filter), put on one grid; the
+   correlation coefficient over what the two share, for every shift that leaves them a quarter in common (Padfield 2012), so that neither
+   the edges nor empty cells pull; the highest one kept if chance would hardly give it, its spread worked out from how far each image
+   resembles itself (Bartlett). Every scan against every other, or against the five next to it when there are many; the shifts then
+   fitted together, the surest pairs first and a pair that contradicts them left out (Wang et al. 2014). A scan that fits nowhere is said, and left alone.
+4. **How spots are followed.** The scans' shifts taken out, two spots are one when that makes the moves shortest in all, and none longer than
+   the limit given: the assignment problem of Jaqaman et al. (2008), which TrackMate solves; then pieces of one track joined over scans in which the spot
+   was not seen. No splitting or merging: an emitter does not divide.
+5. **The drift.** Every spot seen in two scans or more says how far the scans moved. Fitted together: position = the spot's own place + the
+   scan's shift, each position weighted by its error, with a scatter of the spots' own added when they disagree by more than their errors (Paule and
+   Mandel 1982: a bright spot would otherwise decide alone), and a spot that went its own way left out and said. Each shift with its standard
+   error, against the first scan. In Align scans the same from the images: each pair's shift between the cells, and its error by splitting each scan's
+   counts in two halves of independent noise, as Scan shift does.
+6. **What comes out.** A table of the scans (time, shift in X and Y with errors, spots used), one of the spots (seen in how many scans, place, height,
+   how far it moved on its own), one of every position; each spot's height a column of its own against time. On the image the spots are ringed
+   in cyan with their numbers, the same number in every scan. The report's buttons: *Plot the drift*, *Plot the heights*, *Open the
+   aligned scans*. The aligned scans are a stack on the first one's cells, empty where a scan did not reach, its slices placed by their times, so
+   Z project and Plot Z-axis profile take it as it is; between the cells bilinear, bicubic, or moved by whole cells only.
+7. **Every emitter with a size typed** (the objective test): the field *Spots about* in its *Fit and search*, empty for the size read from
+   the scan; typed, it starts from the places the detector finds at that size. For scans that glow, where its own search fails.
+8. **Not in this slice**: a turn or a stretch between scans (StackReg's rigid body and affine), splitting and merging, TrackMate's other
+   linkers (Kalman, overlap), drift within one scan.
+
+**Checks**: the links against SciPy's `linear_sum_assignment`, the drift against NumPy's least squares, the correlation against its definition
+worked out shift by shift, on made scans and at random; by simulation, the drift's error against its spread, the share of wrong links, a spot
+that goes out and comes back, one that wanders off, scans of different ranges, scans of different places refused; the six real scans, here only; a
+story on qudi files made for it, at three widths.
 
 ## 5. The order <a id="5-order"></a>
 
