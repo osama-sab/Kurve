@@ -59,7 +59,7 @@ On Kurve as it was on 26.12 (1440 × 900 unless said), by `tools/ux/words.mjs`, 
 | Part | Its question | What it holds | What it does not |
 |---|---|---|---|
 | Menu bar | What can I do with this? | the two sets above | anything that changes with a setting |
-| Search box (Ctrl+K; D.7 adds documents) | Where is…? | commands, by any word for them, each once, greyed when they cannot run | |
+| Search box (Ctrl+K, and a button in the title bar) | Where is…? | commands, by any word for them, each once, greyed when they cannot run; the project's documents and columns, and the other projects, by name (§7) | |
 | Tool row | What does the pointer do? | Import, Export, Undo, Redo, then the pointer tools and view switches of what is in front | commands that open a window |
 | Side panel (the dock) | How is this task set, and what did it give? | one task at a time: Fit, Results, Format, Brightness and contrast, Threshold, Selections, Objective test… | explanations |
 | Status bar | What am I working on, and what does it read? | four places, always the same: the subject; the tool's hint, or the last message for a few seconds; the reading; saved or not | the same fact twice |
@@ -90,7 +90,7 @@ suite.
   its present value on the fold; the fitted values beside the starts. Done 26.12 (§5, U.4): the Format pane, then Fit, Peak fit, Peaks
   and Objective test.
 - <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs). Done 26.12, but for §6.3's points 6 to 8.
-- <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands.
+- <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands; the plan is [§7](#goto).
 
 <a name="menus"></a>
 ## 4. The menus
@@ -364,3 +364,47 @@ tabs dragged to an edge, into a row and a pane, let go with Esc; the line betwee
 worksheet, a second graph a tab, a scan, eight workbooks; the project saved to a file and opened again as it was; floating and back; the dock put away;
 1440, 1024 and 390 px. `tools/flows/tree.mjs`: the tree in view, what is open seen in it, its edge, folded for a tool window and back, the strip's lists, over the
 documents, folded by hand, the pictures, what is made next filed beside what is worked on, *Over*, 1920 to 390 px, the floating desk. Then every flow and drive, on the tabs; the drives' sections on windows run on the floating desk.
+
+<a name="goto"></a>
+## 7. One box to go anywhere (U.6)
+
+**Asked**: *"the ability to find a functionality in the most efficient way, is really important"* and yes to this plan (26.12); then *"Go ahead"* after the
+tree. DESKTOP_SPEC D.7 had two boxes, one for commands and one for documents; here they are one.
+
+**Today.** Ctrl+K finds commands only, and nothing on the screen says it exists. A document is found by its tab, or by scrolling the tree and opening
+folders; a column only by opening workbooks one after another. There is no way back to the document one was in before.
+
+### 7.1 The box
+
+1. **In sight.** A *Search* button in the title bar beside the project's name, with its key on it (Ctrl+K). An icon alone below 1200 px. *Help › Search…* opens it
+   too.
+2. **What it finds**, by any part of a name: the commands, as now; the project's **documents** (workbooks, sheets, graphs, figures and their panels, trend graphs,
+   scans and matrices); its **columns**; and the other **projects**. Each result has its kind's icon, its name, and where it is: *Samples › Day 2 › Book 3*.
+   Enter opens it: a closed document gets its tab back, a sheet is shown in its workbook, a column is selected in its sheet, a project is opened.
+3. **One list, in groups**: *This project*, then a group for each menu as now, *Projects* last among equals. The group with the best answer is first. A name typed
+   whole wins; else a command comes before a document of the same start, since documents are also in the tree. At most twelve documents, with their number
+   when there are more.
+4. **Nothing typed**: *Recent*, the documents worked on last, the one before this one first, so Ctrl+K and Enter go back and forth between two; then the
+   commands used last.
+5. **A picture** of the document marked, beside the box, as the tree's (6.3, 5).
+6. **The rest of a search**: at the foot of what was found, *Search Help for "…"*, and there alone when nothing is.
+
+### 7.2 Back and forward
+
+1. **← and →** left of the project's name, as in a browser, and Alt+← and Alt+→, and the mouse's own back and forward buttons. Their tooltips name where
+   they lead: *Back to Graph 3 (Alt+←)*. *Window › Back*, *Forward*.
+2. They go through the documents worked on in this session, a workbook's sheets and a matrix book's each counted; at most fifty, a project's own.
+   A document closed since opens again; one deleted is passed over. Going back changes nothing in the project.
+3. Below 860 px they are the menu's and the keys' alone.
+
+### 7.3 Not built, and why
+
+- **Ctrl+P for documents** (D.7): one box needs one key, and Ctrl+P is the browser's print.
+- **Ctrl+Tab** (D.7): a browser keeps it for its own tabs. Ctrl+K, Enter does the same.
+- **A breadcrumb over each document** (D.7): *Project › Folder › Workbook › Sheet* would cost every pane a row of 24 px to say what the tree beside it shows, and the
+  tab's tooltip says.
+
+### 7.4 Checked by
+
+`tools/flows/goto.mjs`, a person's story in a lived-in project; `tools/ux/find.mjs`, whose words must still lead to their commands with documents in the same list;
+the drives of the search.

@@ -270,7 +270,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - *Show this folder's documents only*, as Origin's *View Windows in Active Folder*: opening a folder makes its documents the
     tabs. A pinned tab stays when the folder changes.
   - A search over the project or one folder.
-- <a name="d7"></a>**D.7 Going and coming back (M).**
+- <a name="d7"></a>**D.7 Going and coming back (M).** Worked out again as one box for commands and documents: [FRAME_SPEC §7](FRAME_SPEC.md#goto).
   - *Go to* (Ctrl+P): type any part of a workbook's, sheet's, graph's, figure's, matrix's, column's or analysis's name. Each
     result shows its kind, where it is (*Samples › Book 2 › Sheet 3*) and a small picture; Enter opens it. Ctrl+K keeps the
     commands.
