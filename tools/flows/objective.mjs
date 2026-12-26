@@ -8,7 +8,7 @@
    Usage: node tools/flows/objective.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, here } from "./lib.mjs";
+import { start, read, W, pickFiles, here, reveal } from "./lib.mjs";
 
 const Q = join(here, "..", "ref", "qudi"), file = (...a) => readFileSync(join(Q, ...a), "utf8");
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", file("nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat")];
@@ -31,7 +31,7 @@ const at = (p, x, y) => read(p, ([x, y]) => { const b = [...document.querySelect
 const clickAt = async (p, x, y) => { const q = await at(p, x, y); await p.mouse.click(...q); await W(p, 350); };
 // the widths' table: {line: {w, e, th, chi}}
 const table = async p => { const o = {}; for (const r of await ob(p).locator(".obtab tbody tr").all()) { const c = await r.locator("td").allInnerTexts(), [w, e] = c[1].split("±").map(num); o[c[0].trim()] = { w, e, th: num(c[2]), chi: num(c[3]), tip: await r.getAttribute("title") }; } return o; };
-const type = async (p, k, v) => { const f = ob(p).locator(`[data-obn="${k}"]`); await f.fill(String(v)); await W(p, 200); };
+const type = async (p, k, v) => { const f = ob(p).locator(`[data-obn="${k}"]`); await reveal(f); await f.fill(String(v)); await W(p, 200); };
 async function openTest(p) { await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Objective test" }).click(); await W(p, 450); }
 const logN = p => read(p, () => P().log.length), toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
 
@@ -42,11 +42,11 @@ await page("An emitter of the NV scan tested: a circle 2 µm across where it is 
   await clickAt(p, ex, ey); let c = await place(p);
   check(`a click puts its centre where it was clicked, not on the emitter (${c && c.x}, ${c && c.y} µm for ${ex.toFixed(3)}, ${ey.toFixed(3)})`, c && Math.abs(c.x - ex) < 0.012 && Math.abs(c.y - ey) < 0.012 && /a circle 2 µm across/.test(await say(p)), await say(p));
   let T = await table(p); const cf = T; check(`the fit to begin with is the confocal spot, the theory's own pattern; χ²/ν ${cf["Along x"].chi} and ${cf["Along y"].chi}`, await ob(p).locator('[data-obs="ft"]').inputValue() === "conf" && cf["Along y"].chi > 1.2, JSON.stringify(cf));
-  await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await W(p, 300); T = await table(p); const wx = T["Along x"], wy = T["Along y"]; check(`this scan was made of Gaussians, and as Gaussians they fit better: χ²/ν ${wx.chi}, the width narrower (${wx.w} against ${cf["Along x"].w} µm)`, wx.chi < cf["Along x"].chi && wx.w < cf["Along x"].w, JSON.stringify(T));
+  await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await W(p, 300); T = await table(p); const wx = T["Along x"], wy = T["Along y"]; check(`this scan was made of Gaussians, and as Gaussians they fit better: χ²/ν ${wx.chi}, the width narrower (${wx.w} against ${cf["Along x"].w} µm)`, wx.chi < cf["Along x"].chi && wx.w < cf["Along x"].w, JSON.stringify(T));
   check(`the counts along x and y drawn against the distance from the centre, each fitted: ${wx && wx.w} ± ${wx && wx.e} and ${wy && wy.w} ± ${wy && wy.e} µm for an emitter of ${E.w1.toFixed(3)}`, wx && wy && Math.abs(wx.w - E.w1) < 4 * wx.e && Math.abs(wy.w - E.w1) < 4 * wy.e && await ob(p).locator(".obchart [data-obser]").count() === 2 && await ob(p).locator("[data-obfit]").count() === 2, JSON.stringify(T));
   await ob(p).locator('details[data-obd="obj"] summary').click(); await W(p, 200);
   check(`the theory beside, for the objective assumed: ${wx && wx.th} µm; said as assumed, 532 nm, NA 0.95`, wx && wx.th === 0.286 && /Assumed until you type your objective's/.test(await ob(p).innerText()) && await ob(p).locator('[data-obn="ex"]').inputValue() === "532" && await ob(p).locator('[data-obn="na"]').inputValue() === "0.95", JSON.stringify(wx));
-  check("the errors are the counts' shot noise, the pixel time from the scan's header", /Errors: shot noise, 0.01 s a cell/.test(await ob(p).innerText()));
+  check("the errors are the counts' shot noise, the pixel time from the scan's header", /Errors\s+Shot noise, 0\.01 s a cell/.test(await ob(p).innerText()));
   check("placing and reading change nothing of the project", await logN(p) === n0);
   // dragged: it follows the pointer, and so do the counts
   const q0 = await at(p, c.x, c.y), q1 = await at(p, E.x - 0.3, E.y + 0.2), d0 = await ob(p).locator(".obchart svg").innerHTML();
@@ -66,13 +66,13 @@ await page("An emitter of the NV scan tested: a circle 2 µm across where it is 
   await p.mouse.move(...h0); await p.mouse.down(); await p.mouse.move(...h1, { steps: 6 }); await p.mouse.up(); await W(p, 300); const ang = num(await ob(p).locator('[data-obn="ang"]').inputValue()); T = await table(p); const wa = T[`At ${ang}°`];
   check(`a third line at any angle, turned by its end to ${ang}°: ${wa && wa.w} ± ${wa && wa.e} µm`, Math.abs(ang - 2.1 * 180 / Math.PI) < 1.5 && wa && Math.abs(wa.w - E.w1) < 4 * wa.e && Math.abs((await place(p)).x - c.x) < 1e-9, JSON.stringify([ang, T]));
   await type(p, "aw", 0.4); T = await table(p); const wide = T["Along x"]; check(`averaged over 0.4 µm: the error falls (${wide.e} against ${wx.e}), ${wide.w} µm`, wide.e < wx.e && Math.abs(wide.w - E.w1) < 4 * wide.e && /3 rows, 0.381 µm wide/.test(wide.tip), JSON.stringify(wide));
-  await ob(p).locator('[data-obn="aw"]').fill("-1"); await ob(p).locator('[data-obn="aw"]').press("Enter"); await W(p, 250); check("a width below zero refused in words, the last one kept", /size is a number above 0/.test(await toast(p)) && (await table(p))["Along x"].w === wide.w && await ob(p).locator('[data-obn="aw"]').inputValue() === "0.4", await toast(p));
-  await ob(p).locator('[data-obs="ft"]').selectOption("airy"); await W(p, 300); const Ta = await table(p); await ob(p).locator('[data-obs="ft"]').selectOption("none"); await W(p, 300); const none = await ob(p).locator(".obtab").count(), joined = await ob(p).locator("[data-obfit]").count(); await ob(p).locator('[data-obs="ft"]').selectOption("ridge"); await W(p, 300); const Tr = await table(p); await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await W(p, 300);
+  await (await reveal(ob(p).locator('[data-obn="aw"]'))).fill("-1"); await ob(p).locator('[data-obn="aw"]').press("Enter"); await W(p, 250); check("a width below zero refused in words, the last one kept", /size is a number above 0/.test(await toast(p)) && (await table(p))["Along x"].w === wide.w && await ob(p).locator('[data-obn="aw"]').inputValue() === "0.4", await toast(p));
+  await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("airy"); await W(p, 300); const Ta = await table(p); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("none"); await W(p, 300); const none = await ob(p).locator(".obtab").count(), joined = await ob(p).locator("[data-obfit]").count(); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("ridge"); await W(p, 300); const Tr = await table(p); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await W(p, 300);
   check("a ridge has no theory beside it (the theory is a point's), a spot has", Object.values(Tr).every(q => !(q.th > 0)) && Object.values(Tr).length > 0 && Object.values(Ta).every(q => q.th > 0), JSON.stringify([Tr, Ta]));
   check("fitted as an Airy pattern; with no fit the points alone, joined; Gaussian again", Ta["Along x"].w > 0.3 && Ta["Along x"].w < 0.5 && Ta["Along x"].w !== wide.w && none === 0 && joined === 0 && (await table(p))["Along x"].w === wide.w);
   // the objective's own numbers
-  await ob(p).locator('[data-obn="na"]').fill("1.4"); await ob(p).locator('[data-obn="na"]').press("Enter"); await W(p, 300); check("an NA above the refractive index refused in words", /aperture is below the refractive index/.test(await toast(p)) && await ob(p).locator('[data-obn="na"]').inputValue() === "0.95", await toast(p));
-  await ob(p).locator('[data-obn="na"]').fill("0.8"); await ob(p).locator('[data-obn="na"]').press("Enter"); await W(p, 400); T = await table(p);
+  await (await reveal(ob(p).locator('[data-obn="na"]'))).fill("1.4"); await ob(p).locator('[data-obn="na"]').press("Enter"); await W(p, 300); check("an NA above the refractive index refused in words", /aperture is below the refractive index/.test(await toast(p)) && await ob(p).locator('[data-obn="na"]').inputValue() === "0.95", await toast(p));
+  await (await reveal(ob(p).locator('[data-obn="na"]'))).fill("0.8"); await ob(p).locator('[data-obn="na"]').press("Enter"); await W(p, 400); T = await table(p);
   check(`NA 0.8 typed: the theory's width wider, ${T["Along x"].th} µm, kept with the scan and in the log`, T["Along x"].th === 0.339 && /Kept with this scan/.test(await ob(p).innerText()) && await read(p, () => /set the objective of .*NA 0.8/.test(P().log.slice(-1)[0].text)), JSON.stringify(T["Along x"]));
   // out of the scan, for further work
   const g0 = await read(p, () => P().graphs.length); await ob(p).locator('[data-obl="a"]').click(); await W(p, 200); const seen = await table(p); await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1300);
@@ -111,7 +111,7 @@ await page("Shapes of other kinds, kept and measured, and the next scan", async 
   check("with another tool chosen, a click no longer moves the shape", await ob(p).locator('[data-oba="place"]').getAttribute("aria-pressed") === "false" && /a polygon of 3 corners/.test(await say(p)));
   await ob(p).locator('[data-oba="drawn"]').click(); await W(p, 400); const c = await place(p); check("Take the one drawn: its corners and its place", /a polygon of 4 corners/.test(await say(p)) && Math.abs(c.x - 13.4) < 0.05 && Math.abs(c.y - 2.35) < 0.05, await say(p));
   await ob(p).locator('[data-obs="k"]').selectOption("circle"); await type(p, "w", 1.5);
-  await ob(p).locator('[data-obr="all"]').click(); await W(p, 400); const xs = await ob(p).locator(".obchart svg").innerHTML(); check("Whole scan: the lines run from edge to edge, the widths still the shape's", /−1<|>6</.test(xs) && Object.keys(await table(p)).length === 2, xs.slice(0, 300)); await ob(p).locator('[data-obr="in"]').click();
+  await (await reveal(ob(p).locator('[data-obr="all"]'))).click(); await W(p, 400); const xs = await ob(p).locator(".obchart svg").innerHTML(); check("Whole scan: the lines run from edge to edge, the widths still the shape's", /−1<|>6</.test(xs) && Object.keys(await table(p)).length === 2, xs.slice(0, 300)); await (await reveal(ob(p).locator('[data-obr="in"]'))).click();
   await p.keyboard.press("Escape"); await W(p, 150); await p.locator("#dockBar [data-dhelp]").click(); await W(p, 500); check("Help opens on the objective test", /Testing an objective/.test(await p.locator("#w-help").innerText()));
   // the next scan gets the same shape at once
   await pickFiles(p, [["20261121-0900-00_confocal_xy_image_Dev1Ctr0.dat", NV[1].replace(/2026-11-20|20\.11\.2026/g, m => m)]]); await W(p, 1500); await openTest(p);
@@ -121,7 +121,7 @@ await page("Shapes of other kinds, kept and measured, and the next scan", async 
 
 await page("A depth scan: the width along z beside the axial theory", async p => {
   await pickFiles(p, [[DEPTH[0], DEPTH[1]]]); await W(p, 1500); await openTest(p); const s = await say(p); check("the depth scan opened, x and z in µm", /x position \(µm\)/.test(s) && /z position \(µm\)/.test(s) && /41 × 41/.test(s), s);
-  await type(p, "w", 2.0); await clickAt(p, 0.33, 0.45); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400); await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await W(p, 300); const T = await table(p), x = T["Along x"], z = T["Along z"];
+  await type(p, "w", 2.0); await clickAt(p, 0.33, 0.45); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await W(p, 300); const T = await table(p), x = T["Along x"], z = T["Along z"];
   check(`along x ${x && x.w} ± ${x && x.e} µm (made 0.34) against ${x && x.th} in theory, along z ${z && z.w} ± ${z && z.e} (made 0.9) against ${z && z.th}`, x && z && Math.abs(x.w - 0.34) < 4 * x.e && Math.abs(z.w - 0.9) < 4 * z.e && x.th === 0.286 && z.th === 0.596, JSON.stringify(T));
   const c = await place(p); check("Centre on the spot found it", Math.hypot(c.x - 0.3, c.y - 0.4) < 0.03, JSON.stringify(c));
 });

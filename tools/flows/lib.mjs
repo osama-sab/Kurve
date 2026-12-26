@@ -89,6 +89,11 @@ export async function dropFiles(p, target, files) {
   await W(p, 200);
   await p.dispatchEvent("body", "drop", { dataTransfer: dt, clientX: x, clientY: y }); await W(p, 600);
 }
+// A field under a fold (FRAME_SPEC U.4) is reached as a person reaches it: each closed fold round it opened by a click on its row.
+export async function reveal(f) {
+  for (let k = 0; k < 3; k++) { const d = f.locator("xpath=ancestor::details[not(@open)]"); if (!(await d.count())) break; await d.first().locator("xpath=./summary").click(); await f.page().waitForTimeout(250); }
+  return f;
+}
 export async function openProjectFile(p, path) { await p.setInputFiles("#projFileIn", path); await W(p, 1500); }
 // A spectrum of a band on a slope, as an instrument writes it.
 export const spectrum = (n, x0, k, name = "Intensity") => "Wavenumber,Intensity\n".replace("Intensity", name) +

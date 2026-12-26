@@ -6,7 +6,7 @@
    Usage: node tools/flows/encircled.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, menu, here } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, here, reveal } from "./lib.mjs";
 import { depth } from "./scans.mjs";
 
 const J = JSON.stringify, NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
@@ -15,18 +15,19 @@ const DEPTH = depth("20261226-0930-00_confocal_depth_image_Dev1Ctr1.dat", { E: [
 const { check, page, done } = await start();
 const win = p => p.locator(".win.mxwin:visible").last(), ob = p => p.locator(".mxob:visible"), num = t => parseFloat(String(t).replace(/−/g, "-")), pm = t => { const [m, e] = t.split("±").map(num); return { m, e }; }, toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
 async function openTest(p) { await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Objective test" }).click(); await W(p, 450); }
-const type = async (p, k, v) => { const f = ob(p).locator(`[data-obn="${k}"]`); await f.fill(String(v)); await f.press("Enter"); await W(p, 300); }, show = async (p, v) => { await ob(p).locator(`[data-obw="${v}"]`).click(); await W(p, 450); };
+const type = async (p, k, v) => { const f = ob(p).locator(`[data-obn="${k}"]`); await reveal(f); await f.fill(String(v)); await f.press("Enter"); await W(p, 300); }, show = async (p, v) => { await ob(p).locator(`[data-obw="${v}"]`).click(); await W(p, 450); };
 const rows = async p => { const o = {}; for (const r of await ob(p).locator(".obtab tbody tr").all()) { const c = await r.locator("td").allInnerTexts(); o[c[0].trim()] = Object.assign(pm(c[1]), { th: num(c[2]), chi: c[3] && num(c[3]), tip: await r.getAttribute("title") }); } return o; };
 const sheet = p => read(p, () => { const L = P().cols.filter(c => c.sheet === curSheet()); return { name: sheetName(curSheet()), n: drawGraphIds().length, figs: P().graphs.filter(g => g.fig).length, comm: L.map(c => c.comm || ""), cols: L.filter(c => c.name).map(c => [c.name, c.unit, c.txt ? Object.keys(c.txt).sort((a, b) => a - b).map(k => c.txt[k]) : c.data.filter(v => v != null)]) }; }), col = (s, n) => (s.cols.find(c => c[0] === n) || [])[2];
 const back = async p => { await p.locator(".tk", { hasText: /Confocal/ }).first().click(); await W(p, 500); };
 
 await page("An emitter of the NV scan: its projections, and the light within a radius", async p => {
-  await pickFiles(p, [NV]); await W(p, 1400); await openTest(p); await type(p, "cx", E.x + 0.05); await type(p, "cy", E.y - 0.04); await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400);
+  await pickFiles(p, [NV]); await W(p, 1400); await openTest(p); await type(p, "cx", E.x + 0.05); await type(p, "cy", E.y - 0.04); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400);
   check("the test opens on Lines, as before; Projections and Encircled energy beside it", await ob(p).locator('[data-obw="l"]').getAttribute("aria-pressed") === "true" && /Lines\s*Projections\s*Encircled energy/.test(await ob(p).locator(".obwhat").innerText())); const L = await rows(p), n0 = await read(p, () => P().log.length);
   await show(p, "p"); let S = await rows(p), t = await ob(p).innerText();
   check(`the sums down the columns and along the rows, fitted: ${S["Along x"].m} ± ${S["Along x"].e} and ${S["Along y"].m} ± ${S["Along y"].e} µm for an emitter of ${E.w1.toFixed(3)}`, ["Along x", "Along y"].every(k => Math.abs(S[k].m - E.w1) < 4 * S[k].e && S[k].th === 0.286) && await ob(p).locator(".obchart [data-obser]").count() === 2, J(S));
   check(`steadier than the lines: ± ${S["Along x"].e} against ± ${L["Along x"].e}`, S["Along x"].e < 0.8 * L["Along x"].e && S["Along y"].e < 0.8 * L["Along y"].e, J([L, S]));
   check("the level it is counted from said, with where it comes from", /Counted from 1\s?5\d\d ± \d+ c\/s, the mean of \d+ cells about the shape/.test(t), t);
+  await reveal(ob(p).locator('[data-obn="bg"]'));
   check("what only the lines have is put away: which lines, their length and the width averaged", !await ob(p).locator('[data-obl="x"]').isVisible() && !await ob(p).locator('[data-obn="aw"]').isVisible() && await ob(p).locator('[data-obn="bg"]').isVisible() && await ob(p).locator('[data-obs="ft"]').isVisible());
   await show(p, "e"); const R = await rows(p), h = R["50 %"], q = R["80 %"]; t = await ob(p).innerText();
   check(`half of its light within ${h.m} ± ${h.e} µm, four fifths within ${q.m} ± ${q.e}; a spot of ${E.w1.toFixed(3)} has ${R50.toFixed(3)} and ${R80.toFixed(3)}`, Math.abs(h.m - R50) < 4 * h.e && Math.abs(q.m - R80) < 4 * q.e && h.e < 0.01, J(R));
@@ -60,7 +61,7 @@ await page("An emitter of the NV scan: its projections, and the light within a r
 }, { timeout: 150000 });
 
 await page("A depth scan: projections along x and z; the averaged spot of a scan has the radii", async p => {
-  await pickFiles(p, [DEPTH]); await W(p, 1500); await openTest(p); await type(p, "w", 3); await type(p, "cx", 0.2); await type(p, "cy", -0.3); await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400);
+  await pickFiles(p, [DEPTH]); await W(p, 1500); await openTest(p); await type(p, "w", 3); await type(p, "cx", 0.2); await type(p, "cy", -0.3); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400);
   const e = ob(p).locator('[data-obw="e"]'); check("Encircled energy is off on a depth scan, its reason in the tooltip", await e.isDisabled() && /not round/.test(await e.getAttribute("title")));
   await show(p, "p"); const S = await rows(p), x = S["Along x"], z = S["Along z"]; check(`projections along x and z: ${x && x.m} ± ${x && x.e} and ${z && z.m} ± ${z && z.e} for a spot of 0.34 by 0.9; the theory's ${x && x.th} and ${z && z.th}`, x && z && Math.abs(x.m - 0.34) < 4 * x.e && Math.abs(z.m - 0.9) < 4 * z.e && x.th === 0.286 && z.th === 0.596, J(S));
   await pickFiles(p, [NV]); await W(p, 1400); await openTest(p).catch(() => 0); if (await ob(p).isHidden()) await openTest(p); await ob(p).locator('[data-obm="all"]').click(); for (let k = 0; k < 120; k++) { await W(p, 200); const t = await ob(p).locator('[data-obv="count"]').innerText(); if (t && !/Fitting/.test(t)) break; }

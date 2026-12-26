@@ -413,11 +413,11 @@ never code.
   fit it removes. The footer holds buttons only (the design system's rule: no loose text in a
   footer): how the fit is weighted is said by its switch, *Weight by Y error*, whose tooltip
   names the column, and *Fit every column…* is in Analyze › Fit and the Batch window.
-- **Readouts, not sentences** (slice 7). The range is its two fields, *From view*, *All* and a
-  readout of the points it holds ("81 points"); the suggestion is one word, *Suggested:* and the
+- **Readouts, not sentences** (slice 7). The range is its two fields, *View* and *All*, the points
+  it holds ("81 points") at the panel's head; the suggestion is one word, *Suggested:* and the
   model as a button, its reason the tooltip, and nothing while it is the model chosen.
-- **What Results reports is chosen before the fit**, as the design system's FitPanel has it:
-  *In the results* switches (confidence intervals, analysis of variance, correlation matrix,
+- **What Results reports is chosen in Results** (*Show*, since 26.12; before, as the design system's
+  FitPanel has it, *In the results* switches in the Fit window: eight switches far from what they changed): ticks (confidence intervals, analysis of variance, correlation matrix,
   covariance matrix, residual analysis; a peak fit adds every parameter), kept per browser.
   Intervals, correlation and residuals start on (what most readers look at); the analysis of
   variance and the covariance start off (what a statistician asks for). They choose what Results
@@ -1875,7 +1875,7 @@ All of it went; the rule is principle 8 and STATS_SPEC's decision 9, for every s
 - **Information hygiene**, the user's rule, is a principle now (above, and UX_SPEC §3.8), and
   this round applied it where they pointed. Results' parameter table is three columns (the
   parameter with its meaning as a tooltip, value, standard error). t and p, the interval and the
-  dependency are switches under *In the results*, off until chosen, each a column with a
+  dependency are in Results' *Show*, off until chosen, each a column with a
   heading. The packed second line under each parameter (`t 1538 · Prob > |t| < 0.0001 · 95% … ·
   dependency 0.9376`) is gone, and the peak table and the counting table lost theirs. The
   statistics beside the table keep what judges the fit (`statsBrief`). A setting is listed only
@@ -2655,7 +2655,7 @@ with its answer beside it (under it in the dock). Decisions:
   way into new data columns beside it, as the Fill dialog writes a series: one undo step, an
   entry in the original-data record naming the fit and the column read. They do not follow a later
   fit; the fitted values and residuals that do are slice 6's.
-- **In the results** has a *Find X/Y* switch, on, like the other parts: a person who never reads
+- **Results' Show** has *Find X/Y*, on, like the other parts: a person who never reads
   a fit at a value can put it away.
 
 ### 2026-10-29: the design system into the app, slice 10 (two displays)
@@ -3320,3 +3320,15 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A profile without numbers is a picture of a profile.** The X–Y lines' two profiles had their curve and nothing to read it by. They are small
   graphs now: ticks, numbers, titles as on the image (*x position (µm)*, *Dev1Ctr0 (10³ c/s)*), counts from zero, drawn at the panel's own
   width so the numbers keep their size. Pressing or dragging along one moves the other line. The objective test's charts have the same axes.
+
+### 2026-12-26: Fit, Peak fit, Peaks and Objective test without scrolling (FRAME_SPEC U.4, its second part)
+
+- **A form is read from its top, so its top is what is used.** The curve fit's form was twice the room it had because everything it could do was
+  in it, at the same size. What most fits need is a model, starts and a range; the rest is a row that says what it is set to.
+- **A fold that says its value costs nothing to leave closed.** *Weights: None* answers the question without a click; a closed heading alone
+  would hide a setting that changes the result.
+- **A switch belongs beside what it changes.** Which tables Results lists was set in another panel, before there were results.
+- **A row for a peak, not a card.** Four cards were 440 px and could not be compared; four rows are 120 px and the centres are in a column.
+  One open at a time, as only one has handles on the graph.
+- **Before there is a peak there is one task.** Greyed settings of a fit that cannot run yet are noise.
+- **Departures from the design system**: its FitPanel's *In the results*, its PeakFinder's boxed Search, its numbered steps 1, 2, 3.

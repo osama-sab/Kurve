@@ -436,9 +436,8 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .fnorg td.fa{white-space:nowrap}
 .gh.ghact{display:flex;align-items:center;gap:var(--sp-3)}
 .gh.ghact>.btn{margin-left:auto;font-weight:400}
-.fcons{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--sp-2) var(--sp-4);align-items:start;margin:var(--sp-4) 0}
+.fcons{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-2) var(--sp-4);align-items:start;margin:var(--sp-4) 0}
 .fcons textarea{font-family:var(--mono);font-size:var(--fs-body);min-height:3.2em;resize:vertical;width:100%}
-.fcons .lab{grid-column:2}
 .ws .srt{font-weight:700;color:var(--accent)}
 .ws thead td.lc.fxc{font-family:var(--mono);font-size:var(--fs-tab)}
 .ws thead td.lc.bad{color:var(--bad);box-shadow:inset 0 -2px 0 var(--bad)}
@@ -495,7 +494,27 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 /* Text bars in the Format dialog's label grid: the font on the first line, the rest after. */
 .pd-grp .frow>.tbar{row-gap:var(--sp-3)}
 .pd-grp .frow>.tbar>.fpbtn{flex:1 1 180px;max-width:260px}
-details.grp.pdcard{margin-bottom:var(--sp-3)}
+/* Folds one after another are one list (FRAME_SPEC U.4): a row each, its present value at the right, a line between. */
+details.grp.pdcard{margin:0}
+details.grp.pdcard>summary{padding-top:var(--sp-3);padding-bottom:var(--sp-3)}
+details.grp.pdcard>summary:focus-visible{outline-offset:-2px}
+details.grp.pdcard+details.grp.pdcard{margin-top:-1px;border-top-color:var(--rule-2);border-top-left-radius:0;border-top-right-radius:0}
+details.grp.pdcard:has(+ details.grp.pdcard:not([hidden])){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.folds{margin:var(--sp-4) 0}
+/* A laptop's screen: a parameter's meaning is its name's tooltip, and the folds stand closer. */
+@media (max-height:800px) and (min-width:861px){
+  .pgw .ptab.pg .pmean{display:none}
+  details.grp.pdcard>summary{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+  .folds{margin:var(--sp-3) 0}
+  .fitsum{margin:var(--sp-3) 0}
+  .fwhere{margin:var(--sp-3) 0}
+}
+.folds details.grp.pdcard>summary .sum{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folds details.grp.pdcard>.gb{padding:var(--sp-2) var(--sp-4) var(--sp-4)}
+.folds .gb>:first-child{margin-top:0}
+.folds .fcons{margin:0}
+.folds details.grp.pdcard .frow{margin-bottom:var(--sp-3)}
+.folds .gb>.chk+.chk,.folds .gb>.frow+.chk{margin-top:var(--sp-2)}
 details.grp.pdcard>summary .sum{display:inline-flex;align-items:center;gap:var(--sp-2)}
 details.grp.pdcard .frow{margin-bottom:0}
 .pdsw{display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid var(--rule)}
@@ -699,7 +718,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .mxob .fdt td,.mxob .fdt th{padding-left:var(--sp-2)}
 .mxob .fdt td:first-child,.mxob .fdt th:first-child{padding-left:0}
 .mxob [data-fdi]{cursor:pointer}
-.mxob .fdw .chk{display:flex;margin-top:var(--sp-2)}
+.mxob .fdw .chk{display:flex;margin-top:var(--sp-1)}
 /* Power (O.6): the scans, each with its laser power typed beside it. */
 .pwl{display:grid;grid-template-columns:minmax(0,1fr) 5.4em;gap:var(--sp-1) var(--sp-3);align-items:center}
 .pwl .chk{min-width:0}
@@ -710,7 +729,9 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .pwt td,.pwt th{padding-left:var(--sp-2)}
 .pwt td:first-child,.pwt th:first-child{padding-left:0}
 .mxob .obmd button{padding-left:var(--sp-2);padding-right:var(--sp-2)}
-.mxob .obset{border-top:1px solid var(--rule-2);padding-top:var(--sp-3)}
+.mxob>.obbtns{align-items:center}
+.mxob .obrow{display:flex;justify-content:space-between;gap:var(--sp-3)}
+.mxob>.folds{margin-top:var(--sp-1)}
 .obchip{display:inline-flex;align-items:center;gap:var(--sp-2);height:26px;padding:0 var(--sp-4);border:1px solid var(--rule);border-radius:var(--r-s);background:var(--btn-bg);color:var(--ink);font:inherit;cursor:pointer}
 .obchip:hover{background:var(--btn-bg-h)}
 .obchip i,.obtab td i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 auto}
@@ -726,8 +747,6 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .obtab td i{margin-right:var(--sp-2)}
 .obtab .n{text-align:right;padding-left:var(--sp-3)}
 .obtab td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
-.mxob .obd summary{cursor:pointer;color:var(--ink)}
-.mxob .obd[open] summary{margin-bottom:var(--sp-2)}
 .mxob .obd .obhint{margin:var(--sp-2) 0 0}
 .mximg[data-tool="place"][data-obgrab]{cursor:grab}
 .mxob .obmd{align-self:start}
@@ -748,7 +767,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .cmtab tbody:first-of-type .cmq th{padding-top:var(--sp-2)}
 .cmtab .cmd td{font-weight:600;border-bottom-color:var(--rule)}
 /* Every emitter (O.4): the averages, the widths drawn, the list that scrolls by itself. */
-.emlist{max-height:252px;overflow:auto;border:1px solid var(--rule-2);border-radius:var(--r-s)}
+.emlist{max-height:clamp(132px,calc(100vh - 690px),460px);overflow:auto;border:1px solid var(--rule-2);border-radius:var(--r-s)}
 .emlist .obtab th{position:sticky;top:0;background:var(--panel-2);z-index:1}
 .emlist .obtab td,.emlist .obtab th{padding-top:var(--sp-1);padding-bottom:var(--sp-1)}
 .emlist .obtab td:first-child,.emlist .obtab th:first-child{padding-left:var(--sp-2);width:24px}
@@ -946,7 +965,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .pair input[type=number]{width:74px}
 .actions{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center;margin:var(--sp-5) 0}
 .hint{color:var(--muted);font-size:var(--fs-tab);margin:var(--sp-3) 0 var(--sp-5)}
-.formula{font:var(--fs-head)/1.5 var(--serif);padding:var(--sp-4) var(--sp-5);background:var(--panel-2);border:1px solid var(--rule-2);border-radius:var(--r);margin:var(--sp-4) 0 var(--sp-5);overflow-x:auto;white-space:nowrap}
+.formula{font:var(--fs-head)/1.4 var(--serif);padding:var(--sp-2) var(--sp-5);background:var(--panel-2);border:1px solid var(--rule-2);border-radius:var(--r);margin:var(--sp-4) 0 var(--sp-5);overflow-x:auto;white-space:nowrap}
 .formula i{font-style:italic}
 .formula.user{white-space:normal}
 .ptab td.fx{white-space:nowrap}
@@ -978,6 +997,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .mp-l{position:relative}
 .mp-i{display:flex;align-items:center;gap:var(--sp-4);width:100%;padding:var(--sp-2) var(--sp-3);border:0;border-radius:var(--r-s);background:none;color:var(--ink);text-align:left;cursor:pointer}
 .mp-i:hover,.mp-i:focus{background:var(--hi);box-shadow:inset 3px 0 0 var(--accent);outline:none}
+.mp-i.best{background:var(--accent-soft)}
 .mp-i[aria-selected="true"] .mp-n{font-weight:600}
 .mp-i>.ic{flex:0 0 auto;color:var(--accent)}
 .mp-t{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1045,7 +1065,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .note .acts{margin-left:auto;display:flex;gap:var(--sp-3);flex:0 0 auto}
 .note .acts .btn{margin-top:0}
 .note p{flex:1 1 auto;min-width:0;align-self:center}
-.fitsum{display:flex;gap:var(--sp-4);align-items:center;flex-wrap:wrap;padding:var(--sp-4) var(--sp-4);border:1px solid var(--rule);border-radius:var(--r);margin:var(--sp-5) 0;background:var(--panel-2);font-size:var(--fs-tab)}
+.fitsum{display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);border:1px solid var(--rule);border-radius:var(--r);margin:var(--sp-4) 0;background:var(--panel-2);font-size:var(--fs-tab)}
 .fitsum>.ic{color:var(--ok)}
 .fitsum.stale>.ic{color:var(--warn)}
 .fitsum.bad>.ic{color:var(--bad)}
@@ -1061,7 +1081,6 @@ details.grp[open]>summary::before{transform:rotate(45deg);margin-top:calc(var(--
 details.grp>summary .sum{margin-left:auto;font-weight:400;color:var(--muted);font-size:var(--fs-tab);text-align:right}
 details.grp>.gb{padding:var(--sp-1) var(--sp-4) var(--sp-4)}
 /* Fit control and the iterations of a curve fit */
-details.fctl,details.flog{margin:var(--sp-5) 0}
 .fctl .frow{grid-template-columns:128px minmax(0,1fr);margin-bottom:var(--sp-4)}
 .fboot select{justify-self:start}.fbpk{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) 0}.fbpkc{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4)}.fbpkc select{width:auto}.fbpkc>label{color:var(--ink-2)}
 .fbootc{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4)}.fbootc input{width:5.5em;font-family:var(--mono)}.fbootc input.seed{width:7em}.fbootc>label{color:var(--ink-2)}
@@ -1081,11 +1100,15 @@ table.flog-t{border-collapse:collapse;font-size:var(--fs-cap);width:max-content;
 table.ptab{width:100%;border-collapse:collapse;font-size:var(--fs-tab)}
 /* The curve fit's parameter grid: one view at a time in the dock, every column when wide. */
 .pgw{container-type:inline-size}
-.pgseg{margin:0 0 var(--sp-2)}
+.pgh{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin:0 0 var(--sp-1);font-weight:600}
+.pgseg>button{min-height:24px;height:24px;padding-block:0}
 .ptab.pg [data-v]{display:none}
 .pgw[data-pgv="start"] .ptab.pg [data-v~="start"],.pgw[data-pgv="lim"] .ptab.pg [data-v~="lim"],.pgw[data-pgv="res"] .ptab.pg [data-v~="res"]{display:table-cell}
 .ptab.pg td.pgerr{color:var(--muted)}
 .ptab .pmean{font-size:var(--fs-cap);color:var(--muted);white-space:normal;line-height:1.25}
+.pgw:not([data-pgv="lim"]) .ptab.pg td[data-v="start"] input[type=text]{width:88px}
+.ptab.pg td[data-v="start"]:not(.fx){width:92px}
+@container (max-width:460px){ .ptab.pg .pmean{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px} .ptab.pg .pn{max-width:122px} }
 .ptab .plim{display:flex;align-items:center;gap:var(--sp-1)}
 .ptab .plim input[type=text]{min-width:0;flex:1}
 .ptab .prel{flex:none;min-width:24px;height:25px;padding:0 var(--sp-1);border:1px solid var(--rule);border-radius:var(--r-s);background:var(--btn-bg);color:var(--ink);font:var(--fs-body) var(--mono);cursor:pointer}
@@ -1107,16 +1130,39 @@ table.ptab{width:100%;border-collapse:collapse;font-size:var(--fs-tab)}
 .ptab td.fx{width:28px;text-align:center}
 .ptab input[type=text]{width:100%;height:25px;padding:0 var(--sp-3);text-align:right}
 .ptab .res{text-align:right;white-space:nowrap;color:var(--ink-2);font-size:var(--fs-tab)}
-.pcard{border:1px solid var(--rule);border-radius:var(--r);margin-bottom:var(--sp-4);background:var(--panel);overflow:hidden}
-.pcard.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.pcard-h{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);background:var(--panel-2);border-bottom:1px solid var(--rule-2);cursor:pointer;min-height:32px}
-.pcard-h strong{font-size:var(--fs-body);white-space:nowrap}
-.pcard-h .at{color:var(--muted);font-size:var(--fs-tab);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.pcard-h select{margin-left:auto;height:25px;max-width:150px;font-size:var(--fs-tab)}
-.pcard .ptab{margin:var(--sp-1) 0}
-.pcard.badrow{border-color:var(--bad)}
+/* The peaks of a peak fit as a list (FRAME_SPEC U.4): a row each, its centre, width and area; the one chosen is open under its row. */
+.plist{border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;background:var(--panel);margin:var(--sp-3) 0 0}
+.plh,.pcard-h{display:grid;grid-template-columns:minmax(0,1fr) 78px 60px 62px 26px;align-items:center;gap:var(--sp-2);padding:0 var(--sp-1) 0 var(--sp-2)}
+.plh{font-size:var(--fs-cap);color:var(--muted);font-weight:500;padding-block:var(--sp-1);border-bottom:1px solid var(--rule)}
+.plh span:not(:first-child),.pcard-h .pv{text-align:right;white-space:nowrap}
+.pcard{border-top:1px solid var(--rule-2)}
+.pcard:first-child,.plh+.pcard{border-top:0}
+.pcard.sel{box-shadow:inset 3px 0 0 var(--ctl-on)}
+.pcard-h{min-height:29px;cursor:pointer}
+.pcard-h:hover{background:var(--panel-3)}
+.pcard.sel .pcard-h{background:var(--accent-soft)}
+.pcard-h .pv{font:var(--fs-tab) var(--mono);overflow:hidden;text-overflow:ellipsis}
+.pcard-h .pv.w{grid-column:2/5}
+.pcn{display:flex;align-items:center;gap:var(--sp-2);min-width:0;height:27px;border:0;background:none;padding:0 var(--sp-1);color:var(--ink);font:500 var(--fs-body) var(--sans);text-align:left;cursor:pointer}
+.pcn::before{content:"";width:6px;height:6px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(-45deg);flex:none;margin-right:var(--sp-1)}
+.pcn[aria-expanded="true"]::before{transform:rotate(45deg);margin-top:-3px}
+.pcn .pl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcf{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4) var(--sp-1);font-size:var(--fs-tab)}
+.pcf input[type=text]{flex:1 1 60px;min-width:0;width:60px;height:26px}
+.pcf select{flex:1 1 110px;min-width:0;height:26px;font-size:var(--fs-tab)}
+.pcard .ptab{margin:0 0 var(--sp-2)}
+.pcard .ptab td.pn{padding-left:var(--sp-4)}
 .pcard.badrow .pcard-h{background:var(--bad-bg)}
-.pcard.badrow .pcard-h strong,.flag{color:var(--bad);font-weight:700}
+/* Two settings on one row: a peak fit's shape and baseline, and a finder's rule with its value. */
+.pkbs{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--sp-3);margin:var(--sp-3) 0}
+.pkbs select{width:100%;min-width:0}
+.pfkeep{display:flex;align-items:center;gap:var(--sp-3);margin:var(--sp-3) 0}
+.pfkeep input[type=text]{width:64px}
+.pfkeep label{flex:none}
+.pfkeep>label:first-child{width:52px}
+.pfkeep select{flex:0 1 auto;min-width:0}
+.pfkeep .lab{white-space:nowrap}
+.flag{color:var(--bad);font-weight:700}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto}
 .sw{display:inline-block;width:10px;height:10px;border-radius:var(--r-s);flex:0 0 auto;vertical-align:-1px}
 
@@ -1907,8 +1953,7 @@ button.fcs:hover:not(:disabled){border-color:var(--rule);background:var(--panel)
 .fsw-b [aria-pressed="true"]{border-color:var(--ctl-on);box-shadow:inset 0 0 0 1px var(--ctl-on);font-weight:600}
 .sumsw{width:16px;height:16px;border-radius:var(--r-s);display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .cbtn .cbl{font-weight:500;color:var(--ink);font-size:var(--fs-tab)}
-.pd-main>.pdcard{margin:var(--sp-2) 0 0}
-.pd-main>.pdcard>summary{padding-top:var(--sp-3);padding-bottom:var(--sp-3)}
+.pd-main>:not(.pdcard)+.pdcard{margin-top:var(--sp-4)}
 .pd-frames.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
 .pd-frames.g3 .pd-fr{padding:var(--sp-3) var(--sp-2) var(--sp-2);justify-content:flex-start}
 .pd-main>.pd-grp+.pdcard{margin-top:var(--sp-5)}
@@ -2078,9 +2123,9 @@ table.pdann{border-collapse:collapse;font-size:var(--fs-tab);width:100%;margin:v
 .pfrej{list-style:none;padding:0;margin:0 0 var(--sp-3)}
 #pane-peaks .fbar{margin:calc(var(--sp-4) * -1) calc(var(--sp-5) * -1) var(--sp-4);padding:var(--sp-3) var(--sp-4);position:sticky;top:calc(var(--sp-4) * -1);z-index:2;background:var(--panel);display:flex;align-items:center;gap:var(--sp-4);border-bottom:1px solid var(--rule)}
 #pane-peaks .fbar select{min-width:0;max-width:220px;flex:0 1 auto}
-.pkwhere{margin:0 0 var(--sp-5);padding:var(--sp-4) var(--sp-5);border:1px solid var(--rule);border-radius:var(--r);background:var(--panel-2,var(--panel))}
-.pkwhere h3.gh{margin:0 0 var(--sp-4)}
-.pkwhere .pair{flex-wrap:wrap;gap:var(--sp-3)}
+.pkwhere{margin:0 0 var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3)}
+.pkwhere .pfkeep{margin:0}
+.fwl{flex:none;width:52px;color:var(--ink)}
 .pkwhere .pkrng input{width:96px}
 .pkwhere .pkrb .btn[aria-pressed="true"]{border-color:var(--ctl-on);color:var(--ctl-on)}
 .pkwhere .twrap{margin-top:var(--sp-4)}
@@ -2119,12 +2164,17 @@ table.pdann{border-collapse:collapse;font-size:var(--fs-tab);width:100%;margin:v
 .sticky.pkfoot .btn.primary{min-width:64px}
 /* The Peaks pane has 14px of padding below: the footer sits on the window's edge, not above it. */
 @media (min-width:861px){ .sticky.pkfoot{bottom:calc(var(--sp-5) * -1);margin-bottom:calc(var(--sp-5) * -1)} }
-.fwhere{margin:var(--sp-5) 0 var(--sp-1)}
-.fwhere .pair{flex-wrap:wrap;row-gap:var(--sp-2)}
-.fwhere>label{align-self:start;padding-top:var(--sp-2)}
-.fwhere .pair input{flex:0 0 auto;width:78px}
+/* The head of the Fit panel: which fit, its points, the saved settings; then the column and the range, a row each. */
+.fithd{display:flex;align-items:center;gap:var(--sp-3)}
+.fithd .seg.full{flex:none}
+.fithd .fwn{margin-left:auto;color:var(--muted);font-size:var(--fs-tab);white-space:nowrap}
+.fwhere{margin:var(--sp-4) 0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.fwr{display:flex;align-items:center;gap:var(--sp-3)}
+.fwr>label:first-child{flex:none;width:52px}
+.fwr select{flex:1;min-width:0;max-width:260px}
+.fwr input[type=text]{flex:1 1 60px;min-width:44px;width:60px;max-width:7em}
+.fwr .btn{flex:none;padding-inline:var(--sp-3)}
 .sticky .fdone{margin-left:auto}
-.pcard-h .pname{flex:0 1 130px;min-width:60px;height:24px;font-size:var(--fs-tab);padding:var(--sp-1) var(--sp-3)}
 .fplrow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin:var(--sp-5) 0 var(--sp-1)}
 .fplrow>.lab{margin-right:var(--sp-2)}
 .fplc{border:1px solid var(--rule);background:var(--panel);border-radius:999px;padding:var(--sp-1) var(--sp-4);font:inherit;font-size:var(--fs-tab);cursor:pointer;color:var(--ink-2);line-height:1.5}
@@ -2357,7 +2407,6 @@ table.pdann{border-collapse:collapse;font-size:var(--fs-tab);width:100%;margin:v
 input[inputmode="decimal"]:not(.wsed)::placeholder{font-family:var(--sans)}
 .anarows input[type=text][inputmode="decimal"],.anarows input.seed{width:9em}
 /* The review had 5.5em here; 7em, the system's number field, shows a value such as 1550.25 whole. */
-.fwhere .pair input[type=text]{width:7em}
 select:not([multiple]):not([size]){width:auto;max-width:100%}
 .frow>select,.frow>input[type=text],.frow>.seg,.frow>.mbtn,.frow>.combo{justify-self:start}
 .frow>select{min-width:8em;max-width:16em}
@@ -19309,6 +19358,7 @@ function xExtent(xs){ const c=XEXT.get(xs); if(c) return c; let lo=Infinity, hi=
 function setFitRange(a,b){ const c=activeYCol(); if(!c) return; const m=S.fitRng||(S.fitRng={}), k=S.pid+":"+c.id, d=finalOf(c);
   if(a==null&&b==null) m[k]=null;
   else { const [lo,hi]=xExtent(d.x); if(a==null) a=lo; if(b==null) b=hi; m[k]={x0:Math.min(a,b),x1:Math.max(a,b),xu:d.xu||""}; }
+  const q=S.draft; if(q&&q.gi&&!(q.fixed||[]).some(Boolean)&&JSON.stringify(q.init)===q.gi&&fitPoints().length) guessDraft();   /* measured, not typed nor fitted: measured again on the points now in range */
   renderFit(); renderPlot(); renderStatusBar(); }
 function fitRange(){ const r=fitRngOf(activeYCol()); if(r) return [Math.min(r[0],r[1]),Math.max(r[0],r[1])];
   const [lo,hi]=ptsExtent(pointsAll()); return lo==null?[0,1]:[lo,hi]; }
@@ -25234,7 +25284,7 @@ function setupPlotDetails(){
   body.addEventListener("change",e=>{ const el=e.target; if(!el||el.dataset.pdfpl==null||S.readOnly||!P()) return;
     const arr=[...body.querySelectorAll("[data-pdfpl]")].filter(x=>x.checked).map(x=>x.dataset.pdfpl); pdSet("peakLabShow",arr); pdSet("peakLab",arr.length?"custom":"off"); renderPlotDetails(); });
   // Which kinds of text are open, kept across redraws (a stale toggle of one redrawn away is ignored).
-  body.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.isConnected||!d.dataset||d.dataset.pdcard==null) return; const s=S.pdOpen||(S.pdOpen=new Set()); if(d.open) s.add(d.dataset.pdcard); else s.delete(d.dataset.pdcard); },true);
+  document.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.isConnected||!d.dataset||d.dataset.pdcard==null) return; const s=S.pdOpen||(S.pdOpen=new Set()); if(d.open) s.add(d.dataset.pdcard); else s.delete(d.dataset.pdcard); },true);
   $("#pdFormats").onclick=e=>{ if(!P()) return; const btn=e.currentTarget; if(fpOpen&&fpOpen.btn===btn){ closeFontPicker(); return; }
     openStyleGallery(btn,(f=>{ const w=pdWk(); if(!w) return; Object.assign(w,styleFrom(f.fmt,w)); pdCommit(); renderPlotDetails(); toast(`The graph has the style "${f.name}".`,{action:"Undo",run:undo}); }),()=>S.plotPreview||pdBase()); };
   $("#pdAll").onclick=()=>{ if(S.readOnly) return; pdCommit(); formatEveryGraph(); };
@@ -32041,20 +32091,22 @@ function mxObSay(s,st){ if(!st.obOn||obWhy(s)) return ""; if(obAll(st)) return m
 const obHead=st=>`<div class="bch"><b>Objective test</b><span><button type="button" class="btn icon sm" data-oba="help" title="Help (F1)" aria-label="Help on the objective test">${ICON("help","sm")}</button><button type="button" class="btn icon sm" data-oba="close" title="Close" aria-label="Close">${ICON("x","sm")}</button></span></div>
     <span class="seg mini obmd" role="group" aria-label="What is tested"><button type="button" data-obm="one" aria-pressed="${obMd(st)==="one"}" title="A shape put on one emitter, the counts along the lines through it">One emitter</button><button type="button" data-obm="all" aria-pressed="${obMd(st)==="all"}" title="Every emitter of the scan found and fitted, its FWHM in a table, their averages">Every emitter</button><button type="button" data-obm="two" aria-pressed="${obMd(st)==="two"}" title="This scan beside another, of a second objective: the emitters of both, their widths and heights, and the difference with its interval">Compare</button><button type="button" data-obm="pow" aria-pressed="${obMd(st)==="pow"}" title="Scans of the same emitters at several laser powers: the counts of each against the power, how many it gives at most and the power that half saturates it">Power</button></span>`;
 const obNum=(i,k,l,tip,ph,un)=>`<label for="${i(k)}" class="tipd" title="${esc(tip)}">${l}</label><span class="obf"><input type="text" class="num" id="${i(k)}" data-obn="${k}" inputmode="decimal" autocomplete="off" spellcheck="false"${ph?` placeholder="${ph}"`:""}>${un?`<span class="lab">${un}</span>`:""}</span>`;
-const obNoiseHtml=(i,open)=>`<details class="obd" data-obd="noise"${open?" open":""}><summary data-obv="nz"></summary><div class="obg"><label for="${i("nz")}" class="tipd" title="Each point's error: from the cells' shot noise, √N, when the values are counts or a rate whose pixel time is known; else the scatter about the fit">Errors from</label><span class="obf"><select id="${i("nz")}" data-obs="noise">${SPOT_NOISE.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></span>${obNum(i,"t","Pixel time","How long each cell counted: from the scan's header when it says","","s")}</div></details>`;
-const obTheoryHtml=(i,open)=>`<details class="obd" data-obd="obj"${open?" open":""}><summary data-obv="th"></summary><div class="obg">${obNum(i,"ex","Excitation","The laser's wavelength","","nm")}${obNum(i,"em","Emission","The light detected: its wavelength, about the middle of what the filters pass","","nm")}${obNum(i,"na","NA","The objective's numerical aperture")}${obNum(i,"n","Refractive index","Of what the objective looks into: 1 for air, 1.33 for water, 1.52 for oil")}${obNum(i,"pin","Pinhole","Its diameter in Airy units (1.22 λ/NA of the emission, in the sample); past 50 it counts as open","","AU")}</div><p class="obhint" data-obv="thn"></p></details>`;
+// What is set once is folded, its present value on the fold (FRAME_SPEC U.4): the fit and the search, the errors, the objective.
+const obFold=(k,title,v,open,inner)=>`<details class="grp pdcard obd" data-obd="${k}"${open?" open":""}><summary>${title} <span class="sum" data-obv="${v}"></span></summary><div class="gb">${inner}</div></details>`;
+const obNoiseHtml=(i,open)=>obFold("noise","Errors","nz",open,`<div class="obg"><label for="${i("nz")}" class="tipd" title="Each point's error: from the cells' shot noise, √N, when the values are counts or a rate whose pixel time is known; else the scatter about the fit">Errors from</label><span class="obf"><select id="${i("nz")}" data-obs="noise">${SPOT_NOISE.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></span>${obNum(i,"t","Pixel time","How long each cell counted: from the scan's header when it says","","s")}</div>`);
+const obTheoryHtml=(i,open)=>obFold("obj",`<span data-obv="tht">Theory</span>`,"th",open,`<div class="obg">${obNum(i,"ex","Excitation","The laser's wavelength","","nm")}${obNum(i,"em","Emission","The light detected: its wavelength, about the middle of what the filters pass","","nm")}${obNum(i,"na","NA","The objective's numerical aperture")}${obNum(i,"n","Refractive index","Of what the objective looks into: 1 for air, 1.33 for water, 1.52 for oil")}${obNum(i,"pin","Pinhole","Its diameter in Airy units (1.22 λ/NA of the emission, in the sample); past 50 it counts as open","","AU")}</div><p class="obhint" data-obv="thn"></p>`);
 const obKeepFocus=(box,fn)=>{ const had=box.contains(document.activeElement)?document.activeElement.id:null; fn(); if(had){ const q=document.getElementById(had); if(q) q.focus({preventScroll:true}); } };
 function obFill(box,s,st,O,nz){ const f=(k,v)=>{ const q=box.querySelector(`[data-obn="${k}"]`); if(q&&document.activeElement!==q){ q.value=v==null?"":String(v); q.classList.remove("bad"); } }, put=(k,t)=>{ const q=box.querySelector(`[data-obv="${k}"]`); if(q&&q.textContent!==t) q.textContent=t; };
   f("t",nz.t); { const q=box.querySelector('[data-obs="noise"]'); if(q&&q.value!==nz.noise) q.value=nz.noise; }
   { const q=box.querySelector('[data-obn="t"]').closest(".obf"), h=nz.noise!=="rate"; q.hidden=h; q.previousElementSibling.hidden=h; }
-  put("nz",nz.noise==="rate"?(nz.t>0?`Errors: shot noise, ${fmt(nz.t,4)} s a cell`:"Errors: the pixel time is needed"):nz.noise==="counts"?"Errors: shot noise of counts":"Errors: from the scatter");
+  put("nz",nz.noise==="rate"?(nz.t>0?`Shot noise, ${fmt(nz.t,4)} s a cell`:"The pixel time is needed"):nz.noise==="counts"?"Shot noise of counts":"From the scatter");
   obFillTheory(box,s,O,"",""); }
 // The objective's numbers of a scan in their fields and what they give, in words; side "b" the scan compared with, head what stands before.
 function obFillTheory(box,s,O,side,head){ ["ex","em","na","n","pin"].forEach(k=>{ const q=[...box.querySelectorAll(`[data-obn="${k}"]`)].find(q=>(q.dataset.obside||"")===side); if(q&&document.activeElement!==q){ q.value=String(O.v[k]); q.classList.remove("bad"); } }); const put=(k,t)=>{ const q=box.querySelector(`[data-obv="${k}${side}"]`); if(q&&q.textContent!==t) q.textContent=t; };
-  const th=obTheory(O.v), nm=lenNm(s.xunit), wu=v=>nm?`${fmt(v/nm,3)} ${s.xunit}`:`${fmt(v,3)} nm`, h=head?`${head}NA ${fmt(O.v.na,4)}: `:"Theory: "; put("th",th.fail?h+th.fail:`${h}${wu(th.lat)} across, ${wu(th.ax)} along z`); put("thn",(O.src==="basic"?"Assumed until you type your objective's. ":O.src==="browser"?"The last typed in this browser. ":"Kept with this scan. ").trim()); }
+  const th=obTheory(O.v), nm=lenNm(s.xunit), wu=v=>nm?`${fmt(v/nm,3)} ${s.xunit}`:`${fmt(v,3)} nm`, h=head?`NA ${fmt(O.v.na,4)}: `:""; put("tht",head?`Theory, ${head}`:"Theory"); put("th",h+(th.fail?th.fail:`${wu(th.lat)}${head?"":" across"}, ${wu(th.ax)} along z`)); put("thn",(O.src==="basic"?"Assumed until you type your objective's. ":O.src==="browser"?"The last typed in this browser. ":"Kept with this scan. ").trim()); }
 function mxObDraw(id){ const box=mxPan(id,"mxob"); if(!box||box.hidden) return; const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; if(obAll(st)){ (({two:mxCmDraw,pow:mxPwDraw})[obMd(st)]||mxEmDraw)(id,box,s,st); return; } box.classList.remove("embusy"); const why=obWhy(s), p=obPref(), sh=obShapeOf(s), ro=S.readOnly, u=esc(s.xunit||""), i=k=>`ob_${id}_${k}`.replace(/\W/g,"_"), O=objOf(s.id), nz=st.obn||noiseStart(s);
   const drawn=st.roi&&st.roi.kind==="poly"&&st.roi.pts&&!st.roi.br, two=p.k==="rect"||p.k==="ellipse", L=obLinesOf(s,sh,true), sig=[s.id,why,p.k,u,drawn?1:0,ro,s.zunit,L.map(l=>l.k+l.label).join(","),darkMode()].join("|");
-  if(box._sig!==sig){ const had=box.contains(document.activeElement)?document.activeElement.id:null, open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, nzo=open("noise"), tho=open("obj"); box._sig=sig; box._r=null;
+  if(box._sig!==sig){ const had=box.contains(document.activeElement)?document.activeElement.id:null, open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, nzo=open("noise"), tho=open("obj"), seo=open("set"); box._sig=sig; box._r=null;
     const num=(...a)=>obNum(i,...a), only=(k,h)=>h.replace("<label ",`<label data-obonly="${k}" `).replace('<span class="obf"',`<span data-obonly="${k}" class="obf"`);
     box.innerHTML=obHead(st)+(why?`<p class="note">${esc(why)}</p>`:
     `<div class="obg"><label for="${i("shape")}">Shape</label><span class="obf"><select id="${i("shape")}" data-obs="k">${OB_SHAPES.map(([k,l])=>`<option value="${k}"${p.k===k?" selected":""}>${l}</option>`).join("")}</select>${p.k==="circle"||p.k==="square"?`<input type="text" class="num" id="${i("w")}" data-obn="w" aria-label="${p.k==="circle"?"Its diameter":"Its side"}${u?`, ${u}`:""}" title="${p.k==="circle"?"The circle's diameter":"The length of its side"}" inputmode="decimal" autocomplete="off">${u?`<span class="lab">${u}</span>`:""}`:""}</span>`
@@ -32062,15 +32114,13 @@ function mxObDraw(id){ const box=mxPan(id,"mxob"); if(!box||box.hidden) return; 
       `<label for="${i("pts")}" class="tipd" title="The corners in order, x and y from the centre, one a line">Corners${u?` (${u})`:""}</label><textarea id="${i("pts")}" data-obp rows="5" class="mono" spellcheck="false"></textarea><span></span><button type="button" class="btn sm" data-oba="drawn" title="The polygon drawn on the image with the Polygon or Freehand tool, its size and form kept, placed by a click"${drawn?"":" disabled"}>Take the one drawn</button>`:"")
     +(p.k==="circle"?"":num("turn","Turned","Anticlockwise; its handle on the image turns it too (Shift: by 15°)","","°"))
     +`<span class="tipd" title="Where it is on the scan: click the image, or type the place">Centre</span><span class="obf obxy"><input type="text" class="num" id="${i("cx")}" data-obn="cx" aria-label="Centre, ${esc(s.xname||"X")}" inputmode="decimal" autocomplete="off"><input type="text" class="num" id="${i("cy")}" data-obn="cy" aria-label="Centre, ${esc(s.yname||"Y")}" inputmode="decimal" autocomplete="off">${u?`<span class="lab">${u}</span>`:""}</span></div>
-    <div class="obbtns"><button type="button" class="btn sm obtog" data-oba="place" aria-pressed="false" title="A click on the image puts the shape there, a drag moves it, the arrows move it a cell (Shift ten, Alt a tenth)">Place by a click</button><button type="button" class="btn sm" data-oba="centre" title="Move the shape onto the centre of the spot inside it: Gaussian fits along both axes, until it stays">Centre on the spot</button></div>
-    <p class="obhint" data-obv="hint"></p>
+    <div class="obbtns"><button type="button" class="btn sm obtog" data-oba="place" aria-pressed="false" title="A click on the image puts the shape there, a drag moves it, the arrows move it a cell (Shift ten, Alt a tenth)">Place by a click</button><button type="button" class="btn sm" data-oba="centre" title="Move the shape onto the centre of the spot inside it: Gaussian fits along both axes, until it stays">Centre on the spot</button><span class="obhint" data-obv="hint" aria-live="polite"></span></div>
     <span class="seg mini obwhat" role="group" aria-label="What is shown of it">${OB_VWS.map(([k,l,t])=>{ const no=k==="e"&&emDeep(s); return `<button type="button" data-obw="${k}" aria-pressed="false" title="${esc(no?"Of a scan of the plane: along z a spot is not round, so a radius means nothing":t)}"${no?" disabled":""}>${l}</button>`; }).join("")}</span>
-    <div class="obh" data-obonly="l">Lines through its centre</div><div class="obchips" data-obonly="l" role="group" aria-label="Lines through its centre">${L.map(l=>`<button type="button" class="obchip" data-obl="${l.k}" aria-pressed="false" title="${l.k==="a"?"A line at any angle, anticlockwise from X: type it, or drag its end on the image":l.k==="l"||l.k==="s"?"Along the shape's own axis, turned with it":"Across the shape, along the scan's axis"}"><i style="background:${obCol(l.k)}"></i>${esc(l.label)}</button>`).join("")}</div>
+    <div class="obchips" data-obonly="l" role="group" aria-label="Lines through its centre">${L.map(l=>`<button type="button" class="obchip" data-obl="${l.k}" aria-pressed="false" title="${l.k==="a"?"A line at any angle, anticlockwise from X: type it, or drag its end on the image":l.k==="l"||l.k==="s"?"Along the shape's own axis, turned with it":"Across the shape, along the scan's axis"}"><i style="background:${obCol(l.k)}"></i>${esc(l.label)}</button>`).join("")}</div>
     <div class="obg" data-obv="angw">${num("ang","Angle","The free line's angle, anticlockwise from X","","°")}</div>
     <p class="obhint" data-obv="ct"></p><div class="obchart" data-obv="chart"></div><div data-obv="tab"></div><p class="obhint" data-obv="lev"></p>
     <div class="obbtns"><button type="button" class="btn sm primary" data-oba="plot" title="What is drawn as it is now on a sheet and a graph of their own: a copy that does not change with the scan (K)"${ro?" disabled":""}>Plot it</button><button type="button" class="btn sm" data-oba="copy" title="What is drawn and its numbers, to paste">Copy</button><button type="button" class="btn sm" data-oba="keep" title="Keep the shape here among the selections of the book (its ROI Manager), to measure it (T)"${ro?" disabled":""}>Keep the shape</button></div>
-    <div class="obg obset"><label data-obonly="lp" for="${i("fit")}" class="tipd" title="${esc(OB_FIT_TIP)}">Fit</label><span class="obf" data-obonly="lp"><select id="${i("fit")}" data-obs="ft">${OB_FITS.map(([k,l])=>`<option value="${k}"${p.ft===k?" selected":""}>${l}</option>`).join("")}</select></span>${only("l",num("aw","Averaged over","Each point the mean of the cells across the line over this width; empty: the cells on the line alone","a cell",u))}${only("pe",num("bg","Background","The level the light is counted from, a cell. Empty: the mean of the cells about the shape, out to one and a half times its size, a neighbour's left out","",esc(s.zunit||"")))}<span class="tipd" data-obonly="l" title="How far the lines run. The fit reads what is inside the shape either way">Length</span><span class="seg mini" data-obonly="l" role="group" aria-label="Length"><button type="button" data-obr="in" title="From one side of the shape to the other">Inside</button><button type="button" data-obr="all" title="From one edge of the scan to the other">Whole scan</button></span></div>
-    ${obNoiseHtml(i,nzo)}${obTheoryHtml(i,tho)}`);
+    <div class="folds">${obFold("set","Fit","sets",seo,`<div class="obg obset"><label data-obonly="lp" for="${i("fit")}" class="tipd" title="${esc(OB_FIT_TIP)}">Fit</label><span class="obf" data-obonly="lp"><select id="${i("fit")}" data-obs="ft">${OB_FITS.map(([k,l])=>`<option value="${k}"${p.ft===k?" selected":""}>${l}</option>`).join("")}</select></span>${only("l",num("aw","Averaged over","Each point the mean of the cells across the line over this width; empty: the cells on the line alone","a cell",u))}${only("pe",num("bg","Background","The level the light is counted from, a cell. Empty: the mean of the cells about the shape, out to one and a half times its size, a neighbour's left out","",esc(s.zunit||"")))}<span class="tipd" data-obonly="l" title="How far the lines run. The fit reads what is inside the shape either way">Length</span><span class="seg mini" data-obonly="l" role="group" aria-label="Length"><button type="button" data-obr="in" title="From one side of the shape to the other">Inside</button><button type="button" data-obr="all" title="From one edge of the scan to the other">Whole scan</button></span></div>`)}${obNoiseHtml(i,nzo)}${obTheoryHtml(i,tho)}</div>`);
     if(had){ const q=document.getElementById(had); if(q) q.focus({preventScroll:true}); } }
   if(why) return; const f=(k,v)=>{ const q=box.querySelector(`[data-obn="${k}"]`); if(q&&document.activeElement!==q){ q.value=v==null?"":String(v); q.classList.remove("bad"); } }, sel=(k,v)=>{ const q=box.querySelector(`[data-obs="${k}"]`); if(q&&q.value!==v) q.value=v; }, put=(k,t)=>{ const q=box.querySelector(`[data-obv="${k}"]`); if(q&&q.textContent!==t) q.textContent=t; }, n=v=>v==null?null:+(+v).toPrecision(6), at=v=>obAt(s,v);
   f("w",n(sh.w)); f("h",n(sh.h)); f("turn",n(sh.turn)); f("cx",st.ob&&at(st.ob.x)); f("cy",st.ob&&at(st.ob.y)); f("ang",n(p.ang)); f("aw",n(p.aw)); sel("k",p.k); sel("ft",p.ft); obFill(box,s,st,O,nz);
@@ -32078,6 +32128,8 @@ function mxObDraw(id){ const box=mxPan(id,"mxob"); if(!box||box.hidden) return; 
   box.querySelectorAll("[data-obl]").forEach(b=>b.setAttribute("aria-pressed",String(!!p.ln[b.dataset.obl]))); box.querySelectorAll("[data-obr]").forEach(b=>b.setAttribute("aria-pressed",String(p.run===b.dataset.obr))); box.querySelector('[data-oba="place"]').setAttribute("aria-pressed",String(st.tool==="place"));
   const vw=obVw(st); box.querySelectorAll("[data-obonly]").forEach(q=>{ q.hidden=!q.dataset.obonly.includes(vw); }); box.querySelectorAll("button[data-obw]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.obw===vw))); f("bg",obBg(st));
   box.querySelector('[data-obv="angw"]').hidden=vw!=="l"||!p.ln.a;
+  { const bg=obBg(st), ft=(OB_FITS.find(q=>q[0]===p.ft)||OB_FITS[0])[1], uu=s.xunit?" "+s.xunit:"", b=bg!=null?`background ${fmt(bg,4)}`:"background measured";
+    put("sets",capFirst(vw==="e"?b:[ft==="None"?"no fit":ft].concat(vw==="p"?[b]:[p.aw?`over ${fmt(p.aw,4)}${uu}`:"a cell wide"].concat(p.run==="all"?["whole scan"]:[])).join(", "))); }
   const R=obRun(id); box.querySelectorAll('[data-oba="centre"],[data-oba="plot"],[data-oba="copy"],[data-oba="keep"]').forEach(b=>{ b.disabled=!R||(ro&&(b.dataset.oba==="plot"||b.dataset.oba==="keep")); });
   put("hint",R?`${R.cells.toLocaleString("en")} cell${R.cells===1?"":"s"} inside`:"Click the scan to place it."); if(box._r===R&&R) return; box._r=R; const ch=box.querySelector('[data-obv="chart"]'), tb=box.querySelector('[data-obv="tab"]'), ct=box.querySelector('[data-obv="ct"]'); put("lev",R&&vw!=="l"?obLevSay(R,s):""); { const q=box.querySelector('[data-obn="bg"]'), L=R&&R.lev&&R.lev.own; q.placeholder=L?fmt(L.b,4):""; }
   if(R&&vw==="e"){ const E=R.ring; if(!E){ if(!R.lev.fail) return; } const bad=R.lev.fail||E.fail; ch.hidden=!!bad; ct.textContent=""; ch.innerHTML=bad?"":axTitled(obRingChart(R,s),`Radius${s.xunit?` (${s.xunit})`:""}`,[["Counts",60],["Light within",171]]); tb.innerHTML=bad?`<p class="note">${esc(bad)}</p>`:obRingTable(R,s); return; }
@@ -32182,15 +32234,14 @@ function emChart(st,s,rows){ const W=296, H=140, T=8, B=20, th=emTheory(s), Q=ro
   ["x","y"].forEach((k,j)=>{ const c=obCol(k); let a="", b="", e=""; Q.forEach(([q,i])=>{ const v=q["w"+k], s1=q["sw"+k], x=X(i)+(many?0:(j-0.5)*4.4); if(v<lo||v>hi) return; const o=emOn(st,q); if(o&&!many&&Y(v-s1)-Y(v+s1)>5) e+=`M${n1(x)},${n1(Y(Math.max(lo,v-s1)))}V${n1(Y(Math.min(hi,v+s1)))}`; const r=many?1.6:2.4, p=`M${n1(x-r)},${n1(Y(v))}a${r},${r} 0 1 0 ${2*r},0a${r},${r} 0 1 0 ${-2*r},0z`; if(o) a+=p; else b+=p; });
     g+=`<g data-emser="${k}">${e?`<path d="${e}" stroke="${c}" stroke-opacity=".6" fill="none"/>`:""}${b?`<path d="${b}" fill="none" stroke="${c}" stroke-opacity=".7"/>`:""}${a?`<path d="${a}" fill="${c}"/>`:""}</g>`; });
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="The emitters' FWHM by their numbers${th?", the theory's dashed":""}">${g}</svg>`; }
-const emSetHtml=i=>`<div class="obg obset"><label for="${i("fit")}" class="tipd" title="${esc(OB_FIT_TIP)}">Fit</label><span class="obf"><select id="${i("fit")}" data-obs="ft">${OB_FITS.filter(q=>["conf","peak","airy","lor"].includes(q[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></span>${obNum(i,"snr","Stands out by","A maximum of the scan counts as an emitter to fit when it stands this many times the noise above what is around it","","times the noise")}${obNum(i,"apart","Apart by","An emitter with another at least a tenth as bright nearer than this, in FWHMs, is left out of the averages","","FWHM")}</div>`;
-function emSetFill(box,p){ const f=(k,v)=>{ const q=box.querySelector(`[data-obn="${k}"]`); if(q&&document.activeElement!==q){ q.value=String(v); q.classList.remove("bad"); } }; f("snr",p.snr); f("apart",p.apart); const q=box.querySelector('[data-obs="ft"]'); if(q.value!==emFitOf()) q.value=emFitOf(); }
+const emSetHtml=(i,open)=>obFold("set","Fit and search","sets",open,`<div class="obg obset"><label for="${i("fit")}" class="tipd" title="${esc(OB_FIT_TIP)}">Fit</label><span class="obf"><select id="${i("fit")}" data-obs="ft">${OB_FITS.filter(q=>["conf","peak","airy","lor"].includes(q[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></span>${obNum(i,"snr","Stands out by","A maximum of the scan counts as an emitter to fit when it stands this many times the noise above what is around it","","times the noise")}${obNum(i,"apart","Apart by","An emitter with another at least a tenth as bright nearer than this, in FWHMs, is left out of the averages","","FWHM")}</div>`);
+function emSetFill(box,p){ { const q=box.querySelector('[data-obv="sets"]'), t=`${(OB_FITS.find(e=>e[0]===emFitOf())||OB_FITS[1])[1]}, ${fmt(p.snr,4)} × noise, ${fmt(p.apart,4)} FWHM apart`; if(q.textContent!==t) q.textContent=t; } const f=(k,v)=>{ const q=box.querySelector(`[data-obn="${k}"]`); if(q&&document.activeElement!==q){ q.value=String(v); q.classList.remove("bad"); } }; f("snr",p.snr); f("apart",p.apart); const q=box.querySelector('[data-obs="ft"]'); if(q.value!==emFitOf()) q.value=emFitOf(); }
 function mxEmDraw(id,box,s,st){ const p=obPref(), ro=S.readOnly, u=esc(s.xunit||""), i=k=>`ob_${id}_${k}`.replace(/\W/g,"_"), O=objOf(s.id), nz=st.obn||noiseStart(s), why=obWhy(s), xn=obAxis(s,"x"), yn=obAxis(s,"y"), sig=["all",s.id,why,u,ro,xn,yn,darkMode()].join("|");
-  if(box._sig!==sig){ obKeepFocus(box,()=>{ const open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, nzo=open("noise"), tho=open("obj"); box._sig=sig; box._r=null;
-    box.innerHTML=obHead(st)+(why?`<p class="note">${esc(why)}</p>`:`<p class="obhint" data-obv="count" aria-live="polite"></p><div data-obv="avg"></div>
-    ${emVwSeg(st)}<p class="obhint" data-obv="ct"></p>${EM_BLOCK}<div class="obg fdq" hidden><label for="${i("fdq")}" class="tipd" title="What is drawn at each emitter's place, and what the trend is fitted to">Shown</label><span class="obf"><select id="${i("fdq")}" data-obs="fdq"></select></span></div><div class="obchart" data-obv="chart"></div><div data-obv="mtab"></div><p class="obhint" data-obv="fds" hidden></p><details class="obd fdw" data-obd="fdw" hidden><summary data-obv="fdws"></summary><div data-obv="fdw"></div></details><div data-obv="list"></div>
+  if(box._sig!==sig){ obKeepFocus(box,()=>{ const open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, nzo=open("noise"), tho=open("obj"), seo=open("set"); box._sig=sig; box._r=null;
+    box.innerHTML=obHead(st)+(why?`<p class="note">${esc(why)}</p>`:`<div class="obrow"><p class="obhint" data-obv="count" aria-live="polite" style="margin:0"></p><p class="obhint" data-obv="chi" style="margin:0" title="The median of those counted. About 1 when the counts scatter about the fits as their errors say; well above 1 the emitters are not of the pattern fitted: try another"></p></div><div data-obv="avg"></div>
+    ${emVwSeg(st)}<p class="obhint" data-obv="ct"></p>${EM_BLOCK}<div class="obg fdq" hidden><label for="${i("fdq")}" class="tipd" title="What is drawn at each emitter's place, and what the trend is fitted to">Shown</label><span class="obf"><select id="${i("fdq")}" data-obs="fdq"></select></span></div><div class="obchart" data-obv="chart"></div><div data-obv="mtab"></div><p class="obhint" data-obv="fds" hidden></p><details class="grp pdcard obd fdw" data-obd="fdw" hidden><summary data-obv="fdws"></summary><div class="gb" data-obv="fdw"></div></details><div data-obv="list"></div>
     <div class="obbtns"><button type="button" class="btn sm primary" data-oba="plot" title="Every emitter with all that was measured, and the averages, on a sheet and a graph of their own: a copy that does not change with the scan (K)">Plot it</button><button type="button" class="btn sm" data-oba="copy" title="The table and the averages, to paste">Copy</button><button type="button" class="btn sm" data-oba="lines" title="The counts along the lines through the emitter chosen, in One emitter (Enter, or a double click on it)">Show its lines</button></div>
-    ${emSetHtml(i)}<p class="obhint" data-obv="chi" title="About 1 when the counts scatter about the fits as their errors say; well above 1 the emitters are not of the pattern fitted: try another. The middle one of those counted"></p>
-    ${obNoiseHtml(i,nzo)}${obTheoryHtml(i,tho)}`); }); }
+    <div class="folds">${emSetHtml(i,seo)}${obNoiseHtml(i,nzo)}${obTheoryHtml(i,tho)}</div>`); }); }
   if(why) return; obFill(box,s,st,O,nz); emSetFill(box,p);
   const E=emRun(id), R=E&&E.r, put=(k,h,html)=>{ const q=box.querySelector(`[data-obv="${k}"]`); if(html?q._h!==h:q.textContent!==h){ if(html){ q._h=h; q.innerHTML=h; } else q.textContent=h; } }, busy=!!st.emJob&&(!E||E.old), rows=R&&R.rows||[], n=rows.length, A=n?emAvg(st,s,rows):null, sel=emSel(st,rows);
   put("count",busy?`Fitting the emitters…${st.emJob.p>0?` ${Math.round(100*st.emJob.p)} %`:""}`:!R?"":R.fail?R.fail:n?`${n.toLocaleString("en")} emitter${n===1?"":"s"}, ${A.n.toLocaleString("en")} counted${R.whole?`. Most spots have a lobe beside them along ${obAxis(s,emDeep(s)||"y")}: each is taken as one`:""}`:`No emitter stands out by ${fmt(p.snr,3)} times the noise.`); box.classList.toggle("embusy",busy);
@@ -32281,16 +32332,16 @@ function cmChart(R,th){ const W=296, H=158, T=8, B=34, ks=["wx","wy"], v=q=>[R.p
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="The FWHM of the emitters compared, A beside B${th[0]||th[1]?", the theory's dashed":""}">${g}</svg>`; }
 const CM_ERR=nz=>nz.noise==="rate"?(nz.t>0?`shot noise, ${fmt(nz.t,4)} s a cell`:"the pixel time is needed"):nz.noise==="counts"?"shot noise of counts":"from the scatter";
 function mxCmDraw(id,box,s,st){ const p=obPref(), ro=S.readOnly, i=k=>`ob_${id}_${k}`.replace(/\W/g,"_"), why=obWhy(s), t0=why?null:cmOther(st,s), L=why?[]:cmList(s), nm=q=>cmNm(q.s), opt=q=>`<option value="${esc(q.s.id)}">${esc(nm(q))}</option>`, o1=L.filter(q=>!q.s.ana), o2=L.filter(q=>q.s.ana), sig=["two",s.id,why,ro,cmNm(s),darkMode(),t0&&t0.id,L.map(q=>q.s.id+nm(q)).join("|")].join("|");
-  if(box._sig!==sig){ obKeepFocus(box,()=>{ const open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, oa=open("obj"), ob=open("objb"); box._sig=sig; box._r=null; const ib=k=>i("b_"+k), side=(h,l,b)=>b?h.replace(/data-obn="/g,'data-obside="b" data-obn="').replace('data-obd="obj"','data-obd="objb"').replace('data-obv="th"','data-obv="thb"').replace('data-obv="thn"','data-obv="thnb"'):h;
+  if(box._sig!==sig){ obKeepFocus(box,()=>{ const open=k=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:!!(st.obd&&st.obd[k]); }, oa=open("obj"), ob=open("objb"), seo=open("set"); box._sig=sig; box._r=null; const ib=k=>i("b_"+k), side=(h,l,b)=>b?h.replace(/data-obn="/g,'data-obside="b" data-obn="').replace('data-obd="obj"','data-obd="objb"').replace('data-obv="th"','data-obv="thb"').replace('data-obv="tht"','data-obv="thtb"').replace('data-obv="thn"','data-obv="thnb"'):h;
     box.innerHTML=obHead(st)+(why?`<p class="note">${esc(why)}</p>`:`<div class="cmsides"><span class="cml"><i style="background:${cmCol(0)}"></i>A</span><b title="${esc(cmNm(s))}, the scan shown here">${esc(cmNm(s))}</b><span class="cml"><i style="background:${cmCol(1)}"></i>B</span><select id="${i("cmsid")}" data-obs="cmsid" aria-label="The scan it is compared with" title="The other objective's scan: any of this project's of the same plane">${t0?"":`<option value="">${L.length?"Choose the other scan":"No other scan"}</option>`}${o2.length?`<optgroup label="Scans">${o1.map(opt).join("")}</optgroup><optgroup label="Made from others">${o2.map(opt).join("")}</optgroup>`:o1.map(opt).join("")}</select></div>
     <p class="obhint" data-obv="count" aria-live="polite"></p><div class="cmwho" data-obv="who"><span class="seg mini" role="group" aria-label="The emitters compared"><button type="button" data-cms="all" title="All the emitters counted in each scan, as two groups">All counted</button><button type="button" data-cms="same" title="Only the emitters found in both scans, each compared with itself: how one emitter differs from the next no longer blurs the difference">The same in both</button></span></div><p class="obhint" data-obv="match"></p>
     <div data-obv="tab"></div><p class="obhint" data-obv="ci"></p>${emVwSeg(st,true)}<p class="obhint" data-obv="ct"></p><div class="obchart" data-obv="chart"></div><div data-obv="mtab"></div><p class="obhint" data-obv="cmone"></p>
     <div class="obbtns"><button type="button" class="btn sm primary" data-oba="plot" title="The comparison and every emitter in it on a sheet and a graph of their own: a copy that does not change with the scans (K)">Plot it</button><button type="button" class="btn sm" data-oba="copy" title="The comparison, to paste">Copy</button><button type="button" class="btn sm" data-oba="openb" title="B's own window on Every emitter, to look at its emitters and tick them in or out. A's are ticked in Every emitter here">B's emitters</button></div>
-    ${emSetHtml(i,"")}<p class="obhint" data-obv="nz2" title="Set in each scan's own Every emitter, under Errors"></p>
-    ${side(obTheoryHtml(i,oa),"A")}${side(obTheoryHtml(ib,ob),"B",true)}`); }); }
+    <p class="obhint" data-obv="nz2" title="Set in each scan's own Every emitter, under Errors"></p>
+    <div class="folds">${emSetHtml(i,seo)}${side(obTheoryHtml(i,oa),"A")}${side(obTheoryHtml(ib,ob),"B",true)}</div>`); }); }
   if(why) return; const q0=box.querySelector('[data-obs="cmsid"]'), val=t0?t0.id:""; if(q0.value!==val) q0.value=val; emSetFill(box,p);
   const put=(k,h,html)=>{ const q=box.querySelector(`[data-obv="${k}"]`); if(html?q._h!==h:q.textContent!==h){ if(html){ q._h=h; q.innerHTML=h; } else q.textContent=h; } }, hide=(k,v)=>{ box.querySelector(`[data-obv="${k}"]`).hidden=v; };
-  obFillTheory(box,s,objOf(s.id),"","A, "); box.querySelector('details[data-obd="objb"]').hidden=!t0; if(t0) obFillTheory(box,t0,objOf(t0.id),"b","B, ");
+  obFillTheory(box,s,objOf(s.id),"","A"); box.querySelector('details[data-obd="objb"]').hidden=!t0; if(t0) obFillTheory(box,t0,objOf(t0.id),"b","B");
   const R=cmRun(id); box.classList.toggle("embusy",!!R.busy); const none=!t0||R.busy&&!st.cmR||R.fail;
   put("count",!t0?(L.length?"Choose the scan to compare this one with.":`No other scan of the same plane${lenNm(s.xunit)?"":" and unit"} here. Import the other objective's.`):R.busy?`Fitting the emitters…${R.job&&R.job.p>0?` ${Math.round(100*R.job.p)} %`:""}`:R.fail?R.fail:`A ${R.onA.filter(Boolean).length} of ${R.A.length} counted, B ${R.onB.filter(Boolean).length} of ${R.B.length}`);
   put("nz2",t0?`Errors: A ${CM_ERR(st.obn||noiseStart(s))}; B ${CM_ERR(R.nzB||noiseStart(t0))}`:"");
@@ -32414,12 +32465,12 @@ function pwChart(st,s,r,rows){ const c=PW_U[pwU()], W=296, H=182, T=8, B=20, em=
   if(pw) g+=`<text x="${n1(Lm+5)}" y="${T+13}">×10${String(pw).split("").map(q=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[+q]).join("")}${s.zunit?" "+esc(s.zunit):""}</text>`; return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="The counts of each emitter above its background against the laser's power, its saturation curve, the background dashed">${g}</svg>`; }
 const pwOver=(v,d)=>v==null?"–":`> ${fmt(v,d||2)}`;
 function mxPwDraw(id,box,s,st){ const p=obPref(), ro=S.readOnly, i=k=>`ob_${id}_${k}`.replace(/\W/g,"_"), why=obWhy(s), O=objOf(s.id), nz=st.obn||noiseStart(s), sig=["pow",s.id,why,ro,darkMode()].join("|"), un=pwU();
-  if(box._sig!==sig){ obKeepFocus(box,()=>{ const open=(k,d)=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:st.obd&&k in st.obd?!!st.obd[k]:!!d; }, nzo=open("noise"), tho=open("obj"), so=open("pws",true); box._sig=sig; box._r=null; box._emk=null;
+  if(box._sig!==sig){ obKeepFocus(box,()=>{ const open=(k,d)=>{ const q=box.querySelector(`details[data-obd="${k}"]`); return q?q.open:st.obd&&k in st.obd?!!st.obd[k]:!!d; }, nzo=open("noise"), tho=open("obj"), so=open("pws",true), seo=open("set"); box._sig=sig; box._r=null; box._emk=null;
     box.innerHTML=obHead(st)+(why?`<p class="note">${esc(why)}</p>`:`<p class="obhint" data-obv="count" aria-live="polite"></p>
-    <details class="obd" data-obd="pws"${so?" open":""}><summary data-obv="pwh"></summary><div data-obv="pwl"></div></details>
+    <details class="grp pdcard obd" data-obd="pws"${so?" open":""}><summary data-obv="pwh"></summary><div class="gb" data-obv="pwl"></div></details>
     <div class="obchart" data-obv="chart" hidden></div><p class="obhint" data-obv="ct"></p><div data-obv="tab"></div><p class="obhint" data-obv="say"></p><div data-obv="list"></div>
     <div class="obbtns"><button type="button" class="btn sm primary" data-oba="plot" title="The counts of every emitter against the power, their curves and the numbers on a sheet and a graph of their own: a copy that does not change with the scans (K)">Plot it</button><button type="button" class="btn sm" data-oba="copy" title="The numbers and the counts, to paste">Copy</button></div>
-    ${emSetHtml(i)}${obNoiseHtml(i,nzo)}${obTheoryHtml(i,tho)}`); }); }
+    <div class="folds">${emSetHtml(i,seo)}${obNoiseHtml(i,nzo)}${obTheoryHtml(i,tho)}</div>`); }); }
   if(why) return; obFill(box,s,st,O,nz); emSetFill(box,p); const put=(k,h,html)=>{ const q=box.querySelector(`[data-obv="${k}"]`); if(html?q._h!==h:q.textContent!==h){ if(html){ q._h=h; q.innerHTML=h; } else q.textContent=h; } };
   const Q=pwRun(id), all=Q.all||[], R=Q.R, r=R&&R.r, ok=r&&!r.fail&&!Q.need&&!Q.fail, rows=emNow(st), on=t=>pwOn(st,s,t);
   { const h=all.length?`<div class="pwl"><span class="hd">Scans of the same emitters</span><span class="hd"><select id="${i("pwu")}" data-obs="pwu" aria-label="The unit of the laser power">${Object.keys(PW_U).map(k=>`<option value="${k}"${k===un?" selected":""}>${k}</option>`).join("")}</select></span>${all.map(q=>{ const t=q.s, v=pwOf(t), nm=cmNm(t); return `<label class="chk" title="${esc(nm)}${t.id===s.id?": the scan shown, whose emitters are followed":""}"><input type="checkbox" data-pws="${esc(t.id)}"${on(t)?" checked":""}${v==null?" disabled":""}> <span>${t.id===s.id?"<b>"+esc(nm)+"</b>":esc(nm)}</span></label><input type="text" class="num" data-pwp="${esc(t.id)}" aria-label="Laser power of ${esc(nm)}, ${un}" title="${t.pw==null&&v!=null?"Read from the scan's name or header; type another":"The laser power the scan was taken at: a number, or one with its unit, as 500 µW"}" inputmode="decimal" autocomplete="off" value="${esc(pwF(v))}"${ro?" readonly":""}>`; }).join("")}</div>`:"", q=box.querySelector('[data-obv="pwl"]'); if(q._h!==h){ const a=document.activeElement, k=q.contains(a)?a.dataset.pwp||a.dataset.pws||a.id:null, w=k&&(a.dataset.pwp?"pwp":a.dataset.pws?"pws":"id"), typed=w==="pwp"&&a.value!==a.defaultValue?a.value:null; q._h=h; q.innerHTML=h; if(k){ const b=w==="id"?document.getElementById(k):q.querySelector(`[data-${w}="${k}"]`); if(b){ if(typed!=null) b.value=typed; b.focus({preventScroll:true}); } } } }
@@ -35999,14 +36050,14 @@ function guessDraft(){
   if(!d.fixed||d.fixed.length!==m.params.length) d.fixed=m.params.map(()=>false);
   // A start typed as a formula is measured again, and kept.
   if(Array.isArray(d.initFx)&&d.initFx.length===m.params.length&&pts.length){ const [Xs,Ys]=fitXY(d); startsFx(d,m,Xs,Ys); }
+  d.gi=JSON.stringify(d.init);
 }
 function usedRange(pts){ if(!pts.length) return null; const xs=pts.map(q=>q.x); return [amin(xs),amax(xs)]; }
 function renderFitRangeOnly(){
-  const el=$("#fitRange"); if(!el||!P()) return;
-  const pts=fitPoints(), r=usedRange(pts);
-  el.innerHTML=pts.length
-    ? `Fits <strong>${pts.length}</strong> unmasked point${pts.length===1?"":"s"}, x ${esc(fmt(r[0],6))} to ${esc(fmt(r[1],6))}${fitRngOf(activeYCol())?" (the range above)":" (all the data)"}.`
-    : "No unmasked points in the range. Widen it, or unmask some points.";
+  const el=$("#fitRange"), n=$("#fwN"); if(!P()||!(el||n)) return;
+  const pts=fitPoints(), r=pts.length?usedRange(pts):null;
+  if(n){ n.textContent=`${pts.length} point${pts.length===1?"":"s"}`; n.title=r?`Fitted: x ${fmt(r[0],6)} to ${fmt(r[1],6)}${fitRngOf(activeYCol())?"":", all the data"}, masked points left out`:""; }
+  if(el) el.innerHTML=pts.length?"":noteHtml("warn","No unmasked points in the range.");
   renderStatusBar();
 }
 /* Which column the Fit window works on and the X range it fits: all the data, a range
@@ -36015,25 +36066,27 @@ function fitWhereHtml(){
   const ys=yCols(), c=activeYCol(); if(!c) return ""; const d=finalOf(c), v=fitRngOf(c), vr=viewRng(), xs=d.x.filter(Number.isFinite), ro=S.readOnly?" disabled":"";
   const same=v&&vr&&Math.abs(v[0]-vr[0])<=1e-9*Math.abs(vr[1]-vr[0])&&Math.abs(v[1]-vr[1])<=1e-9*Math.abs(vr[1]-vr[0]);
   if(!xs.length) return "";
-  return `<div class="frow fwhere">${ys.length>1?`<label for="fwCol">Column</label><select id="fwCol">${ys.map(y=>`<option value="${y.id}"${y===c?" selected":""}>${esc(specName(y))}</option>`).join("")}</select>`:""}
-    <label for="fwX0" class="tipd" title="The fit, and the search for peaks, use the points in this range: all the data unless you type a range or take the graph's view">Range</label><div class="pair"><input type="text" inputmode="decimal" id="fwX0" value="${v?esc(fmt(v[0],7)):""}" placeholder="${esc(fmt(amin(xs),6))}" aria-label="Fit from"${ro}><span class="lab">to</span><input type="text" inputmode="decimal" id="fwX1" value="${v?esc(fmt(v[1],7)):""}" placeholder="${esc(fmt(amax(xs),6))}" aria-label="Fit up to"${ro}><span class="lab">${esc(d.xu||"")}</span><button class="btn sm" id="fwView"${vr&&!same&&!S.readOnly?"":" disabled"} title="${vr?"The graph's view":"Zoom the graph first"}">From view</button><button class="btn sm" id="fwAll"${v&&!S.readOnly?"":" disabled"} title="All the data">All</button><span class="ro" id="fwN" title="Points in the range">${fitPoints().length} points</span></div></div>`; }
+  return `<div class="fwhere">${ys.length>1?`<div class="fwr"><label for="fwCol">Column</label><select id="fwCol">${ys.map(y=>`<option value="${y.id}"${y===c?" selected":""}>${esc(specName(y))}</option>`).join("")}</select></div>`:""}
+    <div class="fwr"><label for="fwX0" class="tipd" title="The fit, and the search for peaks, use the points in this range: all the data unless you type a range or take the graph's view">Range</label><input type="text" inputmode="decimal" id="fwX0" value="${v?esc(fmt(v[0],7)):""}" placeholder="${esc(fmt(amin(xs),6))}" aria-label="Fit from"${ro}><span class="lab">to</span><input type="text" inputmode="decimal" id="fwX1" value="${v?esc(fmt(v[1],7)):""}" placeholder="${esc(fmt(amax(xs),6))}" aria-label="Fit up to"${ro}><span class="lab">${esc(d.xu||"")}</span><button class="btn sm" id="fwView"${vr&&!same&&!S.readOnly?"":" disabled"} title="${vr?"The range the graph shows":"Zoom the graph first"}">View</button><button class="btn sm" id="fwAll"${v&&!S.readOnly?"":" disabled"} title="All the data">All</button></div></div>`; }
 function wireFitWhere(box){
   const cs=box.querySelector("#fwCol"); if(cs) cs.onchange=()=>goSpectrum(cs.value);
   const all=box.querySelector("#fwAll"); if(all) all.onclick=()=>setFitRange(null,null);
   const uv=box.querySelector("#fwView"); if(uv) uv.onclick=()=>{ const vr=viewRng(); if(vr) setFitRange(vr[0],vr[1]); };
   ["#fwX0","#fwX1"].forEach(id=>{ const el=box.querySelector(id); if(!el) return;
     el.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); el.blur(); } });
-    el.addEventListener("change",()=>{ const a0=box.querySelector("#fwX0").value.trim(), b0=box.querySelector("#fwX1").value.trim(), a=a0?parseNum(a0):null, b=b0?parseNum(b0):null;
-      if((a0&&a==null)||(b0&&b==null)){ toast("Type a number, or leave it empty for the end of the data."); renderFit(); return; }
-      if(a!=null&&a===b){ toast("The range has no width."); renderFit(); return; }
-      setFitRange(a,b); }); });
+    // After the event: a redraw inside it would take away the field the Tab is on its way to.
+    el.addEventListener("change",()=>{ const a0=box.querySelector("#fwX0").value.trim(), b0=box.querySelector("#fwX1").value.trim(), a=a0?parseNum(a0):null, b=b0?parseNum(b0):null, back=()=>{ el.value=el.defaultValue; };
+      if((a0&&a==null)||(b0&&b==null)){ toast("Type a number, or leave it empty for the end of the data."); back(); return; }
+      if(a!=null&&a===b){ toast("The range has no width."); back(); return; }
+      setTimeout(()=>setFitRange(a,b),0); }); });
   const dn=box.querySelector("#fitDone"); if(dn) dn.onclick=()=>{ closeWin("fit"); if(S.pfPreview){ S.pfPreview=null; renderPlot(); } };
   const rs=box.querySelector("#fitResid"); if(rs) rs.onchange=()=>togglePlot("resid");
   const bc=box.querySelector("#fitBandC"); if(bc) bc.onchange=()=>setPlotKey("bandConf",bc.checked,bc.checked?"showed the fit's confidence band":"hid the fit's confidence band");
   const bp=box.querySelector("#fitBandP"); if(bp) bp.onchange=()=>setPlotKey("bandPred",bp.checked,bp.checked?"showed the fit's prediction band":"hid the fit's prediction band");
   const pk=box.querySelector("#fitPkFill"); if(pk) pk.onchange=()=>setSeriesStyle("__peaks",{fill:pk.checked},pk.checked?"shaded the fitted peaks":"took the shading off the fitted peaks");
   const ap=box.querySelector("#pfAddMode"); if(ap) ap.onclick=()=>{ setMode(S.mode==="peak"?"zoom":"peak"); renderFit(); };
-  box.querySelectorAll("input[data-rshow]").forEach(i=>i.onchange=()=>setRShow(i.dataset.rshow,i.checked));
+  // A fold's words follow what is set in it.
+  box.onchange=()=>foldSums(box);
 }
 // The residual panel under the graph, switched where the fit is made.
 /* The residual panel (UX_SPEC 3.7): shown under a peak fit, not under a curve
@@ -36416,7 +36469,7 @@ function followFits(){
   return true; }
 function followSw(id,d){ const f=activeFit(), on=f&&(f.kind==="composite")===(S.fitMode==="peaks")?!!f.follow:!!d.follow;
   return `<label class="chk"><input type="checkbox" id="${id}"${on?" checked":""}${S.readOnly?" disabled":""}> <span class="tipd" title="Fit again, with these settings and from the last values, whenever the column's processing, data or mask change: a line in the log, no undo step of its own">Fit again when the data change</span></label>`; }
-function setFollow(d,v){ d.follow=!!v; const f=activeFit();
+function setFollow(d,v){ d.follow=!!v; const f=activeFit(), fs=$("#fcSum"); if(fs) fs.textContent=S.fitMode==="peaks"?(v?"Follows the data":"When asked"):fitCtlSum(fitCtl(d.ctl),!!v);
   if(f&&!f.batch&&(f.kind==="composite")===(S.fitMode==="peaks")&&!S.readOnly){ pushUndo(v?"fitting again when the data change":"keeping the fit as it is"); save({fit:Object.assign({},f,{follow:!!v,followTried:null,followFail:null})},v?"set the fit to be fitted again when its data change":"set the fit to stay as it is when its data change"); renderFit(); } }
 // The residuals' own figures, for the statistics beside the table.
 function diagStats(f){ if(f.xerr||!rShow().resid||!winOpen("res")) return []; const D=resDiag(f); if(!D) return [];
@@ -36551,13 +36604,13 @@ function reportHonestHtml(f){ if(!f) return ""; let h=""; const e2=t=>esc(String
 function setWeight(d,v){ if(String(v).startsWith("col:")){ d.weight="col"; d.wcol=String(v).slice(4); } else { d.weight=v==="yerr"||v==="counts"?v:"none"; d.wcol=null; } d.weighted=d.weight!=="none"; }
 // What the fit puts on the graph, set where it is made (the user had found no way to turn the shading off).
 function fitResidHtml(peaks){ const p=P(), on=!!p&&residOn(GP(),activeFit()||residHint()), cfg=p?plotCfg():{}, dis=S.readOnly||!p?" disabled":"", lv=confPct(confOf(activeFit()||{}));
-  return `<div class="fitshow" role="group" aria-label="On the graph"><span class="lab">On the graph</span>`
+  return `<div class="fitshow" role="group" aria-label="On the graph">`
     +`<label class="chk" title="Under the graph"><input type="checkbox" id="fitResid"${on?" checked":""}${dis}> Residuals</label>`
     +`<label class="chk" title="${lv}%, shaded"><input type="checkbox" id="fitBandC"${cfg.bandConf!==false?" checked":""}${dis}> Confidence band</label>`
     +`<label class="chk" title="${lv}%, dashed"><input type="checkbox" id="fitBandP"${cfg.bandPred?" checked":""}${dis}> Prediction band</label>`
     +(peaks?`<label class="chk"><input type="checkbox" id="fitPkFill"${((cfg.series||{}).__peaks||{}).fill!==false?" checked":""}${dis}> Fitted peaks shaded</label>`:"")+`</div>`; }
-/* What Results reports, chosen before the fit as switches under "In the results"
-   (the design system's FitPanel): the intervals, the analysis of variance, the
+/* What Results reports, chosen from its own Show button (FRAME_SPEC U.4; until 26.12 switches
+   of the Fit window's, eight of them, far from what they change): the intervals, the analysis of variance, the
    two matrices and the residual analysis, and for a peak fit every parameter.
    Results shows what is chosen open; the report and the copied table carry all
    of it. Kept per browser (kurve.rshow). */
@@ -36567,16 +36620,32 @@ function rShow(){ if(!S.rShow){ let o=null; try{ o=JSON.parse(localStorage.getIt
     S.rShow={}; for(const k in RSHOW_DEF) S.rShow[k]=o&&typeof o==="object"&&typeof o[k]==="boolean"?o[k]:RSHOW_DEF[k]; }
   return S.rShow; }
 function setRShow(k,v){ if(!(k in RSHOW_DEF)) return; rShow()[k]=!!v; try{ localStorage.setItem("kurve.rshow",JSON.stringify(S.rShow)); }catch(e){} renderResults(); }
-const rShowHtml=peaks=>{ const o=rShow(); return `<div class="fitshow" role="group" aria-label="In the results"><span class="lab">In the results</span>${(peaks?[["par","Every parameter"]]:[]).concat(RSHOW).map(([k,l])=>`<label class="chk"><input type="checkbox" data-rshow="${k}"${o[k]?" checked":""}> ${l}</label>`).join("")}</div>`; };
+// The menu of Results' Show button: what it lists, ticked while shown.
+const rShowItems=()=>{ const f=activeFit(), o=rShow(); return (f&&f.kind==="composite"?[["par","Every parameter"]]:[]).concat(RSHOW).map(([k,l])=>({label:l,checked:!!o[k],run:()=>setRShow(k,!rShow()[k])})); };
+/* The present values on the Fit panel's folds: how the points count, the intervals, what is drawn, when it is fitted again. */
+function fitHowSum(d){ const k=weightOf(d), a=[], col=k==="col"?colById(d.wcol):null, r=robOf(d);
+  if(k==="yerr"&&hasErr()) a.push("Y error, 1/σ²"); if(k==="counts") a.push("counting, 1/y"); if(k==="col") a.push(col?`column ${colLetter(col)}`:"a column that is gone");
+  if(r) a.push(r==="huber"?"Huber":"bisquare"); if(d.app&&appOf()) a.push("apparent fit"); if(d.xerr&&hasXErr()) a.push("X errors"); return esc(capFirst(a.join(", ")||"none")); }
+const fitIntSum=d=>`${confPct(confOf(d))}%${bootOf(d).on?", bootstrap":""}`;
+function fitGraphSum(peaks){ if(!P()) return ""; const cfg=plotCfg(), a=[]; if(residOn(GP(),activeFit()||residHint())) a.push("residuals"); if(cfg.bandConf!==false) a.push("confidence band"); if(cfg.bandPred) a.push("prediction band");
+  if(peaks&&((cfg.series||{}).__peaks||{}).fill!==false) a.push("shading"); return esc(capFirst(a.join(", ")||"nothing")); }
+const fitFollows=d=>{ const f=activeFit(); return f&&(f.kind==="composite")===(S.fitMode==="peaks")?!!f.follow:!!d.follow; };
 function fitModeSeg(){
-  return `<div class="seg full" role="group" aria-label="What to fit">
+  return `<div class="fithd"><div class="seg full" role="group" aria-label="What to fit">
     <button data-fmode="curve" aria-pressed="${S.fitMode==="curve"}" title="One model through the points in view">${ICON("chart")}<span>Curve fit</span></button>
-    <button data-fmode="peaks" aria-pressed="${S.fitMode==="peaks"}" title="Several peaks on a baseline, fitted together">${ICON("peak")}<span>Peak fit</span></button></div>`;
+    <button data-fmode="peaks" aria-pressed="${S.fitMode==="peaks"}" title="Several peaks on a baseline, fitted together">${ICON("peak")}<span>Peak fit</span></button></div>${activeYCol()?`<span class="fwn" id="fwN"></span>`:""}${S.fitMode!=="peaks"&&activeYCol()?`<button class="btn sm ghost" id="fitSets" aria-haspopup="menu" aria-expanded="false" title="Fit settings saved by name: use, save, rename or delete">Saved${ICON("chev","sm")}</button>`:""}</div>`;
 }
 /* A note (the design system's Note): one line, and its fixes as small buttons
    at its end. acts are [label, action, data]: the action is one of NOTE_ACTS,
    run by one listener for the page (setupNotes), so a note works wherever it
    is drawn; why is the whole text, the line's tooltip. */
+/* A fold (FRAME_SPEC U.4): what is set less often, closed until asked for, its present value on it, so nothing set is hidden. sum is
+   HTML, or a function that gives it: foldSums(box) writes those again after a field in the panel changes. Open ones are kept in
+   S.pdOpen (one listener, setupPlotDetails); o {id, open, tip, cls}. Folds stand in a .folds, one list. */
+const FOLD_SUM=new Map();
+function pfold(k,title,sum,inner,o){ o=o||{}; const fn=typeof sum==="function"; if(fn) FOLD_SUM.set(k,sum); else FOLD_SUM.delete(k);
+  return `<details class="grp pdcard${o.cls?" "+o.cls:""}" data-pdcard="${k}"${o.id?` id="${o.id}"`:""}${o.open||(S.pdOpen||new Set()).has(k)?" open":""}><summary${o.tip?` title="${esc(o.tip)}"`:""}>${title} <span class="sum">${fn?sum():sum}</span></summary><div class="gb">${inner}</div></details>`; }
+function foldSums(box){ box.querySelectorAll("details[data-pdcard]").forEach(q=>{ const fn=FOLD_SUM.get(q.dataset.pdcard), s=fn&&q.querySelector("summary .sum"); if(s) s.innerHTML=fn(); }); }
 const NOTE_EDIT=new Set(["fitagain","guess","mask","pkfind","import"]);
 const noteHtml=(level,text,raw,acts,why)=>`<div class="note ${level==="info"?"":level}"${level==="bad"?' role="alert"':""}>${ICON(level==="info"?"info":level==="ok"?"check":"alert")}<p${why&&why!==text?` title="${esc(why)}"`:""}>${raw?text:esc(text)}</p>${acts&&acts.length?`<span class="acts">${acts.map(([l,a,dat])=>`<button type="button" class="btn sm" data-nact="${a}"${Object.entries(dat||{}).map(([k,v])=>` data-${k}="${esc(v)}"`).join("")}${S.readOnly&&NOTE_EDIT.has(a)?" disabled":""}>${esc(l)}</button>`).join("")}</span>`:""}</div>`;
 // A fit's fixes, from wherever its note is: the Fit window opens on the fit's kind first.
@@ -36609,10 +36678,17 @@ function fitSummary(f,more){
   const st=f.stats||{}, w=fitWarnings(f), stale=w.some(x=>x.kind==="stale"), bad=w.some(x=>x.level==="bad");
   const head=stale?"Out of date":st.converged===false?"Did not converge":bad?"Fitted, with problems":"Fitted";
   const notes=w.filter(x=>x.kind!=="stale").length;
-  return `<div class="fitsum${stale?" stale":bad?" bad":""}">${ICON(stale||bad?"alert":"check")}<div class="grow"><strong>${head}</strong> · R² ${esc(fmt(st.R2,5))} · reduced χ² ${esc(fmt(st.redChi2,4))}${
-    stale?`<div class="lab">${esc(fitStale(f))}</div>`:notes?`<div class="lab">${notes} note${notes===1?"":"s"}</div>`:""}</div><button class="btn sm" data-go-res>${ICON("table","sm")}Results</button>${more||""}</div>`;
+  return `<div class="fitsum${stale?" stale":bad?" bad":""}">${ICON(stale||bad?"alert":"check")}<div class="grow"><strong>${head}</strong> · R² ${esc(fmt(st.R2,5))} · <span title="Reduced χ²">χ²/ν ${esc(fmt(st.redChi2,4))}</span>${
+    stale?`<div class="lab">${esc(fitStale(f))}</div>`:notes?`<div class="lab">${notes} note${notes===1?"":"s"}</div>`:""}</div><button class="btn sm" data-go-res>Results</button>${more||""}</div>`;
 }
-function renderFit(){
+/* The panel is drawn again after nearly every change; the keys stay where they were, in the field they had come to, with what was
+   typed there (typing a range's first number and Tab used to leave the keys on the window, and the second number went nowhere). */
+function renderFit(){ const box=$("#pane-fit"), a=document.activeElement, ev=window.event; if(!box||!a||!box.contains(a)){ renderFit0(); return; }
+  const k=Object.keys(a.dataset||{})[0], sel=a.id?`#${CSS.escape(a.id)}`:k?`[data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${CSS.escape(a.dataset[k])}"]`:null, txt=a.matches("input[type=text]")&&!(ev&&ev.type==="change"&&ev.target===a), v=txt?[a.value,a.defaultValue,a.selectionStart,a.selectionEnd]:null;
+  renderFit0(); const el=sel&&box.querySelector(sel); if(!el||el===document.activeElement||(document.activeElement&&document.activeElement!==document.body&&document.activeElement.id!=="w-fit"&&!box.contains(document.activeElement))) return;
+  const own=v&&v[0]!==v[1]; if(own) el.value=v[0]; el.focus({preventScroll:true}); if(v) try{ if(!own&&el.value!==v[1]) el.select(); else el.setSelectionRange(v[2],v[3]); }catch(e){}   /* filled meanwhile (the range's other end): selected, as on tabbing in */
+  if(own) el.addEventListener("blur",()=>{ if(el.isConnected&&el.value===v[0]) el.dispatchEvent(new Event("change",{bubbles:true})); },{once:true}); }
+function renderFit0(){
   const box=$("#pane-fit"), p=P();
   renderTabMarks(); renderResults(); renderStatusBar();
   if(!p){ box.innerHTML=`<p class="nothing">Open or create a project to fit a model.</p>`; return; }
@@ -36623,7 +36699,7 @@ function renderFit(){
     box.querySelectorAll("[data-go-res]").forEach(b=>b.onclick=()=>showDrawer("res"));
   };
   if(!pointsAll().length){
-    box.innerHTML=top+noteHtml("info","No data to fit yet.",false,[["Import…","import"]],"Import a file, drop one on the window, or paste two columns into the worksheet; then come back here to fit it.");
+    box.innerHTML=fitModeSeg()+noteHtml("info","No data to fit yet.",false,[["Import…","import"]],"Import a file, drop one on the window, or paste two columns into the worksheet; then come back here to fit it.");
     wire(); return;
   }
   if(S.fitMode==="peaks"){ renderPeakFit(box,p,top); wire(); return; }
@@ -36637,7 +36713,6 @@ function renderFit(){
   const [xuC,yuC]=dataUnits();
   const uC=t=>t?` <span class="unit">(${esc(t)})</span>`:"";
   let h=top;
-  h+=`<div class="gh ghact">Model<button class="btn sm ghost" id="fitSets" aria-haspopup="menu" aria-expanded="false" title="Fit settings saved by name: use, save, rename or delete">Saved settings${ICON("chev","sm")}</button></div>`;
   const ord=polyOrderOf(d.model), fromFit=m.user&&!inProj&&!lib.some(q=>"u:"+q.id===d.model);
   h+=`<div class="mrow"><button type="button" class="mbtn" id="model" aria-haspopup="listbox" aria-expanded="false" aria-label="Model: ${esc(m.name)}" title="Choose the model from the list, by kind or by searching"${ro}>${modelSketch(m)}<span class="mb-n">${esc(m.listAs||m.name)}${fromFit?" (from the fit)":""}</span>${ICON("chev","sm")}</button>`+
     (ord?`<label class="mord" title="The polynomial's order: its highest power of x"><span>Order</span><select id="polyOrder"${ro}>${[1,2,3,4,5,6,7,8,9,10].map(k=>`<option value="${k}"${k===ord?" selected":""}>${k}</option>`).join("")}</select></label>`:"")+
@@ -36646,28 +36721,24 @@ function renderFit(){
   { const sg=suggestModel(); if(MODELS[sg.id]&&!S.readOnly&&d.model!==sg.id) h+=`<div class="lab msugg">Suggested:<button type="button" class="btn sm" id="useSugg" title="${esc(capFirst("the data "+sg.why))}">${esc(MODELS[sg.id].name)}</button></div>`; }
   h+=`<div class="formula${m.user?" user":""}">${m.formula}</div>`;
   if(m.user) h+=`<div class="actions ufacts">${inProj?`<button class="btn sm" id="ufEdit"${ro}>${ICON("edit","sm")}Edit…</button><button class="btn sm ghost" id="ufDup"${ro}>${ICON("copy","sm")}Duplicate</button><button class="btn sm ghost" id="ufDel"${ro}>${ICON("trash","sm")}Delete</button>`:`<button class="btn sm" id="ufDup"${ro}>${ICON("edit","sm")}Edit a copy…</button><span class="lab">${lib.some(q=>"u:"+q.id===d.model)?"From this browser's library: fitting adds it to the project.":"No longer in this project: the fit keeps its own copy."}</span>`}</div>`;
-  h+=`<div class="gh">Parameters</div>`;
   h+=paramGridHtml(d,m,f,sameModel,ro);
-  { const C=consOf(d,m); h+=`<div class="fcons"><label for="fitCons" class="tipd" title="One a line: a = a formula of the other parameters (a follows them), or a < b, a ≤ b (b stays above a). # begins a note.">Constraints</label><textarea id="fitCons" rows="2" spellcheck="false" autocomplete="off" placeholder="b = 2*a + 1&#10;w1 &lt; w2"${ro}>${esc(d.cons||"")}</textarea><div class="lab" id="fitConsHint" role="status">${C?C.err?`<span class="rbad">${esc(consErr(C))}</span>`:esc(consHint(C,m.params)):""}</div></div>`; }
-  h+=`<div class="gh">Options</div>`;
-  h+=weightSel("wt",d);
-  h+=robSel("fitRob",d);
-  h+=followSw("fitFollow",d);
-  { const A=appOf(); if(A||d.app) h+=`<label class="chk"><input type="checkbox" id="fitApp"${d.app&&A?" checked":""}${S.readOnly||!A?" disabled":""}> <span class="tipd" title="${esc(A?`Fit ${appText(A)}, as the points look on this graph's logarithmic ${A.x&&A.y?"axes":"axis"}: a straight line then fits a straight line on the graph. The parameters, R² and χ² are in those terms.`:"The graph has no logarithmic axis now")}">Apparent fit</span></label>`; }
-  if(hasXErr()) h+=`<label class="chk"><input type="checkbox" id="wtx"${d.xerr?" checked":""}${S.readOnly?" disabled":""}> <span class="tipd" title="Orthogonal distance regression: each point's true X is fitted too, within its X error, so the curve is not pulled flat by errors in X, and the parameters' errors include them. Without Y errors, the scatter in Y is found from the fit.">Include the X errors</span></label>`;
-  h+=fitResidHtml();
-  h+=confHtml(d);
-  h+=bootHtml("fit",d);
-  h+=rShowHtml(false);
-  h+=`<div class="range" id="fitRange"></div>`;
-  h+=fitCtlHtml(d);
+  h+=`<div id="fitRange"></div>`;
   if(S.fitError) h+=noteHtml("bad",S.fitError);
-  // Remove fit sits with the fit it removes, so the buttons below keep to one row in the dock.
-  if(f) h+=fitSummary(f,`<button class="btn sm ghost" id="clrFit"${rb}>Remove fit</button>`);
+  if(f) h+=fitSummary(f,`<button class="btn sm ghost icon" id="clrFit"${rb} title="Remove the fit" aria-label="Remove the fit">${ICON("trash","sm")}</button>`);
+  // What is set less often, each fold with its present value (FRAME_SPEC U.4).
+  h+=`<div class="folds">`;
+  { const A=appOf(); h+=pfold("fit-how","Weights",()=>fitHowSum(d),weightSel("wt",d)+robSel("fitRob",d)
+      +(A||d.app?`<label class="chk"><input type="checkbox" id="fitApp"${d.app&&A?" checked":""}${S.readOnly||!A?" disabled":""}> <span class="tipd" title="${esc(A?`Fit ${appText(A)}, as the points look on this graph's logarithmic ${A.x&&A.y?"axes":"axis"}: a straight line then fits a straight line on the graph. The parameters, R² and χ² are in those terms.`:"The graph has no logarithmic axis now")}">Apparent fit</span></label>`:"")
+      +(hasXErr()?`<label class="chk"><input type="checkbox" id="wtx"${d.xerr?" checked":""}${S.readOnly?" disabled":""}> <span class="tipd" title="Orthogonal distance regression: each point's true X is fitted too, within its X error, so the curve is not pulled flat by errors in X, and the parameters' errors include them. Without Y errors, the scatter in Y is found from the fit.">Include the X errors</span></label>`:"")); }
+  { const C=consOf(d,m), n=C&&!C.err?C.order.length:0; h+=pfold("fit-cons","Constraints",C&&C.err?`<span class="rbad">Not read</span>`:n?`${n} line${n===1?"":"s"}`:"None",`<div class="fcons"><label for="fitCons" class="tipd" title="One a line: a = a formula of the other parameters (a follows them), or a < b, a ≤ b (b stays above a). # begins a note." hidden>Constraints</label><textarea id="fitCons" rows="2" aria-label="Constraints" title="One a line: a = a formula of the other parameters (a follows them), or a < b, a ≤ b (b stays above a). # begins a note." spellcheck="false" autocomplete="off" placeholder="b = 2*a + 1&#10;w1 &lt; w2"${ro}>${esc(d.cons||"")}</textarea><div class="lab" id="fitConsHint" role="status">${C?C.err?`<span class="rbad">${esc(consErr(C))}</span>`:esc(consHint(C,m.params)):""}</div></div>`,{open:!!(C&&C.err)}); }
+  h+=pfold("fit-int","Intervals",()=>fitIntSum(d),confHtml(d)+bootHtml("fit",d));
+  h+=pfold("fit-graph","On the graph",()=>fitGraphSum(false),fitResidHtml());
+  h+=fitCtlHtml(d);
   h+=fitLogHtml(d);
+  h+=`</div>`;
   const odr=d.xerr&&hasXErr();
   h+=`<div class="sticky">${run?`<button class="btn primary" id="fitStop" title="Stop the fit: its last values become the starting values, and Fit carries on from them"${run.stop?" disabled":""}>${ICON("stop")}${run.stop?"Stopping…":"Stop"}</button>`:`<button class="btn primary" id="doFit"${ro} title="Fit (Ctrl+Enter)">${ICON("play")}Fit</button>`}<button class="btn" id="doStep"${rb||(odr?" disabled":"")} title="${odr?"One step is for the Levenberg–Marquardt fit: untick Include the X errors to take one":"One step of the fit from the starting values; the result becomes the new starting values"}">1 iteration</button><button class="btn" id="doGuess"${rb} title="Measure the starting values from the data in view">Guess</button><button class="btn ghost fdone" id="fitDone" title="Close the Fit window; the fit stays on the graph and in Results">Done</button></div>`;
-  box.innerHTML=h; renderFitRangeOnly(); wire();
+  box.innerHTML=h; wire(); renderFitRangeOnly();
   { const mb=$("#model"); mb.onclick=()=>{ if(fpOpen&&fpOpen.btn===mb){ closeFontPicker(); return; }
       openModelPicker(mb,d.model,v=>chooseModel(v),{fromFit:fromFit?{id:d.model,m}:null}); };
     const po=$("#polyOrder"); if(po) po.onchange=()=>chooseModel(polyIdOf(+po.value),"#polyOrder"); }
@@ -36708,13 +36779,14 @@ function renderFit(){
    updates its group in place: redrawing the form on change would take away
    the field the user has just tabbed to. */
 function fitCtlHtml(d){ const c=fitCtl(d.ctl), odr=d.xerr&&hasXErr(), ro=S.readOnly?" disabled":"", def=c.maxIter===FIT_CTL.maxIter&&c.tol===FIT_CTL.tol;
-  return `<details class="grp fctl" id="fitCtl"${S.fcOpen?" open":""}><summary>Fit control<span class="sum" id="fcSum">${fitCtlSum(c)}</span></summary><div class="gb">
+  return `<details class="grp pdcard fctl" id="fitCtl"${S.fcOpen?" open":""}><summary>Fit control<span class="sum" id="fcSum">${fitCtlSum(c,fitFollows(d))}</span></summary><div class="gb">
     <div class="frow"><label class="tipd" title="Include the X errors (above) fits by orthogonal distance regression; otherwise Levenberg–Marquardt">Method</label><span class="fcm">${odr?"Orthogonal distance regression":"Levenberg–Marquardt"}</span></div>
     <div class="frow"><label for="fcIter" class="tipd" title="Where a fit that has not settled stops, with a note in Results; Fit again carries on from there">Iterations, at most</label><input type="text" inputmode="numeric" id="fcIter" value="${c.maxIter}"${ro}></div>
     <div class="frow"><label for="fcTol" class="tipd" title="The fit has settled when a step lowers χ² by less than this fraction of it, or moves no parameter by more than one part in 10¹⁰">Tolerance</label><input type="text" inputmode="decimal" id="fcTol" value="${esc(String(c.tol))}"${ro}></div>
     <button type="button" class="btn sm ghost" id="fcDef"${def?" hidden":""}${ro}>Back to ${FIT_CTL.maxIter} iterations and ${FIT_CTL.tol}</button>
+    ${followSw("fitFollow",d)}
   </div></details>`; }
-const fitCtlSum=c=>`${c.maxIter} iterations · tolerance ${c.tol}`;
+const fitCtlSum=(c,fol)=>fol?`${c.maxIter} iterations, follows the data`:`${c.maxIter} iterations, to ${c.tol}`;
 /* The parameter grid (ux/spec/FIT_SPEC.md, slice 2): each parameter with its
    unit and meaning; its start and Fix; its lowest and highest values, each
    "or equal" (≤) or strict (<), over the model's own; the fitted value with
@@ -36722,7 +36794,7 @@ const fitCtlSum=c=>`${c.maxIter} iterations · tolerance ${c.tol}`;
    keeps the limits in d.lim ({lo, hi, slo, shi}: a number, null for the
    model's own, false for none) and the digits in d.dig; a fit stores both.
    A narrow window (the dock) shows one view at a time; a wide one, all. */
-const PG_VIEWS=[["start","Starting values"],["lim","Limits"],["res","Results"]];
+const PG_VIEWS=[["start","Start"],["lim","Limits"],["res","Fitted"]];
 function draftLims(d,m){ const n=m.params.length, ok=a=>Array.isArray(a)&&a.length===n;
   const L=d.lim&&ok(d.lim.lo)&&ok(d.lim.hi)?d.lim:{lo:new Array(n).fill(null),hi:new Array(n).fill(null)};
   if(!ok(L.slo)) L.slo=new Array(n).fill(false); if(!ok(L.shi)) L.shi=new Array(n).fill(false);
@@ -36738,14 +36810,14 @@ function paramGridHtml(d,m,f,same,ro){
   const limIn=(k,i)=>{ const t=L[k][i], o=own(k==="lo"?m.lo:m.hi,i), val=t===false?"none":t==null?"":fmt(t,8);
     return `<input type="text" inputmode="decimal" data-plim="${k}:${i}" value="${esc(val)}" placeholder="${o!=null?esc(fmt(o,6)):"none"}" aria-label="${k==="lo"?"Lowest":"Highest"} value of ${esc(m.params[i])}" title="${o!=null?`Empty: the function's own limit, ${esc(fmt(o,6))}; none: no limit`:"A number, or empty for no limit"}"${ro}>`; };
   const rel=(k,i)=>{ const s=!!L[k==="lo"?"slo":"shi"][i]; return `<button type="button" class="prel" data-prel="${k}:${i}" title="${esc(pgRelTip(s))}" aria-label="${esc(pgRelLabel(k,m.params[i],s))}"${ro}>${s?"&lt;":"≤"}</button>`; };
-  let h=`<div class="pgw" data-pgv="${v}"><div class="seg pgseg" role="group" aria-label="Columns shown">${PG_VIEWS.map(([k,t])=>`<button type="button" data-pgview="${k}" aria-pressed="${v===k}">${t}</button>`).join("")}</div>
+  let h=`<div class="pgw" data-pgv="${v}"><div class="pgh">Parameters<div class="seg pgseg" role="group" aria-label="Columns shown">${PG_VIEWS.map(([k,t])=>`<button type="button" data-pgview="${k}" aria-pressed="${v===k}">${t}</button>`).join("")}</div></div>
   <table class="ptab pg"><thead><tr><th>Parameter</th><th class="r" data-v="start">Start</th><th data-v="start" title="Hold this parameter at its starting value">Fix</th><th class="r" data-v="lim" title="The lowest value the fit may give it">Lowest</th><th data-v="lim" title="The highest value the fit may give it">Highest</th><th class="r" data-v="start res">Fitted</th><th class="r" data-v="start res">Error</th><th class="r pgci" data-v="res" title="The confidence interval at the fit's level">${confPct(confOf(same?f:d))}% interval</th><th class="r" data-v="res" title="Near 1: this parameter is doing the same job as others and is not independently determined">Dependency</th><th data-v="res" title="Significant digits the fitted value is shown with, here, in Results and in the report">Digits</th></tr></thead><tbody>`;
   m.params.forEach((nm,i)=>{
     const fx=same&&f.fixed&&f.fixed[i], bd=same&&!fx&&f.atBound&&f.atBound[i], dg=dig[i]||null;
     const ve=same?(fx||bd?[fmtPMd(f.params[i],0,dg),`<span class="lab">${fx?"fixed":"at its limit"}</span>`]:fmtVE(f.params[i],f.errors[i],dg)):["",""];
     const cv=same&&!fx&&!bd?ciOf(f,i):null, ci=cv?`${esc(fmt(cv[0],5))} to ${esc(fmt(cv[1],5))}`:"";
     const dv=same&&!fx&&!bd&&f.dep?f.dep[i]:null, mean=(m.mean||[])[i];
-    h+=`<tr><td class="pn">${m.ph[i]}${uC(unitFor((m.dim||[])[i],xuC,yuC))}${mean?`<div class="pmean">${esc(mean)}</div>`:""}</td>`+
+    h+=`<tr><td class="pn"${mean?` title="${esc(mean)}"`:""}>${m.ph[i]}${uC(unitFor((m.dim||[])[i],xuC,yuC))}${mean?`<div class="pmean" title="${esc(mean)}">${esc(mean)}</div>`:""}</td>`+
       (eqOf[i]?`<td data-v="start"><input type="text" class="pgfol" value="= ${esc(eqOf[i].r.rhs)}" aria-label="${nm} follows a constraint" title="${esc(nm)} follows: ${esc(nm)} = ${esc(eqOf[i].r.rhs)}" disabled></td>`
         :`<td data-v="start"><input type="text" inputmode="decimal" data-pi="${i}" value="${esc(sfx[i]?sfx[i]:fmt(d.init[i],6))}"${sfx[i]?` class="pgsfx" title="${esc(`A formula of the data: ${fmt(d.init[i],6)} now`)}"`:""} aria-label="Starting value of ${nm}"${ro}></td>`)+
       `<td class="fx" data-v="start"><input type="checkbox" data-fx="${i}"${d.fixed[i]&&!eqOf[i]?" checked":""} aria-label="Fix ${nm}" title="${eqOf[i]?"It follows a constraint":`Hold ${nm} at its starting value`}"${ro||(eqOf[i]?" disabled":"")}></td>`+
@@ -36789,7 +36861,7 @@ function wireFitCtl(box,d){
   const g=box.querySelector("#fitCtl"); if(!g) return;
   { const sm=g.querySelector("summary"); if(sm) sm.addEventListener("click",()=>{ S.fcOpen=!g.open; }); }
   const put=c=>{ d.ctl=c; const s=box.querySelector("#fcSum"), b=box.querySelector("#fcDef"), i=box.querySelector("#fcIter"), t=box.querySelector("#fcTol");
-    if(s) s.textContent=fitCtlSum(c); if(b) b.hidden=c.maxIter===FIT_CTL.maxIter&&c.tol===FIT_CTL.tol;
+    if(s) s.textContent=fitCtlSum(c,fitFollows(d)); if(b) b.hidden=c.maxIter===FIT_CTL.maxIter&&c.tol===FIT_CTL.tol;
     if(i&&document.activeElement!==i) i.value=c.maxIter; if(t&&document.activeElement!==t) t.value=String(c.tol); };
   const it=box.querySelector("#fcIter"), tl=box.querySelector("#fcTol"), df=box.querySelector("#fcDef");
   [it,tl].forEach(inp=>{ if(inp) inp.onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); inp.blur(); } }; });
@@ -36827,7 +36899,7 @@ function fitLogBody(L){
 function fitLogHtml(d){ const L=S.fitLog, c=activeYCol();
   if(!L||L.pid!==S.pid||!c||L.col!==c.id||L.model!==d.model||(L.rows.length<2&&!L.note&&L.state!=="run")) return "";
   const open=S.flogOpen!=null?S.flogOpen:(L.state==="run"||L.byStep);
-  return `<details class="grp flog" id="fitLog"${open?" open":""}><summary>Iterations<span class="sum" id="flSum">${esc(fitLogSum(L))}</span></summary><div class="gb" id="fitLogB">${fitLogBody(L)}</div></details>`; }
+  return `<details class="grp pdcard" id="fitLog"${open?" open":""}><summary>Iterations<span class="sum" id="flSum">${esc(fitLogSum(L))}</span></summary><div class="gb" id="fitLogB">${fitLogBody(L)}</div></details>`; }
 function renderFitLog(){ const L=S.fitLog, b=$("#fitLogB"), s=$("#flSum"); if(!L||!b){ renderFit(); return; }
   b.innerHTML=fitLogBody(L); if(s) s.textContent=fitLogSum(L); const sc=b.querySelector(".flscroll"); if(sc) sc.scrollTop=sc.scrollHeight; }
 function removeFit(){
@@ -36945,14 +37017,17 @@ function openModelPicker(btn,cur,pick,opt){
     if(e.target.closest("[data-morg]")){ closeFontPicker(); openFnOrganizer(); } });
   q.addEventListener("input",()=>{ const ws=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let grp=null, any=false, all=false;
     list.querySelectorAll(".fp-g,.mp-i").forEach(n=>{ if(n.classList.contains("fp-g")){ if(grp) grp.hidden=!any; grp=n; any=false; return; }
-      const hit=ws.every(w=>n.dataset.q.includes(w)); n.hidden=!hit; if(hit){ any=true; all=true; } }); if(grp) grp.hidden=!any; none.hidden=all; list.scrollTop=0; });
+      const hit=ws.every(w=>n.dataset.q.includes(w)); n.hidden=!hit; n.classList.remove("best"); if(hit){ any=true; all=true; } }); if(grp) grp.hidden=!any; none.hidden=all; list.scrollTop=0;
+    // By its name before its kind or its other words: "gaussian" is the peak, not the step whose shape it integrates to.
+    if(ws.length&&all){ const w=ws.join(" "), rank=n=>{ const t=n.querySelector(".mp-n").textContent.toLowerCase(); return t.startsWith(w)?3:ws.every(e=>(" "+t).includes(" "+e))?2:t.includes(w)?1:0; }; let b=null, br=-1; list.querySelectorAll(".mp-i:not([hidden])").forEach(n=>{ const r=rank(n); if(r>br){ br=r; b=n; } });
+      b.classList.add("best"); if(b.offsetTop+b.offsetHeight>list.scrollTop+list.clientHeight) list.scrollTop=b.offsetTop-40; } });
   el.addEventListener("keydown",e=>{
     if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); closeFontPicker(); return; }
-    const items=[...list.querySelectorAll(".mp-i:not([hidden])")], i=items.indexOf(document.activeElement);
+    const items=[...list.querySelectorAll(".mp-i:not([hidden])")], i=items.indexOf(document.activeElement), best=Math.max(0,items.findIndex(n=>n.classList.contains("best")));
     const go=n=>{ if(!n) return; n.focus({preventScroll:true}); const t=n.offsetTop, b=t+n.offsetHeight; if(t<list.scrollTop) list.scrollTop=t-4; else if(b>list.scrollTop+list.clientHeight) list.scrollTop=b-list.clientHeight+4; };
-    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(i<0&&e.key==="ArrowUp") return; go(items[Math.max(0,Math.min(items.length-1,i<0?0:i+(e.key==="ArrowDown"?1:-1)))]); }
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(i<0&&e.key==="ArrowUp") return; go(items[Math.max(0,Math.min(items.length-1,i<0?best:i+(e.key==="ArrowDown"?1:-1)))]); }
     else if((e.key==="Home"||e.key==="End")&&i>=0){ e.preventDefault(); go(items[e.key==="Home"?0:items.length-1]); }
-    else if(e.key==="Enter"&&e.target===q&&items[0]){ e.preventDefault(); items[0].click(); } });
+    else if(e.key==="Enter"&&e.target===q&&items[best]){ e.preventDefault(); items[best].click(); } });
   const out=e=>{ if(!el.contains(e.target)&&e.target!==btn&&!btn.contains(e.target)) closeFontPicker(); };
   document.addEventListener("pointerdown",out,true);
   fpOpen={el,btn,out,model:true}; q.focus();
@@ -37351,19 +37426,30 @@ function pfResultHtml(r){
   if(!r) return `<p class="lab">Too few points in view to look for peaks.</p>`;
   const [xu]=dataUnits(), f=v=>esc(fmt(v,6));
   const xa=amin(r.X), xb=amax(r.X);
-  let h=`<p class="pfsum"><strong>${r.found.length} peak${r.found.length===1?"":"s"}</strong> between ${esc(fmt(xa,6))} and ${esc(fmt(xb,6))}${xu?" "+esc(xu):""}${r.found.length?`, at ${r.found.slice(0,12).map(q=>f(q.x)).join(", ")}${r.found.length>12?", …":""}${xu?" "+esc(xu):""}`:""}. <span class="lab">${r.noiseMode==="given"?`Noise √N from the counts, σ ${esc(fmt(r.sigma,3))} typical`:r.noiseMode==="local"?`Noise measured along the spectrum, σ ${esc(fmt(r.sigma,3))} typical`:`Noise σ ${esc(fmt(r.sigma,3))}`}${r.log?" (in log units)":""}${r.smooth?`, smoothed over ${r.smooth} points`:", not smoothed"}.</span></p>`;
+  let h=`<p class="pfsum"><strong>${r.found.length} peak${r.found.length===1?"":"s"}</strong> between ${esc(fmt(xa,6))} and ${esc(fmt(xb,6))}${xu?" "+esc(xu):""}. <span class="lab">${r.noiseMode==="given"?`Noise √N from the counts, σ ${esc(fmt(r.sigma,3))} typical`:r.noiseMode==="local"?`Noise measured along the spectrum, σ ${esc(fmt(r.sigma,3))} typical`:`Noise σ ${esc(fmt(r.sigma,3))}`}${r.log?" (in log units)":""}${r.smooth?`, smoothed over ${r.smooth} points`:", not smoothed"}.</span></p>`;
   if(r.found.length) h+=`<div class="twrap"><table class="rtab pftab"><thead><tr><th>#</th><th>X</th><th title="Signal to noise">S/N</th><th>Height</th><th>FWHM</th></tr></thead><tbody>${r.found.map((q,k)=>`<tr><td>${k+1}</td><td>${f(q.x)}</td><td>${Number.isFinite(q.snr)?esc(fmt(q.snr,3)):"—"}</td><td>${esc(fmt(Math.abs(q.h),4))}</td><td>${Number.isFinite(q.w)?esc(fmt(q.w,4)):"—"}</td></tr>`).join("")}</tbody></table></div>`;
-  const rj=r.rejected.slice().sort((a,b)=>(b.snr||0)-(a.snr||0));
-  if(rj.length||r.noise) h+=`<details class="grp" id="pfRej"${S.pfRejOpen?" open":""}><summary title="Not counted as peaks, each with its reason">Rejected <span class="sum">${rj.length}${r.noise?` · ${r.noise} more within the noise`:""}</span></summary><div class="gb">${rj.length?`<ul class="pfrej">${rj.slice(0,40).map(q=>`<li><span><strong>${f(q.x)}</strong> ${esc(q.why)}</span>${S.readOnly?"":`<button class="btn sm ghost" data-pfadd="${q.x}" title="Add a peak here anyway">Add</button>`}</li>`).join("")}</ul>`:""}${rj.length>40?`<p class="lab">and ${rj.length-40} more</p>`:""}<p class="hint">A lower threshold lets more through; <strong>Add</strong> takes one by hand.</p></div></details>`;
+  return h;
+}
+function pfRejHtml(r){ const f=v=>esc(fmt(v,6)), rj=r.rejected.slice().sort((a,b)=>(b.snr||0)-(a.snr||0)); let h="";
+  if(rj.length||r.noise) h+=`<details class="grp pdcard" id="pfRej"${S.pfRejOpen?" open":""}><summary title="Not counted as peaks, each with its reason">Rejected <span class="sum">${rj.length}${r.noise?`, ${r.noise} more in the noise`:""}</span></summary><div class="gb">${rj.length?`<ul class="pfrej">${rj.slice(0,40).map(q=>`<li><span><strong>${f(q.x)}</strong> ${esc(q.why)}</span>${S.readOnly?"":`<button class="btn sm ghost" data-pfadd="${q.x}" title="Add a peak here anyway">Add</button>`}</li>`).join("")}</ul>`:""}${rj.length>40?`<p class="lab">and ${rj.length-40} more</p>`:""}<p class="hint">A lower threshold lets more through; <strong>Add</strong> takes one by hand.</p></div></details>`;
   return h;
 }
 function pfPanelHtml(r,o0){
   const o=Object.assign({},PF_DEF,o0||pfOpts()), ro=S.readOnly?" disabled":"", mode=PF_MODES.find(q=>q[0]===o.mode)||PF_MODES[0];
   const unit=o.mode==="abs"?(o.log?"decades":(dataUnits()[1]||"Y units")):mode[2];
-  return `<div class="frow pfform">
+  const more=[["Method",(PF_METHODS.find(q=>q[0]===o.method)||PF_METHODS[0])[2]]].map(q=>q[1]).concat(o.log?["log scale"]:[],o.dir==="negative"?["dips"]:[],o.smooth==="auto"?[]:[+o.smooth?`${o.smooth}-point smoothing`:"not smoothed"]).join(", ");
+  const keep=pfKeepHtml(o), rest=pfMoreHtml(o);
+  if(o0) return {keep,rest,more};
+  return `${keep}
+  <div id="pfResult">${pfResultHtml(r)}</div>
+  <div class="folds">${pfold("pf-more","Search settings",esc(more),rest+`<button class="btn sm ghost" id="pfDefaults"${ro}>Defaults</button>`,{cls:"pfmore"})}${r?pfRejHtml(r):""}</div>
+  <div class="actions pfacts"><button class="btn primary" id="pfUse"${ro||!r||!r.found.length?" disabled":""}>${ICON("wand","sm")}${r&&r.found.length?`Use these ${r.found.length} peak${r.found.length===1?"":"s"}`:"Use these peaks"}</button>${S.pdraft&&S.pdraft.peaks.length?`<button class="btn" id="pfAppend"${ro||!r||!r.found.length?" disabled":""} title="Keep the peaks you have and add the new ones">Add to mine</button>`:""}<button class="btn" id="pfLabel"${ro||!r||!r.found.length?" disabled":""} title="Mark these peaks on the graph, to label them without fitting">${ICON("tag","sm")}Label only</button></div>`;
+}
+// What decides a peak, with its value; and everything else a search takes, which is folded.
+function pfKeepHtml(o){ const mode=PF_MODES.find(q=>q[0]===o.mode)||PF_MODES[0], unit=o.mode==="abs"?(o.log?"decades":(dataUnits()[1]||"Y units")):mode[2];
+  return `<div class="pfkeep"><label for="pfMode" class="tipd" title="Signal to noise: its prominence over the noise where it stands. Percent: of the largest peak's prominence. Prominence: its height above the valleys either side, in Y units. Decades: for data spanning orders of magnitude.">Keep if</label><select id="pfMode" data-pf="mode">${PF_MODES.map(([k,l,,s])=>`<option value="${k}"${o.mode===k?" selected":""} title="${esc(l)}">${s}</option>`).join("")}</select><label for="pfV" class="lab">${o.mode==="decades"?"≤":"≥"}</label><input type="text" inputmode="decimal" id="pfV" data-pf="v" value="${esc(String(o.v))}" aria-label="Threshold"><span class="lab">${esc(unit)}</span></div>`; }
+function pfMoreHtml(o){ return `<div class="frow pfform">
     <label for="pfMethod" class="tipd" title="Local maxima; the highest point in a window; where the first derivative crosses zero; or the second derivative, which finds shoulders and hidden peaks">Method</label><select id="pfMethod" data-pf="method">${PF_METHODS.map(([k,l,s])=>`<option value="${k}"${o.method===k?" selected":""} title="${esc(l)}">${s}</option>`).join("")}</select>
-    <label for="pfMode" class="tipd" title="Signal to noise: its prominence over the noise where it stands. Percent: of the largest peak's prominence. Prominence: its height above the valleys either side, in Y units. Decades: for data spanning orders of magnitude.">Keep if</label><select id="pfMode" data-pf="mode">${PF_MODES.map(([k,l,,s])=>`<option value="${k}"${o.mode===k?" selected":""} title="${esc(l)}">${s}</option>`).join("")}</select>
-    <label for="pfV">Threshold</label><div class="pair"><input type="text" inputmode="decimal" id="pfV" data-pf="v" value="${esc(String(o.v))}" style="width:80px"><span class="lab">${esc(unit)}</span></div>
     <label for="pfNoise" class="tipd" title="What a peak's signal is measured against. Automatic: the error bars, when every point has one; else counting statistics (√N, from the counts as recorded) for a spectrum of counts; otherwise one figure for the whole range. Measured along the spectrum: for noise that changes from one end to the other.">Noise</label><select id="pfNoise" data-pf="noise">${PF_NOISE.map(([k,l,s])=>`<option value="${k}"${(o.noise||"auto")===k?" selected":""} title="${esc(l)}">${s}</option>`).join("")}</select>
     <span></span><label class="chk" title="Find maxima and measure them on log10 of the data: for spectra spanning several decades, where a peak a thousand times smaller than the main one is still a peak"><input type="checkbox" id="pfLog" data-pf="log"${o.log?" checked":""}> Log scale</label>
     <label for="pfDir" class="tipd" title="Which way the peaks point: down for absorption dips">Direction</label><select id="pfDir" data-pf="dir"><option value="positive"${o.dir!=="negative"?" selected":""}>Up</option><option value="negative"${o.dir==="negative"?" selected":""}>Down</option></select>
@@ -37371,10 +37457,7 @@ function pfPanelHtml(r,o0){
     <label for="pfMinW" class="tipd" title="The narrowest peak, in points above its half height: 2 sets one-point spikes aside">Min width</label><div class="pair"><input type="text" inputmode="decimal" id="pfMinW" data-pf="minW" value="${esc(String(o.minW))}" style="width:60px"><span class="lab">points (FWHM)</span></div>
     <label for="pfSep" class="tipd" title="How close two peaks may be; empty: from their widths">Min spacing</label><div class="pair"><input type="text" inputmode="decimal" id="pfSep" data-pf="minSep" value="${esc(String(o.minSep))}" placeholder="auto" style="width:80px"><span class="lab">${esc(dataUnits()[0]||"X units")}</span></div>
     <label for="pfMax" class="tipd" title="At most this many: the strongest are kept">Max peaks</label><div class="pair"><input type="text" inputmode="decimal" id="pfMax" data-pf="max" value="${esc(String(o.max))}" style="width:60px"></div>
-  </div>
-  <div id="pfResult">${pfResultHtml(r)}</div>
-  <div class="actions"><button class="btn primary" id="pfUse"${ro||!r||!r.found.length?" disabled":""}>${ICON("wand","sm")}${r&&r.found.length?`Use these ${r.found.length} peak${r.found.length===1?"":"s"}`:"Use these peaks"}</button><button class="btn" id="pfAppend"${ro||!r||!r.found.length?" disabled":""} title="Keep the peaks you have and add the new ones">Add to my peaks</button><button class="btn" id="pfLabel"${ro||!r||!r.found.length?" disabled":""} title="Mark these peaks on the graph, to label them without fitting">${ICON("tag","sm")}Mark and label them</button><button class="btn ghost" id="pfDefaults"${ro}>Defaults</button></div>`;
-}
+  </div>`; }
 function wirePf(box){
   box.querySelectorAll("[data-pf]").forEach(el=>{
     const k=el.dataset.pf;
@@ -37441,25 +37524,30 @@ function renderPeakFit(box,p,top){
   const [xu,yu]=dataUnits();
   const uu=dim=>{ const t=unitFor(dim,xu,yu); return t?` <span class="unit">(${esc(t)})</span>`:""; };
   const resOf=gi=>f&&f.params.length===m.n?(f.fixed&&f.fixed[gi]?`${esc(fmt(f.params[gi],6))} <span class="lab">fixed</span>`:f.atBound&&f.atBound[gi]?`${esc(fmt(f.params[gi],6))} <span class="lab" title="It stopped at its limit, so it has no meaningful standard error">at its limit</span>`:fmtPM(f.params[gi],f.errors[gi])):"";
-  const findOpen=S.pfOpen!=null?S.pfOpen:!d.peaks.length;
+  const findOpen=!d.peaks.length||!!S.pfOpen, NP=d.peaks.length;
   const r=findOpen?pfRun():null; if(!findOpen) S.pfPreview=null;
   let h=top;
-  // 1 Find
-  h+=`<details class="grp stepgrp" id="pfPanel"${findOpen?" open":""}><summary><span class="sn">1</span>Find peaks <span class="sum">${esc((PF_MODES.find(q=>q[0]===pfOpts().mode)||PF_MODES[0])[1].toLowerCase())} ${esc(String(pfOpts().v))}${pfOpts().log?", log scale":""}</span></summary><div class="gb">${findOpen?pfPanelHtml(r):""}</div></details>`;
-  // 2 Adjust
-  h+=`<section class="stepsec"><h3 class="gh"><span class="sn">2</span>Peaks and baseline <span class="cnt">${d.peaks.length||""}</span><span style="flex:1"></span><button class="btn sm ghost" id="pfAddMode"${ro} aria-pressed="${S.mode==="peak"}" title="Click the graph where you see a peak; Esc stops">${ICON("peak","sm")}Add a peak</button>${d.peaks.length>1?`<button class="btn sm ghost" id="shareW"${ro} aria-pressed="${widthsShared(d)}" title="${widthsShared(d)?"Give each peak its own width again":"Tie every peak's width to peak 1's: one width, fitted for all (an instrument's resolution)"}">${ICON("link","sm")}One width</button>`:""}<button class="btn sm ghost" id="clrPeaks"${ro}${d.peaks.length?"":" disabled"}>Clear</button></h3>`;
-  h+=`<div class="frow"><label for="pbase">Baseline</label><select id="pbase"${ro}>${Object.entries(BASELINES).map(([k,v])=>`<option value="${k}"${k===d.base?" selected":""}>${v.name}</option>`).join("")}</select>
-    <label for="ptype">New peaks</label><div class="pair"><select id="ptype" style="flex:1"${ro}>${shapeOptsHtml(S.peakType||"gauss")}</select>${d.peaks.some(pk=>pk.type!==(S.peakType||"gauss"))?`<button class="btn sm" id="ptypeAll"${ro}>Apply to all</button>`:""}</div></div>`;
-  if(!d.peaks.length) h+=`<p class="nothing">No peaks yet. Find them above, or press <strong>Add a peak</strong> and click the graph.</p>`;
+  const nb=(BASELINES[d.base]||BASELINES.none).params.length, same=f&&f.params.length===m.n&&d.fitAt===f.at, chev=o=>` aria-expanded="${o}"`;
+  const addB=`<button class="btn sm ghost" id="pfAddMode"${ro} aria-pressed="${S.mode==="peak"}" title="Click the graph where you see a peak; Esc stops">${ICON("peak","sm")}Add</button>`;
+  // No peaks yet: the finder is the task. With peaks, they are; finding again is a fold.
+  if(!NP) h+=`<h3 class="gh nuch">Find peaks<span style="flex:1"></span>${addB}</h3><div id="pfPanel">${pfPanelHtml(r)}</div>`;
+  else h+=`<h3 class="gh nuch">Peaks <span class="cnt">${NP}</span><span style="flex:1"></span>${addB}${NP>1?`<button class="btn sm ghost" id="shareW"${ro} aria-pressed="${widthsShared(d)}" title="${widthsShared(d)?"Give each peak its own width again":"Tie every peak's width to peak 1's: one width, fitted for all (an instrument's resolution)"}">${ICON("link","sm")}One width</button>`:""}<button class="btn sm ghost" id="clrPeaks"${ro}>Clear</button></h3>`;
+  const types=new Set(d.peaks.map(q=>q.type)), pt=NP?(types.size===1?d.peaks[0].type:""):S.peakType||"gauss";
+  h+=`<div class="pkbs"><label for="ptype" title="${NP?"The shape of every peak; one peak's own is under its row":"The shape the peaks are given"}">Shape</label><select id="ptype"${ro}>${pt?"":`<option value="" selected>Several</option>`}${shapeOptsHtml(pt||"-")}</select><label for="pbase">Baseline</label><select id="pbase"${ro}>${Object.entries(BASELINES).map(([k,v])=>`<option value="${k}"${k===d.base?" selected":""}>${v.name}</option>`).join("")}</select></div>`;
+  const bOp=!!S.pfBase&&S.selPeak==null, list=NP||(nb&&bOp);
+  if(list) h+=`<div class="plist">${NP?`<div class="plh"><span>Peak</span><span>Centre${xu?` (${esc(xu)})`:""}</span><span>FWHM</span><span>Area</span></div>`:""}`;
   const links=peakLinks(d.peaks,m);
   d.peaks.forEach((pk,k)=>{
     const def=peakDef(pk), o=m.offsets[k];
     const col=peakColor(k);
     const mr=rowFor(k), bad=mr&&!mr.ok, flag=bad?` <span class="flag" title="${esc("Not a usable peak: "+mr.problems.join("; "))}" aria-label="not a usable peak">!</span>`:"";
-    h+=`<div class="pcard${S.selPeak===k?" sel":""}${bad?" badrow":""}" data-peak="${k}">
-      <div class="pcard-h"><span class="dot" style="background:${col}"></span><strong>Peak ${k+1}</strong>${flag}<input type="text" class="pname" data-pname="${k}" value="${esc(pk.lab||"")}" placeholder="Name" maxlength="60" aria-label="Name of peak ${k+1}" title="A name for this peak: for its label on the graph, Results and the report"${ro}><span class="at">${esc(fmt(d.init[o],6))}${xu?" "+esc(xu):""}</span>
-        <select data-ptype="${k}"${ro} aria-label="Shape of peak ${k+1}">${shapeOptsHtml(pk.type)}</select>
-        <button class="tb sm icon" data-delpeak="${k}" aria-label="Delete peak ${k+1}" title="Delete peak ${k+1}"${ro}>${ICON("x","sm")}</button></div>
+    const op=S.selPeak===k, q0=d.init.slice(o,o+def.params.length), nmP=pk.lab?texPlain(pk.lab):"";
+    const vals=same&&mr?[fmtVE(mr.xc,mr.xcErr)[0],mr.fwhmErr?fmtVE(mr.fwhm,mr.fwhmErr)[0]:fmt(mr.fwhm,5),fmtVE(mr.area,mr.areaErr)[0]]:[fmt(q0[0],6),fmt(peakFWHM(def,q0),4),fmt(q0[def.params.indexOf("A")],4)];
+    h+=`<div class="pcard${op?" sel":""}${bad?" badrow":""}" data-peak="${k}">
+      <div class="pcard-h"><button type="button" class="pcn" data-psel="${k}"${chev(op)} title="${op?"Close":"Its values, name and shape"}"><span class="dot" style="background:${col}"></span>${k+1}${flag}${nmP?` <span class="pl">${esc(nmP)}</span>`:""}</button>${vals.map(t=>`<span class="pv">${esc(t)}</span>`).join("")}<button class="tb sm icon" data-delpeak="${k}" aria-label="Delete peak ${k+1}" title="Delete peak ${k+1}"${ro}>${ICON("x","sm")}</button></div>`;
+    if(!op){ h+=`</div>`; return; }
+    h+=`<div class="pcf"><input type="text" class="pname" data-pname="${k}" value="${esc(pk.lab||"")}" placeholder="Name" maxlength="60" aria-label="Name of peak ${k+1}" title="A name for this peak: for its label on the graph, Results and the report"${ro}>
+        <select data-ptype="${k}"${ro} aria-label="Shape of peak ${k+1}">${shapeOptsHtml(pk.type)}</select></div>
       <table class="ptab"><tbody>`;
     def.params.forEach((nm,i)=>{ const gi=o+i, tl=links.find(l=>l.gi===gi), lb=paramLabelOf(def,nm);
       h+=`<tr${tl?' class="tied"':""}><td class="pn" title="${esc(def.meaning[i])} (${esc(nm)})">${esc(lb)}${uu(PARAM_DIM[nm])}</td>`+(tl
@@ -37470,9 +37558,9 @@ function renderPeakFit(box,p,top){
     });
     h+=`</tbody></table></div>`;
   });
-  const nb=(BASELINES[d.base]||BASELINES.none).params.length;
-  if(nb){
-    h+=`<div class="pcard"><div class="pcard-h" style="cursor:default"><span class="dot" style="background:var(--muted)"></span><strong>Baseline</strong><span class="at">${esc(baseLabel(d.base))}</span></div><table class="ptab"><tbody>`;
+  if(nb&&list) h+=`<div class="pcard${bOp?" sel":""}" data-base="1"><div class="pcard-h"><button type="button" class="pcn" data-bsel="1"${chev(bOp)} title="${bOp?"Close":"Its values"}"><span class="dot" style="background:var(--muted)"></span>Baseline</button><span class="pv w">${m.data?esc(capFirst(baseLabel(d.base))):d.init.slice(0,nb).map((v,i)=>esc(same?fmtVE(f.params[i],f.errors[i])[0]:fmt(v,4))).join(", ")}</span></div>`;
+  if(nb&&bOp){
+    h+=`<table class="ptab"><tbody>`;
     (BASELINES[d.base]||BASELINES.none).params.forEach((nm,i)=>{
       const bl=BASE_LABEL[nm]||[nm,""];
       h+=`<tr><td class="pn" title="${esc(nm)}">${esc(bl[0])}${uu(bl[1])}</td>
@@ -37484,26 +37572,26 @@ function renderPeakFit(box,p,top){
       h+=`<tr><td class="pn"><label for="pbDir">Losses towards</label></td><td colspan="3"><select id="pbDir" data-bopt="dir"${ro}>${TG_DIRS.map(([v,l])=>`<option value="${v}"${bo.dir===v?" selected":""}>${l}</option>`).join("")}</select></td></tr>
         <tr><td class="pn tipd" title="Of the universal cross-section: 1643 eV² for most metals and their oxides">C${uu("x2")}</td><td><input type="text" inputmode="decimal" id="pbC" data-bopt="C" value="${esc(String(bo.C||1643))}" aria-label="Tougaard's C"${ro}></td><td class="fx"></td><td class="res"></td></tr>
         <tr><td class="pn tipd" title="Of the three-parameter cross-section; 0 for the universal one">D${uu("x2")}</td><td><input type="text" inputmode="decimal" id="pbD" data-bopt="D" value="${esc(String(bo.D||0))}" aria-label="Tougaard's D"${ro}></td><td class="fx"></td><td class="res"></td></tr>`; }
-    h+=`</tbody></table>${m.data?(m.nodata?noteHtml("warn",d.base==="tougaard"&&fitPoints().length>8000?"Tougaard's background reads every pair of points: 8000 at most. Narrow the range.":"Too few points in the range for this background."):""):`<p class="lab" style="margin:2px 9px 8px">In powers of (x − ${esc(fmt(m.x0,6))}), the centre of the range.</p>`}</div>`;
+    h+=`</tbody></table>${m.data?(m.nodata?noteHtml("warn",d.base==="tougaard"&&fitPoints().length>8000?"Tougaard's background reads every pair of points: 8000 at most. Narrow the range.":"Too few points in the range for this background."):""):`<p class="lab" style="margin:2px 9px 8px">In powers of (x − ${esc(fmt(m.x0,6))}), the centre of the range.</p>`}`;
   }
-  h+=`</section>`;
-  // 3 Fit
-  h+=`<section class="stepsec"><h3 class="gh"><span class="sn">3</span>Fit</h3>${weightSel("pwt",d)}${robSel("pfRob",d)}${followSw("pfFollow",d)}`;
-  if(hasXErr()) h+=`<label class="chk"><input type="checkbox" id="pwtx"${d.xerr?" checked":""}${S.readOnly?" disabled":""}> <span class="tipd" title="Orthogonal distance regression: each point's true X is fitted too, within its X error, so the curve is not pulled flat by errors in X, and the parameters' errors include them. Without Y errors, the scatter in Y is found from the fit.">Include the X errors</span></label>`;
-  h+=fitResidHtml(true);
-  h+=confHtml(d);
-  h+=bootHtml("pf",d);
-  h+=rShowHtml(true);
-  h+=`<div class="range" id="fitRange"></div>`;
+  if(nb&&list) h+=`</div>`;
+  if(list) h+=`</div>`;
+  h+=`<div id="fitRange"></div>`;
   if(S.fitError) h+=noteHtml("bad",S.fitError);
-  if(f) h+=fitSummary(f,`<button class="btn sm ghost" id="clrFit"${ro}>Remove fit</button>`);
-  if(f){ const c2=plotCfg(), fs2=fplFields(c2), tp2=fplTpl(c2);
-    h+=`<div class="fplrow" role="group" aria-label="What the fitted peaks' labels show"><span class="lab">Labels show</span>${tp2?`<span class="lab"><em>your own text</em></span>`:FPL_FIELDS.map(([v,l])=>`<button type="button" class="fplc" data-fplf="${v}" aria-pressed="${fs2.includes(v)}"${ro}>${l}</button>`).join("")}<button type="button" class="btn sm ghost" id="fplMore">More…</button></div>`; }
-  h+=`</section><div class="sticky"><button class="btn primary" id="doPeakFit"${ro}${d.peaks.length?"":" disabled"} title="Fit (Ctrl+Enter)">${ICON("play")}${d.peaks.length?`Fit ${d.peaks.length} peak${d.peaks.length===1?"":"s"}`:"Fit"}</button>
+  if(f) h+=fitSummary(f,`<button class="btn sm ghost icon" id="clrFit"${ro} title="Remove the fit" aria-label="Remove the fit">${ICON("trash","sm")}</button>`);
+  // The same folds as the curve fit's, and finding again; none before there is a peak to fit.
+  if(NP){ const c2=plotCfg(), fs2=fplFields(c2), tp2=fplTpl(c2);
+    h+=`<div class="folds"><details class="grp pdcard" id="pfPanel"${findOpen?" open":""}><summary>Find peaks <span class="sum">${esc(pfSummary(pfOpts()))}</span></summary><div class="gb">${findOpen?pfPanelHtml(r):""}</div></details>`;
+    h+=pfold("fit-how","Weights",()=>fitHowSum(d),weightSel("pwt",d)+robSel("pfRob",d)+(hasXErr()?`<label class="chk"><input type="checkbox" id="pwtx"${d.xerr?" checked":""}${S.readOnly?" disabled":""}> <span class="tipd" title="Orthogonal distance regression: each point's true X is fitted too, within its X error, so the curve is not pulled flat by errors in X, and the parameters' errors include them. Without Y errors, the scatter in Y is found from the fit.">Include the X errors</span></label>`:""));
+    h+=pfold("fit-int","Intervals",()=>fitIntSum(d),confHtml(d)+bootHtml("pf",d));
+    h+=pfold("fit-graph","On the graph",()=>fitGraphSum(true),fitResidHtml(true)+(f?`<div class="fplrow" role="group" aria-label="What the fitted peaks' labels show"><span class="lab">Labels show</span>${tp2?`<span class="lab"><em>your own text</em></span>`:FPL_FIELDS.map(([v,l])=>`<button type="button" class="fplc" data-fplf="${v}" aria-pressed="${fs2.includes(v)}"${ro}>${l}</button>`).join("")}<button type="button" class="btn sm ghost" id="fplMore">More…</button></div>`:""));
+    h+=pfold("fit-when","Fit control",()=>fitFollows(d)?"Follows the data":"When asked",followSw("pfFollow",d));
+    h+=`</div>`; }
+  h+=`<div class="sticky"><button class="btn primary" id="doPeakFit"${ro}${d.peaks.length?"":" disabled"} title="Fit (Ctrl+Enter)">${ICON("play")}${d.peaks.length?`Fit ${d.peaks.length} peak${d.peaks.length===1?"":"s"}`:"Fit"}</button>
     <button class="btn" id="reseed"${ro}${d.peaks.length?"":" disabled"} title="Measure every peak and the baseline again from the data">Reset to estimates</button>
     <button class="btn ghost fdone" id="fitDone" title="Close the Fit window; the fit stays on the graph and in Results">Done</button></div>`;
   box.innerHTML=h; renderFitRangeOnly();
-  const pp=$("#pfPanel"); if(pp){ pp.addEventListener("toggle",()=>{ if(!pp.isConnected) return; S.pfOpen=pp.open; if(pp.open&&!pp.querySelector(".pfform")) renderFit(); else if(!pp.open){ S.pfPreview=null; renderPlot(); } }); if(findOpen) wirePf(pp); }
+  const pp=$("#pfPanel"); if(pp){ if(pp.tagName==="DETAILS") pp.addEventListener("toggle",e=>{ if(!pp.isConnected||e.target!==pp) return; S.pfOpen=pp.open; if(pp.open&&!pp.querySelector(".pfkeep")) renderFit(); else if(!pp.open){ S.pfPreview=null; renderPlot(); } }); if(findOpen) wirePf(pp); }
   if(findOpen) renderPlot();
   $("#pbase").onchange=e=>{ pushUndo("changing the baseline");
     const keep=d.init.slice((BASELINES[d.base]||BASELINES.none).params.length);
@@ -37512,10 +37600,16 @@ function renderPeakFit(box,p,top){
     d.init=new Array(nb2).fill(0).concat(keep); d.fixed=new Array(nb2).fill(false).concat(keepF);
     d.x0=null; d.fitAt=null;
     syncPdraft(); seedBaseline(); S.fitError="";
+    S.selPeak=null; S.pfBase=true;
     save({},"set the baseline to "+baseLabel(d.base));
     renderFit(); renderPlot(); };
-  $("#ptype").onchange=e=>{ S.peakType=e.target.value; renderFit(); };
-  $("#clrPeaks").onclick=()=>{ if(S.readOnly) return;
+  // Every peak's shape, and that of the peaks found or added next.
+  $("#ptype").onchange=e=>{ const t=e.target.value; if(!t) return; S.peakType=t; if(!d.peaks.some(q=>q.type!==t)){ renderFit(); return; }
+    pushUndo("changing every peak's shape");
+    d.peaks.forEach((pk,k)=>{ if(pk.type!==t) setPeakShape(k,t); });
+    save({},"changed every peak to "+lcFirst(shapeName(t))); renderFit(); renderPlot();
+    toast(`${NP===1?"The peak is":`All ${NP} peaks are`} ${shapeName(t)}: press Fit`,{action:"Undo",run:undo}); };
+  const cl=$("#clrPeaks"); if(cl) cl.onclick=()=>{ if(S.readOnly) return;
     const was=d.peaks.length; if(!was) return;
     pushUndo("clearing the peaks");
     d.peaks=[]; d.init=[]; d.fixed=[]; d.x0=null; d.fitAt=null; syncPdraft(); seedBaseline(); S.selPeak=null; S.fitError="";
@@ -37533,14 +37627,6 @@ function renderPeakFit(box,p,top){
     pushUndo("changing the shape of peak "+(k+1));
     setPeakShape(k,sel.value); renderFit(); renderPlot();
   });
-  const pa=$("#ptypeAll"); if(pa) pa.onclick=()=>{
-    const t=S.peakType||"gauss";
-    pushUndo("changing every peak's shape");
-    d.peaks.forEach((pk,k)=>{ if(pk.type!==t) setPeakShape(k,t); });
-    save({},"changed every peak to "+lcFirst(shapeName(t)));
-    renderFit(); renderPlot();
-    toast(`All ${d.peaks.length} peaks are now ${shapeName(t)}. Press Fit to refit them.`,{action:"Undo",run:undo});
-  };
   box.querySelectorAll("[data-delpeak]").forEach(b=>b.onclick=()=>{
     if(S.readOnly) return;
     removePeak(+b.dataset.delpeak);
@@ -37567,10 +37653,10 @@ function renderPeakFit(box,p,top){
     inp.addEventListener("change",()=>setPeakName(+inp.dataset.pname,inp.value,"draft")); });
   box.querySelectorAll("[data-fplf]").forEach(b=>b.onclick=()=>fplToggleField(b.dataset.fplf));
   const fm=box.querySelector("#fplMore"); if(fm) fm.onclick=()=>openPlotDetails(null,"fpeaks");
-  box.querySelectorAll(".pcard[data-peak]").forEach(c=>c.onclick=e=>{
-    if(e.target.closest("button,select,input")) return;
-    const k=+c.dataset.peak; S.selPeak=S.selPeak===k?null:k; renderFit(); renderPlot();
-  });
+  // A row opens its peak (selected on the graph too), pressed again it closes; the keys stay on the row.
+  box.querySelectorAll(".pcard-h").forEach(q=>q.onclick=e=>{ const b=e.target.closest("button"); if(b&&!b.classList.contains("pcn")) return;
+    const c=q.parentElement, k=c.dataset.peak!=null?+c.dataset.peak:null; if(k==null){ S.pfBase=!(S.pfBase&&S.selPeak==null); S.selPeak=null; } else S.selPeak=S.selPeak===k?null:k;
+    renderFit(); renderPlot(); const n=$(k==null?"#pane-fit [data-bsel]":`#pane-fit [data-psel="${k}"]`); if(n) n.focus({preventScroll:true}); });
   const pw=$("#pwt"); if(pw) pw.onchange=()=>setWeight(d,pw.value);
   wireRob(box,"pfRob",d); wireBoot(box,"pf",d,true);
   { const fw=$("#pfFollow"); if(fw) fw.onchange=()=>setFollow(d,fw.checked); }
@@ -37864,7 +37950,7 @@ function renderResults0(){
   const FM=fitModel(f);
   const [xu,yu]=fitUnits(f), u=t=>t?`<span class="unit">(${esc(t)})</span>`:"";
   let h=`<div class="rhead"><div class="rt"><div class="rtitle">${FM.composite?"Peak fit":"Curve fit"}: ${esc(FM.name)}${f.onColName?` <span class="lab">on ${esc(f.onColName)}</span>`:""}${f.global&&f.gstats?` <span class="lab">· together with ${f.gstats.K-1} other columns</span>`:""}</div>${FM.model.user?`<div class="rfx"><code>${esc(FM.model.expr)}</code></div>`:""}</div>
-    <div class="ract"><button class="btn sm" id="rCopy">${ICON("copy","sm")}Copy table</button><button class="btn sm" id="rReport">${ICON("file","sm")}Save report</button><button class="btn sm" id="rCsv">${ICON("download","sm")}Export data</button><button class="btn sm" id="rToWs"${S.readOnly?" disabled":""} title="The fitted values and the residuals as columns beside the column fitted, written again by each new fit">${ICON("table","sm")}To worksheet</button><button class="btn sm ghost" id="discussFit">${ICON("comment","sm")}Discuss</button></div></div>`;
+    <div class="ract"><button class="btn sm" id="rCopy">${ICON("copy","sm")}Copy table</button><button class="btn sm" id="rReport">${ICON("file","sm")}Save report</button><button class="btn sm" id="rCsv">${ICON("download","sm")}Export data</button><button class="btn sm" id="rToWs"${S.readOnly?" disabled":""} title="The fitted values and the residuals as columns beside the column fitted, written again by each new fit">${ICON("table","sm")}To worksheet</button><button class="btn sm ghost" id="discussFit">${ICON("comment","sm")}Discuss</button><button class="btn sm ghost" id="rShowB" aria-haspopup="menu" aria-expanded="false" title="Choose what is listed here; the report always has all of it">Show${ICON("chev","sm")}</button></div></div>`;
   // Each note one line, with its fix; the whole of what it says is its tooltip, and the report's.
   const warns=fitWarnings(f);
   warns.forEach(w=>{ h+=noteHtml(w.level,w.brief,false,w.acts,w.text); });
@@ -37891,6 +37977,7 @@ function renderResults0(){
   if(keep){ const el=document.getElementById(keep.id); if(el){ el.focus({preventScroll:true}); try{ el.setSelectionRange(keep.s,keep.e); }catch(e){} } }
 
   $("#rCopy").onclick=copyResults; $("#rReport").onclick=exportReport; $("#rCsv").onclick=exportCsv; wireDiag(box,f); wireFind(box,f); wireHonest(box,f); { const tw=$("#rToWs"); if(tw) tw.onclick=()=>fitToSheet(f); }
+  { const sb=$("#rShowB"); if(sb) sb.onclick=()=>toggleMenu(sb,rShowItems,{label:"What Results shows"}); }
   $("#discussFit").onclick=()=>{ S.anchor={type:"fit",model:FM.composite?"peaks":f.model}; showDrawer("disc"); renderAnchor(); $("#cText").focus(); };
   box.querySelectorAll("[data-prow]").forEach(tr=>tr.onclick=()=>{ const k=+tr.dataset.prow;
     S.selPeak=S.selPeak===k?null:k; if(S.fitMode!=="peaks") S.fitMode="peaks"; renderFit(); renderPlot();
@@ -40426,34 +40513,31 @@ function renderPeaks(){
   const regs=pkRegsOf(c), sr=pkSelReg(regs), xs=d.x.filter(Number.isFinite), dlo=xs.length?amin(xs):0, dhi=xs.length?amax(xs):0, vr=viewRng(), picking=S.mode==="range"&&S.pick&&S.pick.pkr;
   const inV=vr&&regs.some(g=>Math.abs(vr[0]-g.x0)<=1e-9*Math.abs(dhi-dlo||1)&&Math.abs(vr[1]-g.x1)<=1e-9*Math.abs(dhi-dlo||1));
   const pkIn=g=>rows.filter(r=>r.x>=g.x0&&r.x<=g.x1).length;
-  let h=`<section class="pkwhere" aria-label="Where to look"><h3 class="gh">Search</h3><div class="frow">
-    ${many?`<label for="pkCol">Spectrum</label>`:`<span class="lab">Spectrum</span>`}<div class="pair">${many?`<select id="pkCol" style="flex:1">${yCols().map(y=>`<option value="${y.id}"${y===c?" selected":""}>${esc(specName(y))}${foundOf(y)?` (${peakGroup(y.id).length} peak${peakGroup(y.id).length===1?"":"s"})`:""}</option>`).join("")}</select>`:`<span class="fixv">${esc(specName(c))}</span>`}${many?`<button class="btn sm" id="pkEvery"${ro} title="Find peaks in every spectrum with these settings, in these regions on the same axis">In every spectrum</button>`:""}</div>
-    <span class="lab">Range</span><div class="pair pkrb"><button class="btn sm" id="pkAll" aria-pressed="${!regs.length}"${ro} title="${esc(fmt(dlo,6))} to ${esc(fmt(dhi,6))}${xu?" "+esc(xu):""}">All</button><button class="btn sm" id="pkView"${inV?' aria-pressed="true"':""}${ro||!vr||inV?" disabled":""} title="${vr?`Add x ${esc(fmt(vr[0],6))} to ${esc(fmt(vr[1],6))}, as the graph is zoomed, as a region`:"Zoom the graph first"}">${ICON("plus","sm")}View</button><button class="btn sm${picking?" primary":""}" id="pkPick" aria-pressed="${!!picking}"${ro} title="Drag across the graph over a region: each region has its own peak finder settings">${picking?"Drag on the graph…":`${ICON("plus","sm")}Select on graph`}</button></div>
-  </div>
+  const fo=sr?sr.o:pfOpts(), PF=pfFormParts(fo);
+  let h=`<section class="pkwhere" aria-label="Where to look">
+    <div class="fwr">${many?`<label for="pkCol">Column</label>`:`<span class="lab fwl">Column</span>`}${many?`<select id="pkCol">${yCols().map(y=>`<option value="${y.id}"${y===c?" selected":""}>${esc(specName(y))}${foundOf(y)?` (${peakGroup(y.id).length} peak${peakGroup(y.id).length===1?"":"s"})`:""}</option>`).join("")}</select>`:`<span class="fixv">${esc(specName(c))}</span>`}${many?`<button class="btn sm" id="pkEvery"${ro} title="Find peaks in every column with these settings, in these regions on the same axis">Every column</button>`:""}</div>
+    <div class="fwr pkrb"><span class="lab fwl">Range</span><button class="btn sm" id="pkAll" aria-pressed="${!regs.length}"${ro} title="${esc(fmt(dlo,6))} to ${esc(fmt(dhi,6))}${xu?" "+esc(xu):""}">All</button><button class="btn sm" id="pkView"${inV?' aria-pressed="true"':""}${ro||!vr||inV?" disabled":""} title="${vr?`Add x ${esc(fmt(vr[0],6))} to ${esc(fmt(vr[1],6))}, as the graph is zoomed, as a region`:"Zoom the graph first"}">${ICON("plus","sm")}View</button><button class="btn sm${picking?" primary":""}" id="pkPick" aria-pressed="${!!picking}"${ro} title="Drag across the graph over a region: each region has its own peak finder settings">${picking?"Drag on the graph…":`${ICON("plus","sm")}Select on graph`}</button></div>
   ${regs.length?`<div class="twrap"><table class="rtab pkregs"><thead><tr><th>Region</th><th>From${xu?` <span class="unit">(${esc(xu)})</span>`:""}</th><th>To</th><th class="l">Peak finder</th><th class="opt" title="Peaks found in it">Peaks</th><th></th></tr></thead><tbody>${regs.map((g,k)=>`<tr data-reg="${esc(g.id)}"${g===sr?' class="sel" aria-selected="true"':""}><td><span class="rgn">${k+1}</span></td><td><input type="text" inputmode="decimal" data-rx="x0" data-rid="${esc(g.id)}" value="${esc(fmt(g.x0,7))}" aria-label="Region ${k+1} from"${ro}></td><td><input type="text" inputmode="decimal" data-rx="x1" data-rid="${esc(g.id)}" value="${esc(fmt(g.x1,7))}" aria-label="Region ${k+1} to"${ro}></td><td class="l"><button class="lnk" data-regsel="${esc(g.id)}" title="Show this region's settings">${esc(pfSummary(g.o))}</button></td><td class="opt">${f?pkIn(g):"—"}</td><td class="fx"><button class="tb sm icon" data-regdel="${esc(g.id)}" aria-label="Remove region ${k+1}" title="Remove this region"${ro}>${ICON("x","sm")}</button></td></tr>`).join("")}</tbody></table></div>`:""}
+  ${regs.length>1?`<div class="fwr"><label for="pkRegSel">Region</label><select id="pkRegSel">${regs.map((g,k)=>`<option value="${esc(g.id)}"${g===sr?" selected":""}>${k+1}: ${esc(fmt(g.x0,5))} to ${esc(fmt(g.x1,5))}${xu?" "+esc(xu):""}</option>`).join("")}</select><button class="btn sm ghost" id="pkRegSame"${ro} title="Give every region the settings of this one">Same for all</button></div>`:""}
+  ${PF.keep}
   </section>`;
   if(stale&&f.follow===false) h+=noteHtml("warn","The processing has changed since these peaks were found.",false,[["Search again","pkfind"]],"Search again to follow it; your labels stay with the peaks that are still there.");
   else if(f&&f.re) h+=`<p class="hint">Found again ${esc(ago(f.re))}, after the processing changed.</p>`;
-  // 1 How to find
-  const fo=sr?sr.o:pfOpts();
-  h+=`<details class="grp stepgrp" id="pkHow"${S.pkHow||!f||regs.length>1?" open":""}><summary>Settings${sr?` <span class="rgtag">region ${regs.indexOf(sr)+1}</span>`:""} <span class="sum">${esc(pfSummary(fo))}</span></summary><div class="gb">
-    ${regs.length>1?`<div class="frow"><label for="pkRegSel">Settings of</label><div class="pair"><select id="pkRegSel">${regs.map((g,k)=>`<option value="${esc(g.id)}"${g===sr?" selected":""}>Region ${k+1}: ${esc(fmt(g.x0,5))} to ${esc(fmt(g.x1,5))}${xu?" "+esc(xu):""}</option>`).join("")}</select><button class="btn sm ghost" id="pkRegSame"${ro} title="Give every region the settings of this one">Use in every region</button></div></div>`:""}
-    ${pfFormHtml(fo)}<label class="chk"><input type="checkbox" id="pkFollow"${!f||f.follow!==false?" checked":""}${ro||!f?" disabled":""}> <span class="tipd" title="Find them again whenever the processing changes">Auto-update</span></label><div class="actions"><button class="btn sm ghost" id="pkDefaults"${ro}>Defaults</button></div></div></details>`;
-  // 2 The peaks
-  h+=`<section class="stepsec"><h3 class="gh">Peaks <span class="cnt">${rows.length||""}</span><span style="flex:1"></span><button class="btn sm ghost" id="pkFind"${ro} title="Search again with these settings over this range">${ICON("wand","sm")}Find</button>${rows.length?`<button class="btn sm ghost" id="pkCopy">${ICON("copy","sm")}Copy</button>`:""}${nSets>1?`<button class="btn sm ghost" id="pkCopyAll" title="Every spectrum's peaks, one table">Copy all</button>`:""}${rows.length?`<button class="btn sm ghost" id="pkClear"${ro}>Clear</button>`:""}</h3>`;
+  // The peaks: what the panel is for
+  h+=`<section><h3 class="gh nuch">Peaks <span class="cnt">${rows.length||""}</span><span style="flex:1"></span><button class="btn sm ghost" id="pkFind"${ro} title="Search again with these settings over this range">${ICON("wand","sm")}Find</button>${f?`<button class="btn sm${S.mode==="label"?" primary":" ghost"}" id="pkAddMode"${ro} title="Click the graph where a peak is">${ICON("tag","sm")}${S.mode==="label"?"Done adding":"Add"}</button>`:""}${rows.length?`<button class="btn sm ghost" id="pkCopy">${ICON("copy","sm")}Copy</button>`:""}${nSets>1?`<button class="btn sm ghost" id="pkCopyAll" title="Every spectrum's peaks, one table">Copy all</button>`:""}${rows.length?`<button class="btn sm ghost" id="pkClear"${ro}>Clear</button>`:""}</h3>`;
   if(!f) h+=`<p class="nothing">No peaks yet.</p>`;
   else if(!rows.length) h+=noteHtml("info","No peaks pass these settings.",false,[["Settings","pkhow"]],"Lower the threshold, or look at what was not counted as a peak (Rejected).");
   else h+=`<div class="twrap"><table class="rtab pktab"><thead><tr><th>#</th><th>Position${xu?` <span class="unit">(${esc(xu)})</span>`:""}</th><th>${esc(d.yn||"Y")}${yu?` <span class="unit">(${esc(yu)})</span>`:""}</th><th class="opt">FWHM</th><th class="opt" title="Signal to noise">S/N</th>${anyLine?`<th class="opt" title="The known line it was named from, and how far the peak sits from it">Line</th>`:""}<th class="l">Label</th><th></th></tr></thead><tbody>${rows.map((r,k)=>`<tr data-pka="${esc(r.a.id)}"${S.annoSel===r.a.id?' class="sel"':""}><td>${k+1}${r.a.manual?`<span class="lab" title="Placed by hand"> ✎</span>`:""}</td><td>${esc(fmt(r.x,7))}</td><td>${esc(fmt(r.y,5))}</td><td class="opt">${r.w!=null?esc(fmt(r.w,4)):"—"}</td><td class="opt">${r.snr!=null?esc(fmt(r.snr,3)):"—"}</td>${anyLine?`<td class="opt"><button class="lnk" data-pkline="${esc(r.a.id)}" title="${r.a.line?`${esc(r.a.line.name)} at ${esc(fmt(r.a.line.x,6))}: the peak sits ${esc(fmt(r.x-r.a.line.x,3))} from it. Click for the other lines near it`:"Click for the lines near it"}"${ro}>${r.a.line?`${esc(r.a.line.name)} <span class="lab">${esc((r.x-r.a.line.x>=0?"+":"−")+fmt(Math.abs(r.x-r.a.line.x),2))}</span>`:"—"}</button></td>`:""}<td class="l"><input type="text" id="pkl-${esc(r.a.id)}" data-pklab="${esc(r.a.id)}" value="${esc(r.lab)}" placeholder="type a label" maxlength="80" aria-label="Label of peak ${k+1}"${ro}></td><td class="fx"><button class="tb sm icon" data-pkdel="${esc(r.a.id)}" aria-label="Remove peak ${k+1}" title="Remove this peak"${ro}>${ICON("x","sm")}</button></td></tr>`).join("")}</tbody></table></div>`;
-  if(f) h+=`<div class="actions"><button class="btn sm${S.mode==="label"?" primary":""}" id="pkAddMode"${ro} title="Click the graph where a peak is">${ICON("tag","sm")}${S.mode==="label"?"Done adding":"Add peak"}</button></div>`;
   const mem=((f&&f.mem)||[]).filter(m=>m.lab);
   if(mem.length) h+=`<p class="hint">Not found with these settings, and kept for when they are: ${mem.map(m=>`<strong>${esc(m.lab)}</strong> at ${esc(fmt(m.x,6))}`).join(", ")}.</p>`;
+  h+=`</section><div class="folds"><details class="grp pdcard" id="pkHow"${S.pkHow?" open":""}><summary>Search settings${sr&&regs.length>1?` <span class="rgtag">region ${regs.indexOf(sr)+1}</span>`:""} <span class="sum">${esc(PF.more)}${f&&f.follow===false?", not updated":""}</span></summary><div class="gb">
+    ${PF.rest}<label class="chk"><input type="checkbox" id="pkFollow"${!f||f.follow!==false?" checked":""}${ro||!f?" disabled":""}> <span class="tipd" title="Find them again whenever the processing changes">Auto-update</span></label><div class="actions"><button class="btn sm ghost" id="pkDefaults"${ro}>Defaults</button></div></div></details>`;
   const rj=S.pkLast&&S.pkLast.rejected?S.pkLast.rejected.length:0;
-  if(f&&rj) h+=`<details class="grp" id="pkRej"${S.pfRejOpen?" open":""}><summary title="Not counted as peaks, each with its reason">Rejected <span class="sum">${rj}</span></summary><div class="gb"><ul class="pfrej">${S.pkLast.rejected.slice().sort((a,b)=>(b.snr||0)-(a.snr||0)).slice(0,30).map(q=>`<li><span><strong>${esc(fmt(q.x,6))}</strong> ${esc(q.why)}</span>${S.readOnly?"":`<button class="btn sm ghost" data-pkadd="${q.x}">Add</button>`}</li>`).join("")}</ul></div></details>`;
-  h+=`</section>`;
+  if(f&&rj) h+=`<details class="grp pdcard" id="pkRej"${S.pfRejOpen?" open":""}><summary title="Not counted as peaks, each with its reason">Rejected <span class="sum">${rj}</span></summary><div class="gb"><ul class="pfrej">${S.pkLast.rejected.slice().sort((a,b)=>(b.snr||0)-(a.snr||0)).slice(0,30).map(q=>`<li><span><strong>${esc(fmt(q.x,6))}</strong> ${esc(q.why)}</span>${S.readOnly?"":`<button class="btn sm ghost" data-pkadd="${q.x}">Add</button>`}</li>`).join("")}</ul></div></details>`;
   // Across the spectra: the same peak in each, one label for all of them.
   // Naming the peaks from known lines: a library, a tolerance, the form of the label.
   if(f&&rows.length){ const io=idfOpts(), libs=lineLibs(), lib=lineLib(io.lib), L=linesFor(lib,xu), tolA=idTolAuto(rows,d), named=rows.filter(r=>r.a.line).length, last=S.idLast&&S.idLast.col===c.id?S.idLast:null;
-    h+=`<details class="grp" id="pkId"${S.pkIdOpen?" open":""}><summary title="Name the peaks from known lines">Identify <span class="sum">${named?`${named} of ${rows.length} named`:""}</span></summary><div class="gb"><div class="frow">
+    h+=`<details class="grp pdcard" id="pkId"${S.pkIdOpen?" open":""}><summary title="Name the peaks from known lines">Identify <span class="sum">${named?`${named} of ${rows.length} named`:"Not named"}</span></summary><div class="gb"><div class="frow">
       <label for="idLib">Lines</label><div class="pair"><select id="idLib" style="flex:1"${ro}>${libs.map(l=>`<option value="${esc(l.id)}"${lib&&l.id===lib.id?" selected":""}>${esc(l.name)} (${l.items.length}${l.unit?", "+esc(l.unit):""})</option>`).join("")}<option value="+new">Custom list…</option></select>${lib&&lib.own?`<button class="btn sm ghost" id="idEdit"${ro}>Edit…</button><button class="tb sm icon" id="idDel" aria-label="Delete this list" title="Delete this list"${ro}>${ICON("trash","sm")}</button>`:""}</div>
       <label for="idTol" class="tipd" title="How far a peak may sit from a line and still take its name: a calibration is never exact. Empty: each peak's own FWHM, which grows with energy (typically ${esc(fmt(tolA,3))}${xu?" "+esc(xu):""} here).">Tolerance ±</label><div class="pair"><input id="idTol" type="text" inputmode="decimal" value="${io.tol>0?esc(String(io.tol)):""}" placeholder="its FWHM" style="width:80px"${ro}><span class="lab">${esc(xu||"")}</span></div>
       <label for="idFmt">Label</label><select id="idFmt"${ro}>${[["name","Name"],["both","Name and position"],["x","Position"]].map(([k,l])=>`<option value="${k}"${io.fmt===k?" selected":""}>${l}</option>`).join("")}</select>
@@ -40465,19 +40549,21 @@ function renderPeaks(){
     </div></details>`; }
   const MT=f?markedTracks(d.xu||""):null;
   if(MT&&MT.cols.length>1&&MT.tracks.length){ const mine=new Set(rows.map(r=>r.a.id));
-    h+=`<section class="stepsec"><h3 class="gh">Across the spectra <span class="cnt">${MT.tracks.length}</span><span style="flex:1"></span><button class="btn sm ghost" id="pkxCopy" title="Each peak's position in every spectrum, one table">${ICON("copy","sm")}Copy</button></h3>
-    <div class="twrap"><table class="rtab pktab pkx"><thead><tr><th>Position${xu?` <span class="unit">(${esc(xu)})</span>`:""}</th><th class="opt" title="From the lowest to the highest position">Spread</th><th title="In how many of the ${MT.cols.length} spectra with peaks">In</th><th class="l">Label in every one</th><th></th></tr></thead><tbody>${MT.tracks.map((t,i)=>`<tr${t.items.some(it=>mine.has(it.r.a.id))?"":` class="dim" title="Not among ${esc(specName(c))}'s peaks"`}><td>${esc(fmt(t.x,7))}</td><td class="opt">${t.n>1?esc(fmt(t.x1-t.x0,3)):"—"}</td><td>${t.n} of ${t.N}</td><td class="l"><input type="text" id="pkx-${i}" data-pkx="${i}" value="${esc(t.lab)}" placeholder="${t.mixed?"labelled differently":"label every one"}" maxlength="80" aria-label="Label of the peak near ${esc(fmt(t.x,6))} in every spectrum"${ro}></td><td class="fx">${t.n>1?`<button class="tb sm icon" data-pkxt="${i}" title="Plot its position against the series" aria-label="Plot the position of the peak near ${esc(fmt(t.x,6))} against the series">${ICON("chart","sm")}</button>`:""}</td></tr>`).join("")}</tbody></table></div></section>`; }
-  // 3 How they look
+    h+=pfold("pk-across","In every column",`${MT.tracks.length} peak${MT.tracks.length===1?"":"s"} in ${MT.cols.length} columns`,`<div class="actions"><button class="btn sm ghost" id="pkxCopy" title="Each peak's position in every column, one table">${ICON("copy","sm")}Copy</button></div>
+    <div class="twrap"><table class="rtab pktab pkx"><thead><tr><th>Position${xu?` <span class="unit">(${esc(xu)})</span>`:""}</th><th class="opt" title="From the lowest to the highest position">Spread</th><th title="In how many of the ${MT.cols.length} columns with peaks">In</th><th class="l">Label in every one</th><th></th></tr></thead><tbody>${MT.tracks.map((t,i)=>`<tr${t.items.some(it=>mine.has(it.r.a.id))?"":` class="dim" title="Not among ${esc(specName(c))}'s peaks"`}><td>${esc(fmt(t.x,7))}</td><td class="opt">${t.n>1?esc(fmt(t.x1-t.x0,3)):"—"}</td><td>${t.n} of ${t.N}</td><td class="l"><input type="text" id="pkx-${i}" data-pkx="${i}" value="${esc(t.lab)}" placeholder="${t.mixed?"labelled differently":"label every one"}" maxlength="80" aria-label="Label of the peak near ${esc(fmt(t.x,6))} in every spectrum"${ro}></td><td class="fx">${t.n>1?`<button class="tb sm icon" data-pkxt="${i}" title="Plot its position against the series" aria-label="Plot the position of the peak near ${esc(fmt(t.x,6))} against the series">${ICON("chart","sm")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`,{tip:"The same peak in each column, with one label for all of them"}); }
+  // How they look
   if(f){ const sel=(id,opts,val,k)=>`<select id="${id}" data-pks="${k}"${ro}>${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(val)?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
-    h+=`<section class="stepsec"><h3 class="gh">On the graph</h3><div class="frow">
+    const sh=(L,v)=>(L.find(q=>q[0]===v)||L[0])[1];
+    h+=pfold("pk-graph","On the graph",esc(st.show==="none"?sh(PK_MARKS,st.mk):`${sh(PK_MARKS,st.mk)}, ${lcFirst(sh(PK_SHOW,st.show)).replace(", else"," or")}`),`<div class="frow">
       <label for="pkMk">Mark</label>${sel("pkMk",PK_MARKS,st.mk,"mk")}
       <label for="pkShow">Label</label>${sel("pkShow",PK_SHOW,st.show,"show")}
       <label for="pkDec">Decimals</label>${sel("pkDec",[["","Auto"],[0,"0"],[1,"1"],[2,"2"],[3,"3"]],st.dec==null?"":st.dec,"dec")}
       <label for="pkSize">Text size</label>${sel("pkSize",FONT_SIZES.map(([v,l])=>[v,l]),st.size||1,"size")}
       <label for="pkColor">Colour</label>${sel("pkColor",[["","Auto"]].concat(SER_COLORS.map(([v,l])=>[v,capFirst(l)])),st.color||"","color")}
       <span></span><label class="chk"><input type="checkbox" data-pks="rot"${st.rot?" checked":""}${ro}> Rotate 90°</label>
-      <span></span><label class="chk"><input type="checkbox" data-pks="unit"${st.unit?" checked":""}${ro}> Show unit</label></div></section>`;
+      <span></span><label class="chk"><input type="checkbox" data-pks="unit"${st.unit?" checked":""}${ro}> Show unit</label></div>`);
   }
+  h+=`</div>`;
   // Done closes the window: the peaks stay marked. Fitting and integrating them are optional.
   h+=`<div class="sticky pkfoot"><button class="btn primary" id="pkDone" title="Close this window; the peaks stay marked on the graph">Done</button>${f?`<button class="btn" id="pkFit"${ro||!rows.length?" disabled":""} title="Optional: fit a peak shape to each">${ICON("peak","sm")}Fit…</button><button class="btn" id="pkInteg"${ro||!rows.length?" disabled":""} title="Optional: a window around each peak, integrated without a fit">${ICON("area","sm")}Integrate</button><button class="btn ghost" id="pkMore" title="The graph's labels, lines and legend">${ICON("tag","sm")}Labels…</button>`:""}</div>`;
   box.innerHTML=h; box.scrollTop=sc;
@@ -40485,7 +40571,7 @@ function renderPeaks(){
   wirePeaks(box);
 }
 // The finder's own form, under ids of its own so the Fit window's can be open too.
-function pfFormHtml(o){ const html=pfPanelHtml(null,o); return html.slice(0,html.indexOf('<div id="pfResult">')).replace(/(id|for)="pf/g,'$1="pk-pf'); }
+function pfFormParts(o){ const q=pfPanelHtml(null,o), id=h=>h.replace(/(id|for)="pf/g,'$1="pk-pf'); return {keep:id(q.keep),rest:id(q.rest),more:q.more}; }
 function wirePeaks(box){
   const on=(sel,fn)=>{ const el=box.querySelector(sel); if(el) el.onclick=fn; };
   on("#pkFind",()=>{ const n=findPeaksInto(); renderPeaks(); if(n!=null) toast(`${n} peak${n===1?"":"s"} marked.`,{action:"Undo",run:undo}); });
@@ -42482,7 +42568,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <li>Read the <b>FWHM</b> of each line with its error. Rest the pointer on a row for the centre, the height and the background.</li>
 <li><b>Plot it</b> copies the lines to a sheet and a graph of their own, with the errors, the fits and the widths. The copy does not change when the scan does. Every tool of Kurve works on it: a fit, a figure, statistics.</li></ol>
 <h2 id="ob-lines">How a line is read</h2>
-<p>Along the scan's rows and columns the points are the cells themselves, each at its own place; nothing is interpolated. A turned line is read a cell apart by a smooth curve through the cells (a cubic spline). <em>Averaged over</em> makes each point the mean of the cells across the line over that width, which lowers the noise. <em>Whole scan</em> draws the lines from edge to edge; the fit still reads what is inside the shape.</p>
+<p>Along the scan's rows and columns the points are the cells themselves, each at its own place; nothing is interpolated. A turned line is read a cell apart by a smooth curve through the cells (a cubic spline). <em>Averaged over</em>, under <em>Fit</em> below the drawing, makes each point the mean of the cells across the line over that width, which lowers the noise. <em>Whole scan</em> draws the lines from edge to edge; the fit still reads what is inside the shape.</p>
 <p>The error bars are the cells' shot noise, √N, when the values are counts, or a count rate whose pixel time is known. qudi's header gives it; otherwise type it under <em>Errors</em>.</p>
 <h2 id="ob-light">Projections and encircled energy</h2>
 <p>A line reads a few cells through the middle of a spot. The other two buttons over the drawing take in all the light inside the shape.</p>
@@ -42495,7 +42581,7 @@ ${DL([["Stack columns","The columns ticked one under another in a column of valu
 <p><b>Every emitter</b>, at the top of the test, finds each emitter of the scan and fits it over all the cells about it, emitters close together in one fit. Each gets a ring at its FWHM on the image, numbered from the brightest, and a row in the table: its FWHM along the scan's two axes with their errors. Above it stand the <b>averages</b> of those ticked: the mean with its standard error, the standard deviation from one emitter to the next, and the theory. Rest the pointer on a row for the rest: the place, the height, the background, the long and the short axis.</p>
 <p>A tick counts an emitter in the averages. These are left out to begin with, and the row says why:</p>
 ${DL([["near","Another emitter, at least a tenth as bright, is nearer than <em>Apart by</em> says (2 FWHMs)."],["a pair","It reads better as two emitters of the scan's usual shape, too close together for their own widths to be told."],["at edge","The scan cuts the cells it is fitted on."],["faint","Less than five of its errors high."],["a cell","Narrower than a cell: one bright cell is no emitter."],["no fit","The fit did not settle."]])}
-<p>A pair closer than about one FWHM can still read as one long emitter, above all when the cells are coarse. It stands out in the drawing and in the table: untick it. <em>Stands out by</em> says how many times the noise a place must rise above what is around it to be fitted at all.</p>
+<p>A pair closer than about one FWHM can still read as one long emitter, above all when the cells are coarse. It stands out in the drawing and in the table: untick it. <em>Stands out by</em>, under <em>Fit and search</em>, says how many times the noise a place must rise above what is around it to be fitted at all.</p>
 <p>Click a ring or a row to choose an emitter; the arrows go to the next, ${K("Space")} counts it or leaves it out. ${K("Enter")}, a double click or <em>Show its lines</em> puts the shape on it in <em>One emitter</em>. Its FWHM there is from one line of cells, so its error is larger, and the two agree only within their errors.</p>
 <p><b>Plot it</b> copies the table with everything measured, and the averages, to a sheet, and draws the widths by number beside the theory's. The columns plotted hold only the emitters counted. The copy does not change when the scan does. For a histogram, select a width's column there and choose ${MP("Plot › Plot selected › Statistical › Histogram")}.</p>
 <h2 id="ob-axis">Asymmetry along the axis</h2>
@@ -43041,14 +43127,15 @@ ${DL([["Points","How many, any missing, repeated X values, gaps."],["X","The ran
 {id:"peaks", g:"Analysis", t:"Finding and labelling peaks", win:"peaks", kw:"peaks find search mark label symbol drop line vertical leader table threshold every spectrum follow processing auto-update across matched series same peak label all range from to start end where view pick select done close settings rejected identify",
  lead:"Find the peaks of a spectrum, mark them on the graph and type a label for each, without fitting anything.",
  body:`<h2 id="where">Where to look</h2>
-<p>${MP("Analyze › Find peaks…")} opens the Peaks window. Its first part, <em>Search</em>, says what is searched:</p>
-${DL([["Spectrum","Which spectrum's processed data. With several, choose any; <em>In every spectrum</em> finds the peaks of all of them with the same settings (in the same regions, for those on the same X axis), in one undo step."],["Range: All","All of it, with the finder's settings."],["+ View","Adds the range the graph is zoomed to as a region. The first search, when the window opens, takes the view."],["+ Select on graph","Adds a region by dragging across the graph."]])}
-<p id="regions"><strong>Regions</strong> are parts of the spectrum searched each with <em>its own settings</em>: a strict threshold where the counts are high and the noise wiggles, a gentle one where a weak line stands alone. The table lists them: their edges (type to change them), their settings in a few words (click to show them below), how many peaks each found, and × to remove one. The settings below are the selected region's (<em>Settings of</em>, with <em>Use in every region</em>); with no regions they are the finder's own. While the window is open the graph shades what no region covers, and numbers the regions; drag a region's edge there to move it (it searches again when you let go), or click an edge to show that region's settings. Each change is its own undo step, and the log says where and how the peaks were looked for.</p>
+<p>${MP("Analyze › Find peaks…")} opens the Peaks window. Its first rows say what is searched, and the rule a peak must pass:</p>
+${DL([["Column","Whose processed data. With several, choose any; <em>Every column</em> finds the peaks of all of them with the same settings (in the same regions, for those on the same X axis), in one undo step."],["Range: All","All of it, with the finder's settings."],["+ View","Adds the range the graph is zoomed to as a region. The first search, when the window opens, takes the view."],["+ Select on graph","Adds a region by dragging across the graph."],["Keep if","What makes a peak: so many times the noise, a share of the largest, a height or decades."]])}
+<p id="regions"><strong>Regions</strong> are parts of the spectrum searched each with <em>its own settings</em>: a strict threshold where the counts are high and the noise wiggles, a gentle one where a weak line stands alone. The table lists them: their edges (type to change them), their settings in a few words (click to show them below), how many peaks each found, and × to remove one. <em>Keep if</em> and <em>Search settings</em> are the selected region's (<em>Region</em>; <em>Same for all</em> gives them to every one); with no regions they are the finder's own. While the window is open the graph shades what no region covers, and numbers the regions; drag a region's edge there to move it (it searches again when you let go), or click an edge to show that region's settings. Each change is its own undo step, and the log says where and how the peaks were looked for.</p>
 <h2>Finding them</h2>
-<p>A straight baseline through the lowest points is taken off first, and every peak that passes the <em>Settings</em> is marked. Change a setting or the range and it searches again at once; <em>Find</em> does it by hand. ${DA("finder","The finder's settings")}</p>
+<p>A straight baseline through the lowest points is taken off first, and every peak that passes is marked. Change <em>Keep if</em>, a search setting or the range and it searches again at once; <em>Find</em> does it by hand. ${DA("finder","The finder's settings")}</p>
 <h2>The table</h2>
-<p>Each peak's position, height, FWHM and signal to noise, and a field for its label. Remove a peak with its ×; <em>Add peak</em>, then a click on the graph, places one by hand. <em>Rejected</em> lists the candidates not counted as peaks, with the reason, each with an Add button. <em>Copy</em> gives the table as text.</p>
+<p>Each peak's position, height, FWHM and signal to noise, and a field for its label. Remove a peak with its ×; <em>Add</em>, then a click on the graph, places one by hand. <em>Rejected</em> lists the candidates not counted as peaks, with the reason, each with an Add button. <em>Copy</em> gives the table as text.</p>
 <h2>On the graph</h2>
+<p>In its fold below the table:</p>
 ${DL([["Mark","A symbol, a drop line, a vertical line, a leader, or nothing."],["Label","The position, your label or else the position, both, only yours, or nothing."],["Decimals, text size, colour","For the whole set."],["Rotate 90°, Show unit","Turn them upright; write the unit after the position."]])}
 <p>Drag a label to move it; double-click it to type. <code>{x}</code> in a label stands for the position.</p>
 <h2 id="names">Naming them from known lines</h2>
@@ -43059,9 +43146,9 @@ ${DL([["Lines","Kurve's lists: the natural background (the gamma lines of the ur
 <p>Once peaks are named, <em>Nuclides</em> under <em>Identify</em> judges each nuclide by all of its lines in the spectrum's range that are at least a tenth as strong as its strongest there, not by one peak:</p>
 ${DL([["Present","Its strongest line has a peak, and at least half of those lines do."],["Possible","Some lines have peaks, its strongest too, but fewer than half."],["Unlikely","Some lines have peaks but not its strongest: a weaker line alone is more likely another nuclide's. A peak that a present nuclide's line could also be is named after that one."],["Strengths","With counted windows around the peaks ("+DA("integ#counting","Counting")+"), each line's net counts over efficiency × intensity: lines of one nuclide agree (χ² per degree of freedom near 1; the efficiency from the "+DA("detcal","detector's curve")+", else only their spread is shown)."],["Shared","A peak another nuclide's line could also be: its counts may be both nuclides'."]])}
 <h2>Following the processing</h2>
-<p>When the spectrum's processing changes, the set is found again with its own settings, and your labels stay with the peaks that are still there, even through a change of X units. A label whose peak is no longer found is kept, and comes back when it is. Untick <em>Auto-update</em> (in <em>Settings</em>) to freeze the set.</p>
+<p>When the spectrum's processing changes, the set is found again with its own settings, and your labels stay with the peaks that are still there, even through a change of X units. A label whose peak is no longer found is kept, and comes back when it is. Untick <em>Auto-update</em> (in <em>Search settings</em>) to freeze the set.</p>
 <h2 id="across">Across the spectra</h2>
-<p>When several spectra on the same X axis have peaks marked, <em>Across the spectra</em> lists each peak once, matched between the spectra by position: a peak joins the nearest one of the spectrum before it, if within half the larger of their widths, so a band that drifts along the series stays one row. Each row says where the peak is, how far it moves, and in how many spectra it is found; rows the active spectrum lacks are greyed.</p>
+<p>When several spectra on the same X axis have peaks marked, the fold <em>In every column</em> lists each peak once, matched between the spectra by position: a peak joins the nearest one of the spectrum before it, if within half the larger of their widths, so a band that drifts along the series stays one row. Each row says where the peak is, how far it moves, and in how many spectra it is found; rows the active spectrum lacks are greyed.</p>
 ${DL([["Label in every one","Type once: the peak is labelled so in every spectrum that has it, in one undo step."],["The chart button","Plots the peak's position against the series in the "+DA("batch","Batch window")+", with no fit needed; its value at the peak is there too."],["Copy","One table: a row per spectrum, a column per peak."]])}
 <h2>Done, or more</h2>
 <p><em>Done</em> closes the window; the peaks stay marked on the graph, in the exports and the report, and ${MP("Analyze › Find peaks…")} opens it again. Nothing else is needed. If you want more: <em>Fit…</em> sends them to the ${DA("peakfit","peak fit")}, <em>Integrate</em> puts a ${DA("integ","band")} around each, and <em>Labels…</em> opens the graph's labels and legend.</p>`},
@@ -43279,9 +43366,12 @@ ${DL([["Components","For each number of components up to <em>At most</em> (15): 
  lead:"Two kinds of fit, in the Fit window: a curve fit puts one model through the data; a peak fit describes a column as a sum of peaks on a baseline.",
  body:`${DL([[DA("curvefit","Curve fit"),"A line, polynomial, exponential decay, sigmoid, single peak or your own function."],[DA("peakfit","Peak fit"),"Any number of Gaussian, Lorentzian, Voigt, Pearson VII, Fano and other peaks on a baseline, found automatically or placed by hand, with handles on the graph."]])}
 <h2>What is fitted</h2>
-<p>The unmasked points of one column's processed data, over a range. The top of the Fit window says which: <em>Column</em> (with several) and <em>Range</em>, from … to …, in X units. The range is all the data until you type one, or take the graph's zoom with <em>From view</em>; zooming the graph alone never changes it, and what the fit leaves out is shaded while the window is open. <em>All</em> is all the data again, and the readout beside it counts the points in the range. Mask points to leave them out. Press <em>Fit</em> or ${K("Ctrl","Enter")}; <em>Done</em> closes the window and keeps the fit.</p>
+<p>The unmasked points of one column's processed data, over a range. The top of the Fit window says which: <em>Column</em> (with several) and <em>Range</em>, from … to …, in X units. The range is all the data until you type one, or take the graph's zoom with <em>View</em>; zooming the graph alone never changes it, and what the fit leaves out is shaded while the window is open. <em>All</em> is all the data again; the points fitted are counted at the top. Starting values you have not typed are measured again on a new range. Mask points to leave them out. Press <em>Fit</em> or ${K("Ctrl","Enter")}; <em>Done</em> closes the window and keeps the fit.</p>
+<h2 id="folds">What is folded</h2>
+<p>The form shows what most fits need. The rest is folded below it, a row each, with its present value at the right; click a row to open it, and it stays open until you close it.</p>
+${DL([["Weights","How much each point counts, a robust fit, the X errors, an apparent fit."],["Constraints","Of a curve fit: parameters that follow others."],["Intervals","The confidence level, and bootstrap intervals."],["On the graph","The residuals, the bands and, for a peak fit, the shading and what the peaks' labels say."],["Fit control","The method, iterations and tolerance of a curve fit, and <em>Fit again when the data change</em>."]])}
 <h2>After fitting</h2>
-<p>The curve is drawn over the data, and the residuals under the graph after a peak fit. The Fit window's <em>On the graph</em> switches choose what else is drawn: the residuals under the graph, the confidence band (shaded), the prediction band (dashed) and, for a peak fit, each fitted peak shaded; the Graph menu has them too. The <em>In the results</em> switches below them choose, before the fit, what the Results window reports: the confidence intervals, the analysis of variance, the correlation and the covariance matrices, the residual analysis and, for a peak fit, every parameter. The report and the copied table carry all of it whatever is chosen. The ${DA("results","Results")} window gives every parameter with its uncertainty and anything that makes it less certain. Each fit is kept in the fit history; a fit whose data or processing changed since is marked out of date.</p>
+<p>The curve is drawn over the data, and the residuals under the graph after a peak fit. The Fit window's <em>On the graph</em> fold chooses what else is drawn: the residuals under the graph, the confidence band (shaded), the prediction band (dashed) and, for a peak fit, each fitted peak shaded; the Graph menu has them too. What the Results window lists is chosen there, from <em>Show</em> at its head: the confidence intervals, the analysis of variance, the correlation and the covariance matrices, the residual analysis and, for a peak fit, every parameter. The report and the copied table carry all of it whatever is chosen. The ${DA("results","Results")} window gives every parameter with its uncertainty and anything that makes it less certain. Each fit is kept in the fit history; a fit whose data or processing changed since is marked out of date.</p>
 ${TIP("A fit belongs to its column. It is drawn only over the column it was fitted to.")}`},
 {id:"curvefit", g:"Fitting", t:"Curve fit", kw:"curve fit confidence level 90 95 99 percent model models list picker search sketch suggested suggestion linear straight line polynomial order quadratic cubic least squares qr solved directly no iterations centred centered far from zero exponential decay biexponential growth plateau association sigmoid boltzmann logistic dose response ec50 hill gompertz michaelis menten enzyme gaussian lorentzian voigt pseudo-voigt pearson log-normal lognormal extreme gumbel power law allometric logarithm arrhenius activation energy sine damped wave period frequency derived guess initial fixed weights control iteration iterations tolerance step stop lambda damping estimate starting values limits bounds lowest highest strict digits significant meaning confidence interval dependency robust huber bisquare tukey biweight outliers irls reweighted mad median absolute deviation bootstrap resample resamples cases residuals seed percentile interval",
  lead:"One model, fitted to the points in the fit's range.",
@@ -43295,14 +43385,14 @@ ${TIP("A fit belongs to its column. It is drawn only over the column it was fitt
 <li id="conf"><em>Confidence level</em> (95% unless set: 90, 99, 99.9 or any level typed under <em>Other…</em>) is the level of the parameters' intervals, of the bands drawn round the fit, and of the outlier limit. It is how the fit is read, so changing it changes the fit on screen at once, and its intervals in Results, the report and the CSV.</li>
 <li><em>Fit</em>, or ${K("Ctrl","Enter")}.</li></ol>
 <h2 id="params">Parameters</h2>
-<p>Each parameter is listed with its unit and what it means. In the dock the grid shows one set of columns at a time (<em>Starting values</em>, <em>Limits</em>, <em>Results</em>); in a wider Fit window, all of them.</p>
+<p>Each parameter is listed with its unit and what it means. In the dock the grid shows one set of columns at a time (<em>Start</em>, with the fitted values beside; <em>Limits</em>; <em>Fitted</em>, with the interval, the dependency and the digits shown); in a wider Fit window, all of them.</p>
 ${DL([["Start, Fix","Where the fit starts, and whether the parameter is held there."],["Lowest, Highest","The values the fit may not go past. Empty is no limit (for a function of yours, its own limit, shown greyed; type <em>none</em> to have none). The button beside each says whether the fit may reach the limit (≤) or must stay strictly inside it (&lt;). A parameter that ends at a limit is marked <em>at its limit</em> and has no standard error. Equal limits hold the parameter there, as Fix does; limits that cross are refused, in words."],["Fitted, Error, interval, Dependency","The result: the value and its standard error, the confidence interval at the fit's level, and how much the parameter depends on the others (near 1: not determined on its own)."],["Digits","How many significant digits the value is shown with, here, in Results and in the report; Auto takes them from the error. The CSV and the copied table keep every digit."]])}
 <p>A fit keeps its limits and digits: Results, the report's Method and the CSV state the limits, and ${DA("batch","fitting every column")} uses them.</p>
 <h2 id="fxstart">Starting values as formulas</h2>
 <p>A start can be typed as a formula of the data in the fit's range instead of a number: <code>max(y) - min(y)</code> for an amplitude, <code>xat</code> for a peak's position, <code>fwhm/2.3548</code> for a Gaussian's width. It is shown as typed (in italics; its value now is its tooltip), measured again by <em>Guess</em> and by every fit, and kept with the fit. A number typed over it takes its place; <em>1 iteration</em> and <em>Stop</em> replace it by the value they reach. For an apparent fit the data are as fitted, in the logarithms.</p>
 ${DL([["<code>xmin</code>, <code>xmax</code>, <code>xmean</code>, <code>xspan</code>","The lowest, the highest and the mean x, and their difference; <code>min(x)</code>, <code>max(x)</code>, <code>mean(x)</code> too."],["<code>ymin</code>, <code>ymax</code>, <code>ymean</code>, <code>yspan</code>","The same of y; <code>min(y)</code>, <code>max(y)</code>, <code>mean(y)</code> too."],["<code>yfirst</code>, <code>ylast</code>","y at the lowest and the highest x."],["<code>xat</code>, <code>xatmin</code>","x where y is highest, and lowest."],["<code>fwhm</code>","The width of the highest peak at half its height above the lowest point."],["<code>area</code>, <code>n</code>","The area under the points, and how many there are."]],"code")}
 <h2 id="sets">Saved fit settings</h2>
-<p><em>Saved settings</em>, beside the Model heading (and ${MP("Analyze › Fit tools › Fit settings")}), keeps a curve fit's settings by name: the model (a function of yours goes with them), the starts or their formulas, Fix, the limits and digits, the constraints, the weights (a column's weights are the project's, so they are kept as none), the apparent fit, fit control, the confidence level and the range (all the data, or the one typed, used again on data in the same X units). Keep them in the project, where whoever opens it has them (saved and undone with it), or in this browser, for every project opened here. Choosing them sets the Fit window up, one undo step, and the toast offers <em>Fit</em>. <em>Rename or delete settings</em> renames them, deletes them, or copies them between the project and the browser.</p>
+<p><em>Saved</em>, at the top of the Fit window (and ${MP("Analyze › Fit tools › Fit settings")}), keeps a curve fit's settings by name: the model (a function of yours goes with them), the starts or their formulas, Fix, the limits and digits, the constraints, the weights (a column's weights are the project's, so they are kept as none), the apparent fit, fit control, the confidence level and the range (all the data, or the one typed, used again on data in the same X units). Keep them in the project, where whoever opens it has them (saved and undone with it), or in this browser, for every project opened here. Choosing them sets the Fit window up, one undo step, and the toast offers <em>Fit</em>. <em>Rename or delete settings</em> renames them, deletes them, or copies them between the project and the browser.</p>
 <h2 id="follow">Fit again when the data change</h2>
 <p>Ticked (the Fit window's options, the fit on screen at once), the fit is made again, with its own settings and from its last values, whenever its column's processing, original data or mask change, as a set of peaks is found again: a line in the log and no undo step of its own, so undoing the change brings the old fit back with it. A fit that cannot be made again (too few points left, a model the data no longer suit) stays as it was, marked out of date, and its note says why. Results lists <em>Fitted again: when its data change</em>.</p>
 <h2 id="cons">Constraints</h2>
@@ -43327,18 +43417,18 @@ ${DL([["<code>b = 2*a + 1</code>","b follows the others: it is not fitted on its
 <p><em>Function</em> beside the model's button, <em>New function…</em> at the foot of the list, or ${MP("Analyze › Fit tools › New function…")}, adds ${DA("userfn","your own")}.</p>`},
 {id:"peakfit", g:"Fitting", t:"Peak fit", kw:"peak fit deconvolution peaks baseline draft handles drag find peaks reset estimates shape name label labels number centre area fwhm height errors units leader row turned xps shirley tougaard background photoelectron",
  lead:"A spectrum as a sum of peaks on a baseline, each peak described by its centre, area and width.",
- body:`<h2>1 · Find peaks</h2>
-<p>It looks over the Fit window's <em>Range</em> (${DA("fit","what is fitted")}). The ${DA("finder","finder")} previews what it would find on the graph (filled: found; hollow: not counted as peaks). <em>Use these peaks</em> starts the draft from them; <em>Add to my peaks</em> adds them to what is there. Or press <em>Add a peak</em> in part 2 and click the graph.</p>
-<h2>2 · Peaks and baseline</h2>
-<p>Each peak's shape and starting values, and the baseline: none, constant, straight line, quadratic or cubic, measured from the centre of the fitted range; or, for photoelectron spectra, Shirley or Tougaard, worked out from the points fitted and fitted with the peaks (below). On the graph, the draft is drawn dashed with its sum:</p>
-${DL([["Numbered dot","Drag to move the peak's centre and height."],["Side handles","Of the selected peak: drag to change its width."],["Diamond","Of the selected peak, on a short track over its number, when its shape has a parameter of its own (a pseudo-Voigt's Lorentzian fraction, from Gaussian at the left to Lorentzian at the right; a Pearson VII's m; a Fano's asymmetry 1/q, zero marked in the middle): drag it sideways. The top stays where it is; the tails change."],["The keys","Click the graph and press "+K("Tab")+" until the peak is selected (after the annotations): "+K("←")+" "+K("→")+" move its centre, "+K("↑")+" "+K("↓")+" its height, "+K("[")+" "+K("]")+" its width, a pixel at a time ("+K("Shift")+", or "+K("{")+" "+K("}")+", ten); "+K(",")+" "+K(".")+" its shape, as the diamond does."],["Type","Any value in the table; the lock holds it fixed; the chain link "+DA("ties","ties it")+" to another peak's."]])}
+ body:`<h2>Finding the peaks</h2>
+<p>With no peaks yet, the window finds them: <em>Keep if</em> is the rule, <em>Search settings</em> the rest. It looks over the Fit window's <em>Range</em> (${DA("fit","what is fitted")}). The ${DA("finder","finder")} previews what it would find on the graph (filled: found; hollow: not counted as peaks). <em>Use these peaks</em> starts the draft from them. Or press <em>Add</em> and click the graph. With peaks there, <em>Find peaks</em> is a fold below them, and <em>Add to mine</em> keeps those you have.</p>
+<h2>Peaks and baseline</h2>
+<p>Each peak is a row: its centre, width and area, the fitted values after a fit. Click a row to open it: its name, shape, starting values, what is held and the errors; opening another closes it, and a click on its dot on the graph opens it too. <em>Shape</em> at the top sets every peak's, and says <em>Several</em> when they differ. The baseline is the last row: none, constant, straight line, quadratic or cubic, measured from the centre of the fitted range; or, for photoelectron spectra, Shirley or Tougaard, worked out from the points fitted and fitted with the peaks (below). On the graph, the draft is drawn dashed with its sum:</p>
+${DL([["Numbered dot","Drag to move the peak's centre and height."],["Side handles","Of the selected peak: drag to change its width."],["Diamond","Of the selected peak, on a short track over its number, when its shape has a parameter of its own (a pseudo-Voigt's Lorentzian fraction, from Gaussian at the left to Lorentzian at the right; a Pearson VII's m; a Fano's asymmetry 1/q, zero marked in the middle): drag it sideways. The top stays where it is; the tails change."],["The keys","Click the graph and press "+K("Tab")+" until the peak is selected (after the annotations): "+K("←")+" "+K("→")+" move its centre, "+K("↑")+" "+K("↓")+" its height, "+K("[")+" "+K("]")+" its width, a pixel at a time ("+K("Shift")+", or "+K("{")+" "+K("}")+", ten); "+K(",")+" "+K(".")+" its shape, as the diamond does."],["Type","Any value in a peak's row, opened; the box beside it holds it fixed; the chain link "+DA("ties","ties it")+" to another peak's."]])}
 <p><em>One width</em> gives every peak the same width, for an instrument's resolution. Changing a peak's shape keeps its centre, width and height.</p>
-<p>The box beside <em>Peak 1</em> is its name (<em>C=O stretch</em>, <code>\\nu_{1}</code>): it goes into the peak's label, Results, the report and the exports, and into every spectrum of a batch fitted with these peaks.</p>
-<h2>3 · Fit</h2>
+<p>The first field of an opened peak is its name (<em>C=O stretch</em>, <code>\\nu_{1}</code>): it goes into the peak's label, Results, the report and the exports, and into every spectrum of a batch fitted with these peaks.</p>
+<h2>Fitting</h2>
 <p><em>Fit</em> or ${K("Ctrl","Enter")}. <em>Reset to estimates</em> measures every peak again from the data, and puts a peak that has run off the spectrum back on the largest feature no other peak describes.</p>
 <p>Shapes: ${DA("shapes","Peak shapes")}.</p>
 <h2 id="xps">Shirley and Tougaard baselines</h2>
-${DL([["Shirley","Its two ends (<em>At the lowest X</em>, <em>At the highest X</em>) are fitted; at each step of the fit the background between them is Shirley's iteration on the data for those ends, so it rises in step with the area above it."],["Tougaard","Its level <i>y</i><sub>0</sub> and <i>B</i> are fitted; the background is <i>y</i><sub>0</sub> + <i>B</i> times the integral, on the low-loss side, of the counts above <i>y</i><sub>0</sub> weighted by the cross-section. <em>Losses towards</em>, <em>C</em> and <em>D</em> are in the baseline's card."]])}
+${DL([["Shirley","Its two ends (<em>At the lowest X</em>, <em>At the highest X</em>) are fitted; at each step of the fit the background between them is Shirley's iteration on the data for those ends, so it rises in step with the area above it."],["Tougaard","Its level <i>y</i><sub>0</sub> and <i>B</i> are fitted; the background is <i>y</i><sub>0</sub> + <i>B</i> times the integral, on the low-loss side, of the counts above <i>y</i><sub>0</sub> weighted by the cross-section. <em>Losses towards</em>, <em>C</em> and <em>D</em> are in the baseline's row, opened."]])}
 <p>Both are worked out from the points in the Range, which the fit keeps, so it draws and reports the same background after a reload. A fit of every column works each one out from its own points; fitting every column together does not take them.</p>
 <h2 id="labels">Labels on the graph</h2>
 <p>Each fitted peak is labelled on the graph. <em>Labels show</em>, under the fit, picks what they say; the right-click menu of a label, and the Format pane's <em>Fitted peak labels</em> page have everything:</p>
@@ -43400,17 +43490,17 @@ ${DL([["Category","Where the model list files it, among your functions: <em>Your
 {id:"results", g:"Fitting", t:"Reading the results", win:"res", kw:"results parameters value standard error derived in the results sections t p value confidence interval level dependency chi square r2 aic bic residuals warnings notes history anova analysis of variance f test sum of squares mean square covariance correlation matrix standardised studentised standardized studentized deleted leverage hat outlier outliers mask probability paper normal histogram lag find x find y inverse prediction calibration curve read off value at to worksheet fitted values residual columns put the fit in the worksheet robust weights bootstrap another seed",
  lead:"Every parameter with its uncertainty, the few statistics that judge the fit, and plain notes on anything that makes the numbers less trustworthy. The rest is there when you ask for it, and always in the report.",
  body:`<h2>Parameters</h2>
-<p>The table has three columns: the parameter (its meaning in its tooltip), its value and its standard error. The other columns are switches under the Fit window's <em>In the results</em>, off until chosen: <em>t and p values</em>, <em>Confidence intervals</em>, <em>Dependency</em>. The exported report and the copied table have every column whatever is shown.</p>
+<p>The table has three columns: the parameter (its meaning in its tooltip), its value and its standard error. The other columns are in <em>Show</em>, beside the buttons at the top, off until chosen: <em>t and p values</em>, <em>Confidence intervals</em>, <em>Dependency</em>. The exported report and the copied table have every column whatever is shown.</p>
 ${DL([["Value, Standard error","In columns of their own, as journals print them. The error is from the covariance matrix: Without weights, scaled by √(reduced χ²), as Origin does."],["t, Prob > |t|","The value over its error, and the chance of a t that large if the parameter were really zero."],["Confidence interval","Value ± t × error, t for the fit's confidence level (95% unless set in the Fit window) and its degrees of freedom."],["Dependency","Near 1, the parameter is doing the same job as others and is not independently determined; above 0.99 a note under the table says which, whether or not the column is shown."],["At its limit","A parameter that stopped at a bound has no meaningful standard error, and is left out of derived quantities' errors."]])}
-<p>Quantities derived from the parameters (a half-life, an area) follow under <em>Derived</em>, with their errors. A peak fit gives each peak's centre, height, FWHM and area in a table of its own; <em>Every parameter</em> under <em>In the results</em> adds the table of all its parameters.</p>
-<p>What follows the table is what the Fit window's <em>In the results</em> chose, each part open: the confidence intervals, Find X/Y, the analysis of variance, the correlation and covariance matrices and the residual analysis. The statistics are beside the table.</p>
+<p>Quantities derived from the parameters (a half-life, an area) follow under <em>Derived</em>, with their errors. A peak fit gives each peak's centre, height, FWHM and area in a table of its own; <em>Every parameter</em> under <em>Show</em> adds the table of all its parameters.</p>
+<p>What follows the table is what <em>Show</em> has ticked, each part open: the confidence intervals, Find X/Y, the analysis of variance, the correlation and covariance matrices and the residual analysis. The statistics are beside the table.</p>
 <h2>Statistics</h2>
 ${DL([["Reduced χ²","The residual sum of squares over the degrees of freedom (weighted: near 1 for a good fit)."],["R², adjusted R²","The share of the variance explained; adjusted for the number of parameters."],["Points, degrees of freedom","What the fit was made on."]])}
 <p>Beside the table only what judges this fit is listed; a setting is listed only when it is not the usual one (the iterations when the fit did not settle, the confidence level when it is not 95%, the weights when there are some). The residual sum of squares, AIC and BIC (for comparing models on the same data: lower is better), the iterations, the method and when and by whom the fit was made are in the report, the copied table and the CSV. The fit's history is in the History.</p>
 <h2 id="findxy">Find X/Y</h2>
 <p>The fitted curve read off at a value you type, answered as you type it.</p>
 ${DL([["Y at X","The curve's value at that X, with its standard error and its interval at the fit's confidence level: the confidence band at that X, so the number and the shading agree. An X past the fit's points is answered too, and marked as outside the fitted range: the curve is extrapolated there."],["X at Y","Every X in the fit's range where the curve takes that value (a peak or a wave takes it more than once), each with its standard error, the curve's error there over its slope, and its interval. Where the curve only touches the value without crossing it (the top of a peak typed exactly) the X has no error of its own. A value the curve never takes says what it takes there instead."],["Fill a column…","Reads every value of a column of the sheet shown the same way, Y at each X or X at each Y (the lowest or the highest X where there are several), into new columns beside it: the values, and if asked their standard errors and their intervals' ends. They are data columns, recorded in the original-data record as any fill is, one undo step; a later fit does not change them. A value the curve has no answer for leaves its cell empty."]])}
-<p>${K("Esc")} in a field clears it. <em>Find X/Y</em> under <em>In the results</em> hides the section.</p>
+<p>${K("Esc")} in a field clears it. <em>Find X/Y</em> under <em>Show</em> hides the section.</p>
 <h2 id="tows">The fit in the worksheet</h2>
 <p><em>To worksheet</em> (also ${MP("Analyze › Fit tools › Fit to worksheet")} and the fit curve's right-click menu) adds two columns beside the column fitted: <em>Fitted values</em> and <em>Residuals</em>, at each point in the fit's range, in that point's row. They are computed, as ${DA("formulas#fit","formula columns")} are (<code>fit(B)</code> and <code>resid(B)</code> in their F(x)= rows): not original data, out of its check code, never typed over. A new fit of the column writes them again, and while the fit is out of date so are they. Asked for again, the worksheet shows the two it has.</p>
 <h2 id="anova">Analysis of variance</h2>

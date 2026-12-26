@@ -703,7 +703,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `fitSetOf(d, c)`; `fitSetText` (the tooltip), `saveFitSetAs`, `renameFitSet`, `copyFitSet`,
   `deleteFitSet`, `useFitSet(s)` (the draft set, one undo entry, a carried function adopted, the
   range used only in the same X units, formula starts measured, a toast with Fit),
-  `fitSetMenuItems` (`#fitSets` in the Model heading, `.gh.ghact`; Analyze › Fit tools › Fit
+  `fitSetMenuItems` (`#fitSets`, *Saved*, in the panel's head, `.fithd`; Analyze › Fit tools › Fit
   settings). A fit's `follow` (the drafts' `follow`; `followSw`, `#fitFollow`, `#pfFollow`,
   `setFollow`: the fit on screen at once, one undo entry): `followFits()` in `renderAll` after
   `followPeakSets` refits `p.fit` through `fitOne(c, batchTemplate(f), f.params)` (a column's
@@ -763,8 +763,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   the deleted residuals' limit (`data-rlim`) and outliers ringed (`data-rout`); `S.resView`
   (`kurve.resview`) is Results' view. `residChartSvg(D, kind, view, o)` draws one view (one path
   of dots, the limit, rings, a histogram's normal curve, probability paper's line `data-rref`).
-  Results' `diagHtml(f)`/`wireDiag`: the sections the Fit window's **In the results** chose
-  (`rShow()`, `RSHOW_DEF`, `RSHOW`, `setRShow`, `rShowHtml(peaks)`, `input[data-rshow]`, per
+  Results' `diagHtml(f)`/`wireDiag`: the sections Results' own **Show** (`#rShowB`, `rShowItems()`; until 26.12 switches of the Fit window) has ticked
+  (`rShow()`, `RSHOW_DEF`, `RSHOW`, `setRShow`, per
   browser under `kurve.rshow`; since 11.11, information hygiene, `ci` the intervals' column,
   `tp` t and Prob > |t|, `dep` the dependency (columns of the parameter table, `paramTableHtml`,
   in `.rtabw`; no second line under a parameter, no red row), `anova`, `corr`, `cov`, all off,
@@ -1367,7 +1367,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   The page (after `obCopy`): `obPref().md` one|all, `.ft` the fit (conf to begin with; the older key `fit` no longer read), `.snr`, `.apart`; `st.em` {key, z, sid, r}, `st.emJob`, `st.emHand` (ticks by hand, by
   place), `st.emSel`; `emRun(id)` (in the compute worker, again whenever the scan or a setting changes, stopped when the panel closes), `emAvg`, `emTheory(s)` (each axis's own), `emTick`, `emPick`, `emKey` (arrows,
   Space, Enter, K), `emLines` (*Show its lines*), `mxEmMarks`, `emChart`, `mxEmDraw`, `emPlot` (a copy: the sheet `<matrix> emitters` and its graph, one undo step), `emCopy`; the halves share
-  `obHead` (`[data-obm]`), `obNum`, `obNoiseHtml`, `obTheoryHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json` (its `fit` and `scan` the fuzzer's `spotCut`); ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
+  `obHead` (`[data-obm]`), `obNum`, `obFold(key, title, v, open, inner)` (the folds *Fit* or *Fit and search*, *Errors*, *Theory*: `details[data-obd]`, the present value in `[data-obv=v]`), `obNoiseHtml`, `obTheoryHtml`, `emSetHtml`, `obFill`. `tools/ref/emitter_fixtures.py` → `fixtures/emitters.json` (its `fit` and `scan` the fuzzer's `spotCut`); ref-test's `confShape`, `emitterFit.values`, `.errors`, `.truth`, `emitterStats`; img-test's
   two *Every emitter of a scan* sections.
   **The averaged spot** (OBJECTIVE_SPEC O.4, its §10; the user's word of 25.12): in MAT, after `emitterStats`, `cutPat(pat, deep)` (a fit's pattern as a function of the scaled offsets and lean) and `emitterMean(M, rows, o)`
   (rows `emitterFit`'s, o `{use (indices), noise, t, pat, deep, R (2 FWHMs), th {x, y} | null, thpat, thdeep, lam (the bench's)}`): each emitter's cells less the level 2.25 to 4 FWHMs out (`zero`; else its fit's B) and its neighbours' light, over its A,
@@ -3424,28 +3424,37 @@ graph first, with the taskbar kept at the bottom of the screen.
   columns the tables list the first 200 and the active and selected ones, with a *Show them all*
   button (`data-stall`, `S.stAll`); Copy (`statsTsv`) gives every column. `statRow` is kept per
   series and range (`STATM`, `statRow0` the work; the row given back with today's column).
-- **Peak fit panel** (`renderPeakFit`): three numbered parts: 1 Find peaks (`pfPanelHtml`,
+- **The Fit panel's form** (FRAME_SPEC U.4, 26.12; the same pattern in Peaks and Objective test: what it works on, the task with what it gave, folds, the
+  foot): `fitModeSeg()` its head (`.fithd`: the kind, `#fwN` the points, `#fitSets`), `fitWhereHtml()` (`.fwhere`, a row `.fwr` each: `#fwCol`, the range), and
+  the **folds** `pfold(key, title, sum, inner, {id, open, tip, cls})` in a `.folds` (`details.grp.pdcard`, joined into one list by CSS, the Format pane's too): `sum` the
+  present value on the row, HTML or a function that `foldSums(box)` asks again after a change in the panel; open ones in `S.pdOpen` (one listener on the
+  document). Keys `fit-how` (Weights: `fitHowSum`), `fit-cons`, `fit-int` (`fitIntSum`), `fit-graph` (`fitGraphSum`), `fit-when` (a peak fit's *Fit control*); `#fitCtl` and
+  `#fitLog` are folds with states of their own. `renderFit()` keeps the keys in the field they are in, and what is typed there, across its redraw (`renderFit0`). A
+  draft's `gi` is the starting values as `guessDraft` measured them: untouched, they are measured again on a new range (`setFitRange`). The model list marks the best
+  match by its name (`.mp-i.best`), which Enter takes. A test reaches a folded field by `reveal(locator)` (flows' lib.mjs) or `fold(p, sel)` (fit-drive).
+- **Peak fit panel** (`renderPeakFit`): with no peaks, finding them; with peaks, `.plist`: a row `.pcard-h` a peak (`[data-psel]`, its centre, FWHM and area, the fitted
+  values while the draft is the fit), the one selected (`S.selPeak`) open under it (name, shape, `.ptab`), the baseline the last row (`[data-bsel]`, open while `S.pfBase` and no
+  peak is), `#ptype` every peak's shape (*Several* when they differ), and finding again the fold `#pfPanel`. The finder (`pfPanelHtml`: `pfKeepHtml` the rule and its value, `pfMoreHtml` the rest, folded, `pfRejHtml`;
   the finder's settings in `S.pf`, a live preview on the graph from `pfRun`, the peaks it would
   find in a table and the ones not counted as peaks with their reasons, each with an Add button;
   `runPeakFinder(append)` seeds the draft from them, measuring a peak on a larger one's tail
-  from its own valleys), 2 Peaks and baseline (its header's **Add a
-  peak**, `#pfAddMode`, is the Add peak pointer mode, which left the toolbar), 3 Fit; both fits have
-  an *On the graph* group (`fitResidHtml(peaks)`, `.fitshow`: the residuals `#fitResid`, the
+  from its own valleys); its header's **Add**, `#pfAddMode`, is the Add peak pointer mode; both fits have
+  an *On the graph* fold (`fitResidHtml(peaks)`, `.fitshow`: the residuals `#fitResid`, the
   confidence band `#fitBandC` (`bandConf`), the prediction band `#fitBandP` (`bandPred`), and
   for a peak fit each fitted peak shaded `#fitPkFill` (`series.__peaks.fill`)), also Analyze › Curve fit…
   ; for the residuals `residOn(cfg,
   fit)` is every reader's door (`resid` true or false by hand; "auto" or missing: on for a peak
   fit, off for a curve fit; `residHint()` the fit the window is set to make); then the
-  confidence level and *In the results* (`rShowHtml`, see the residuals above). The curve
+  confidence level. The curve
   fit's model starts from `suggestModel()` (`{id, why}`, memoised per series: linear, expdec,
   boltz or gauss from the points' shape) unless the project has a `prefModel`; while another is
   chosen the window says *Suggested:* with the model's name as a button (`#useSugg`, the reason
   its tooltip), and nothing while it is the one chosen. `pfBaseline` subtracts the draft's
-  baseline before searching without changing it. Its "Mark and label them" hands the peaks to
+  baseline before searching without changing it. Its *Label only* hands the peaks to
   the Peaks window's set instead (`findPeaksInto`, over the fit's range). Above both kinds of
-  fit, `fitWhereHtml` says what is fitted: Spectrum (with several; `goSpectrum`) and Range from
-  … to …: **all the data** unless typed or taken from the zoom with *From view* (`#fwView`), the
-  points it holds a readout (`#fwN`, `.ro`, "81 points") (
+  fit, `fitWhereHtml` says what is fitted: Column (with several; `goSpectrum`) and Range from
+  … to …: **all the data** unless typed or taken from the zoom with *View* (`#fwView`), the
+  points it holds at the head (`#fwN`, "81 points") (
   `fitRngOf(c)` reads `S.fitRng[pid:colId]` `{x0, x1, xu}`, null for all, or a fit's own `range`
   on the same processing; `setFitRange(a, b)`, `xExtent`; `fitRange`/`fitPoints` read it, and
   zooming never changes it; `buildPlot` shades what it leaves out, `g.fitrange`, while the Fit
@@ -3482,16 +3491,16 @@ graph first, with the taskbar kept at the bottom of the screen.
   `addToPeakSet` (the Label tool on a spectrum with a set), `peakRows`/`foundTableText` (the
   table; `said` has `{x}` written out), `fitFoundPeaks` (seeds `S.pdraft` from the set and
   opens the Fit window: fitting is optional). The window's parts, labelled in one or two words
-  as the design system's PeakFinder is (the longer sense in each tooltip): **Search** (which
-  spectrum, always shown, with In every spectrum; Range: All, + View, + Select on graph),
-  **Settings** (`pfFormHtml`, the finder's form under `pk-pf…` ids so the Fit window's can be
-  open too; Method, Keep if, Threshold, Noise, Log scale, Direction, Smoothing, Min width, Min
+  as the design system's PeakFinder is (the longer sense in each tooltip): the **column**
+  (always shown, with Every column), the range (All, + View, + Select on graph) and *Keep if* with its value; then the table; then folds:
+  **Search settings** (`pfFormParts(o)` `{keep, rest, more}`, the finder's form under `pk-pf…` ids so the Fit window's can be
+  open too; Method, Noise, Log scale, Direction, Smoothing, Min width, Min
   spacing, Max peaks, each list's short names the last entry of `PF_METHODS`, `PF_MODES`,
   `PF_NOISE`, their long ones for the log and the History; Auto-update, Defaults), **Peaks** (a
-  table with a label field each, Find, remove, Copy, Clear, Add peak, **Rejected**: the
-  candidates not counted as peaks, with Add), **Identify** (naming from known lines), Across the
-  spectra (with several sets on one axis: each matched peak once, its spread, in how many, one
-  label for every one, a chart button for its trend), On the graph (Mark, Label: `PK_MARKS`,
+  table with a label field each, Find, remove, Copy, Clear, Add), **Rejected** (the fold `#pkRej`: the
+  candidates not counted as peaks, with Add), **Identify** (naming from known lines), *In every column*
+  (`pk-across`, with several sets on one axis: each matched peak once, its spread, in how many, one
+  label for every one, a chart button for its trend), On the graph (`pk-graph`: Mark, Label: `PK_MARKS`,
   `PK_SHOW`), and a pinned footer on one row: **Done** (closes the window; the peaks stay),
   then the optional Fit…, Integrate and Labels…. **Regions**: parts of the spectrum
   searched each with its own finder settings. A set keeps them (`found[c].regs`, `[{id, x0, x1,
@@ -3508,8 +3517,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   reads while it lasts), `dragRegion` follows with a tip, `commitRegionDrag` is `setPkRegs` (one
   undo step, a new search); a press without moving selects the region. The
   table (`.pkregs`: edges typed, `pfSummary` of its settings, the peaks in it, ×); the
-  **Settings** (`#pkHow`, once "Peak finder settings" and before that "How to recognise a peak") edit the selected
-  region's, with Use in every region, or with no regions `S.pf`. `findPeaksInto({regs|rng})`,
+  **Search settings** (`#pkHow`) and *Keep if* edit the selected
+  region's (`#pkRegSel`), with Same for all, or with no regions `S.pf`. `findPeaksInto({regs|rng})`,
   `findPeaksEvery` (the analysed spectrum's regions on every spectrum on its axis) and
   `followPeakSets` (the set's own) all go through `searchRegions`. While the window is open
   `buildPlot` shades what no region covers (`.pkrange`) and numbers the regions, the selected
@@ -4733,7 +4742,7 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `format.mjs` the Format pane's
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `panels.mjs` the Fit, Peak fit, Peaks and Objective test panels' (FRAME_SPEC U.4: a curve fitted with its folds set and said, three peaks a row each, peaks marked, every panel's height at 1440, 1366 and 390 px); `format.mjs` the Format pane's
 (FRAME_SPEC U.4: three curves' colours by their squares and together, the eye, the axes and the graph's parts, another graph, a scan's map, every page at 1440, 1024 and 390 px); `week.mjs` is
 the first (last week's project carried on); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
 the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
@@ -7210,7 +7219,8 @@ U.2 the same day: the scan's tools in the toolbar and its panels in the dock, a 
 line (4 of 632 past the rule where 116 were), what is in plain sight said in the status bar with its Undo, four places there, no message over the taskbar
 (`tools/flows/messages.mjs`, `tools/ux/said.mjs`). U.4, panels that do not scroll, begun the same day with the user's report on the Format pane's
 *Selected* list (*it includes the data, axes and graphs … I don't know what to click*): three parts, this graph's curves alone, a colour changed by the square beside
-its name; and the X–Y lines' profiles as graphs with ticks, numbers and titles (`tools/flows/format.mjs`, `scan.mjs`). Next: U.4's Fit, Peak fit, Peaks and Objective test.
+its name; and the X–Y lines' profiles as graphs with ticks, numbers and titles (`tools/flows/format.mjs`, `scan.mjs`). Then, *Rework those panels*: Fit, Peak fit, Peaks and Objective test, from up to three screens on a
+laptop to next to nothing to scroll (`tools/flows/panels.mjs`). Next: U.5, tabs, splits and the tree beside them.
 
 ## Known gaps
 

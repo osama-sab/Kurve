@@ -87,8 +87,8 @@ suite.
   names the scan.
 - <a name="u3"></a>**U.3 Messages, notes, empty states, status bar** by §2, with their check.
 - <a name="u4"></a>**U.4 Panels that do not scroll**: Fit, Peak fit, Peaks, Format, Objective test: the few settings most uses need, the rest folded with
-  its present value on the fold; the fitted values beside the starts. The Format pane done 26.12 (§5, U.4); to come: Fit, Peak fit, Peaks,
-  Objective test.
+  its present value on the fold; the fitted values beside the starts. Done 26.12 (§5, U.4): the Format pane, then Fit, Peak fit, Peaks
+  and Objective test.
 - <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there.
 - <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands.
 
@@ -225,3 +225,51 @@ On a laptop's 1366 × 768 a curve's page still scrolls by two fifths of its heig
 The same class elsewhere: the other lists with headings (Compare models' two, the scans to compare, the calibration lines) each hold one kind
 of thing. **The legend** numbered curves of one name (*Intensity (2)*, *(3)*); it says where each is from now (*Intensity (A_02)*), as every list
 does. The story is `tools/flows/format.mjs`.
+
+<a name="u4-done"></a>
+### U.4, its second part: Fit, Peak fit, Peaks and Objective test (done 26.12)
+
+The user: *Rework those panels*, as the Format pane had been. One pattern for the four, from the top down:
+
+1. **What it works on**, a row each: the column, the range.
+2. **The task with what it gave**: the settings most uses need and the numbers beside them. Nothing that cannot be used yet: with no peaks, the
+   peak fit is the finding of peaks, not a fit's settings greyed.
+3. **Folds**, one list, a row each, its present value at the right (*Weights: Counting, 1/y, Huber*); one left open stays open.
+4. **The foot**: what acts, always in sight.
+
+What moved, and why:
+
+- **Fit.** *In the results*, eight switches, left it: what Results lists is chosen in Results (*Show*). The points fitted stand beside the kind of
+  fit; range, one row; *Saved* at the top. Fitted values stay beside the starts. Folds: Weights (with robust, X errors, apparent), Constraints,
+  Intervals (level, bootstrap), On the graph, Fit control (with *Fit again when the data change*), Iterations.
+- **Peak fit.** A row for each peak (centre, FWHM, area; the fitted values after a fit) in place of a card each; the one chosen is open under its
+  row, by a click there or on its dot on the graph. The baseline is the last row. One *Shape* for every peak, *Several* when they differ (it was
+  *New peaks* and a button *Apply to all*). Finding again is a fold.
+- **Peaks.** The rule a peak must pass is in sight with its value; the table next; folds: Search settings, Rejected, Identify, In every column,
+  On the graph.
+- **Objective test.** The fit and the search join Errors and Theory as folds; the list of emitters is as tall as the screen leaves it.
+- **Everywhere**: *Column* for what these panels called *Spectrum*.
+
+Height of the content over the room it has (1.00: nothing to scroll):
+
+| Panel | 1440 × 900 before | now | 1366 × 768 before | now |
+|---|---|---|---|---|
+| Curve fit, before a fit | 1.62 | 1.00 | 1.99 | 1.00 |
+| Curve fit, fitted | 1.84 | 1.00 | 2.26 | 1.03 |
+| Peak fit, finding | 2.47 | 1.00 | 3.02 | 1.00 |
+| Peak fit, four peaks set up | 2.27 | 1.00 | 2.79 | 1.00 |
+| Peak fit, four peaks fitted | 2.50 | 1.00 | 3.06 | 1.02 |
+| Peaks, four found | 1.21 | 1.00 | 1.48 | 1.00 |
+| Objective test, one emitter | 1.04 | 1.00 | 1.19 | 1.01 |
+| Objective test, thirteen emitters | 1.15 | 1.00 | 1.41 | 1.06 |
+
+The fitted curve there is a decay of three parameters; a peak of four with a note is 1.15 at 768 px, its last folds just past the edge. A
+model of five parameters or more, a dozen peaks, or two folds open still scroll; the foot does not. On a screen under 800 px high a
+parameter's meaning is its name's tooltip.
+
+Found by its story (`tools/flows/panels.mjs`), all three there before, and put right:
+
+- the range's first number typed and Tab pressed, the panel was drawn again and the keys were on nothing, so the second number went nowhere: the
+  panel keeps the field the keys are in, and what is typed there;
+- *gaussian* and Enter in the list of models took a step whose other words hold it: Enter takes the best match by its name, marked in the list;
+- a range typed after the model kept starting values measured on the old one, and the fit ran off: values nobody typed are measured again.

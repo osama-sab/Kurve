@@ -53,12 +53,14 @@ const decayFit = async p => {
   await p.evaluate(() => { openWin("res", { render: true }); focusWin("res"); }); await p.waitForTimeout(300);
 };
 
+// The Fit window folds what is set less often (FRAME_SPEC U.4): a field in a closed fold is reached by a click on the fold's row.
+const fold = async (p, sel) => { const d = p.locator(sel).locator("xpath=ancestor::details[not(@open)]"); if (await d.count()) { await d.first().locator("xpath=./summary").click(); await p.waitForTimeout(250); } };
 console.log("Slice 5: Find X/Y");
 await page(async p => {
   await decayFit(p);
-  let r = await p.evaluate(() => ({ sec: !!document.querySelector('#pane-res section[data-rd="find"]'), sw: !!document.querySelector('#pane-fit input[data-rshow="find"]'),
+  let r = await p.evaluate(() => ({ sec: !!document.querySelector('#pane-res section[data-rd="find"]'), sw: rShowItems().some(q => q.label === "Find X/Y" && q.checked) && !!document.querySelector("#pane-res #rShowB"),
     tip: (document.querySelector('#pane-res label[for="fyX"]') || {}).title }));
-  check("Results has a Find X/Y section, chosen under In the results", r.sec && r.sw, JSON.stringify(r));
+  check("Results has a Find X/Y section, ticked in Results' own Show menu", r.sec && r.sw, JSON.stringify(r));
   // Y at X, typed: the curve's value with its error and interval, as the functions give them.
   const sp = await p.evaluate(() => findSpan(activeFit()));
   const xm = +((sp[0] + sp[1]) / 3).toPrecision(4);
@@ -116,7 +118,7 @@ await page(async p => {
   check("X at each Y: each value's X, and an empty cell where the curve never takes it", r.d.length === 3 && r.d.every((v, k) => Math.abs(v - r.want[k]) <= Math.abs(r.want[k]) * 1e-6) && /not reached, left empty/.test(r.toast) && r.next !== "Standard error", JSON.stringify(r));
   // Switched off, the section goes.
   await p.evaluate(() => { openWin("res", { render: true }); setRShow("find", false); });
-  check("switched off under In the results, the section goes", await p.evaluate(() => !document.querySelector('#pane-res section[data-rd="find"]')));
+  check("unticked in Show, the section goes", await p.evaluate(() => !document.querySelector('#pane-res section[data-rd="find"]')));
   await p.evaluate(() => setRShow("find", true));
   // A peak fit reads the same way.
   await p.evaluate(async () => { await loadExample("ir"); }); await p.waitForTimeout(600);
@@ -189,7 +191,7 @@ await page(async p => {
   const yerr = await p.evaluate(() => { const f = activeFit(); return { p: f.params.slice(), e: f.errors.slice(), red: f.stats.redChi2 }; });
   // Counting weights.
   await p.evaluate(() => showTab("fit")); await p.waitForTimeout(150);
-  await p.selectOption("#wt", "counts"); await p.evaluate(() => runFit()); await p.waitForTimeout(500);
+  await fold(p, "#wt"); await p.selectOption("#wt", "counts"); await p.evaluate(() => runFit()); await p.waitForTimeout(500);
   r = await p.evaluate(() => { const f = activeFit(); openWin("res", { render: true }); const row = [...document.querySelectorAll("#pane-res .rside dt")].find(d => d.textContent === "Weighting");
     return { k: f.weight, w: f.weighted, text: row && row.nextElementSibling.textContent, diag: !!fitDiag(f), draft: ensureDraft().weight, csv: weightText(f, true) }; });
   check("Counting, 1/y: the fit says so in Results and the CSV, its analysis is weighted the same", r.k === "counts" && r.w && /counting statistics/.test(r.text || "") && r.csv === "counting statistics (1/y)" && r.diag && r.draft === "counts", JSON.stringify(r));
@@ -200,7 +202,7 @@ await page(async p => {
   const wid = await p.evaluate(() => S.wtest);
   check("the new column is offered by name", r.includes("col:" + wid), JSON.stringify(r));
   await p.evaluate(() => showTab("fit")); await p.waitForTimeout(150);
-  await p.selectOption("#wt", "col:" + wid); await p.evaluate(() => runFit()); await p.waitForTimeout(500);
+  await fold(p, "#wt"); await p.selectOption("#wt", "col:" + wid); await p.evaluate(() => runFit()); await p.waitForTimeout(500);
   r = await p.evaluate(() => { const f = activeFit(); return { k: f.weight, wcol: f.wcol, p: f.params.slice(), e: f.errors.slice(), red: f.stats.redChi2, text: weightText(f) }; });
   const same = r.p.every((v, i) => Math.abs(v - yerr.p[i]) <= Math.abs(yerr.p[i]) * 1e-6), scaled = r.e.every((v, i) => Math.abs(v - yerr.e[i] * Math.sqrt(yerr.red)) <= yerr.e[i] * 1e-4);
   check("weights of 1/σ² from a column: the Y error fit's values, its errors scaled by √(reduced χ²)", r.k === "col" && r.wcol === wid && same && scaled && /values of column D/.test(r.text), JSON.stringify({ r, yerr }));
@@ -229,7 +231,7 @@ await page(async p => {
   await p.evaluate(() => { setPlotKey("logY", true, ""); showTab("fit"); renderFit(); }); await p.waitForTimeout(250);
   r = await p.evaluate(() => { const a = $("#fitApp"); return a && { dis: a.disabled, on: a.checked, tip: a.parentElement.querySelector(".tipd").title }; });
   check("Log Y on the graph: Apparent fit offered, saying log₁₀ y against x", r && !r.dis && !r.on && /log₁₀ y against x/.test(r.tip), JSON.stringify(r));
-  await p.click("#fitApp"); await p.waitForTimeout(200);
+  await fold(p, "#fitApp"); await p.click("#fitApp"); await p.waitForTimeout(200);
   await p.evaluate(() => { const d = ensureDraft(); d.weight = "none"; d.weighted = false; runFit(); }); await p.waitForTimeout(500);
   r = await p.evaluate(() => { const f = activeFit(), pts = fitPoints(), X = pts.map(q => q.x), Y = pts.map(q => Math.log10(q.y)), ref = lmFit((x, p) => p[0] + p[1] * x, X, Y, X.map(() => 1), [3, -0.1], [false, false]);
     const FM = fitModel(f), x = 5, rows = paramRows(f);
@@ -269,7 +271,7 @@ await page(async p => {
   r = await p.evaluate(() => { const d = ensureDraft(), [X, Y] = fitXY(d); return Math.abs(d.init[1] - dataMeasures(X, Y).yspan) < 1e-9 && d.initFx[1] === "max(y) - min(y)"; });
   check("Guess measures the formula again and keeps it", r);
   // A constraint: y0 follows A.
-  await p.fill("#fitCons", "y0 = A/50"); await p.dispatchEvent("#fitCons", "input"); await p.waitForTimeout(80);
+  await fold(p, "#fitCons"); await p.fill("#fitCons", "y0 = A/50"); await p.dispatchEvent("#fitCons", "input"); await p.waitForTimeout(80);
   r = await p.evaluate(() => $("#fitConsHint").textContent);
   check("the constraint is read as it is typed", /y0 follows: y0 = A\/50/.test(r), r);
   await p.evaluate(() => { const c = $("#fitCons"); c.dispatchEvent(new Event("change")); }); await p.waitForTimeout(150);
@@ -343,7 +345,7 @@ await page(async p => {
   // Following: the fit is made again when the processing changes, with a log line and no undo step of its own.
   await p.evaluate(() => { const d = ensureDraft(); d.cons = ""; d.initFx = null; runFit(); }); await p.waitForTimeout(500);
   await p.evaluate(() => { showTab("fit"); renderFit(); }); await p.waitForTimeout(100);
-  await p.click("#fitFollow"); await p.waitForTimeout(200);
+  await fold(p, "#fitFollow"); await p.click("#fitFollow"); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ f: activeFit().follow, row: statsList(activeFit()).find(x => x[0] === "Fitted again") }));
   check("Fit again when the data change: set on the fit at once, and said in Results", r.f === true && r.row && r.row[1] === "when its data change", JSON.stringify(r));
   const before = await p.evaluate(() => ({ at: activeFit().at, p: activeFit().params.slice(), undo: S.undo ? S.undo.length : null }));
@@ -488,7 +490,7 @@ await page(async p => {
   await p.evaluate(() => { S.fitMode = "curve"; showTab("fit"); chooseModel("linear"); runFit(); }); await p.waitForTimeout(300);
   const ls = await p.evaluate(() => { const v = activeFit().params.slice(); showTab("fit"); renderFit(); return v; }); await p.waitForTimeout(100);
   check("the Fit window offers Robust: None, Huber, Bisquare", await p.evaluate(() => [...document.querySelectorAll("#fitRob option")].map(o => o.value).join() === "none,huber,bisquare"));
-  await p.selectOption("#fitRob", "bisquare"); await p.waitForTimeout(80);
+  await fold(p, "#fitRob"); await p.selectOption("#fitRob", "bisquare"); await p.waitForTimeout(80);
   await p.click("#doFit"); await p.waitForTimeout(400);
   let r = await p.evaluate(() => { const f = activeFit(), c = activeYCol(), X = finalOf(c).x, Y = finalOf(c).y, fl = (x, q) => q[0] + q[1] * x;
     const R = robustFit(fl, X, Y, null, [0, 0], [false, false], (W, p0) => polyLsq(X, Y, W, 1, {}), { kind: "bisquare" });
@@ -507,7 +509,7 @@ await page(async p => {
   check("the prediction band is drawn with the robust scale", await p.evaluate(() => { setPlotKey("bandPred", true, "x"); return !!document.querySelector("#plot path[data-pband]"); }));
   // Bootstrap: ticked, worked out at once for the fit on screen, in the worker.
   await p.evaluate(() => { showTab("fit"); renderFit(); }); await p.waitForTimeout(100);
-  await p.click("#fitBoot"); await p.waitForTimeout(100);
+  await fold(p, "#fitBoot"); await p.click("#fitBoot"); await p.waitForTimeout(100);
   check("Bootstrap intervals ticked: resample, resamples and seed offered", await p.evaluate(() => !!$("#fitBootK") && $("#fitBootB").value === "1000" && $("#fitBootS").value === "1"));
   await p.waitForFunction(() => activeFit().boot, null, { timeout: 30000 });
   r = await p.evaluate(() => { const f = activeFit(), q = bootJobOf(f, { kind: "cases", B: 1000, seed: 1 }), b = bootFit(q); return { boot: f.boot, se: b.se, ci: b.ci, rob: q.robust }; });
@@ -558,7 +560,7 @@ await page(async p => {
   await p.waitForTimeout(150);
   check("the peak fit offers Robust and Bootstrap intervals too", await p.evaluate(() => !!$("#pfRob") && !!$("#pfBoot")));
   await p.evaluate(() => { showTab("fit"); renderFit(); }); await p.waitForTimeout(100);
-  await p.selectOption("#pfRob", "huber"); await p.waitForTimeout(50);
+  await fold(p, "#pfRob"); await p.selectOption("#pfRob", "huber"); await p.waitForTimeout(50);
   await p.evaluate(() => { const d = ensurePeakDraft(); d.boot = { on: true, kind: "resid", B: 300, seed: 7 }; runPeakFit(); });
   await p.waitForFunction(() => activeFit() && activeFit().boot, null, { timeout: 30000 });
   const r = await p.evaluate(() => { const f = activeFit(); return { k: f.kind, rob: f.robust, B: f.boot.B, kind: f.boot.kind, se: f.boot.se, e: f.errors }; });
@@ -637,7 +639,7 @@ await page(async p => {
   await p.selectOption("#pbase", "tougaard"); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ dir: $("#pbDir") && $("#pbDir").value, C: $("#pbC") && $("#pbC").value, unit: ($("#pbC") && $("#pbC").closest("tr").textContent) || "" }));
   check("Tougaard chosen: losses towards higher binding energy, C 1643 eV²", r.dir === "up" && r.C === "1643" && /\(eV(²|2)\)/.test(r.unit), JSON.stringify(r));
-  await p.fill("#pbC", "0"); await p.dispatchEvent("#pbC", "change"); await p.waitForTimeout(150);
+  await fold(p, "#pbC"); await p.fill("#pbC", "0"); await p.dispatchEvent("#pbC", "change"); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({ C: ensurePeakDraft().bopt.C, v: $("#pbC").value }));
   check("a C of 0 is refused, the field put back", r.C === 1643 && r.v === "1643", JSON.stringify(r));
   await p.evaluate(() => { runPeakFit(); }); await p.waitForTimeout(400);
@@ -647,9 +649,10 @@ await page(async p => {
   check("a global fit with a Tougaard baseline is refused in words", /worked out from each column's own points, so it is not fitted together/.test(r || ""), r);
   // The shapes: EMG and Doniach–Šunjić picked on a peak.
   await p.evaluate(() => { showTab("fit"); renderFit(); }); await p.waitForTimeout(100);
-  await p.selectOption('select[data-ptype="0"]', "emg"); await p.waitForTimeout(150);
-  await p.selectOption('select[data-ptype="1"]', "ds"); await p.waitForTimeout(150);
-  r = await p.evaluate(() => { const d = ensurePeakDraft(), m = pdraftModel(); return { t: d.peaks.map(k => k.type), n: m.n, rows: [...document.querySelectorAll("#pane-fit .pcard td.pn")].map(t => t.textContent.trim()) }; });
+  await p.click('[data-psel="0"]'); await p.waitForTimeout(150); await p.selectOption('select[data-ptype="0"]', "emg"); await p.waitForTimeout(150);
+  const rows = () => p.evaluate(() => [...document.querySelectorAll("#pane-fit .pcard td.pn")].map(t => t.textContent.trim())), tail = await rows();
+  await p.click('[data-psel="1"]'); await p.waitForTimeout(150); await p.selectOption('select[data-ptype="1"]', "ds"); await p.waitForTimeout(150); const asym = await rows();
+  r = await p.evaluate(() => { const d = ensurePeakDraft(), m = pdraftModel(); return { t: d.peaks.map(k => k.type), n: m.n }; }); r.rows = tail.concat(asym);
   check("EMG and Doniach–Šunjić picked: their tail and asymmetry in the cards", r.t.join() === "emg,ds" && r.n === 10 && r.rows.some(t => /Tail/i.test(t)) && r.rows.some(t => /Asymmetry/.test(t)), JSON.stringify(r));
   await p.evaluate(() => runPeakFit()); await p.waitForTimeout(500);
   r = await p.evaluate(() => { const f = activeFit(); return { t: f.spec.peaks.map(k => k.type), conv: f.stats.converged, R2: f.stats.R2, warn: fitWarnings(f).map(w => w.kind) }; });

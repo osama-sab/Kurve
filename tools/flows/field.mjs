@@ -4,7 +4,7 @@
    map, leave one out; take it out as a sheet and a graph; undo, reload. Someone else scans small fields finely at three places: one scan has too few emitters, so they
    add the other two. A depth scan of beads on a glass shows the focus bent across the field. In narrow windows.
    Usage: node tools/flows/field.mjs [kurve.html] */
-import { start, read, W, pickFiles, menu } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, reveal } from "./lib.mjs";
 import { plane, depth, poisson } from "./scans.mjs";
 
 const J = JSON.stringify, L4 = 4 * Math.log(2), rnd = poisson(3).rnd, C = [7, 6], q2 = (x, y) => ((x - C[0]) ** 2 + (y - C[1]) ** 2) / 49, wid = (x, y) => 0.3 * (1 + 0.35 * q2(x, y)), high = (x, y) => 400 * (1 - 0.35 * q2(x, y));
@@ -22,7 +22,7 @@ const pick = async (p, k) => { await ob(p).locator('[data-obs="fdq"]').selectOpt
 const sheet = p => read(p, () => { const L = P().cols.filter(c => c.sheet === curSheet()), g = P().graphs.slice(-1)[0]; return { name: sheetName(curSheet()), n: drawGraphIds().length, z: g && Object.values(g.plot.series || {}).map(q => q.zcol ? colById(q.zcol).name : ""), comm: L.map(c => c.comm || ""), cols: L.filter(c => c.name).map(c => [c.name, c.unit, c.txt ? Object.keys(c.txt).sort((a, b) => a - b).map(k => c.txt[k]) : c.data.filter(v => v != null)]) }; }), col = (s, n) => (s.cols.find(c => c[0] === n) || [])[2];
 
 await page("A wide scan: how sharp, how bright and how even across the field", async p => {
-  await pickFiles(p, [WIDE]); await W(p, 1600); await field(p); const n0 = await read(p, () => P().log.length); await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await settle(p); await W(p, 400);
+  await pickFiles(p, [WIDE]); await W(p, 1600); await field(p); const n0 = await read(p, () => P().log.length); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await settle(p); await W(p, 400);
   let T = await rows(p), t = await say(p), A = place(t);
   check(`each emitter on a map of the field: 25 of them in the colours of their widths, over the trend, a colour bar`, await ob(p).locator('[data-fdp="1"]').count() === 25 && await ob(p).locator("[data-fdtrend]").count() === 1 && await ob(p).locator("[data-fdat]").count() === 1);
   check(`the width grows from the middle to the edge by ${T.r.m} ± ${T.r.e} µm, ${T.r.of} % (p ${T.r.p})`, T.r.m > 0.03 && T.r.m > 8 * T.r.e && T.r.p === "<0.001" && T.r.of > 10 && T.r.of < 30, J(T));
@@ -44,7 +44,7 @@ await page("A wide scan: how sharp, how bright and how even across the field", a
 }, { timeout: 150000 });
 
 await page("Three small scans at three places of the field, laid together", async p => {
-  for (const f of SMALL) { await pickFiles(p, [f]); await W(p, 1300); } await field(p); await ob(p).locator('[data-obs="ft"]').selectOption("peak"); await settle(p); await W(p, 400);
+  for (const f of SMALL) { await pickFiles(p, [f]); await W(p, 1300); } await field(p); await (await reveal(ob(p).locator('[data-obs="ft"]'))).selectOption("peak"); await settle(p); await W(p, 400);
   check("one small scan has four emitters: no trend, said, and they are drawn", /needs five emitters counted; there are 4/.test(await say(p)) && !await ob(p).locator("tr[data-fdk]").count() && await ob(p).locator('[data-fdp="1"]').count() === 4, await say(p));
   const S = ob(p).locator("details.fdw"); await S.locator("summary").click(); await W(p, 200); const L = await S.locator("label.chk").allInnerTexts(); check(`With other scans: the two others of the plane offered, by their names`, L.length === 2 && L.every(t => /Confocal xy 20261227-09[34]0-00/.test(t)), J(L));
   for (let k = 0; k < 2; k++) await S.locator("input[data-fds]").nth(k).check(); for (let k = 0; k < 80; k++) { await W(p, 150); if (/over 12 emitters/.test(await say(p))) break; }

@@ -383,16 +383,16 @@ await page(async p => {
   let r = await p.evaluate(() => { const b = $("#pane-fit"), sg = b.querySelector(".msugg"), us = b.querySelector("#useSugg");
     return { n: (b.querySelector("#fwN") || {}).textContent, want: fitPoints().length + " points", view: (b.querySelector("#fwView") || {}).textContent,
       sugg: sg && sg.textContent, tip: us && us.title, name: us && MODELS[suggestModel().id].name }; });
-  check("the range says how many points it holds, in a readout", r.n === r.want && r.view === "From view", JSON.stringify(r));
+  check("the range says how many points it holds, in a readout", r.n === r.want && r.view === "View", JSON.stringify(r));
   check("the suggestion is one word, its reason the tooltip", !!r.sugg && r.sugg === "Suggested:" + r.name && /^The data /.test(r.tip || ""), JSON.stringify(r));
   await p.click("#useSugg"); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ model: ensureDraft().model, sugg: suggestModel().id, shown: !!$("#pane-fit .msugg") }));
   check("its button chooses it, and then it says nothing", r.model === r.sugg && !r.shown, JSON.stringify(r));
-  // In the results: switches chosen before the fit; the footer only its buttons.
-  r = await p.evaluate(() => { const g = document.querySelector('#pane-fit .fitshow[aria-label="In the results"]'), st = document.querySelector("#pane-fit .sticky");
-    return { sw: g ? [...g.querySelectorAll("input[data-rshow]")].map(i => i.dataset.rshow + (i.checked ? "+" : "-")) : null,
+  // What is set less often is folded, each fold with its present value (FRAME_SPEC U.4); the footer only its buttons.
+  r = await p.evaluate(() => { const st = document.querySelector("#pane-fit .sticky");
+    return { folds: [...document.querySelectorAll("#pane-fit .folds>details>summary")].map(q => [q.firstChild.textContent.trim(), q.querySelector(".sum").textContent.trim()]), open: document.querySelectorAll("#pane-fit .folds>details[open]").length,
       foot: [...st.children].map(e => e.tagName === "BUTTON" ? e.textContent.trim() : e.tagName) }; });
-  check("In the results: intervals, t and p, dependency, ANOVA, the matrices, residuals and Find X/Y, as switches, only residuals and Find X/Y on at first", JSON.stringify(r.sw) === JSON.stringify(["ci-", "tp-", "dep-", "anova-", "corr-", "cov-", "resid+", "find+"]), JSON.stringify(r.sw));
+  check("the folds: Weights, Constraints, Intervals, On the graph, Fit control, closed, each saying what it is set to", r.open === 0 && r.folds.map(q => q[0]).join() === "Weights,Constraints,Intervals,On the graph,Fit control" && r.folds.every(q => q[1].length > 2) && r.folds[2][1] === "95%", JSON.stringify(r.folds));
   check("the footer is its buttons: Fit, 1 iteration, Guess, Done", JSON.stringify(r.foot) === JSON.stringify(["Fit", "1 iteration", "Guess", "Done"]), JSON.stringify(r.foot));
   await p.evaluate(() => runFit()); await p.waitForTimeout(500);
   // The grid: the fitted value and its error apart.
@@ -409,11 +409,14 @@ await page(async p => {
   check("derived quantities under a Derived row", r.grp.join() === "Derived", JSON.stringify(r.grp));
   check("the sections chosen are open, none behind a disclosure arrow; the table Parameter, Value, Standard error", JSON.stringify(r.secs) === JSON.stringify(["find", "resid"]) && r.details === 0 && r.th.length === 3, JSON.stringify(r));
   check("the residuals' scatter and the outlier limit sit with the statistics, no loose text at the foot", r.side.includes("Residual scatter, s") && r.side.includes("Outlier limit") && !r.foot, JSON.stringify(r.side));
-  await p.evaluate(() => { showTab("fit"); }); await p.waitForTimeout(200);
-  await p.click('#pane-fit input[data-rshow="anova"]'); await p.click('#pane-fit input[data-rshow="ci"]'); await p.click('#pane-fit input[data-rshow="cov"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => { showDrawer("res"); }); await p.waitForTimeout(200);
+  const show = async t => { await p.click("#rShowB"); await p.waitForTimeout(150); await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + t + "\\s*$") }).click(); await p.waitForTimeout(150); };
+  await p.click("#rShowB"); await p.waitForTimeout(150); r = await p.evaluate(() => [...document.querySelectorAll(".menu [role^=menuitem]")].filter(q => q.getClientRects().length).map(q => q.textContent.trim() + (q.getAttribute("aria-checked") === "true" ? "+" : "-"))); await p.keyboard.press("Escape");
+  check("Results' Show lists what it can show, only the residuals and Find X/Y ticked at first", JSON.stringify(r) === JSON.stringify(["Confidence intervals-", "t and p values-", "Dependency-", "Analysis of variance-", "Correlation matrix-", "Covariance matrix-", "Residual analysis+", "Find X/Y+"]), JSON.stringify(r));
+  await show("Analysis of variance"); await show("Confidence intervals"); await show("Covariance matrix");
   await p.evaluate(() => showDrawer("res")); await p.waitForTimeout(200); r = await res();
   const rep = await p.evaluate(() => /% interval/.test(paramTableHtml(P().fit, true)) && /Prob &gt; \|t\|/.test(paramTableHtml(P().fit, true)) && /Dependency/.test(paramTableHtml(P().fit, true)));
-  check("switching them in the Fit window changes Results at once", JSON.stringify(r.secs) === JSON.stringify(["find", "anova", "cov", "resid"]) && r.th.some(t => /95% interval/.test(t)), JSON.stringify(r));
+  check("ticked in Show, Results lists them at once", JSON.stringify(r.secs) === JSON.stringify(["find", "anova", "cov", "resid"]) && r.th.some(t => /95% interval/.test(t)), JSON.stringify(r));
   check("the report keeps every column whatever Results shows", rep);
   check("kept for this browser", await p.evaluate(() => JSON.parse(localStorage.getItem("kurve.rshow")).anova === true));
   // Notes: one line, the number first, the fix at its end.
@@ -428,9 +431,9 @@ await page(async p => {
   r = await p.evaluate(() => ({ stale: !!fitStale(P().fit), notes: [...document.querySelectorAll("#pane-res .note p")].map(x => x.textContent) }));
   check("Fit again fits again, and the note goes", !r.stale && !r.notes.some(t => /masked/.test(t)), JSON.stringify(r));
   // A peak fit: Every parameter among its switches, Remove fit with the fit's line.
-  await p.evaluate(() => { S.fitMode = "peaks"; showTab("fit"); renderFit(); }); await p.waitForTimeout(300);
-  r = await p.evaluate(() => { const g = document.querySelector('#pane-fit .fitshow[aria-label="In the results"]'); return { sw: g ? [...g.querySelectorAll("input[data-rshow]")].map(i => i.dataset.rshow) : null, wt: !!document.querySelector("#pane-fit .fitwt") }; });
-  check("a peak fit's switches start with Every parameter, and no weighting text in its footer", !!r.sw && r.sw[0] === "par" && r.sw.length === 9 && !r.wt, JSON.stringify(r));
+  await p.evaluate(() => { S.fitMode = "peaks"; showTab("fit"); renderFit(); runPeakFinder(false); runPeakFit(); showTab("fit"); }); await p.waitForTimeout(600);
+  r = await p.evaluate(() => { return { sw: rShowItems().map(q => q.label), wt: !!document.querySelector("#pane-fit .fitwt") }; });
+  check("a peak fit's Show starts with Every parameter, and no weighting text in its footer", !!r.sw && r.sw[0] === "Every parameter" && r.sw.length === 9 && !r.wt, JSON.stringify(r));
 }, { name: "fit and results" });
 
 console.log("Slice 8: dialogs and windows as designed");
@@ -487,7 +490,7 @@ await page(async p => {
   r = await p.evaluate(() => { const b = $("#pane-peaks"); return { h: b.querySelector("h3.gh").textContent, sums: [...b.querySelectorAll("details>summary")].map(s => s.firstChild.textContent.trim()), find: $("#pkFind").textContent.trim(), add: $("#pkAddMode").textContent.trim(),
     foot: [...b.querySelectorAll(".pkfoot button")].map(x => x.textContent.trim()), rows: new Set([...b.querySelectorAll(".pkfoot button")].map(x => Math.round(x.getBoundingClientRect().top))).size,
     labs: [...b.querySelectorAll(".pfform label")].map(l => l.textContent.trim()) }; });
-  check("Peaks: Search, Settings, Find, Add peak, Rejected, Identify", r.h === "Search" && r.sums.slice(0, 1).join() === "Settings" && r.sums.includes("Rejected") && r.sums.includes("Identify") && r.find === "Find" && r.add === "Add peak", JSON.stringify(r));
+  check("Peaks: the table with Find and Add, then the folds Search settings, Rejected, Identify, On the graph", /^Peaks/.test(r.h) && r.sums.slice(0, 1).join() === "Search settings" && r.sums.includes("Rejected") && r.sums.includes("Identify") && r.sums.slice(-1)[0] === "On the graph" && r.find === "Find" && r.add === "Add", JSON.stringify(r));
   check("its footer Done, Fit…, Integrate, Labels…, on one row", JSON.stringify(r.foot) === '["Done","Fit…","Integrate","Labels…"]' && r.rows === 1, JSON.stringify(r));
   check("the finder's settings are one or two words each", r.labs.every(l => l.split(/\s+/).length <= 2), JSON.stringify(r.labs));
 }, { name: "dialogs and windows" });

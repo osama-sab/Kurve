@@ -8,7 +8,7 @@
    Usage: node tools/flows/compare.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, menu, here } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, here, reveal } from "./lib.mjs";
 
 const Q = join(here, "..", "ref", "qudi"), file = (...a) => readFileSync(join(Q, ...a), "utf8"), J = JSON.stringify;
 const OLD = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", file("nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat")], A0 = "Confocal xy 20261120-1405-31", B0 = "Confocal xy 20261225-0930-12";
@@ -87,7 +87,7 @@ await page("Another place, a scanner whose µm are wrong, two scans in one book,
 });
 
 await page("Depth scans: across and along z, with depth scans only", async p => {
-  await pickFiles(p, [NEW]); await W(p, 900); await pickFiles(p, [depth("20261224-1100-05_confocal_depth_image_Dev1Ctr1.dat", 0.3, 0.8, 777)]); await W(p, 900); await pickFiles(p, [depth("20261225-1100-05_confocal_depth_image_Dev1Ctr1.dat", 0.34, 1.1, 31)]); await W(p, 1300); const w = win(p); await test(p, w, "two"); await ob(w).locator('[data-obs="ft"]').selectOption("peak"); await settle(p, w); const T = await table(w), h = await ob(w).locator(".cmq").allInnerTexts();
+  await pickFiles(p, [NEW]); await W(p, 900); await pickFiles(p, [depth("20261224-1100-05_confocal_depth_image_Dev1Ctr1.dat", 0.3, 0.8, 777)]); await W(p, 900); await pickFiles(p, [depth("20261225-1100-05_confocal_depth_image_Dev1Ctr1.dat", 0.34, 1.1, 31)]); await W(p, 1300); const w = win(p); await test(p, w, "two"); await (await reveal(ob(w).locator('[data-obs="ft"]'))).selectOption("peak"); await settle(p, w); const T = await table(w), h = await ob(w).locator(".cmq").allInnerTexts();
   check(`the other depth scan chosen, no xy scan offered: ${T.wx.a[0]} and ${T.wx.b[0]} µm across (made 0.34 and 0.30), ${T.wy.a[0]} and ${T.wy.b[0]} along z (1.10 and 0.80)`, await ob(w).locator('[data-obs="cmsid"] option').count() === 1 && h[1].startsWith("FWHM along z") && Math.abs(T.wx.a[0] - 0.34) < 0.01 && Math.abs(T.wx.b[0] - 0.3) < 0.01 && Math.abs(T.wy.a[0] - 1.1) < 0.04 && Math.abs(T.wy.b[0] - 0.8) < 0.03 && T.wy.a[3] === 0.596 && inside(0.3, T.wy.d), J([h, T]));
 });
 
