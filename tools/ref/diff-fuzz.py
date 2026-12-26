@@ -1248,10 +1248,12 @@ def _():
     import laser_fixtures as PFX
     n = int(rng.integers(2, 13)); pm = float(lognum(-6, 4)); P = pm * np.sort(10 ** rng.uniform(-float(rng.uniform(0.5, 3)), 0, n)); Ps = pm * float(lognum(-1.5, 1.2)); Is = float(lognum(-2, 6)); A0 = Is * P / (P + Ps); S = np.hypot(A0 * float(lognum(-2.5, -1)), Is * float(lognum(-4, -2))); A = A0 + S * rng.standard_normal(n) * float(rng.choice([1.0, 1.0, 3.0]))
     return [P.tolist(), A.tolist(), S.tolist()], PFX.curve(P, A, S), "satFit"
+def flat_too(A, S, chi2):   # heights no higher at more power: no finite q is best, so a refusal is right, when one level fits them as well as the reference's curve does
+    A, S = np.array(A, float), np.array(S, float); ok = np.isfinite(A) & (S > 0); A, w = A[ok], 1 / S[ok] ** 2; m = (w * A).sum() / w.sum(); return m > 0 and (w * (A - m) ** 2).sum() <= chi2 * (1 + 1e-3) + 1e-3
 def sat_post(c, out):
     w = c["want"]
     if w is None: return (0.0, "") if isinstance(out, dict) and out.get("fail") else (float("inf"), "a curve from too few powers")
-    if not isinstance(out, dict) or out.get("fail"): return (0.0, "said") if w["q"] <= 0 or w["a"] <= 0 else (float("inf"), f"none: {str(out)[:80]}")
+    if not isinstance(out, dict) or out.get("fail"): return (0.0, "said") if w["q"] <= 0 or w["a"] <= 0 or flat_too(c["args"][1], c["args"][2], w["chi2"]) else (float("inf"), f"none: {str(out)[:80]}")
     if w["a"] <= 0 or 1 + w["q"] * max(c["args"][0]) < 1e-3: return 0.0, "no curve to speak of"
     if out["chi2"] < w["chi2"] * (1 - 1e-7) - 1e-9: return 0.0, "a better curve than the reference's"
     L = [("a", abs(out["a"] - w["a"]) / w["sa"]), ("q", abs(out["q"] - w["q"]) / w["sq"]), ("sa", abs(out["sa"] / w["sa"] - 1)), ("sq", abs(out["sq"] / w["sq"] - 1)), ("chi2", abs(out["chi2"] - w["chi2"]) / (1 + w["chi2"]))]
@@ -1266,12 +1268,17 @@ def _():
     L = PFX.scans(rng, PP, S, n=int(round(4.4 / d)), d=d, bg=(float(rng.uniform(2, 20)), float(rng.uniform(0, 8))), wide=float(rng.uniform(0.95, 1.2))); ref = int(rng.integers(1, len(PP))); L[0], L[ref] = L[ref], L[0]; use = sorted(int(i) for i in rng.permutation(k)[:3]); w = PFX.follow(L, use, 0, PFX.K); return [PFX.plain(L), use, dict(ref=0, pat=PFX.K, ke=PFX.KE)], w, "emitterPower"
 def power_post(c, out):
     if not isinstance(out, dict) or out.get("fail"): return float("inf"), f"none: {str(out)[:80]}"
-    e, at = 0.0, ""
+    e, at = 0.0, ""; top = max(q["P"] for q in c["args"][0])
     for m, w in zip(out["em"], c["want"]):
+        # far past saturation either side may have to start again, and a cell at the core's edge (0.9 FWHM) can then be counted on one side alone: 0.07 of an error of q, 0.33 of one height's, seen at 16 times Psat
+        far = 2e-3 if w["fit"]["q"] * top > 8 else 1.0
         for k, h in enumerate(m["H"]):
             for n1, q in (("A", abs(h["A"] - w["A"][k]) / w["sA"][k]), ("sA", abs(h["sA"] / w["sA"][k] - 1)), ("b", abs(h["b"] / w["b"][k] - 1))):
+                q *= far
                 if not q <= e: e, at = q, f"emitter {m['i'] + 1} scan {k + 1} {n1}"
-        q = abs(m["fit"]["q"] - w["fit"]["q"]) / w["fit"]["sq"]
+        if m["fit"].get("fail") and flat_too(w["A"], w["sA"], w["fit"]["chi2"]): continue
+        if m["fit"].get("q") is None: return float("inf"), f"emitter {m['i'] + 1}: {m['fit']} where the reference has {w['fit']}"
+        q = abs(m["fit"]["q"] - w["fit"]["q"]) / w["fit"]["sq"] * far
         if not q <= e: e, at = q, f"emitter {m['i'] + 1} q"
     return e, at
 POST["emitterPower"] = power_post

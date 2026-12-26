@@ -357,3 +357,7 @@ The new model is in the 40-digit check of every model. `tools/flows/power.mjs` d
 
 **Known limits**: plane scans only; three powers at least, five or more to trust; the excitation is taken as the theory's spot in the measured width; an emitter that blinks or bleaches, or a power typed wrong, shows as a large χ²/ν, not by name; two objectives' series are read one
 after the other, each in its own scan's window.
+
+*Put right 26.12.* At powers over about ten times Psat about one emitter in ninety was given up (*no curve*): its spot, flat on top by then, was listed as two in that scan, and the second half
+was taken off as a neighbour's light, so its height came out half as high. Such a half now counts as the emitter's own. Of 429 emitters at 0.2 to 16 units of power with Psat 0.4 to 1.6 one is
+given up now, all its powers being over 6 times Psat, and it is said why: the heights no longer rise with the power, so scans at lower powers would tell.
