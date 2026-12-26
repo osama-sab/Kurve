@@ -1150,6 +1150,65 @@ def detect_post(c, out):
                 if q > e: e, at = q, k
     return e, f"{at} {e:.2e} of its error"
 POST["detectSpots"] = detect_post
+# The same spots from scan to scan (FIJI_SPEC F.8b), against tools/ref/follow_fixtures.py: links against scipy's linear_sum_assignment on Jaqaman's whole matrix, the
+# drift against lstsq on the design written out, scans of random grids laid on each other with every shift tried one by one, a scan moved.
+@gen("linkSpots", 0)
+def _():
+    import follow_fixtures as FFX
+    n, m, r = int(rng.integers(2, 8)), int(rng.integers(1, 30)), float(rng.uniform(0.1, 0.8)); gap = int(rng.integers(0, 4)); P = rng.uniform(0, 4, (m, 2)); F = [[[float(a), float(b)] for a, b in P + rng.normal(0, 0.3 * r, P.shape) if rng.random() > 0.25] for _ in range(n)]
+    return [[[dict(x=a, y=b) for a, b in f] for f in F], dict(r=r, gap=gap)], FFX.link(F, r, gap), "linkSpots"
+def link_post(c, out):
+    if not isinstance(out, list): return float("inf"), f"no answer: {str(out)[:90]}"
+    k = lambda T: sorted(json.dumps(t) for t in T); return (0.0, "") if k(out) == k(c["want"]) else (1.0, f"{len(out)} tracks against {len(c['want'])}, not the same")
+POST["linkSpots"] = link_post
+@gen("driftFit", 1e-7)
+def _():
+    import follow_fixtures as FFX
+    while True:
+        n, m = int(rng.integers(2, 9)), int(rng.integers(1, 25)); own = float(rng.choice([0, lognum(-3, -1)])); P = rng.uniform(0, 10, (m, 2)) + float(rng.choice([0, 1e3])); D = np.cumsum(rng.normal(0, 0.4, (n, 2)), 0); miss = float(rng.uniform(0, 0.4)); Q = []
+        for k in range(n):
+            for i in range(m):
+                if rng.random() < miss: continue
+                e = 10 ** rng.uniform(-3, -1, 2); x = P[i] + D[k] + rng.normal(0, 1, 2) * np.hypot(e, own); Q.append(dict(t=i, k=k, x=float(x[0]), y=float(x[1]), sx=float(e[0]), sy=float(e[1])))
+        cnt = {}
+        for q in Q: cnt[q["t"]] = cnt.get(q["t"], 0) + 1
+        Q = [q for q in Q if cnt[q["t"]] > 1]; ref = int(rng.integers(0, n)); reach = {ref}   # every scan joined to the reference by some spot
+        for _ in range(n): reach |= {q["k"] for q in Q if any(p["t"] == q["t"] and p["k"] in reach for p in Q)}
+        if Q and len(reach) == n: return [Q, n, ref], dict(FFX.drift(Q, n, ref), ref=ref), "driftFit"
+def drift_post(c, out):
+    if not isinstance(out, dict) or not out.get("D"): return float("inf"), f"no answer: {str(out)[:90]}"
+    w = c["want"]; e = max(abs(out["tau"] - w["tau"]) / max(w["tau"], 1e-4), abs(out["chi2"] - w["chi2"]) / max(w["chi2"], 1), abs(out["dof"] - w["dof"])); at = "the scatter"
+    for k, v in enumerate(w["D"]):
+        if k == w["ref"]: continue
+        g = out["D"][k]
+        for q in (abs(g["x"] - v[0]) / v[2], abs(g["y"] - v[1]) / v[3], abs(g["sx"] / v[2] - 1), abs(g["sy"] / v[3] - 1)):
+            if q > e: e, at = q, f"scan {k}"
+    return e, f"{at} {e:.2e}"
+POST["driftFit"] = drift_post
+@gen("layScans", 1e-6, 0.05)
+def _():
+    import follow_fixtures as FFX
+    d0 = float(rng.uniform(0.07, 0.13)); gr = [dict(nx=int(rng.integers(34, 48)), ny=int(rng.integers(34, 48)), dx=d0, dy=d0, x0=float(rng.uniform(-9, 9)), y0=float(rng.uniform(-9, 9)))]
+    if rng.random() < 0.6: g = gr[0]; h = d0 * float(rng.uniform(0.6, 1.2)); L = min(g["nx"], g["ny"]) * d0; gr.append(dict(nx=int(L / h), ny=int(L / h), dx=-h, dy=h, x0=g["x0"] + L, y0=g["y0"] - 0.1, holes=int(rng.integers(0, 12))))
+    Ms, D = FFX.series(rng, 2 if rng.random() < 0.6 else 3, int(rng.integers(5, 10)), gr, bg=float(rng.uniform(5, 40)), drift_=0.4); d = 0.35 * float(rng.uniform(1.05, 1.5)); return [Ms, dict(d=d)], FFX.lay(Ms, d), "layScans"
+def lay_post(c, out):
+    w = c["want"]
+    if any(p["z"] < 1.5 * p["z2"] or math.hypot(p["x"] - w["D"][p["b"]][0] + w["D"][p["a"]][0], p["y"] - w["D"][p["b"]][1] + w["D"][p["a"]][1]) > c["args"][1]["d"] / 2 for p in w["P"]): return 0.0, ""   # not told apart by the images alone: Kurve has more to go by
+    if not isinstance(out, dict) or out.get("fail") or len(out["P"]) != len(w["P"]): return float("inf"), f"{out.get('fail') if isinstance(out, dict) else out} {len(out.get('P', []))} pairs"
+    e = max(max(abs(g["dx"] - v[0]) / out["hx"], abs(g["dy"] - v[1]) / out["hy"]) if g else float("inf") for g, v in zip(out["D"], w["D"])); return e, f"{e:.2e} of a cell"
+POST["layScans"] = lay_post
+@gen("scanMoved", 1e-10, 0.3)
+def _():
+    import follow_fixtures as FFX, detect_fixtures as DFX
+    nx, ny = int(rng.integers(2, 20)), int(rng.integers(2, 20)); m = DFX.scene(rng, nx, ny, float(rng.choice([-1, 1])) * 0.1, 0.13, [dict(x=0.5, y=0.5, A=100, w=0.4)], 30, holes=int(rng.integers(0, 3))); X = [float(q) for q in np.sort(rng.uniform(-0.3, 2.2, 9))]; Y = [float(q) for q in np.sort(rng.uniform(-0.3, 2.8, 8))]; how = str(rng.choice(["bilinear", "bicubic", "none"])); a, b = float(rng.uniform(-0.5, 0.5)), float(rng.uniform(-0.5, 0.5))
+    if m["xs"][0] > m["xs"][-1]: X = [-q for q in X]
+    return [m, a, b, X, Y, how], FFX.moved(m, a, b, X, Y, how), "scanMoved"
+def moved_post(c, out):
+    if not isinstance(out, list): return float("inf"), f"no answer: {str(out)[:90]}"
+    e = 0.0
+    for g, w in zip(out, c["want"]): e = max(e, float("inf") if (g is None) != (w is None) else 0.0 if w is None else abs(g - w) / 100)
+    return e, f"{e:.2e}"
+POST["scanMoved"] = moved_post
 # Emitters averaged (OBJECTIVE_SPEC O.4): 1 to 9 of random size, brightness and place, against the same surface solved with SciPy's B-splines
 # (tools/ref/average_fixtures.py), each profile's values, its errors and widths where cells lie.
 @gen("emitterMean", 1e-7, 0.02)

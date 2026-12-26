@@ -433,6 +433,22 @@ if (fixtures.detect) {
   for (const c of F.truth) { const r = DS(c.m, c.o); let e = r.spots && r.spots.length === c.want.length ? 0 : Infinity; for (const w of c.want) { const s = (r.spots || []).slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; if (s) e = Math.max(e, Math.abs(s.x - w.x), Math.abs(s.y - w.y), Math.abs(s.h / w.A - 1)); } note("detectSpots.truth", e, `${c.name} (cells, and the height's share)`); }
   for (const c of F.laplace) { const R = LR(Float64Array.from(c.z), c.nx, c.ny, c.s, c.s).R, top = Math.max(...c.want.map(Math.abs)); note("logResp.scipy", Math.max(...c.want.map((v, i) => Math.abs(v - R[i]))) / top, `σ ${c.s} cells, against its largest answer`); }
 }
+/* ---- The same spots from scan to scan (FIJI_SPEC F.8b): layScans, linkSpots, driftFit, followSpots and scanMoved against the same definitions in NumPy and
+   SciPy (tools/ref/follow_fixtures.py: every shift tried one by one, linear_sum_assignment, lstsq) ---- */
+if (fixtures.follow) {
+  const LS = get("layScans"), LK = get("linkSpots"), DR = get("driftFit"), FS = get("followSpots"), SM = get("scanMoved"), F = fixtures.follow;
+  for (const c of F.scans) {
+    const r = LS(c.Ms, { d: c.d }), w = c.lay; if (r.fail) { refBad.push(`layScans ${c.name}: ${r.fail}`); continue; }
+    let e = r.P.length === w.P.length ? 0 : Infinity, eb = 0; for (const q of w.P) { const p = r.P.find((u) => u.a === q.a && u.b === q.b); if (!p) { e = Infinity; continue; } for (const k of ["z", "z2", "Ac", "r"]) eb = Math.max(eb, Math.abs(p[k] / q[k] - 1)); e = Math.max(e, Math.abs(p.x - q.x) / r.hx, Math.abs(p.y - q.y) / r.hy); }
+    w.D.forEach(([x, y], k) => { e = Math.max(e, r.D[k] ? Math.max(Math.abs(r.D[k].dx - x) / r.hx, Math.abs(r.D[k].dy - y) / r.hy) : Infinity); }); note("layScans.shift", e, `${c.name} (cells)`); note("layScans.match", eb, c.name);
+    if (c.follow) { const q = FS(c.Ms, { d: c.d }), v = c.follow, T = q.tracks ? q.tracks.map((t) => t.obs.map((o) => [o.k, o.x, o.y])).sort((a, b) => b.length - a.length || a[0][0] - b[0][0] || a[0][1] - b[0][1]) : []; let d = T.length === v.tracks.length ? 0 : 1; if (!d) T.forEach((t, i) => { const u = v.tracks[i]; if (t.length !== u.length || t.some((o, j) => o[0] !== u[j][0] || Math.hypot(o[1] - u[j][1], o[2] - u[j][2]) > 1e-3)) d++; }); note("followSpots.tracks", q.left ? Infinity : d, c.name);
+      note("followSpots.drift", Math.max(...v.D.slice(1).map(([x, y, sx, sy], i) => { const o = q.scans[i + 1]; return Math.max(Math.abs(o.dx - x) / sx, Math.abs(o.dy - y) / sy, Math.abs(o.sx / sx - 1), Math.abs(o.sy / sy - 1)); })), `${c.name} (against its standard error)`); }
+  }
+  F.link.forEach((c, i) => { const s = (T) => JSON.stringify(T.map((t) => JSON.stringify(t)).sort()), g = LK(c.F.map((f) => f.map(([x, y]) => ({ x, y }))), { r: c.r, gap: c.gap }); note("linkSpots.links", s(g) === s(c.want) ? 0 : 1, `case ${i + 1}: ${g.length} tracks against ${c.want.length}`); });
+  for (const c of F.drift) { const r = DR(c.Q, c.n, c.ref), w = c.want; let e = 0, es = 0; w.D.forEach(([x, y, sx, sy], k) => { if (k === c.ref) return; const o = r.D[k]; e = Math.max(e, Math.abs(o.x - x) / sx, Math.abs(o.y - y) / sy); es = Math.max(es, Math.abs(o.sx / sx - 1), Math.abs(o.sy / sy - 1)); }); w.P.forEach(([h, x, sx, y, sy]) => { const o = r.P.get(h); e = Math.max(e, Math.abs(o.x - x) / sx, Math.abs(o.y - y) / sy); es = Math.max(es, Math.abs(o.sx / sx - 1), Math.abs(o.sy / sy - 1)); });
+    note("driftFit.values", e, `${c.name} (against its standard error)`); note("driftFit.errors", es, c.name); note("driftFit.scatter", Math.max(Math.abs(r.tau - w.tau) / (w.tau || 1), Math.abs(r.chi2 - w.chi2) / (w.chi2 > 1e-9 ? w.chi2 : 1), Math.abs(r.dof - w.dof)), c.name); }
+  for (const c of F.moved) { const z = SM(c.M, c.dx, c.dy, c.X, c.Y, c.how); let e = 0; z.forEach((v, i) => { const w = c.want[i]; e = Math.max(e, (v == null) !== (w == null) ? Infinity : v == null ? 0 : Math.abs(v - w) / 100); }); note("scanMoved", e, `${c.how}, ${c.dx}, ${c.dy}`); }
+}
 /* ---- Every emitter of a scan (OBJECTIVE_SPEC O.4): spotFit's "cut" shape with its patterns against SciPy's least_squares from the
    same definitions, the theory's own pattern against its integrals, and scans with no noise against what they were made of
    (tools/ref/emitter_fixtures.py) ---- */
