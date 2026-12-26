@@ -321,10 +321,27 @@ side is dragging edges. And where a window was is forgotten with the browser.
 Today the graph in front is live and the others are pictures. The one worked on still is what the commands act on; but the pointer over any graph
 in sight reads its values in the status bar, the wheel zooms it, and a press works on it at once: the drag that begins on it is not lost.
 
-### 6.3 The tree beside them (U.5's third part)
+<a name="tree"></a>
+### 6.3 The tree beside them (U.5's third part): proposed, not built
 
-DESKTOP_SPEC D.6: beside the documents from 1100 px (now 1600), folded to a strip of icons or over them by preference; thumbnails on hover; colour labels;
-*Show this folder's documents only* and pinned tabs; the search over a folder.
+What DESKTOP_SPEC D.6 and its decision 7 ask for, worked out for the tabs as they are now. In the order it would be built:
+
+1. **Beside the documents from 1100 px** (now only from 1600; below that it lies over them and goes at the first press). 220 px wide, its edge dragged.
+   *Preferences › Layout* has *Beside* or *Over*.
+2. **It gives way by itself.** At 1440 px the tree, the dock and two documents do not fit: 840 px would be left for a sheet and a graph. So when a tool
+   window opens and the documents would have less than 780 px, the tree folds to a strip, and it comes back when the dock is put away. A tree folded by
+   hand stays folded.
+3. **The strip** (38 px, as the dock's at the other side): the tree's own icon, then one for workbooks, one for graphs and one for scans, each opening a list of
+   those documents with their folders. So a document is two presses away with the tree folded.
+4. **What is open is seen in the tree**: a document in sight in bold, one with a tab in the ordinary colour, a closed one in the secondary colour.
+5. **A picture on hover**: a graph as it is drawn, a sheet's names and first rows, a scan small. After half a second, so that it is not in the way.
+6. **A colour label** for a document or a folder (right-click › *Label*), a small square on its row and on its tab, kept with the project.
+7. **One folder at a time**: a folder's *Show only these* makes its documents the tabs, with a chip over the tree that says so and takes it back. A tab
+   that is pinned (its menu's *Pin*) stays when the folder changes.
+8. **The search within a folder**: with a folder selected, the field searches it, and says so.
+
+**To decide** (what is proposed is said first): whether the tree folds by itself (yes: otherwise a laptop's documents are narrow whenever a tool window is
+open); and whether 6 and 7 are wanted now or after U.6 (after: they pay in a project of thirty documents, 1 to 5 in every one).
 
 ### 6.4 Built on what is there
 
