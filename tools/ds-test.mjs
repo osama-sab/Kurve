@@ -253,11 +253,11 @@ await page(async p => {
   await p.evaluate(() => { S.fitMode = "curve"; showTab("fit"); }); await p.waitForTimeout(300);
   await p.evaluate(() => runFit()); await p.waitForTimeout(900);
   await p.evaluate(() => { focusWin(winOfGraph(GID())); hideToast(); }); await p.waitForTimeout(250);
-  const fp = await p.evaluate(() => { const r = $("#plot").getBoundingClientRect(), fp = S.geo.fitPx || [], pts = S.shownPts.map(q => [S.geo.X(q.x), S.geo.Y(q.y)]); let best = null;
+  const fp = await p.evaluate(() => { const r = $("#plot").getBoundingClientRect(), fp = ((S.geo.fitLines || []).find(q => q.part === "fit") || {}).px || [], pts = S.shownPts.map(q => [S.geo.X(q.x), S.geo.Y(q.y)]); let best = null;
     for (const f of fp) { let dm = 1e9; for (const q of pts) dm = Math.min(dm, Math.hypot(q[0] - f[0], q[1] - f[1])); if (dm > 9 && (!best || dm > best.dm)) best = { f, dm }; }
     return best ? { x: r.x + best.f[0], y: r.y + best.f[1] } : null; });
   if (fp) { await p.mouse.click(fp.x, fp.y); await p.waitForTimeout(150); }
-  c = await ctx(); check("a click on the fit's curve: Fit, the curve outlined", !!fp && c.lab === "Fit" && /data-fitc/.test(c.css), JSON.stringify(c));
+  c = await ctx(); check("a click on the fit's curve: Fit, the curve outlined", !!fp && c.lab === "Fit" && /data-fitl/.test(c.css), JSON.stringify(c));
   await p.click("#ctxBtn"); await p.waitForTimeout(150); const fm = await labels(); await p.keyboard.press("Escape");
   check("the fit's menu has Results and Remove fit", ["Results", "Copy the results table", "Show residuals", "Remove fit"].every(l => fm.includes(l)), fm);
   // A band: Region, with what can be done over it.

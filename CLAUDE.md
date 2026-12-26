@@ -556,11 +556,16 @@ graph first, with the taskbar kept at the bottom of the screen.
 - **Fits** come in two kinds. `MODELS` (each with `params`, `ph`, `formula`, `f(x,p)`,
   `guess`, optional `derived` with delta-method errors) drives "Curve fit".
   `{kind:"composite", spec, x0, …}` drives "Peak fit". `fitModel(fit)` hands either to
-  the plot, the CSV export and the report; `activeFit()` returns the analysed spectrum's fit
-  (`p.fit` when it was made on that spectrum, else its row of the batch fit, else `p.fit`
-  whatever it was made on), and `shownFit()` is the one the graph draws (only on the column it
-  was fitted to, so every graph, pictures included, draws its spectrum's batch fit). The Fit
-  window's drafts start from `activeFit()` too. Anything
+  the plot, the CSV export and the report. **Each column keeps its fit made by hand** (FIT2_SPEC 4.9, 26.12: a project
+  had kept one, so fitting a second column took the first one's away): the last one made is `p.fit`, the others
+  `p.fitKeep` (`{colId: fit}`, in `UNDO_KEYS`); `handFit(c)` reads, `putFit(f)` and `newFitPatch(f)` are the patches
+  that write (a changed fit where it is kept; a new one, the last going to its own column), `handFits(p)` all of
+  them, `isHandFit(f)`: no code reads or saves `p.fit` for a column by itself. `activeFit()` returns the analysed
+  spectrum's fit (`handFit`, else its row of the batch fit, else `p.fit`
+  whatever it was made on), and `shownFit()` is the one the graph draws with its bands, peaks and residuals (only on the column it
+  was fitted to, so every graph, pictures included, draws its spectrum's batch fit); on an overlaid graph the other
+  curves' `handFit`s are drawn too, their line alone, all over the data. The Fit
+  window's drafts start from `activeFit()` too (another column's fit lends its model and settings, the starts measured here). Anything
   that reads `p.fit` must go through those, not `MODELS[p.fit.model]`; a model by id is
   `getModel(id)` (one of `MODELS`, or `"u:<fnId>"` for a user's function). Stored fits carry
   `dep`, `tval`, `pval` and `ci` with non-finite values written as `null`.
@@ -808,6 +813,23 @@ graph first, with the taskbar kept at the bottom of the screen.
   Residuals after the column and its error columns, `ignore`, one undo entry, a log line, no
   record entry; once per column (`fitColsOf`), asked again it shows them; a derived spectrum is
   refused in words.
+- **A fit's curves are columns** (FIT2_SPEC 4.9, the user's words of 26.12; after `laneFit`): a column `{src, from: "fit", part: "fit"|"res"|
+  "base"|"less"|"pk", pk (the peak's id)}` with the id `fitColId(src, part, pk)` (`ft_<col>_<part>`), found by `colById` whether or not it is
+  stored (`fitVirtual`, `fitIdOf`), and stored in `p.cols` only while something uses it: `fitColRule(p, patch)` in `save`, as `gownRule`
+  (worked on, on a graph, read by an analysis or a step, another column's source; one with steps of its own stays). `fitParts(f)`,
+  `fitPart(f, c)`, `fitPartName`; `isFitCurve(c)` (with no steps), `fitHome(c)` the column fitted (what every reader of the active column that
+  is about its fit asks); `fitFn(f, part, pk, base)` the formula, `fitCurve` its points (1 001 evenly spaced over the range fitted, doubled
+  until straight lines between them are within a thousandth of its height, 16 001 at most, `idx` below 0: no rows), `fitSeries(c)` what
+  `pipeOf` starts from (the residuals and *less* at the data's points, rows and masks), `fitKeyOf` its place in `pipeSig`, so everything made
+  from it follows a new fit; `fitCols({sid})` the ones offered in lists (`anaDlg`'s *From fits*, `peerList`'s `fits`, Plot setup's grid; never
+  in `scopeCols`, never a column its own fit: `pipeOf` would go round). **On the graph**: every line of a fit carries `data-fitl` and is in
+  `geo.fitLines`; `seriesAt` takes the data first where they run together and the next one under the pointer when pressed again
+  (`geo.fitHit`, `fitHitSel`); `S.gsel` `{kind: "fit", col, part, pk}`, `fitSel()` its column, which is `subjCol()`'s answer, so the menus act
+  on it; the line's menu has *Make it a curve* (`fitOnGraph(id, {gid, act, quiet})`: in its column's place on the graph, looking as it did, the
+  line then not drawn, `fitIsCurve`; `ensureGraph` does it for Peaks and Integrate), *Open in new graph*, *Values to a sheet* (`fitValues`,
+  `anaMake(kind, inp, kp)` an analysis without its dialog; the kind `values`, Data › Columns, any column's processed X and Y); a curve's menu
+  *Its fit*. `fitBack()` takes the commands that fit back to the column. `fitReads(cfg, off)` the readers' curves of fits (`rc.f` the formula,
+  read exactly in `xhCrossings`; `rc.color`, `rc.home`). `removeFit` takes the columns made from it.
 - **Batch fits and series** (`p.batch`, `p.series`, both in `UNDO_KEYS`): the analysed
   spectrum's fit is the template (`batchTemplate`: model, peaks with shapes, ties and fixed
   parameters, baseline or curve model, X range, weighting, X units). `runBatch({tmpl, seed,
@@ -4742,7 +4764,9 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `panels.mjs` the Fit, Peak fit, Peaks and Objective test panels' (FRAME_SPEC U.4: a curve fitted with its folds set and said, three peaks a row each, peaks marked, every panel's height at 1440, 1366 and 390 px); `format.mjs` the Format pane's
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `fitdata.mjs` a fit as data (FIT2_SPEC 4.9: two samples fitted one after the other, both
+fits kept, read by the X–Y lines and the Reader, one differentiated, integrated, subtracted from the other sample, made a curve, its values on
+a sheet, refitted, removed and undone; a peak fit's peaks each a curve); `panels.mjs` the Fit, Peak fit, Peaks and Objective test panels' (FRAME_SPEC U.4: a curve fitted with its folds set and said, three peaks a row each, peaks marked, every panel's height at 1440, 1366 and 390 px); `format.mjs` the Format pane's
 (FRAME_SPEC U.4: three curves' colours by their squares and together, the eye, the axes and the graph's parts, another graph, a scan's map, every page at 1440, 1024 and 390 px); `week.mjs` is
 the first (last week's project carried on); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
 the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
@@ -5256,6 +5280,11 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 - **A `<details>` created open fires `toggle` later**, after a re-render may already have
   replaced it, and the stale event reopened a group the user had just seen close. Toggle handlers
   check `isConnected` before recording anything.
+- **One of a thing is a limit nobody chose.** `p.fit` was one fit because the first Kurve had one column. With two samples on a graph the
+  first fit vanished when the second was made, in every version since, and no test noticed, as each fitted one column. Ask of every single
+  value in the document whose it is; one that belongs to a column is kept by column.
+- **What only draws cannot be worked on.** A fit was parameters and a line; every tool reads columns, so no tool saw it. Making its curves
+  columns, found by their id and stored while used, gave them every tool at once, where a door in each tool would have missed the next one.
 - **A fit belongs to its column.** Drawn over another column it is a curve through data it never
   saw; `shownFit()` keeps it off the graph while Results still lists it, marked out of date.
 - **v3 has no `p.x`.** "Attach to point" and a comment's anchor chip still read `P().x[i]` and
@@ -7222,6 +7251,10 @@ line (4 of 632 past the rule where 116 were), what is in plain sight said in the
 its name; and the X–Y lines' profiles as graphs with ticks, numbers and titles (`tools/flows/format.mjs`, `scan.mjs`). Then, *Rework those panels*: Fit, Peak fit, Peaks and Objective test, from up to three screens on a
 laptop to next to nothing to scroll (`tools/flows/panels.mjs`). Next: U.5, tabs, splits and the tree beside them.
 
+Then, 26.12, the user's question: *why can I not do analysis operations on the fits? Nor can I use for the other tools such as the x-y lines,
+it appears as an extra visual, not some data that I can operate on*. A fit's curves are columns now (FIT2_SPEC 4.9), taken by every tool that
+takes one, and each column keeps its own fit (a project had kept the last one alone). `tools/flows/fitdata.mjs` the story.
+
 ## Known gaps
 
 - The frame (FRAME_SPEC U.2): of a scan's panels one is shown at a time (tabs), but in its own window at 1100 px and narrower; on a phone the scan's tools are at the top
@@ -7615,6 +7648,9 @@ laptop to next to nothing to scroll (`tools/flows/panels.mjs`). Next: U.5, tabs,
 - Weights: counting is Neyman's χ² (σ² = y from the data, not the model), so it is biased a little
   low on counts of a few; a column's weights are not used with the X errors, nor by fits of every
   column; a global fit takes the Y error or counting only
+- A fit's curves as columns: no confidence or prediction limits among them; a fit of every column's rows are in the lists up to a dozen (past
+  that, the active column's), and not drawn all at once; a column's own fit cannot be subtracted from the column itself (*Residuals* and
+  *less its baseline* are that), only on a column made from it
 - The fit in the worksheet: one pair per column, its own fit (or its batch row); the values are
   at the fit's points in range (no curve past them, no curve on a finer grid); `fit(B)` is a
   whole formula, never part of one; a derived column's fit has no rows to go in

@@ -6340,16 +6340,26 @@ function fitView(f){ const FM=fitModel(f); if(!FM) return null;
   return {FM, f:FM.f, raw:FM.raw, p:f.params, cov:Array.isArray(f.cov)?f.cov:null, fixed:f.fixed||null, centred:false}; }
 // The analysed spectrum's fit: its own, or its row of the batch fit; failing
 // both, the project's fit, whichever spectrum it was made on.
-function activeFit(){ const p=P(); if(!p) return null; const own=p.fit&&fitModel(p.fit)?p.fit:null, a=activeYCol(), bf=a?batchFitOf(a):null;
+function activeFit(){ const p=P(); if(!p) return null; const last=p.fit&&fitModel(p.fit)?p.fit:null, a=fitHome(activeYCol()), own=a?handFit(a)||(last&&!last.onCol?last:null):last, bf=a?batchFitOf(a):null;
   // A global fit made after the fit by hand is that spectrum's result: it was
   // fitted again, with the others.
-  if(own&&(!a||!own.onCol||own.onCol===a.id)) return bf&&bf.global&&(bf.at||0)>(own.at||0)?bf:own;
-  return bf||own; }
+  if(own) return bf&&bf.global&&(bf.at||0)>(own.at||0)?bf:own;
+  return bf||last; }
+/* Each column keeps the fit made on it by hand (FIT2_SPEC 4.9): the last one made is p.fit, the others are p.fitKeep, by column.
+   One reader (handFit) and two writers: putFit puts a changed fit back where it is kept, newFitPatch a new one in p.fit, the one
+   that was there going to its own column. */
+function handFit(c,p){ p=p||P(); if(!p||!c) return null; const f=p.fit&&p.fit.onCol===c.id?p.fit:(p.fitKeep||{})[c.id]||null; return f&&fitModel(f)?f:null; }
+const isHandFit=f=>{ const p=P(), k=f&&p&&((p.fit&&p.fit.onCol===f.onCol)?p.fit:(p.fitKeep||{})[f.onCol]); return !!k&&k.at===f.at&&!f.batch; };
+function putFit(f){ const p=P(); return p.fit&&p.fit.onCol!==f.onCol&&(p.fitKeep||{})[f.onCol]?{fitKeep:Object.assign({},p.fitKeep,{[f.onCol]:f})}:{fit:f}; }
+function newFitPatch(f){ const p=P(), K=Object.assign({},p.fitKeep||{}), o=p.fit; delete K[f.onCol]; if(o&&o.onCol&&o.onCol!==f.onCol&&colById(o.onCol)) K[o.onCol]=o;
+  return Object.keys(K).length||p.fitKeep?{fit:f,fitKeep:Object.keys(K).length?K:null}:{fit:f}; }
+// Every fit made by hand, the last one first.
+const handFits=p=>{ p=p||P(); return p?[p.fit].concat(Object.values(p.fitKeep||{})).filter(f=>f&&fitModel(f)):[]; };
 /* Why a shown result may no longer describe what is on screen. */
 function fitStale(f){
   if(!f) return null;
   if(f.batch) return batchStale(f);
-  const p=P(), act=activeYCol();
+  const p=P(), act=fitHome(activeYCol());
   if(f.onCol&&act&&f.onCol!==act.id) return `This fit was made on ${f.onColName||"another column"}, not ${act.name||"the current column"}.`;
   if(f.maskSig!=null&&act&&f.maskSig!==maskSig(act)) return "Points have been masked or restored since this fit.";
   if(f.pipeSig!=null&&act&&f.pipeSig!==pipeSig(act)) return "The processing steps, or the original data, have changed since this fit.";
@@ -11088,6 +11098,17 @@ ANA_KINDS.cwt={label:"Continuous wavelet transform", base:"CWT", pts:true, mat:t
     return {tables:[{cols}],report:{sections:[{title:"Continuous wavelet transform",tables:[{head:["","Value"],rows}]}],method:`PyWavelets' cwt (method "conv"): the ${(CWT_WAVS.find(e=>e[0]===name)||["",name])[1]} wavelet integrated on 2¹² points over its support, read at each scale, convolved with the column, differenced and scaled by −√scale. A scale's frequency is PyWavelets' scale2frequency over the spacing.`},notes,
       mat:{nx:n,ny:ns,x:matAxisOf(ev.x),y:matAxisOf(Yv),z,xname:q.xn||"X",xunit:q.xu||"",yname:fy?"Frequency":"Scale",yunit:fy?fu:"",zname:p.abs?"|Coefficient|":"Coefficient",zunit:q.unit||""}}; }};
 /* ---- 5.8: integrals as an analysis, and the area between two curves (SIGNAL_SPEC). ---- */
+/* The values of curves on a sheet of their own (FIT2_SPEC 4.9): what a column's steps give, or a fit's curves, as columns that can be
+   computed with, exported and plotted, worked out again with what they come from. */
+ANA_KINDS.values={label:"Values to a sheet", base:"Values", pts:true, baseOf:p=>p&&p.name?String(p.name).slice(0,34):"Values",
+  help:"The X and Y of the columns ticked, after their steps, or of a fit's curves, on a sheet of their own: columns to compute with, export and plot, worked out again when what they come from changes.",
+  run(ins){ if(!ins.length) return {fail:"No column chosen."}; const cols=[], rows=[], same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]); let x=null, k=0;
+    ins.forEach((q,t)=>{ if(!q.pts.x.length) return; const err=q.pts.e.some(v=>v!=null);
+      if(!x||!same(x,q.pts.x)){ x=q.pts.x; cols.push({k:`x${k++}`,name:q.xn||"X",unit:q.xu||"",role:"x",vals:x.map(anaNum)}); }
+      cols.push({k:`y${t}`,name:q.name,unit:q.unit||"",role:"y",vals:q.pts.y.map(anaNum)}); if(err) cols.push({k:`e${t}`,name:`${q.name}, error`,unit:q.unit||"",role:"e",of:`y${t}`,vals:q.pts.e.map(v=>v==null?null:anaNum(v))});
+      rows.push([q.name,q.pts.x.length,anaNum(Math.min(q.pts.x[0],q.pts.x[q.pts.x.length-1])),anaNum(Math.max(q.pts.x[0],q.pts.x[q.pts.x.length-1]))]); });
+    if(!cols.length) return {fail:"None of these columns has values."};
+    return {tables:[{cols}],report:{sections:[{title:"Columns",tables:[{head:["Column","Points","X from","to"],rows}]}],method:"The values as they are drawn: a column's after its steps, masked points left out unless asked; a fit's curve from its formula, at points close enough that straight lines between them are within a thousandth of its height."},notes:[]}; }};
 ANA_KINDS.integ={label:"Definite integral", base:"Integral", pts:true,
   help:"Each column's area over its X (all of it or a range), by the trapezoid and by Simpson's rule (scipy.integrate.simpson), with its error from the Y errors, the area of its absolute value and its centroid; worked out again with the data.",
   run(ins,p){ p=p||{}; const notes=[], rows=[]; if(!ins.length) return {fail:"No column chosen."};
@@ -17868,8 +17889,8 @@ function colMemo(){ if(!CMD) return null; const p=S.proj; if(!p) return null; co
   if(CM&&CM.p===p&&CM.cols===cols&&CM.n===cols.length) return CM;
   return CM={p,cols,n:cols.length,by:null,ys:null,yi:null,err:null,sh:new Map(),xl:new Map()}; }
 function inRender(fn){ CMD++; try{ return fn(); } finally{ if(!--CMD) CM=null; } }
-const colById=id=>{ const m=colMemo(); if(!m) return allCols().find(c=>c.id===id)||null;
-  if(!m.by){ m.by=new Map(); for(const c of m.cols) if(!m.by.has(c.id)) m.by.set(c.id,c); } return m.by.get(id)||null; };
+const colById=id=>{ const m=colMemo(); if(!m) return allCols().find(c=>c.id===id)||fitVirtual(id);
+  if(!m.by){ m.by=new Map(); for(const c of m.cols) if(!m.by.has(c.id)) m.by.set(c.id,c); } return m.by.get(id)||fitVirtual(id); };
 const yList=m=>m.ys||(m.ys=m.cols.filter(c=>c.role==="y"));
 const yCols=()=>{ const m=colMemo(); return m?yList(m).slice():allCols().filter(c=>c.role==="y"); };
 const yCount=()=>{ const m=colMemo(); return m?yList(m).length:yCols().length; };
@@ -18405,8 +18426,9 @@ function pipeOf(c){
   try{
     let input, base=null;
     const prev=PIPE_CACHE.get(c.id);
-    if(c.src){ const s=colById(c.src), r=s?pipeOf(s):null; if(!r) return null;
-      base=c.from==="raw"?r.input:r.out;
+    if(c.src){ if(c.from==="fit") base=fitSeries(c);
+      else { const s=colById(c.src), r=s?pipeOf(s):null; if(!r) return null; base=c.from==="raw"?r.input:r.out; }
+      if(!base) return null;
       // Named after the new spectrum; what the values are stays in yn0 (a histogram counts them).
       input=prev&&prev.inputBase===base&&prev.input.yn===(c.name||base.yn)?prev.input:Object.assign({},base,{yn:c.name||base.yn,yn0:base.yn0||base.yn}); }
     else input=rawSeries(c);
@@ -18430,7 +18452,8 @@ function pipeSig(c,seen){
   const parts=[];
   (c.pipe||[]).filter(s=>s.on!==false).forEach(s=>{ parts.push(JSON.stringify([s.op,stepPKey(s)]));
     const def=PIPE_OPS[s.op]; if(def&&def.deps) def.deps(s.p||{}).forEach(([id,use])=>parts.push(use+":"+pipeSig(colById(id),seen))); });
-  if(c.src) parts.push((c.from||"final")+"<"+pipeSig(colById(c.src),seen));
+  if(c.src&&c.from==="fit"){ const s=colById(c.src), f=s&&laneFit(s); parts.push(`fit:${c.part}:${c.pk||""}<`+(f?fitKeyOf(f):"none")+(c.part==="res"||c.part==="less"?pipeSig(s,seen):"")); }
+  else if(c.src) parts.push((c.from||"final")+"<"+pipeSig(colById(c.src),seen));
   else { const xc=xColFor(c); parts.push(arrKey(c.data)+"/"+arrKey(xc&&xc.data)+"/"+arrKey(yErrData(c.id))+(c.txt?"/t"+txtKey(c.txt):"")+(isCatCol(xc)?"/x"+txtKey(xc.txt)+JSON.stringify(xc.cat||null):"")); }
   return hash32(parts.join("|"));
 }
@@ -18560,7 +18583,7 @@ function migrateGraphs(p){
 }
 /* Undo is per-session and local: it rewinds your own edits, not other
    people's. Cross-user undo in a shared document is a different problem. */
-const UNDO_KEYS=["cols","activeY","meta","fit","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates"];
+const UNDO_KEYS=["cols","activeY","meta","fit","fitKeep","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates"];
 const undoStack=[], redoStack=[], UNDO_MAX=40;
 /* Raw values are replaced, never changed in place, so a snapshot keeps each
    column's data array as it is and copies the rest: with 20 spectra of 50 000
@@ -19168,7 +19191,7 @@ async function save(patch, logText){ CM=null; SPN.dirty=true;
   // takes the waiting edit's line with it: that edit is what is being undone.
   let pendLog=null;
   if(Object.keys(wsPatch).length&&wsPid===S.pid){ clearTimeout(wsTimer); pendLog=patch&&"log" in patch?null:wsLog; patch=Object.assign({},wsPatch,patch); wsPatch={}; wsLog=null; }
-  const p=S.proj; bookRule(p,patch); sheetNameRule(p,patch); const fileNew=xFileRule(p,patch); const gnote=gownRule(p,patch); if(gnote&&logText) logText+=gnote; Object.assign(p,patch); p.updated=Date.now(); patch.updated=p.updated;
+  const p=S.proj; bookRule(p,patch); sheetNameRule(p,patch); const fileNew=xFileRule(p,patch); const gnote=gownRule(p,patch); if(gnote&&logText) logText+=gnote; fitColRule(p,patch); Object.assign(p,patch); p.updated=Date.now(); patch.updated=p.updated;
   if(fileNew) fileNew();
   if(patch.cols) recalcFx(p);         // formula columns follow the columns they use
   else if(("fit" in patch||"batch" in patch)&&p.cols.some(c=>c.fx&&c.fx.fit)&&recalcFx(p)) patch.cols=p.cols;   // and the fit's, a new fit
@@ -19348,7 +19371,7 @@ function curView(){ const fx=finalOf(activeYCol()).xu||""; return S.view&&(S.vie
    part of its data, on the processing it has now, starts from that part. */
 function fitRngOf(c){ if(!c) return null; const m=S.fitRng||(S.fitRng={}), k=S.pid+":"+c.id, xu=finalOf(c).xu||"";
   if(Object.prototype.hasOwnProperty.call(m,k)){ const r=m[k]; return r&&r.xu===xu?[r.x0,r.x1]:null; }
-  const f=P()&&P().fit; if(f&&f.onCol===c.id&&f.range&&f.pipeSig===pipeSig(c)){ const [lo,hi]=xExtent(finalOf(c).x);
+  const f=handFit(c); if(f&&f.range&&f.pipeSig===pipeSig(c)){ const [lo,hi]=xExtent(finalOf(c).x);
     if(lo!=null&&(f.range[0]>lo||f.range[1]<hi)) return [f.range[0],f.range[1]]; }
   return null; }
 // Kept per array: a processed series' X is never changed in place.
@@ -19422,7 +19445,7 @@ const ICON=(n,cls)=>`<svg class="ic${cls?" "+cls:""}" aria-hidden="true"><use hr
 /* A fit belongs to one column. Drawn over another it would be a curve through
    data it never saw, so the graph only shows it on its own column; the
    results panel still lists it, marked out of date. */
-function shownFit(){ const f=activeFit(); if(!f) return null; const a=activeYCol(); if(f.onCol&&a&&f.onCol!==a.id) return null; return f; }
+function shownFit(){ const f=activeFit(); if(!f) return null; const a0=activeYCol(), a=fitHome(a0); if(f.onCol&&a&&f.onCol!==a.id) return null; if(a!==a0&&!graphShows(a)) return null; return f; }
 /* The peak set being built is drawn before it is fitted, so a guess can be
    seen, judged and dragged into place rather than typed blind. */
 function draftOverlay(fit){
@@ -22369,6 +22392,8 @@ function buildPlot0(W,H,pal,colEx,opt){
   const fX=distL?null:scaleFn(scaleKind(cfg,"x"),cfg.ax.x), fY=layout==="heat"?null:scaleFn(scaleKind(cfg,"y"),cfg.ax.y);
   const inDom=a=>fX||fY?a.filter(q=>(!fX||fX.ok(q.x))&&(!fY||fY.ok(q.y))):a;
   const fit=ps.final&&layout!=="heat"&&!distL?shownFit():null, FM=fitModel(fit);
+  // A line of a fit that is a curve of this graph (FIT2_SPEC 4.9) is drawn as that curve, not twice.
+  const fitIsCurve=(f,part,pk)=>{ const id=fitColId(f.onCol,part,pk); return (cfg.gcols||[]).includes(id)&&!cfg.hidden.includes(id); };
   const pts=MAT?[]:useRange(act&&act.id,inDom(ps.final?pointsAll():seriesPoints(ps.d,logY)),cfg); const n=pts.length;
   const gpts=ps.ghost?inDom(seriesPoints(ps.ghost,logY)):null, showGhost=!!(gpts&&gpts.length&&ghostComparable(pts,gpts,ps.d,ps.ghost));
   // The other spectra on view: each one's own final data, on the same X units.
@@ -22532,7 +22557,9 @@ function buildPlot0(W,H,pal,colEx,opt){
   const distOn=(!heat&&!dist&&(!layout||layout==="overlay"))?[act].concat(oser.map(o=>o.c)).filter(c=>c&&((cfg.series||{})[c.id]||{}).dist).map(c=>({c,h:histCurve(c,cfg.series[c.id].dist)})).filter(q=>q.h&&!q.h.fail):[];
   distOn.forEach(q=>entries.push({type:"line",color:pal.fit,lw:1.8,dash:"solid",label:q.h.text}));
   const fitSt=Object.assign({color:pal.fit,lw:2},(cfg.series||{}).__fit||{});
-  if(fit) entries.push({type:"line",color:fitSt.color,lw:fitSt.lw,dash:"solid",label:fitSt.label||(FM&&FM.composite?"fit (sum)":"fit"),id:"__fit",leg:fitSt.leg});
+  // The other overlaid curves' own fits: the line alone (the bands, the peaks and the residuals are the active curve's).
+  const fitO=ps.final&&!heat&&!dist&&layout==="overlay"?oser.map(o=>({o,f:handFit(o.c)})).filter(q=>q.f&&!(fit&&q.f.onCol===fit.onCol)&&Array.isArray(q.f.range)&&!fitIsCurve(q.f,"fit")):[];
+  if(fit&&!fitIsCurve(fit,"fit")||fitO.length) entries.push({type:"line",color:fitSt.color,lw:fitSt.lw,dash:"solid",label:fitSt.label||(FM&&FM.composite?"fit (sum)":"fit"),id:"__fit",leg:fitSt.leg});
   const pcol=j=>peakColor(j,colEx);
   if(fit&&FM&&FM.composite&&(fit.spec.peaks||[]).length&&(fit.spec.peaks||[]).length<=6) (fit.spec.peaks||[]).forEach((pk,j)=>entries.push({type:"line",label:`peak ${j+1}`,color:pcol(j),lw:1.3,dash:"solid"}));
   const actOff=!!(act&&cfg.hidden.includes(act.id)), ov=forExport||!ps.final||heat||dist||actOff?null:draftOverlay(fit);
@@ -22860,6 +22887,11 @@ function buildPlot0(W,H,pal,colEx,opt){
   const annoCtx={cfg,pal,X,Y,YF,ps,forExport,colEx,fs,sans,L,pw,T,mh,heat:heat&&!MAT,dist,TS,ptsAll:allForView,tk};   // a matrix's map has a real Y: its annotations are drawn
   s+=annoSvg("under",annoCtx);
   s+=bandsSvg("under",Object.assign({layout},annoCtx,{Y:Ya}));
+  const fitLine=(f,part,pk,px)=>{ if(forExport) return ""; (geo.fitLines||(geo.fitLines=[])).push({col:f.onCol,part,pk:pk||null,px}); return ` data-fitl="${esc(fitColId(f.onCol,part,pk))}"`; };
+  let fitTop="";   // the fitted lines go over the data, which hid them where a curve is dense
+  fitO.forEach(({o,f})=>{ const fm=fitModel(f), Yf=YF(o.c.id), a=Math.max(Math.min(...f.range),Math.min(v.x0,v.x1)), b=Math.min(Math.max(...f.range),Math.max(v.x0,v.x1)), px=[]; if(!(b>a)) return;
+    for(let k=0;k<=240;k++){ const x=a+(b-a)*k/240, y=fm.f(x,f.params), q=Number.isFinite(y)?[X(x),Yf(y)]:null; if(q&&Number.isFinite(q[0])&&Number.isFinite(q[1])) px.push(q); }
+    if(px.length>1) fitTop+=`<path d="M${px.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join("L")}" fill="none" stroke="${fitSt.color}" stroke-width="${fitSt.lw}"${fitLine(f,"fit",null,px)}/>`; });
   if(fit){ const Y=Ya;
     const fr=fit.range||[v.x0,v.x1], a=Math.max(fr[0],Math.min(v.x0,v.x1)), b=Math.min(fr[1],Math.max(v.x0,v.x1));
     if(b>a){
@@ -22888,23 +22920,23 @@ function buildPlot0(W,H,pal,colEx,opt){
       if(showP&&pu.length>1){ const ln=q=>"M"+q.filter(z=>Number.isFinite(z[1])).map(z=>z[0].toFixed(1)+","+z[1].toFixed(1)).join("L");
         s+=`<path d="${ln(pu)}${ln(pl)}" fill="none" stroke="${esc(((cfg.series||{}).__fit||{}).color||pal.fit)}" stroke-width="1" stroke-dasharray="5 3" opacity="0.75" data-pband="1"/>`; }
       if(FM.composite){
-        const mm=FM.model, base=[];
-        for(let k=0;k<=N;k++){ const x=a+(b-a)*k/N, yv=mm.baseF(x,fit.params); if(Number.isFinite(yv)) base.push(X(x).toFixed(1)+","+Y(yv).toFixed(1)); }
-        if(base.length&&fit.spec.base!=="none") s+=`<path d="M${base.join("L")}" fill="none" stroke="${pal.muted}" stroke-width="1.2" stroke-dasharray="5 3"/>`;
+        const mm=FM.model, base=[], bpx=[];
+        for(let k=0;k<=N;k++){ const x=a+(b-a)*k/N, yv=mm.baseF(x,fit.params); if(Number.isFinite(yv)){ bpx.push([X(x),Y(yv)]); base.push(X(x).toFixed(1)+","+Y(yv).toFixed(1)); } }
+        if(base.length&&fit.spec.base!=="none"&&!fitIsCurve(fit,"base")) s+=`<path d="M${base.join("L")}" fill="none" stroke="${pal.muted}" stroke-width="1.2" stroke-dasharray="5 3"${fitLine(fit,"base",null,bpx)}/>`;
         (fit.spec.peaks||[]).forEach((pk,j)=>{
           const pf=mm.peakF(j), col=pcol(j), on=!forExport&&S.selPeak===j;
-          const top=[], bot=[];
+          const top=[], bot=[], tpx=[];
           for(let k=0;k<=N;k++){ const x=a+(b-a)*k/N, bv=mm.baseF(x,fit.params), yv=pf(x,fit.params)+bv;
             if(!Number.isFinite(yv)||!Number.isFinite(bv)) continue;
-            top.push(X(x).toFixed(1)+","+Y(yv).toFixed(1));
+            top.push(X(x).toFixed(1)+","+Y(yv).toFixed(1)); tpx.push([X(x),Y(yv)]);
             bot.push(X(x).toFixed(1)+","+Y(logY?Math.max(bv,v.y0*1e-3):bv).toFixed(1)); }
           if(top.length>1){
             if(((cfg.series||{}).__peaks||{}).fill!==false) s+=`<path d="M${top.join("L")}L${bot.reverse().join("L")}Z" fill="${col}" fill-opacity="${on?0.22:0.12}" stroke="none"/>`;
-            s+=`<path d="M${top.join("L")}" fill="none" stroke="${col}" stroke-width="${on?2:1.2}" opacity="${on?1:0.85}"/>`;
+            s+=`<path d="M${top.join("L")}" fill="none" stroke="${col}" stroke-width="${on?2:1.2}" opacity="${on?1:0.85}"${fitLine(fit,"pk",pkKey(pk,j),tpx)}/>`;
           }
         });
       }
-      if(mid.length){ s+=`<path d="M${mid.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join("L")}" fill="none" stroke="${fitSt.color}" stroke-width="${fitSt.lw}"${forExport?"":' data-fitc="1"'}/>`; if(!forExport) geo.fitPx=mid; }
+      if(mid.length&&!fitIsCurve(fit,"fit")) fitTop+=`<path d="M${mid.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join("L")}" fill="none" stroke="${fitSt.color}" stroke-width="${fitSt.lw}"${forExport?"":' data-fitc="1"'}${fitLine(fit,"fit",null,mid)}/>`;
     }
   }
   if(ov&&!ov.same){ const Y=Ya;
@@ -22958,6 +22990,7 @@ function buildPlot0(W,H,pal,colEx,opt){
     s+=`<g data-ser="${act.id}">${ee.under}${seriesSvg(pts,zSt(actSt,pts,act.id),X,Y,geo,pal,maskOf(act).length?isMasked:null)}${ee.over}</g>`+labSvg(act.id,pts,Y,actSt.color);
     if(layout==="offset"&&oser.length&&pts.length){ const last=pts.reduce((m,z)=>(revX?z.x<m.x:z.x>m.x)?z:m,pts[0]), lyp=Y(last.y);
       if(Number.isFinite(lyp)&&lyp>T&&lyp<T+mh) s+=richText((actSt.label||act.name||"").slice(0,40),{x:L+pw-4,y:lyp-4,anchor:"end",st:Object.assign({},LSc,{b:true}),fill:actSt.color}); }
+    s+=fitTop;
   }
   if(!forExport&&!heat&&!dist) s+=stageMarks(ps,X,Ya,pal,v,geo,false);
   s+=annoSvg("lines",annoCtx);
@@ -24091,19 +24124,39 @@ function commitAxisDrag(ad){ const gp=GP(), a=(gp.ax||{})[ad.k]||{};
 // The spectrum under the pointer: a legend row, a trace, or the nearest point.
 function seriesAt(ev){
   const leg=ev.target&&ev.target.closest?ev.target.closest("[data-leg]"):null; if(leg) return leg.dataset.leg;
-  const g=ev.target&&ev.target.closest?ev.target.closest("[data-ser]"):null; if(g) return g.dataset.ser;
-  const geo=S.geo, act=activeYCol(); if(!geo||!act) return act?act.id:null;
+  const g=ev.target&&ev.target.closest?ev.target.closest("[data-ser]"):null;
+  const geo=S.geo, act=activeYCol(); if(geo) geo.fitHit=null; if(!geo||!act) return g?g.dataset.ser:act?act.id:null;
   // In 3D the curve under the pointer is its frontmost point or trace (d3Hit), else none: the plot's own menu.
   if(geo.d3){ const [x,y]=localXY(ev), h=d3Hit(geo.d3,x,y); return h&&h.c?h.c.id:null; }
-  const [x,y]=localXY(ev), cfg=plotCfg(); let best=null, bd=14*14;
+  const [x,y]=localXY(ev), cfg=plotCfg(); let best=null, bd=14*14; if(g){ best=g.dataset.ser; bd=0; }
+  if(!g){
   const test=(id,pts,Yf)=>{ const step=Math.max(1,Math.floor(pts.length/3000)); for(let i=0;i<pts.length;i+=step){ const q=pts[i], dx=geo.X(q.x)-x, dy=Yf(q.y)-y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=id; } } };
   test(act.id,S.shownPts||[],yfOf(geo,act.id));
-  if((cfg.layout==="overlay"||cfg.layout==="dy"||cfg.layout==="offset")&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)).forEach(c=>{ const Yf=geo.yOf&&geo.yOf[c.id]; test(c.id,seriesPoints(finalOf(c),Yf?false:cfg.logY),Yf||geo.Y); });
-  // The fit's curve, where it is nearer than any point.
-  const fp=geo.fitPx; if(fp&&fp.length&&shownFit()){ let fd=bd; for(let i=0;i<fp.length;i++){ const dx=fp[i][0]-x, dy=fp[i][1]-y, d=dx*dx+dy*dy; if(d<fd) fd=d; } if(fd<bd) best="__fit"; }
+  if((cfg.layout==="overlay"||cfg.layout==="dy"||cfg.layout==="offset")&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)).forEach(c=>{ const Yf=geo.yOf&&geo.yOf[c.id]; test(c.id,seriesPoints(finalOf(c),Yf?false:cfg.logY),Yf||geo.Y); }); }
+  /* A line of a fit (the fitted curve, a peak, the baseline; another curve's own fit): the nearest within reach is geo.fitHit, for what
+     is selected (fitSel). Where several run together under the pointer (the data within 3 px, the lines within 4), the data come first,
+     then the fitted curve, then the rest; pressed again there, the next of them, and a right-click keeps the one selected: a command
+     meant for the data never falls on the fit unseen. */
+  { const L=[], z=S.gsel&&S.gsel.g===GID()?S.gsel:null; let near=null, nd=14*14; if(best&&bd<=9) L.push({c:best,d:-2});
+    (geo.fitLines||[]).forEach(q=>{ const P=q.px; let d=Infinity; for(let i=1;i<P.length;i++){ const ax=P[i-1][0], ay=P[i-1][1], ux=P[i][0]-ax, uy=P[i][1]-ay, L2=ux*ux+uy*uy, t=L2?Math.max(0,Math.min(1,((x-ax)*ux+(y-ay)*uy)/L2)):0, ex=ax+t*ux-x, ey=ay+t*uy-y, e=ex*ex+ey*ey; if(e<d) d=e; }
+      if(d<=16) L.push({f:q,d:q.part==="fit"?-1:d}); if(d<nd){ nd=d; near=q; } });
+    let hit=near&&nd<bd?{f:near}:null; if(L.length>1){ L.sort((a,b)=>a.d-b.d); const k=z?L.findIndex(o=>o.f?z.kind==="fit"&&z.col===o.f.col&&z.part===o.f.part&&(z.pk||null)===o.f.pk:z.kind==="curve"&&z.id===o.c):-1; hit=L[k<0?0:ev.type==="contextmenu"?k:(k+1)%L.length]; } else if(L.length===1&&L[0].c) hit=null;
+    if(hit&&hit.f){ geo.fitHit=hit.f; best="__fit"; } }
   // Nothing within reach: the plot's own menu, not the active curve's.
   return best;
 }
+// What is selected when a line of a fit is pressed (S.gsel's own fields), and the column that line is (FIT2_SPEC 4.9).
+const fitHitSel=()=>{ const h=S.geo&&S.geo.fitHit, f=shownFit(); return {col:h?h.col:f?f.onCol:null,part:h?h.part:"fit",pk:h?h.pk:null}; };
+function fitSel(){ const s=S.gsel; if(!s||s.kind!=="fit"||s.g!==GID()) return null; const f=shownFit(), col=s.col||(f&&f.onCol); return col?colById(fitColId(col,s.part||"fit",s.pk)):null; }
+/* A line of a fit made a curve of the graph, in its place and as it looks: every style and tool a curve has. Peaks and Integrate,
+   which work on a curve of the graph, do it by themselves (ensureGraph). */
+function fitOnGraph(id,o){ o=o||{}; const p=P(), gid=o.gid||GID(), g=graphOf(gid), c=colById(id); if(!p||!c||!g||g.fig||S.readOnly) return false; if(g.cols.includes(id)) return true; const s=colById(c.src);
+  const pal=readPalette(), cfg=plotCfg(), fs=Object.assign({color:pal.fit,lw:2},(cfg.series||{}).__fit||{}), f=laneFit(s), k=c.part==="pk"&&f?(f.spec.peaks||[]).findIndex((q,i)=>pkKey(q,i)===c.pk):-1;
+  const st=c.part==="fit"?{type:"line",color:fs.color,lw:fs.lw}:c.part==="base"?{type:"line",color:pal.muted,lw:1.2,dash:"dash"}:k>=0?{type:"line",color:peakColor(k),lw:1.4}:null;
+  pushUndo(`making ${c.name} a curve`); const cols=g.cols.slice(), at=cols.indexOf(c.src); cols.splice(at<0?cols.length:at+1,0,id); const plot=Object.assign({},g.plot); if(st) plot.series=Object.assign({},plot.series,{[id]:Object.assign({},st,(plot.series||{})[id])});
+  if(Array.isArray(plot.hidden)) plot.hidden=plot.hidden.filter(q=>q!==id);
+  const patch={graphs:p.graphs.map(q=>q.id===gid?Object.assign({},q,{cols,plot}):q)}; if(o.act){ stashDrafts(id); p.activeY=id; patch.activeY=id; if(S.glead) S.glead[gid]=id; }
+  S.gsel={g:gid,kind:"curve",id}; save(patch,`made ${c.name} a curve of ${g.name}`); renderAll(); if(!o.quiet) toast(`${c.name} is a curve of ${g.name}`,{action:"Undo",run:undo}); return true; }
 // A distribution over a histogram, or none: one undo step, a log line, and its parameters said.
 function setHistDist(id,kind){ const c=colById(id); if(!c) return; const h=kind?histCurve(c,kind):null; if(h&&h.fail){ toast(h.fail); return; }
   setSeriesStyle(id,{dist:kind||undefined},kind?`fitted a ${(DIST_KINDS.find(q=>q[0]===kind)||[,kind])[1].toLowerCase()} distribution over ${specName(c)}`:`took the distribution off ${specName(c)}`);
@@ -24139,8 +24192,12 @@ function graphMenuItems(id,at){
   const p=P(), cfg=plotCfg(), ro=S.readOnly||!p, c=id&&id!=="__fit"?colById(id):null, act=activeYCol(), isAct=c&&c===act;
   const pal=readPalette(), st=c?serStyle(c.id,isAct,pal,false,cfg):null, has=!!(p&&pointsAll().length);
   const items=[];
-  if(id==="__fit"){ const f=Object.assign({color:pal.fit,lw:2},cfg.series.__fit||{});
-    items.push({group:"Fit curve"},{swatches:SER_COLORS,current:f.color,pick:col=>setSeriesStyle("__fit",{color:col},"changed the colour of the fit curve"),enabled:!ro},
+  if(id==="__fit"){ const f=Object.assign({color:pal.fit,lw:2},cfg.series.__fit||{}), fc=fitSel()||(shownFit()?colById(fitColId(shownFit().onCol,"fit")):null), whole=!fc||fc.part==="fit";
+    if(fc) items.push({group:fc.name,plain:true},
+      {label:"Make it a curve",enabled:!ro,title:"A curve of this graph like any other, in this line's place: every style and tool a curve has",run:()=>fitOnGraph(fc.id)},
+      {label:"Open in new graph",enabled:!ro,run:()=>newGraphFrom([fc.id])},
+      {label:"Values to a sheet",enabled:!ro,title:"X and Y of the curve, the baseline and each peak on a sheet, worked out again with each new fit",run:()=>fitValues(fc.src)},"-");
+    if(!whole) items.push({group:"The whole fit"}); items.push(whole&&fc?null:{group:"Fit curve"},{swatches:SER_COLORS,current:f.color,pick:col=>setSeriesStyle("__fit",{color:col},"changed the colour of the fit curve"),enabled:!ro},
       {label:"Line and colour…",run:()=>openPlotDetails("__fit","series")},
       {label:`${confPct(confOf(shownFit()))}% confidence band`,checked:cfg.bandConf!==false,enabled:!ro,run:()=>setPlotKey("bandConf",cfg.bandConf===false,cfg.bandConf===false?"showed the fit's confidence band":"hid the fit's confidence band")},
       {label:`${confPct(confOf(shownFit()))}% prediction band`,checked:!!cfg.bandPred,enabled:!ro,title:"Where a new measurement would fall",run:()=>setPlotKey("bandPred",!cfg.bandPred,cfg.bandPred?"hid the fit's prediction band":"showed the fit's prediction band")});
@@ -24171,6 +24228,10 @@ function graphMenuItems(id,at){
         {label:"Group",note:(()=>{ const g=graphOf(GID()), q=g&&graphGroups(g.plot,g.cols).find(o=>o.ids.includes(c.id)); return q?q.name:""; })(),title:"Curves that share their plot type, and step their colour, symbol or line style together",sub:()=>groupItems(c,ro)},
         {label:"Labels from",note:u.lab?`column ${colLetter(colById(u.lab))}`:"",title:"Each point labelled with the value of a column in its row",sub:()=>[{label:"Nothing",radio:true,checked:!u.lab,enabled:!ro,run:()=>setCurveUse([c.id],{lab:null},`took the labels off the points of ${specName(c)}`)}]
           .concat(sib.map(o=>({label:`Column ${colLetter(o)}${o.name?`: ${o.name}`:""}`,radio:true,checked:u.lab===o.id,enabled:!ro,run:()=>setCurveUse([c.id],{lab:o.id},`labelled the points of ${specName(c)} with column ${colLetter(o)}`)})))}); }
+    { const cf=!isFitCurve(c)&&laneFit(c); if(cf) items.push({label:"Its fit",title:"The fitted curve and what it is made of, as curves and values",sub:()=>[
+        {label:"Select it",title:"The commands of the menus then act on the fit",run:()=>{ if(c.id!==P().activeY) pickCol(c.id); S.place="graph"; gSelect({kind:"fit",id:"__fit",col:c.id,part:"fit",pk:null}); renderPlot(); }},
+        {label:"Values to a sheet",enabled:!ro,title:"X and Y of the curve, the baseline and each peak on a sheet, worked out again with each new fit",run:()=>fitValues(c.id)},"-"]
+        .concat(fitParts(cf).map(q=>{ const k=colById(fitColId(c.id,q.part,q.pk)); return k&&{label:k.name,sub:()=>[{label:"Make it a curve",enabled:!ro&&!inGraph(k),run:()=>fitOnGraph(k.id)},{label:"Open in new graph",enabled:!ro,run:()=>newGraphFrom([k.id])}]}; }))}); }
     if(!isAct) items.push({label:"Make it the active curve",title:"The one the Fit, Results and the tools work on",run:()=>setActiveCol(c.id)});
     items.push(...curveShowItems(GID(),c.id).filter(Boolean),{label:"Take it off this graph",run:()=>toggleColVis(c.id),enabled:!ro&&!isAct});
     items.push({label:"Open in a new graph",run:()=>newGraphFrom([c.id]),enabled:!ro});
@@ -24262,7 +24323,7 @@ function ctxOf(){
   if(S.bandSel){ const ig=integOf(), k=ig.bands.findIndex(b=>b.id===S.bandSel); if(k>=0){ const id=S.bandSel; return {kind:"region",lab:"Region",name:bandName(ig.bands[k],k),items:()=>bandMenuItems(id)}; } }
   const s=S.gsel; if(!s||s.g!==g) return null;
   if(s.kind==="curve"){ const c=colById(s.id); if(c&&inGraph(c)) return {kind:"curve",lab:"Curve",id:c.id,name:specName(c),items:()=>graphMenuItems(c.id)}; }
-  else if(s.kind==="fit"){ if(shownFit()) return {kind:"fit",lab:"Fit",name:"",items:()=>graphMenuItems("__fit")}; }
+  else if(s.kind==="fit"){ const c=fitSel(); if(c||shownFit()) return {kind:"fit",lab:"Fit",id:c?c.id:undefined,name:c?c.name:"",items:()=>graphMenuItems("__fit")}; }
   else if(s.kind==="axis"&&AX_WORD[s.k]) return {kind:"axis",lab:"Axis",k:s.k,name:AX_WORD[s.k],items:()=>axisMenuItems(s.k)};
   return null;
 }
@@ -24301,7 +24362,7 @@ function sbStatsOf(){
     if(w.n<2) return {lab:wsSelLabel(), cells:[["N",w.n]].concat(tl)};
     return {lab:wsSelLabel(), cells:[["N",w.n],["Mean",f(w.mu)],["SD",f(w.sd)],["Min",f(w.lo)],["Max",f(w.hi)]].concat(tl)}; }
   const c=ctxOf(); if(!c) return null;
-  if(c.kind==="curve"||c.kind==="column"){ const col=colById(c.id); if(!col) return null; const d=finalOf(col);
+  if(c.kind==="curve"||c.kind==="column"||c.kind==="fit"&&c.id){ const col=colById(c.id); if(!col) return null; const d=finalOf(col);
     const r=sbMemo(d,"stat",()=>statRow(col,"final",null)); if(!r||!r.n) return null;
     return {lab:specName(col), cells:[["N",r.n],["Mean",f(r.mu)],["SD",f(r.sd)],["Min",f(r.mn)],["Max",f(r.mx)]]}; }
   if(c.kind==="region"){ const act=activeYCol(); if(!act) return null; const d=finalOf(act), xu=d.xu||"", yu=d.yu||"";
@@ -24347,7 +24408,7 @@ function renderCtx(){
   const ring="filter:drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1px var(--focus))";
   let css="";
   if(c&&(c.kind==="curve"||c.kind==="column")) css=`#plot g[data-ser="${CSS.escape(c.id)}"]>path{${ring}}`;
-  else if(c&&c.kind==="fit") css=`#plot path[data-fitc]{${ring}}`;
+  else if(c&&c.kind==="fit") css=c.id?`#plot path[data-fitl="${c.id}"]{${ring}}`:`#plot path[data-fitc]{${ring}}`;
   else if(c&&c.kind==="axis") css=`#plot rect[data-axis="${c.k}"]{fill:var(--focus-soft);stroke:var(--focus);stroke-width:1;stroke-dasharray:3 2}`;
   let st=$("#gselCss"); if(!st){ st=document.createElement("style"); st.id="gselCss"; document.head.appendChild(st); }
   if(st.textContent!==css) st.textContent=css;
@@ -24391,7 +24452,7 @@ function openGraphMenu(ev){
   const axt=tg&&tg.closest("[data-axtitle]"); if(axt){ openMenu(a,titleMenuItems(axt.dataset.axtitle),{label:"Title"}); return; }
   const axz=tg&&tg.closest("[data-axis]"); if(axz){ gSelect({kind:"axis",k:axz.dataset.axis},true); openMenu(a,axisMenuItems(axz.dataset.axis),{label:"Axis"}); return; }
   const id=seriesAt(ev), pt=S.geo?toData(x,y):null;
-  if(id){ if(id!=="__fit"&&id!==P().activeY) pickCol(id); gSelect({kind:id==="__fit"?"fit":"curve",id},true); }
+  if(id){ const fh=id==="__fit"?fitHitSel():null; if(!fh&&id!==P().activeY) pickCol(id); if(fh&&fh.col&&(fitHome(activeYCol())||{}).id!==fh.col) pickCol(fh.col); gSelect(Object.assign({kind:fh?"fit":"curve",id},fh||{}),true); }
   else if(S.gsel||S.annoSel||S.legSel||S.bandSel){ S.gsel=null; S.annoSel=null; S.legSel=null; S.bandSel=null; renderPlot(); }
   openMenu(a,graphMenuItems(id,{px:x,py:y,pt}),{label:"Graph options"});
 }
@@ -25699,7 +25760,9 @@ function setupGraph(){
     const q=nearest(d.x0,d.y0);
     if(S.mode==="anchor"){ const pd=toData(d.x0,d.y0); if(pd&&pd.inside&&!S.readOnly) addAnchorAt(pd.x); return; }
     if(S.mode==="zoom"||S.mode==="pan"){ S.sel=q?q.i:null; S.annoSel=null; S.legSel=null; S.bandSel=null;
-      const sid=seriesAt(ev); S.gsel=sid?{g:GID(),kind:sid==="__fit"?"fit":"curve",id:sid}:null;
+      const sid=seriesAt(ev), fh=sid==="__fit"?fitHitSel():null; S.gsel=sid?Object.assign({g:GID(),kind:fh?"fit":"curve",id:sid},fh||{}):null;
+      // Another curve's fit pressed: its curve is the one worked on, so its bands and Results show.
+      if(fh&&fh.col&&P()&&fh.col!==P().activeY&&!(fitHome(activeYCol())||{}).src&&(fitHome(activeYCol())||{}).id!==fh.col){ const was=S.gsel; pickCol(fh.col); S.gsel=was; }
       // A curve clicked is the one worked on (SUBJECT_SPEC): the active column, quietly, its nearest point selected.
       let qq=q; if(sid&&sid!=="__fit"&&P()&&sid!==P().activeY&&pickCol(sid)){ qq=nearest(d.x0,d.y0); S.sel=qq?qq.i:null; }
       renderPlot(); renderWsSel(); if(qq) scrollRow(qq.i); if(sid) gSelect(S.gsel,false); }
@@ -25980,8 +26043,21 @@ function readerCurves(){
   const off=g.yOf||{};   // the readers read the left axis's curves (a curve on another axis has its own scale)
   if(act&&!cfg.hidden.includes(act.id)&&!off[act.id]) out.push({c:act,pts:S.shownPts||[]});
   if(cfg.layout==="overlay"&&S.ps&&S.ps.final) yCols().filter(c=>c!==act&&!cfg.hidden.includes(c.id)&&!off[c.id]&&(finalOf(c).xu||"")===xu).forEach(c=>out.push({c,pts:rdPts(finalOf(c),!!cfg.logY)}));
+  fitReads(cfg,off).forEach(rc=>out.push(rc));
   return out.filter(rc=>rc.pts.length);
 }
+/* The lines of the fits drawn on these axes, for the readers (FIT2_SPEC 4.9): {c, pts, f (its formula: read exactly, not between two
+   points), color, home (the column a label goes on)}. Peaks as drawn, on their baseline; past six, the fit and the baseline alone. */
+const FITRD=new WeakMap();
+function fitReads(cfg,off){ const g=S.geo, act=fitHome(activeYCol()), logY=!!cfg.logY, out=[]; if(!(S.ps&&S.ps.final)||!["overlay",undefined,null,""].includes(cfg.layout)) return out;
+  const pal=readPalette(), col0=(((cfg.series||{}).__fit)||{}).color||pal.fit, isCv=id=>(cfg.gcols||[]).includes(id)&&!cfg.hidden.includes(id);
+  const add=(s,f,q,color,base)=>{ const id=fitColId(s.id,q.part,q.pk); if(isCv(id)) return; const c=colById(id), cv=fitCurve(f,q.part,q.pk,base); if(!c||!cv) return;
+    let m=FITRD.get(cv); if(!m||m.logY!==logY){ m={logY,pts:cv.x.map((x,k)=>({i:-1-k,x,y:cv.y[k]})).filter(z=>!logY||z.y>0)}; FITRD.set(cv,m); }
+    out.push({c:base?Object.assign({},c,{name:c.name+" + baseline"}):c,pts:m.pts,f:cv.fn,x0:cv.x[0],x1:cv.x[cv.x.length-1],color,home:s}); };
+  const f=shownFit(); if(f&&act&&!off[act.id]){ add(act,f,{part:"fit"},col0); const P0=fitParts(f), pk=P0.filter(q=>q.part==="pk"), hasB=P0.some(q=>q.part==="base");
+    if(hasB) add(act,f,{part:"base"},pal.muted); if(pk.length<=6) pk.forEach(q=>add(act,f,q,peakColor(q.k),hasB)); }
+  yCols().forEach(c=>{ if(act&&c.id===act.id||cfg.hidden.includes(c.id)||off[c.id]) return; const h=handFit(c); if(h&&Array.isArray(h.range)) add(c,h,{part:"fit"},col0); });
+  return out; }
 const rdUnits=()=>{ const g=S.geo, m=g&&g.mat?matOf(g.mat):null; if(m) return [(m.xunit||"").trim(),(m.yunit||"").trim()]; const d=S.ps&&S.ps.d; return [((d&&d.xu)||"").trim(),((d&&d.yu)||"").trim()]; };
 const rdKey=()=>S.pid+"|"+GID();
 // The point a reader holds, found again in its curve (by its recorded row) after a redraw.
@@ -26000,7 +26076,7 @@ function readerNear(px,py,maxd){
 function rdPin(hit,say){
   if(!hit){ return; } S.rdr={key:rdKey(),cid:hit.rc.c.id,i:hit.q.i,k:hit.k};
   drawReaders(); renderRdCard();
-  if(say){ const [xu,yu]=rdUnits(); $("#plotSay").textContent=`${specName(hit.rc.c)}, row ${hit.q.i+1}: x ${fmt(hit.q.x,6)}${xu?" "+xu:""}, y ${fmt(hit.q.y,6)}${yu?" "+yu:""}`; }
+  if(say){ const [xu,yu]=rdUnits(); $("#plotSay").textContent=`${specName(hit.rc.c)}, ${hit.q.i>=0?`row ${hit.q.i+1}`:`point ${hit.k+1}`}: x ${fmt(hit.q.x,6)}${xu?" "+xu:""}, y ${fmt(hit.q.y,6)}${yu?" "+yu:""}`; }
 }
 // Steps along the curve (dk), or to the next curve (dc) at the nearest X.
 function rdStep(dk,dc){
@@ -26040,7 +26116,11 @@ function xhCrossings(rc,axis,at){
     const u=axis==="v"?ax:ay, w=axis==="v"?bx:by; if(!Number.isFinite(u)||!Number.isFinite(w)) continue;
     if((pos<Math.min(u,w))||(pos>Math.max(u,w))||u===w&&pos!==u) continue;
     const t=u===w?0:(pos-u)/(w-u), sx=ax+t*(bx-ax), sy=ay+t*(by-ay), d=toData(sx,sy); if(!d) continue;
-    const val=axis==="v"?d.y:d.x; if(out.length&&Math.abs(out[out.length-1].v-val)<=Math.abs(val)*1e-9) continue;
+    let val=axis==="v"?d.y:d.x;
+    // A line of a fit is read off its formula: the value at the X, the X where it takes the Y (by halves between the two points).
+    if(rc.f&&axis==="v"){ if(at<rc.x0||at>rc.x1) continue; val=rc.f(at); if(!Number.isFinite(val)) continue; }
+    else if(rc.f){ let a=P[k].x, b=P[k+1].x; const s0=Math.sign(rc.f(a)-at); for(let i=0;i<60&&s0;i++){ const m=(a+b)/2; if(Math.sign(rc.f(m)-at)===s0) a=m; else b=m; } val=(a+b)/2; }
+    if(out.length&&Math.abs(out[out.length-1].v-val)<=Math.abs(val)*1e-9) continue;
     out.push({v:val,px:sx,py:sy}); if(out.length>40) break; }
   if(P.length===1){ const q=P[0], qx=g.X(q.x), qy=g.Y(q.y); if(Math.abs((axis==="v"?qx:qy)-pos)<1) out.push({v:axis==="v"?q.y:q.x,px:qx,py:qy}); }
   return out;
@@ -26052,7 +26132,7 @@ function drawReaders(){
   if(!on){ if(lay) lay.remove(); return; }
   if(!lay){ lay=document.createElementNS("http://www.w3.org/2000/svg","g"); lay.id="rdLayer"; svg.appendChild(lay); }
   const f1=v=>(+v).toFixed(1), pal=readPalette(), acc=pal.sel||"#1d5fa8", L=g.L, T=g.T, R=g.L+g.pw, B=g.T+g.mh, cfg=plotCfg();
-  const colOf=c=>serStyle(c.id,c===activeYCol(),pal,false,cfg).color;
+  const colOf=rc=>rc.color||serStyle(rc.c.id,rc.c===activeYCol(),pal,false,cfg).color;
   const tag=(x,y,txt,anc)=>{ const w=Math.max(28,txt.length*6.6+10), x0=anc==="end"?x-w:anc==="middle"?x-w/2:x;
     return `<g class="rdtag"><rect x="${f1(x0)}" y="${f1(y-9)}" width="${f1(w)}" height="18" rx="3"/><text x="${f1(x0+w/2)}" y="${f1(y+4)}" text-anchor="middle">${esc(txt)}</text></g>`; };
   let h="";
@@ -26069,13 +26149,13 @@ function drawReaders(){
     if(pin){ const x=g.X(pin.q.x), y=g.Y(pin.q.y);
       if(x>=L-1&&x<=R+1&&y>=T-1&&y<=B+1){
         h+=`<path d="M${f1(x)},${f1(y)}V${f1(B)}M${f1(x)},${f1(y)}H${f1(g.revX?R:L)}" stroke="${acc}" stroke-width="1" stroke-dasharray="3 3" fill="none"/>`
-          +`<circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${colOf(pin.rc.c)}" stroke-width="2.4"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${acc}" stroke-width="1" stroke-dasharray="2 2"/>`; } }
+          +`<circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${colOf(pin.rc)}" stroke-width="2.4"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${acc}" stroke-width="1" stroke-dasharray="2 2"/>`; } }
   } else {
     const xh=xhState(); if(!xh){ lay.innerHTML=""; return; } const [xu,yu]=rdUnits();
     const vx=g.X(xh.x), hy=g.Y(xh.y), showV=xh.mode!=="h"&&vx>=L&&vx<=R, showH=xh.mode!=="v"&&hy>=T&&hy<=B;
     if(showV) h+=`<line x1="${f1(vx)}" y1="${T}" x2="${f1(vx)}" y2="${B}" class="xhl"/><rect x="${f1(vx-6)}" y="${T}" width="12" height="${f1(B-T)}" class="xhhit" data-xh="v"/>`;
     if(showH) h+=`<line x1="${L}" y1="${f1(hy)}" x2="${R}" y2="${f1(hy)}" class="xhl"/><rect x="${L}" y="${f1(hy-6)}" width="${f1(R-L)}" height="12" class="xhhit" data-xh="h"/>`;
-    readerCurves().forEach(rc=>{ const col=colOf(rc.c);
+    readerCurves().forEach(rc=>{ const col=colOf(rc);
       if(showV) xhCrossings(rc,"v",xh.x).slice(0,6).forEach(q=>{ h+=`<circle cx="${f1(q.px)}" cy="${f1(q.py)}" r="4.2" fill="${col}" stroke="${pal.bg}" stroke-width="1.5" pointer-events="none"/>`; });
       if(showH) xhCrossings(rc,"h",xh.y).slice(0,12).forEach(q=>{ h+=`<circle cx="${f1(q.px)}" cy="${f1(q.py)}" r="4.2" fill="${col}" stroke="${pal.bg}" stroke-width="1.5" pointer-events="none"/>`; }); });
     if(showV&&showH) h+=`<circle cx="${f1(vx)}" cy="${f1(hy)}" r="6" class="xhc" data-xh="c"/>`;
@@ -26123,7 +26203,7 @@ function renderRdCard(full){
   // The values.
   const put=(k,t)=>{ const el=card.querySelector(`[data-rdv="${k}"]`); if(el) el.textContent=t; };
   if(tool==="reader"){ const cur=rdPoint();
-    if(cur){ const q=cur.q; put("n",`row ${q.i+1}  ·  ${cur.k+1} of ${cur.rc.pts.length}`); put("x",fmt(q.x,7)+(xu?" "+xu:"")); put("y",fmt(q.y,7)+(yu?" "+yu:""));
+    if(cur){ const q=cur.q; put("n",(q.i>=0?`row ${q.i+1}  ·  `:"")+`${cur.k+1} of ${cur.rc.pts.length}`); put("x",fmt(q.x,7)+(xu?" "+xu:"")); put("y",fmt(q.y,7)+(yu?" "+yu:""));
       const er=card.querySelector('[data-rdv="erow"]'); if(er) er.hidden=!(q.e>0); put("e",q.e>0?"± "+fmt(q.e,4):"");
       put("hint",cur.rc.c===activeYCol()&&isMasked(q.i)?"This point is masked: the fit leaves it out.":"");
       const sel=card.querySelector("#rdCv"); if(sel&&document.activeElement!==sel) sel.value=cur.rc.c.id; }
@@ -26134,7 +26214,7 @@ function renderRdCard(full){
     const tb=card.querySelector('[data-rdv="tab"]');
     if(tb){ const rows=list.map(rc=>{ const vy=xh.mode!=="h"?xhCrossings(rc,"v",xh.x).map(q=>q.v):[], vx=xh.mode!=="v"?xhCrossings(rc,"h",xh.y).map(q=>q.v):[];
         const lst=(a,n)=>a.length?a.slice(0,n).map(v=>fmt(v,5)).join(", ")+(a.length>n?` … ${a.length-n} more`:""):"none in view";
-        return `<tr><th scope="row"><span class="sw" style="background:${serStyle(rc.c.id,rc.c===activeYCol(),readPalette(),false,plotCfg()).color}"></span>${esc(specName(rc.c))}</th>${xh.mode!=="h"?`<td>${esc(lst(vy,3))}</td>`:""}${xh.mode!=="v"?`<td>${esc(lst(vx,4))}</td>`:""}</tr>`; }).join("");
+        return `<tr><th scope="row"><span class="sw" style="background:${rc.color||serStyle(rc.c.id,rc.c===activeYCol(),readPalette(),false,plotCfg()).color}"></span>${esc(specName(rc.c))}</th>${xh.mode!=="h"?`<td>${esc(lst(vy,3))}</td>`:""}${xh.mode!=="v"?`<td>${esc(lst(vx,4))}</td>`:""}</tr>`; }).join("");
       tb.innerHTML=list.length?`<table><thead><tr><th></th>${xh.mode!=="h"?`<th>Y at the X</th>`:""}${xh.mode!=="v"?`<th>X at the Y</th>`:""}</tr></thead><tbody>${rows}</tbody></table>`:`<p class="rdhint">No curve on these axes.</p>`; } }
   placeRdCard(card);
 }
@@ -26160,7 +26240,7 @@ function wireRdCard(card){
     const ax=t.closest("[data-rdax]"); if(ax){ S.rdAx=ax.dataset.rdax; card.querySelectorAll("[data-rdax]").forEach(b=>b.setAttribute("aria-pressed",String(b===ax))); const f=card.querySelector("#rdFv"); if(f) f.focus(); return; }
     if(t.closest("[data-rdfind]")){ const f=card.querySelector("#rdFv"); if(f) rdFind(S.rdAx||"x",f.value); return; }
     const m=t.closest("[data-xhm]"); if(m){ setXhMode(m.dataset.xhm); return; }
-    if(t.closest("[data-rdlab]")){ const cur=rdPoint(); if(cur&&!S.readOnly) addPeakLabel({id:cur.rc.c.id,x:cur.q.x,y:cur.q.y},{type:true}); return; }
+    if(t.closest("[data-rdlab]")){ const cur=rdPoint(); if(cur&&!S.readOnly) addPeakLabel({id:(cur.rc.home||cur.rc.c).id,x:cur.q.x,y:cur.q.y},{type:true}); return; }
     if(t.closest("[data-rdcopy]")){ copyText(rdText(),"Copied what the reader shows."); return; } });
   card.addEventListener("change",e=>{ if(e.target.id==="rdCv"){ const rc=readerCurves().find(q=>q.c.id===e.target.value), cur=rdPoint(); if(!rc) return;
     let k=0, bd=Infinity; rc.pts.forEach((q,i)=>{ const d=Math.abs(q.x-(cur?cur.q.x:q.x)); if(d<bd){ bd=d; k=i; } }); rdPin({rc,k,q:rc.pts[k]},true); } });
@@ -26186,7 +26266,7 @@ function wireRdCard(card){
 function rdText(){
   if(S.geo&&S.geo.mat){ const o=rdMatCtx(); return o?scanReadText(o):""; }
   const [xu,yu]=rdUnits();
-  if(S.mode==="reader"){ const c=rdPoint(); if(!c) return ""; return `${specName(c.rc.c)}\trow ${c.q.i+1}\nx${xu?" ("+xu+")":""}\t${c.q.x}\ny${yu?" ("+yu+")":""}\t${c.q.y}`+(c.q.e>0?`\terror\t${c.q.e}`:""); }
+  if(S.mode==="reader"){ const c=rdPoint(); if(!c) return ""; return `${specName(c.rc.c)}\t${c.q.i>=0?`row ${c.q.i+1}`:`point ${c.k+1}`}\nx${xu?" ("+xu+")":""}\t${c.q.x}\ny${yu?" ("+yu+")":""}\t${c.q.y}`+(c.q.e>0?`\terror\t${c.q.e}`:""); }
   const xh=xhState(); if(!xh) return ""; const out=[];
   if(xh.mode!=="h") out.push(`x${xu?" ("+xu+")":""}\t${xh.x}`); if(xh.mode!=="v") out.push(`y${yu?" ("+yu+")":""}\t${xh.y}`);
   readerCurves().forEach(rc=>{ if(xh.mode!=="h") out.push(`${specName(rc.c)}\ty at the x\t`+xhCrossings(rc,"v",xh.x).map(q=>q.v).join("\t"));
@@ -27979,7 +28059,7 @@ const PIPE_ROWS={correct:"keep",bg:"keep",shift:"keep",xunit:"keep",calib:"keep"
 const ROWS_RANK={keep:0,dep:1,drop:2,merge:3};
 // The steps a column's processed values went through, its source's first (a derived column).
 function anaSteps(c,seen){ seen=seen||new Set(); if(!c||seen.has(c.id)) return []; seen.add(c.id); const own=(c.pipe||[]).filter(s=>s.on!==false);
-  const up=c.src&&c.from!=="raw"?anaSteps(colById(c.src),seen):c.src?[]:[]; return up.concat(own); }
+  const up=c.src&&c.from!=="raw"&&c.from!=="fit"?anaSteps(colById(c.src),seen):[]; return up.concat(own); }
 // One door for every analysis: the values of a column with their recorded rows, masked points out
 // unless asked, and what the steps did to the rows. o.read "orig" reads the original values.
 function anaRead(c,o){ o=o||{}; const steps=anaSteps(c), orig=!c.src&&(o.read==="orig"||!steps.length), mask=new Set(o.masked?[]:(c.mask||[]));
@@ -27989,7 +28069,7 @@ function anaRead(c,o){ o=o||{}; const steps=anaSteps(c), orig=!c.src&&(o.read===
   let kind="keep"; if(!orig) steps.forEach(s=>{ const r=PIPE_ROWS[s.op]||"merge"; if(ROWS_RANK[r]>ROWS_RANK[kind]) kind=r; });
   return {c,vals,rows,nMasked:nm,orig,steps:orig?[]:steps.map(s=>(PIPE_OPS[s.op]||{}).short||(PIPE_OPS[s.op]||{}).label||s.op),rowsKind:kind}; }
 // The line a dialog shows for an input: what it reads.
-function anaReadText(c,read){ const st=anaSteps(c); if(!st.length) return "";
+function anaReadText(c,read){ const st=anaSteps(c); if(isFitCurve(c)) return c.part==="res"||c.part==="less"?"at the points fitted":`${finalOf(c).x.length} points of the curve`; if(!st.length) return "";
   return read==="orig"&&!c.src?"its original values":"processed: "+st.map(s=>((PIPE_OPS[s.op]||{}).short||s.op).toLowerCase()).join(", "); }
 const anaList=p=>{ p=p||P(); return p&&Array.isArray(p.ana)?p.ana:[]; };
 const anaOf=id=>anaList().find(a=>a.id===id)||null;
@@ -29357,10 +29437,12 @@ async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kin
   S.anaEdit=a0?a0.id:null;   // a Process analysis is never offered a matrix made from its own (matFromAna)
   // A kind that takes another analysis's results (resIn: an inverse FFT reads an FFT's) offers them, but never its own
   // or those of an analysis that reads it, so no circle can be made.
-  const cand=K.cells?sheetCols(sid).filter(c=>hasVals(c)):sheetCols(sid).filter(c=>(!c.ana||K.resIn&&anaResOk(c,a0))&&(c.role==="y"||c.role==="ignore"||K.xs&&c.role==="x")&&(anyVal(c.data)||(K.cats&&hasVals(c)))).concat(yCols().filter(c=>c.src&&!sheetCols(sid).includes(c)));
+  const cand=K.cells?sheetCols(sid).filter(c=>hasVals(c)):sheetCols(sid).filter(c=>(!c.ana||K.resIn&&anaResOk(c,a0))&&(c.role==="y"||c.role==="ignore"||K.xs&&c.role==="x")&&(anyVal(c.data)||(K.cats&&hasVals(c)))).concat(yCols().filter(c=>c.src&&!isFitCurve(c)&&!sheetCols(sid).includes(c))).concat(K.cells?[]:fitCols({sid}));
   S.anaCand=cand; S.anaSid=sid;
   if(!cand.length&&!K.typed){ toast(K.cats?"There is no column with values on this sheet to count.":"There is no column of numbers on this sheet to work out."); return; }
-  const sel=new Set(a0?a0.in.cols:(o.cols||(wsSelColIds?wsSelColIds():[])).filter(id=>cand.some(c=>c.id===id)));
+  // The columns selected in the worksheet, or the curve chosen on the graph when that is where the work is (SUBJECT_SPEC).
+  const wsS=wsSelColIds(), sj=S.place==="graph"?activeYCol():null, sel0=sj&&cand.some(c=>c.id===sj.id)&&!wsS.includes(sj.id)&&!o.two?[sj.id]:wsS;
+  const sel=new Set(a0?a0.in.cols:(o.cols||sel0).filter(id=>cand.some(c=>c.id===id)));
   if(!sel.size&&cand.length&&o.all) cand.filter(c=>c.role!=="x"&&anyVal(c.data)).forEach(c=>sel.add(c.id));
   if(!sel.size&&cand.length){ const act=activeYCol(); if(act&&cand.includes(act)) sel.add(act.id); else sel.add(cand[0].id); if(o.two&&cand.length>1){ const nx=cand.find(c=>!sel.has(c.id)); if(nx) sel.add(nx.id); } }
   S.anaSel=sel;   // the columns ticked when the dialog opened: a form's lists start from them (stFirst)
@@ -29369,7 +29451,7 @@ async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kin
   const W0=a0&&a0.in.where&&Object.keys(a0.in.where).length?a0.in.where:null, Wf=filtOf(p,sid), whereC=W0||(Object.keys(Wf).length?Wf:null);
   const whereT=whereC?filtAll(whereC,id=>{ const c=colById(id); return c?colRef(c):"?"; }):"";
   const whereH=whereC&&!K.typed?`<label class="chk" title="${esc(W0?"The rows it was made with: a filter changed since does not change them":"The rows the sheet's filter shows now, kept with the analysis: a later change of the filter does not change them")}"><input type="checkbox" id="aWhere"${W0||!a0?" checked":""}> Only the rows where ${esc(whereT)}</label><br>`:"";
-  const rowsH=cand.map(c=>{ const st=anaSteps(c).length, i=c.id; return `<div class="anarow"><label class="chk"><input type="checkbox" id="aI_${i}"${sel.has(i)?" checked":""}> ${esc(colLetter(c))} ${esc(c.name||"")}</label><span class="muted grow">${esc(anaReadText(c,rd[i])||"its values")}</span>${st&&!c.src?`<select id="aR_${i}" aria-label="What ${esc(colLetter(c))} gives"><option value="proc">Processed</option><option value="orig"${rd[i]==="orig"?" selected":""}>Original</option></select>`:""}</div>`; }).join("");
+  const fit1=cand.find(isFitCurve), rowsH=cand.map(c=>{ const st=anaSteps(c).length, i=c.id; return (c===fit1?`<span class="lab colgrp">From fits</span>`:"")+`<div class="anarow"><label class="chk"><input type="checkbox" id="aI_${i}"${sel.has(i)?" checked":""}> ${esc(colLetter(c))} ${esc(c.name||"")}</label><span class="muted grow">${esc(anaReadText(c,rd[i])||"its values")}</span>${st&&!c.src?`<select id="aR_${i}" aria-label="What ${esc(colLetter(c))} gives"><option value="proc">Processed</option><option value="orig"${rd[i]==="orig"?" selected":""}>Original</option></select>`:""}</div>`; }).join("");
   const html=K.typed?`<div class="anadlg">${F.html?F.html(p0):""}</div>`:`<div class="anadlg"><p class="lab">Columns</p><div class="colpick anacols">${rowsH}</div>
     <div class="grid2">${bys.length?`<label for="aBy">Group by</label><select id="aBy"><option value="">Nothing</option>${bys.map(c=>`<option value="${c.id}"${a0&&a0.in.by===c.id?" selected":""}>${esc(colRef(c)+(c.name?" "+c.name:""))}</option>`).join("")}</select>`:""}
     <label for="aRow0">Rows</label><span class="anarows"><input type="text" id="aRow0" inputmode="numeric" placeholder="1" value="${rr&&rr[0]!=null?rr[0]:""}" aria-label="From row"><span class="muted">to</span><input type="text" id="aRow1" inputmode="numeric" placeholder="the last" value="${rr&&rr[1]!=null?rr[1]:""}" aria-label="To row"></span>
@@ -30388,6 +30470,8 @@ function wsSelY(){ const p=P(), m=S.wsm, w=S.ws; if(!p||S.sheet==="final"||!m||!
    (S.place, kept by setupCtx): the worksheet's selection holding one Y column; a sheet just opened from the Explorer, its
    selection; else the active column, which a curve clicked on the graph or a graph opened has made it already. */
 function subjCol(){ const p=P(); if(!p) return null;
+  // A line of a fit selected on the graph in hand is what the commands act on (FIT2_SPEC 4.9).
+  if(S.place==="graph"){ const f=fitSel(); if(f) return f; }
   const xs=S.place==="xpl"&&typeof S.xplSel==="string"&&(S.xplSel==="ws:"+curSheet()||S.xplSel==="wb:"+bookOf(curSheet()));
   const fd=frontDoc(), sh=!!fd&&(fd==="sheet"||isBookWin(fd))&&fd===wsLiveWin()&&S.place!=="graph";   // a sheet in front: a column of its own
   const ws=xs||sh?wsSelY()||sheetSubj(curSheet()):S.place==="ws"?wsSelY():null;
@@ -34212,7 +34296,7 @@ function paramControl(s,q,p,st){
   if(q.type==="text") return `<div class="pair"><input type="text" id="${id}" data-pk="${q.k}" data-kind="text" maxlength="40" value="${esc(v==null?"":String(v))}"${ro} style="width:110px"></div>`;
   if(q.type==="bool") return `<label class="chk"><input type="checkbox" id="${id}" data-pk="${q.k}"${v?" checked":""}${ro}> ${esc(q.label)}</label>`;
   // The columns a step reads, from one door (peerList): this graph's curves and this folder's columns first, never a placeholder.
-  if(q.type==="refcol") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${self?colOptsHtml(peerList(self,{data:true,same:true}),v,o=>(o.role==="ignore"?colRef(o)+" ":"")+specName(o)):""}</select>`;
+  if(q.type==="refcol") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${self?colOptsHtml(peerList(self,{data:true,same:true,fits:true}),v,o=>(o.role==="ignore"?colRef(o)+" ":"")+specName(o)):""}</select>`;
   if(q.type==="catcol") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${allCols().filter(o=>o!==self&&!o.src&&hasVals(o)).map(o=>`<option value="${o.id}"${o.id===v?" selected":""}>${esc(colRef(o)+(o.name?" "+o.name:""))}</option>`).join("")}</select>`;
   if(q.type==="col") return `<select id="${id}" data-pk="${q.k}"${ro}><option value="">Choose…</option>${self?colOptsHtml(peerList(self,{same:true}),v):""}</select>`;
   if(q.type==="cols"){ const L=peerList(self), ch=v||[], box=y=>`<label class="chk"><input type="checkbox" data-pkc="${q.k}" value="${y.id}"${ch.includes(y.id)?" checked":""}${ro}> ${esc(specName(y))}</label>`;
@@ -34579,7 +34663,7 @@ function reportDataHtml(pal){
   const chain=[]; let cur=c; const seen=new Set(); while(cur&&!seen.has(cur.id)){ seen.add(cur.id); chain.unshift(cur); if(!cur.src) break; cur=colById(cur.src); }
   out.push("<h2>Processing</h2>");
   chain.forEach(col=>{ const r=pipeOf(col); if(!r) return;
-    if(chain.length>1) out.push("<h3>"+esc2(specName(col))+(col.src?" <span class=\"lab\">(starts from the "+(col.from==="raw"?"original":"processed")+" data of "+esc2(specName(srcOf(col)))+")</span>":"")+"</h3>");
+    if(chain.length>1) out.push("<h3>"+esc2(specName(col))+(col.src?" <span class=\"lab\">(starts from "+esc2(fromWords(col))+")</span>":"")+"</h3>");
     const pipe=col.pipe||[];
     if(!pipe.length) out.push("<p>No processing steps: "+(col.src?"its input is":"the original data are")+" used as recorded.</p>");
     else out.push("<ol>"+pipe.map((s,i)=>{ const st=stageOfStep(s), w=stageWarnings(st);
@@ -35601,6 +35685,7 @@ function projCheck(p){ p=p||P(); const out=[]; if(!p) return out; const bad=s=>{
     p.books.forEach(b=>{ if(b&&!ss.some(s=>bookOfSheet(s,p)===b.id)) bad(`the workbook ${b.name} holds no sheet`); }); }
   cols.forEach(c=>{ if(!c) return; if(c.role==="e"&&!ids.has(c.of)) bad(`the error column ${c.name||c.id} belongs to a column not there`);
     if(c.src&&!ids.has(c.src)) bad(`${c.name||c.id} is made from a column not there`);
+    if(c.from==="fit"&&!FIT_PARTS.includes(c.part)) bad(`${c.name||c.id} is no part of a fit`);
     if(c.gown&&!(Array.isArray(p.graphs)?p.graphs:[]).some(g=>g&&g.id===c.gown&&(g.cols||[]).includes(c.id))) bad(`${c.name||c.id} belongs to a graph that does not show it`);
     if(c.gown&&(Array.isArray(p.graphs)?p.graphs:[]).some(g=>g&&g.id!==c.gown&&(g.cols||[]).includes(c.id))) bad(`${c.name||c.id}, a graph's own copy, is drawn by another graph too`); });
   if(p.activeY!=null){ const a=cols.find(c=>c&&c.id===p.activeY); if(!a) bad("the active column is not in the project"); else if(a.role!=="y") bad(`the active column ${a.name||a.id} is not a Y column`); }
@@ -36040,7 +36125,9 @@ function ensureDraft(){
   const f=(activeFit()&&activeFit().kind!=="composite"?activeFit():null); // the curve panel only carries single-model fits
   const model=f?f.model:(p.prefModel&&getModel(p.prefModel)?p.prefModel:suggestModel().id);
   S.draft={pid:S.pid, model, fn:f&&f.fn?f.fn:null, init:f?f.params.slice():null, fixed:f?(f.fixed||f.params.map(()=>false)).slice():null, weighted:f?!!f.weighted:hasErr(), weight:f?weightOf(f):hasErr()?"yerr":"none", wcol:f&&f.wcol||null, app:!!(f&&f.app), xerr:f?!!f.xerr:hasXErr(), ctl:fitCtl(f&&f.ctl), lim:f&&f.lim?clone(f.lim):null, dig:f&&Array.isArray(f.dig)?f.dig.slice():null, conf:f?confKeep(confOf(f)):null, cons:f&&f.cons||"", initFx:f&&Array.isArray(f.initFx)?f.initFx.slice():null, follow:!!(f&&f.follow)};
-  if(!S.draft.init) guessDraft();
+  // Another column's fit lends its model and settings, not its values: the starts are measured on this column's points (a fixed one keeps its value).
+  const own=f&&(!f.onCol||f.onCol===(fitHome(activeYCol())||{}).id);
+  if(!S.draft.init||f&&!own) guessDraft();
   return S.draft;
 }
 function guessDraft(){
@@ -36118,8 +36205,8 @@ function wireConf(box,d){
 // The level is how the fit is read, so the fit on screen takes it at once (one undo entry).
 function setConf(d,v){ if(!d||S.readOnly||confOf(d)===v) return;
   pushUndo("the confidence level"); d.conf=confKeep(v);
-  const p=P(), f=p&&p.fit;
-  if(f&&activeFit()===f&&(f.kind==="composite")===(S.fitMode==="peaks")) save({fit:Object.assign({},f,{conf:confKeep(v)})},`set the confidence level of the fit to ${confPct(v)}%`);
+  const f=activeFit();
+  if(isHandFit(f)&&(f.kind==="composite")===(S.fitMode==="peaks")) save(putFit(Object.assign({},f,{conf:confKeep(v)})),`set the confidence level of the fit to ${confPct(v)}%`);
   renderFit(); renderPlot(); renderResults(); const el=document.querySelector("#pane-fit #fitConf"); if(el) el.focus({preventScroll:true}); }
 /* Residuals, in the four forms (RES_KINDS), seen in six ways (RES_VIEWS). The
    panel under the graph shows the kind chosen (the graph's residKind) against
@@ -36455,22 +36542,23 @@ function fitSetMenuItems(){
    first thing in renderAll as a peak set is found again; a log line and no undo entry of its
    own (undoing the change brings the old fit back with it). A refit that fails keeps the fit,
    says why (followFail, in fitWarnings), and is not tried again until the data change again. */
-function followFits(){
-  const p=P(); if(!p||S.readOnly||S.editing||S.fitRun) return false; const f=p.fit; if(!f||!f.follow||f.batch||!fitModel(f)) return false;
+function followFits(){ const p=P(); if(!p||S.readOnly||S.editing||S.fitRun) return false; let any=false;
+  for(const f of handFits(p)) if(f.follow&&!f.batch&&followFit(f)) any=true; return any; }
+function followFit(f){
   const c=colById(f.onCol); if(!c) return false; const ps=pipeSig(c), ms=maskSig(c);
   if(f.pipeSig===ps&&f.maskSig===ms) return false; const key=ps+"|"+ms; if(f.followTried===key) return false;
   const t=batchTemplate(f); if(weightOf(f)==="col"&&f.wcol&&colById(f.wcol)){ t.weight="col"; t.wcol=f.wcol; }
   let r; try{ r=fitOne(c,t,f.params.slice()); }catch(e){ r={fail:String(e&&e.message||e)}; }
-  if(!r||!r.fit){ const why=(r&&r.fail)||"the fit did not work"; save({fit:Object.assign({},f,{followTried:key,followFail:why})},`could not fit ${specName(c)} again after its data changed: ${why}`); return true; }
+  if(!r||!r.fit){ const why=(r&&r.fail)||"the fit did not work"; save(putFit(Object.assign({},f,{followTried:key,followFail:why})),`could not fit ${specName(c)} again after its data changed: ${why}`); return true; }
   const nf=Object.assign({},r.fit,{follow:true,by:who(),at:Date.now()},f.initFx?{initFx:f.initFx.slice()}:{},f.lab?{lab:f.lab}:{}); delete nf.batch; delete nf.followTried; delete nf.followFail;
   if(f.kind==="composite") Object.assign(nf,{spec:clone(f.spec),x0:f.x0});
-  save({fit:nf,fits:fitHistory(nf)},`fitted ${specName(c)} again, following its data (R² = ${fmt(nf.stats.R2,5)}, ${nf.stats.n} points)`);
+  save(Object.assign(putFit(nf),{fits:fitHistory(nf)}),`fitted ${specName(c)} again, following its data (R² = ${fmt(nf.stats.R2,5)}, ${nf.stats.n} points)`);
   if(S.draft&&S.draft.pid===S.pid&&nf.kind!=="composite"&&S.draft.model===nf.model) S.draft.init=nf.params.slice();
   return true; }
 function followSw(id,d){ const f=activeFit(), on=f&&(f.kind==="composite")===(S.fitMode==="peaks")?!!f.follow:!!d.follow;
   return `<label class="chk"><input type="checkbox" id="${id}"${on?" checked":""}${S.readOnly?" disabled":""}> <span class="tipd" title="Fit again, with these settings and from the last values, whenever the column's processing, data or mask change: a line in the log, no undo step of its own">Fit again when the data change</span></label>`; }
 function setFollow(d,v){ d.follow=!!v; const f=activeFit(), fs=$("#fcSum"); if(fs) fs.textContent=S.fitMode==="peaks"?(v?"Follows the data":"When asked"):fitCtlSum(fitCtl(d.ctl),!!v);
-  if(f&&!f.batch&&(f.kind==="composite")===(S.fitMode==="peaks")&&!S.readOnly){ pushUndo(v?"fitting again when the data change":"keeping the fit as it is"); save({fit:Object.assign({},f,{follow:!!v,followTried:null,followFail:null})},v?"set the fit to be fitted again when its data change":"set the fit to stay as it is when its data change"); renderFit(); } }
+  if(f&&!f.batch&&(f.kind==="composite")===(S.fitMode==="peaks")&&!S.readOnly){ pushUndo(v?"fitting again when the data change":"keeping the fit as it is"); save(putFit(Object.assign({},f,{follow:!!v,followTried:null,followFail:null})),v?"set the fit to be fitted again when its data change":"set the fit to stay as it is when its data change"); renderFit(); } }
 // The residuals' own figures, for the statistics beside the table.
 function diagStats(f){ if(f.xerr||!rShow().resid||!winOpen("res")) return []; const D=resDiag(f); if(!D) return [];
   return [["Residual scatter, s",fmtOr(D.s,4)],["Outlier limit",Number.isFinite(D.out.lim)?"±"+fmt(D.out.lim,4):"too few points"]]; }
@@ -36530,10 +36618,10 @@ function bootHtml(pre,d){ const b=bootOf(d), ro=S.readOnly?" disabled":"";
     +(b.on?`<div class="frow fboot"><label for="${pre}BootK" class="tipd" title="Cases: the points drawn again with replacement. Residuals: the fitted curve plus its residuals drawn again">Resample</label><select id="${pre}BootK"${ro}><option value="cases"${b.kind==="cases"?" selected":""}>Cases</option><option value="resid"${b.kind==="resid"?" selected":""}>Residuals</option></select>`
       +`<label for="${pre}BootB" class="tipd" title="How many resampled data sets, 200 to 10 000">Resamples</label><span class="fbootc"><input type="text" inputmode="numeric" id="${pre}BootB" value="${b.B}"${ro}><label for="${pre}BootS" class="tipd" title="The random numbers' seed: the same seed gives the same intervals">Seed</label><input type="text" inputmode="numeric" id="${pre}BootS" value="${b.seed}" class="seed"${ro}></span></div>`:""); }
 function wireBoot(box,pre,d,peaks){ const on=box.querySelector("#"+pre+"Boot"); if(!on) return;
-  on.onchange=()=>{ pushUndo(on.checked?"bootstrap intervals":"no bootstrap intervals"); d.boot=Object.assign(bootOf(d),{on:on.checked}); const f=activeFit(), p=P();
-    const mine=f&&p&&p.fit&&p.fit.at===f.at&&(f.kind==="composite")===!!peaks;
+  on.onchange=()=>{ pushUndo(on.checked?"bootstrap intervals":"no bootstrap intervals"); d.boot=Object.assign(bootOf(d),{on:on.checked}); const f=activeFit();
+    const mine=isHandFit(f)&&(f.kind==="composite")===!!peaks;
     if(on.checked&&mine&&!f.boot) runBoot(f,bootOf(d));
-    if(!on.checked){ if(S.bootRun) S.bootRun.stop=true; if(mine&&f.boot){ const g=Object.assign({},p.fit); delete g.boot; save({fit:g},"took the bootstrap intervals off the fit"); } }
+    if(!on.checked){ if(S.bootRun) S.bootRun.stop=true; if(mine&&f.boot){ const g=Object.assign({},f); delete g.boot; save(putFit(g),"took the bootstrap intervals off the fit"); } }
     renderFit(); renderResults(); };
   const k=box.querySelector("#"+pre+"BootK"); if(k) k.onchange=()=>{ d.boot=Object.assign(bootOf(d),{kind:k.value}); };
   [["BootB","B",200,10000,"Resamples are 200 to 10 000."],["BootS","seed",1,4294967295,"A seed is a whole number from 1 up."]].forEach(([id,key,lo,hi,msg])=>{ const el=box.querySelector("#"+pre+id); if(!el) return;
@@ -36547,7 +36635,7 @@ function bootJobOf(f,b){ if(f.xerr) return {fail:"a fit with the X errors has no
   const set=D.FM.composite?{spec:clone(f.spec),x0:f.x0,fixed:(f.fixed||[]).slice()}:{model:f.model,fn:f.fn?{name:f.fn.name,expr:f.fn.expr}:null,fixed:(f.fixed||[]).slice(),lim:f.lim?clone(f.lim):null,cons:f.cons||"",ctl:f.ctl?fitCtl(f.ctl):null};
   return {set,X:D.X,Y:D.Y,W:D.W,scale:D.scale,kind:b.kind,B:b.B,seed:b.seed,conf:confOf(f),p:f.params.slice(),robust:robOf(f)?{kind:f.robust.kind,k:f.robust.k}:null}; }
 async function runBoot(f,b){ const p=P(); if(!p||S.readOnly||!f) return;
-  if(!p.fit||p.fit.at!==f.at){ toast("Bootstrap intervals are worked out for the fit on screen, not a row of a fit of every column."); return; }
+  if(!isHandFit(f)){ toast("Bootstrap intervals are worked out for the fit on screen, not a row of a fit of every column."); return; }
   const q=bootJobOf(f,b); if(q.fail){ toast(`No bootstrap: ${q.fail}.`); return; }
   if(S.bootRun) S.bootRun.stop=true;
   const run={at:f.at,pid:S.pid,stop:false,v:0,B:q.B}; S.bootRun=run; renderResults();
@@ -36558,9 +36646,9 @@ async function runBoot(f,b){ const p=P(); if(!p||S.readOnly||!f) return;
   if(run.stop||(r&&r.stopped)){ if(P1&&S.pid===run.pid) renderResults(); return; }
   if(!r||r.error){ toast(`The bootstrap could not be worked out${r&&r.error?": "+r.error:""}.`); logError("Bootstrap: "+(r&&r.error||"no result"),"fit"); renderResults(); return; }
   if(r.fail){ toast(`No bootstrap: ${r.fail}.`); renderResults(); return; }
-  if(!P1||S.pid!==run.pid||!P1.fit||P1.fit.at!==run.at){ renderResults(); return; }   // the fit changed while it was worked out
+  const f1=P1&&S.pid===run.pid?handFits(P1).find(q=>q.at===run.at):null; if(!f1){ renderResults(); return; }   // the fit changed while it was worked out
   pushUndo("the bootstrap intervals");
-  save({fit:Object.assign({},P1.fit,{boot:{se:finOrNull(r.se),ci:finOrNull(r.ci),B:r.B,fails:r.fails,kind:r.kind,seed:r.seed,conf:r.conf,at:Date.now()}})},
+  save(putFit(Object.assign({},f1,{boot:{se:finOrNull(r.se),ci:finOrNull(r.ci),B:r.B,fails:r.fails,kind:r.kind,seed:r.seed,conf:r.conf,at:Date.now()}})),
     `worked out bootstrap intervals for the fit (${r.B} resamples of the ${r.kind==="resid"?"residuals":"points"}, seed ${r.seed}${r.fails?`; ${r.fails} could not be fitted`:""})`);
   renderResults(); }
 // The progress line written in place (a redraw per message would take Results' focus).
@@ -36693,6 +36781,7 @@ function renderFit0(){
   renderTabMarks(); renderResults(); renderStatusBar();
   if(!p){ box.innerHTML=`<p class="nothing">Open or create a project to fit a model.</p>`; return; }
   if(S.fitMode==null) S.fitMode=(p.fit&&p.fit.kind==="composite")?"peaks":(p.fit?"curve":(p.prefFit==="peaks"?"peaks":"curve"));
+  { const a=activeYCol(); if(isFitCurve(a)){ const s=colById(a.src); box.innerHTML=`<p class="nothing">Working on ${esc(a.name)}, a curve of a fit.</p><button type="button" class="btn sm" id="fitBack">Back to ${esc(specName(s))}</button>`; box.querySelector("#fitBack").onclick=()=>{ pickCol(s.id); renderAll(); }; return; } }
   const top=fitModeSeg()+fitWhereHtml();
   const wire=()=>{ wireFitWhere(box);
     box.querySelectorAll("[data-fmode]").forEach(b=>b.onclick=()=>{ if(S.fitMode===b.dataset.fmode) return; S.fitMode=b.dataset.fmode; S.fitError=""; renderFit(); renderPlot(); });
@@ -36851,9 +36940,9 @@ function wirePGrid(box,d,m,f,same){
     if(!tryLim(nl=>{ nl[sk][i]=!nl[sk][i]; },`a limit of ${m.params[i]}`)) return;
     const s=!!L[sk][i]; b.innerHTML=s?"&lt;":"≤"; b.title=pgRelTip(s); b.setAttribute("aria-label",pgRelLabel(k,m.params[i],s)); });
   g.querySelectorAll("select[data-pdig]").forEach(sel=>sel.onchange=()=>{ const i=+sel.dataset.pdig, v=+sel.value||null; pushUndo("the digits shown");
-    d.dig[i]=v; const p=P(), fit=p&&p.fit;
+    d.dig[i]=v; const fit=isHandFit(f)?f:null;
     // The digits are how the fit is shown: the fit on screen takes them at once.
-    if(same&&fit&&f===fit){ save({fit:Object.assign({},fit,{dig:d.dig.some(x=>x)?d.dig.slice():null})}); }
+    if(same&&fit){ save(putFit(Object.assign({},fit,{dig:d.dig.some(x=>x)?d.dig.slice():null}))); }
     renderFit(); const s2=document.querySelector(`#pane-fit select[data-pdig="${i}"]`); if(s2) s2.focus(); });
   pgMarks(box,d,m);
 }
@@ -36907,10 +36996,16 @@ function removeFit(){
   if(af&&af.batch&&af!==p.fit){ const c=colById(af.onCol); pushUndo("removing the fit");
     save({batch:Object.assign({},p.batch,{rows:p.batch.rows.map(r=>r.col===af.onCol?{col:r.col,fit:null,fail:"removed by hand"}:r)})},`removed the batch fit of ${specName(c)}`);
     if(S.pdraft) S.pdraft.fitAt=null; renderAll(); toast("Fit removed.",{action:"Undo",run:undo}); return; }
-  if(!p.fit) return;
-  pushUndo("removing the fit"); save({fit:null},"removed the fit");
-  if(S.pdraft) S.pdraft.fitAt=null;
-  renderAll(); toast("Fit removed.",{action:"Undo",run:undo});
+  const f=af&&isHandFit(af)?af:p.fit; if(!f) return; const c=colById(f.onCol);
+  pushUndo("removing the fit"); const patch=(p.fit&&p.fit.onCol===f.onCol)||!(p.fitKeep||{})[f.onCol]?{fit:null}:{fitKeep:Object.keys(p.fitKeep).length>1?Object.fromEntries(Object.entries(p.fitKeep).filter(e=>e[0]!==f.onCol)):null};
+  // The curves made from it go with it (FIT2_SPEC 4.9), and what was made from those.
+  const gone=new Set(p.cols.filter(o=>o.from==="fit"&&o.src===f.onCol).map(o=>o.id)); let grew=gone.size>0;
+  while(grew){ grew=false; p.cols.forEach(o=>{ if(o.src&&gone.has(o.src)&&!gone.has(o.id)){ gone.add(o.id); grew=true; } }); }
+  if(gone.size&&!(c&&batchFitOf(c))){ Object.assign(patch,{cols:p.cols.filter(o=>!gone.has(o.id)),graphs:(p.graphs||[]).map(g=>g.cols&&g.cols.some(k=>gone.has(k))?Object.assign({},g,{cols:g.cols.filter(k=>!gone.has(k))}):g)}); if(gone.has(p.activeY)) patch.activeY=f.onCol; }
+  const n=patch.cols?gone.size:0;
+  save(patch,`removed the fit${c?` of ${specName(c)}`:""}${n?`, with ${n} curve${n===1?"":"s"} made from it`:""}`);
+  if(S.pdraft) S.pdraft.fitAt=null; if(S.gsel&&S.gsel.kind==="fit") S.gsel=null;
+  renderAll(); toast(n?`Fit removed, with ${n} curve${n===1?"":"s"} made from it.`:"Fit removed.",{action:"Undo",run:undo});
 }
 /* ---- Your own fit functions -------------------------------------------------
    A project keeps its functions in p.userFns ({id, name, expr, params:[{n,
@@ -37711,7 +37806,7 @@ function runPeakFit(){
     fixed:d.fixed.slice(), dep:finOrNull(res.dep), pval:finOrNull(res.pval), tval:finOrNull(res.tval), ci:finOrNull(res.ci), atBound:res.atBound, stats:res.stats,
     range:[Math.max(a,amin(X)),Math.min(b,amax(X))], ...weightRec(WT), ...(SX?{xerr:true,odr:odrNote(res)}:{}), ...(rob?{robust:rob}:{}), ...(confKeep(confOf(d))?{conf:confOf(d)}:{}), ...(d.follow?{follow:true}:{}), by:who(), at:Date.now()};
   d.init=res.params.slice(); d.x0=m.x0; d.fitAt=fit.at;
-  save(Object.assign({fit,fits:fitHistory(fit)},batchWith(fit)),`fitted ${describeSpec(spec)} to ${specName(activeYCol())} (R² = ${fmt(res.stats.R2,5)}, ${res.stats.n} points)`);
+  save(Object.assign(newFitPatch(fit),{fits:fitHistory(fit)},batchWith(fit)),`fitted ${describeSpec(spec)} to ${specName(activeYCol())} (R² = ${fmt(res.stats.R2,5)}, ${res.stats.n} points)`);
   renderFit(); renderPlot(); afterFit(fit);
 }
 
@@ -37834,10 +37929,10 @@ function saveCurveFit(res,o){
     ctl:{maxIter:ctl.maxIter,tol:ctl.tol,method:o.method||(SX?"odr":"lm")}, ...(res.poly&&!o.rob?{poly:res.poly}:{}), ...(o.rob?{robust:o.rob}:{}), by:who(), at:Date.now()};
   d.init=res.params.slice(); if(S.fitLog&&S.fitLog.pid===S.pid&&!SX) S.fitLog.last=d.init.slice();
   const P0=P(), carry=m.user&&!(P0.userFns||[]).some(q=>q.id===m.fnId)?{userFns:(P0.userFns||[]).concat([JSON.parse(JSON.stringify(m.def))])}:{};
-  save(Object.assign({fit,fits:fitHistory(fit)},carry,batchWith(fit)),`fitted ${m.user?`the function "${m.name}"`:lcFirst(m.name)} to ${specName(activeYCol())} (R² = ${fmt(res.stats.R2,5)}, ${res.stats.n} points)`);
+  save(Object.assign(newFitPatch(fit),{fits:fitHistory(fit)},carry,batchWith(fit)),`fitted ${m.user?`the function "${m.name}"`:lcFirst(m.name)} to ${specName(activeYCol())} (R² = ${fmt(res.stats.R2,5)}, ${res.stats.n} points)`);
   renderFit(); renderPlot(); afterFit(fit);
 }
-function fitNow(){
+function fitNow(){ fitBack();
   if(S.readOnly||!P()||!pointsAll().length||S.fitRun) return;
   if(S.stage!=null){ S.stage=null; S.selStep=null; renderPlot(); renderStages(); }
   showTab("fit");
@@ -38586,6 +38681,9 @@ function normalize(p){ if(!p) return; const was=p.v||1;
   if(p.books!=null){ const seen=new Set(), names=[]; p.books=Array.isArray(p.books)?p.books.filter(b=>b&&typeof b.id==="string"&&!seen.has(b.id)&&!!seen.add(b.id)).map(b=>{ const o={id:b.id,name:bookNameFor(String(b.name||"Book").slice(0,40),names)}; names.push(o); return o; }):null;
     if(p.books){ const ss=sheetList(p); p.books=p.books.filter((b,i)=>ss.some(s=>bookOfSheet(s,p)===b.id)); } if(p.books&&!p.books.length) p.books=null; }
   if(p.batch&&!(p.batch.tmpl&&Array.isArray(p.batch.rows))) p.batch=null;
+  // The fits kept with their columns: those that read, on a column that is there, not the one p.fit holds.
+  if(p.fitKeep!=null){ const ys=new Set((p.cols||[]).filter(c=>c.role==="y").map(c=>c.id)), K={}; if(typeof p.fitKeep==="object"&&!Array.isArray(p.fitKeep)) for(const k of Object.keys(p.fitKeep)){ const f=p.fitKeep[k]; if(f&&typeof f==="object"&&f.onCol===k&&ys.has(k)&&!(p.fit&&p.fit.onCol===k)&&Array.isArray(f.params)) K[k]=f; }
+    if(!Object.keys(K).length) p.fitKeep=null; else if(Object.keys(K).length!==Object.keys(p.fitKeep).length) p.fitKeep=K; }
   // A batch keeps only rows of spectra that still exist: one deleted during
   // the run, or since, was listed as out of date for ever. Not a global fit:
   // its other rows are out of date because of the one that went, and say so.
@@ -38850,7 +38948,7 @@ function methodLines(){
   { const fx=(p.cols||[]).filter(o=>o.fx&&!o.src); if(fx.length) out.push("Column formulas: "+fx.map(o=>`${colRef(o)} = ${fxShow(o)}${FX_ERR.get(o.id)?` (not working: ${FX_ERR.get(o.id)})`:""}`).join("; "));
     const ks=constList(p); if(ks.length) out.push("Constants: "+ks.map(k=>{ const rd=constReaders(k.id,p); return `${k.name} = ${constTxt(k.v)}${k.unit?" "+k.unit:""}${k.note?` (${k.note})`:""}${rd.length?", read by "+rd.map(colRef).join(", "):""}`; }).join("; ")); }
   if(c){
-    if(c.src) out.push(specName(c)+" starts from the "+(c.from==="raw"?"original":"processed")+" data of "+specName(srcOf(c)));
+    if(c.src) out.push(specName(c)+" starts from "+fromWords(c));
     const steps=(c.pipe||[]).filter(s=>s.on!==false);
     out.push(steps.length?"Processing of "+specName(c)+", in order: "+steps.map((s,i)=>(i+1)+". "+stepText(s,stageOfStep(s))).join("; "):"No processing: "+specName(c)+" was analysed as typed or imported");
   }
@@ -39560,7 +39658,7 @@ async function exportCsv(){
     lines.push(row.join(",")); }
   lines.push(""); lines.push(`# Spectrum,${clean(specName(c))}`);
   lines.push(`# Raw data SHA-256,${(p.raw&&p.raw.fp)||rawFp()}${rawVerified()===false?" (the original data no longer matches it)":""}`);
-  if(c.src) lines.push(`# Starts from,the ${c.from==="raw"?"original":"processed"} data of ${clean(specName(srcOf(c)))}`);
+  if(c.src) lines.push(`# Starts from,${clean(fromWords(c))}`);
   const pipe=c.pipe||[];
   lines.push(pipe.length?"# Processing, in order":"# Processing,none (the original data)");
   pipe.forEach((s,i)=>{ const st=stageOfStep(s); lines.push(`# ${i+1},${clean(stepText(s,st))}`); stageWarnings(st).forEach(w=>lines.push(`#  warning,${clean(w)}`)); });
@@ -39666,7 +39764,7 @@ function renderTool(){
   const def=PIPE_OPS[s.op], pipe=c.pipe||[];
   const keep=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null, sc=box.scrollTop;
   $("#toolTitle").textContent=def.label; refreshDock();
-  let h=`<div class="frow tool-target"><label for="tlCol">Column</label><select id="tlCol">${colOptsHtml(peerList(c,{self:true,same:true,place:true}),pd.col,y=>(y.src&&!y.gown?"↳ ":"")+specName(y))}</select>`;
+  let h=`<div class="frow tool-target"><label for="tlCol">Column</label><select id="tlCol">${colOptsHtml(peerList(c,{self:true,same:true,place:true,fits:true}),pd.col,y=>(y.src&&!y.gown&&!isFitCurve(y)?"↳ ":"")+specName(y))}</select>`;
   // Input: the stage the step reads (the design system's ToolWindow), which is where it goes.
   const shorts=pipe.map(stepShort), inName=i=>i===0?"Original data":`After ${lcFirst(shorts[i-1])}${shorts.filter(t=>t===shorts[i-1]).length>1?` (step ${i})`:""}`;
   h+=`<label for="tlAt" class="tipd" title="The data the step reads: the original data, or the output of a step before it. The step goes there">Input</label><select id="tlAt">${Array.from({length:pipe.length+1},(_,i)=>`<option value="${i}"${i===pd.at?" selected":""}>${esc(inName(i))}</option>`).join("")}</select></div>`;
@@ -39748,6 +39846,7 @@ function peerList(c,o){ o=o||{}; const p=P(); if(!p||!c) return {cols:[],groups:
   const t=treeOf(p), gid=GID(), root=rootOf(c)||c, f0=colFolderOf(c,t,p), many=t.folders.length>0, by=new Map();
   const add=(k,lab,y)=>{ if(!by.has(k)) by.set(k,{k,label:lab,cols:[]}); by.get(k).cols.push(y); };
   for(const y of allCols()){ if(!y||y===c&&!o.self) continue;
+    if(isFitCurve(y)&&(y!==c||o.fits)) continue;   // a fit's curves are a group of their own, and never among every column
     if(y!==c){ if(!(y.role==="y"||o.data&&y.role==="ignore"&&!y.src)||!(y.src||hasVals(y))) continue;
       if(y.gown&&(o.act||y.gown!==gid)) continue;
       if(o.xu!=null&&((finalOf(y)||{}).xu||"")!==o.xu) continue; }
@@ -39757,7 +39856,9 @@ function peerList(c,o){ o=o||{}; const p=P(); if(!p||!c) return {cols:[],groups:
     if(same&&!o.place) add("~same","Made from the same data",y);
     else if(y.gown) add("~graph","On "+graphName(y.gown),y);
     else add("f:"+(f||""),many?(f?"In "+xPath(f,t):"At the top of the project"):"Columns",y); }
-  const rank=g=>g.k==="~graph"?0:g.k==="f:"+(f0||"")?1:g.k==="~same"?3:2;
+  // The curves of the fits (FIT2_SPEC 4.9): not of c's own fit for a step that reads it (its fit would change with it, round and round).
+  if(o.fits) fitCols().forEach(y=>{ if(y===c&&!o.self) return; if(!o.self){ let s=colById(y.src), k=0; while(s&&k++<40){ if(s===c) return; s=s.src?colById(s.src):null; } } if(o.xu!=null&&((finalOf(y)||{}).xu||"")!==o.xu) return; add("~fit","From fits",y); });
+  const rank=g=>g.k==="~fit"?4:g.k==="~graph"?0:g.k==="f:"+(f0||"")?1:g.k==="~same"?3:2;
   const groups=[...by.values()].sort((a,b)=>rank(a)-rank(b));
   if(groups.length===1) groups[0].label="";
   return {cols:groups.flatMap(g=>g.cols),groups}; }
@@ -39789,7 +39890,7 @@ function stepCopyFor(s,y,at,measure){ const n=makeStep(s.op,JSON.parse(JSON.stri
 /* Where a step set up now goes (the user's report of 08.12): a new graph when that is remembered; else on the graph when it was
    the document in front, whose menus the bar shows (or was pressed last), and it shows the column, or the column is a graph's
    own copy; else the column itself. Every column at once, or the columns chosen in the Project Explorer, are the columns. */
-function toolCanGraph(c,gid){ gid=gid||GID(); return !!(c&&gid&&!isFigId(gid)&&inGraph(c,gid)); }
+function toolCanGraph(c,gid){ gid=gid||GID(); return !!(c&&gid&&!isFigId(gid)&&(inGraph(c,gid)||isFitCurve(c)&&inGraph(colById(c.src),gid))); }
 function toolDestFor(c,pd){ if(pd&&pd.all===true) return "data"; if(toolDest()==="new") return "new"; if(c&&c.gown) return "graph";
   if(pd&&pd.all==="sel") return "data"; return (S.place==="graph"||frontDoc()===winOfGraph(GID()))&&toolCanGraph(c)?"graph":"data"; }
 /* A step on this graph alone: each curve it goes on (the column set up, and the graph's other curves for Apply to: this graph's
@@ -39887,6 +39988,7 @@ function spectrumItems(){
 // Data › Columns: made, computed, shown processed, and what is done to a whole one.
 function columnsMenuItems(){ const p=P(), edit=!!p&&!S.readOnly, m=S.wsm, q=m&&S.ws?m.cols[S.ws.c]:null;
   return [{label:"Add column", run:addColumn, enabled:edit},
+    anaIt("values",{},{enabled:edit}),
     {label:"Set column values…", title:"A formula of the other columns, typed in the F(x)= row: =log10(B)", run:()=>{ wsFront(); wsEditFormula(S.ws?S.ws.c:0); }, enabled:edit&&!!m&&m.kind==="raw"&&!!q},
     {label:"Constants…", title:"The project's named constants (k_B, N_A…), read by column formulas by their names", run:constDlg, enabled:edit},"-"]
     .concat(spectrumItems().filter(it=>!it.group),"-",
@@ -39943,7 +40045,7 @@ function analyzeMenu(){
   const t=op=>toolItem(op), pk=(cfg.series||{}).__peaks||{}, two=yCols().length>1;
   const go=sec=>()=>{ S.statSec=sec; openWin("stats",{render:true}); renderStats(); };
   // The columns selected in the worksheet, or the active one.
-  const hist=()=>{ const sel=wsSelColIds().filter(id=>{ const c=colById(id); return c&&(c.role==="y"||c.role==="ignore"); }); return sel.length?sel:[activeYCol().id]; };
+  const hist=()=>{ if(S.place==="graph"&&activeYCol()) return [activeYCol().id]; const sel=wsSelColIds().filter(id=>{ const c=colById(id); return c&&(c.role==="y"||c.role==="ignore"); }); return sel.length?sel:[activeYCol().id]; };
   return [
     {label:"Curve fit…", title:"A model fitted to the active column: 106 built in, or your own function", run:()=>{ S.fitMode="curve"; showTab("fit"); renderPlot(); }, enabled:!!p},
     {label:"Peak fit…", title:"Several peaks and a baseline fitted together", run:()=>{ S.fitMode="peaks"; showTab("fit"); renderPlot(); }, enabled:!!p},
@@ -39962,7 +40064,7 @@ function analyzeMenu(){
       {label:"Prediction band", checked:!!cfg.bandPred, enabled:edit&&!!sf, run:()=>setPlotKey("bandPred",!cfg.bandPred,cfg.bandPred?"hid the fit's prediction band":"showed the fit's prediction band")},
       sf&&sf.kind==="composite"?{label:"Shade fitted peaks", checked:pk.fill!==false, enabled:edit, run:()=>setSeriesStyle("__peaks",{fill:pk.fill===false},pk.fill===false?"shaded the fitted peaks":"took the shading off the fitted peaks")}:null,
       "-",
-      {label:"Remove fit", run:removeFit, enabled:edit&&!!(p&&p.fit)}]},
+      {label:"Remove fit", run:removeFit, enabled:edit&&!!f}]},
     {label:"Regression", title:"Several predictors, surfaces, curves through points measured in both, models compared", sub:()=>[
       anaIt("lm",{two:true},{label:"Multiple regression…"}), anaIt("subsets",{two:true}), anaIt("pls",{all:true}), anaIt("surf"), anaIt("impl"),"-",
       anaIt("cmpmod"), anaIt("cmpdata",{two:true},{enabled:edit&&two})]},
@@ -40433,6 +40535,7 @@ function setPeakName(k,v,from){
   const nm=q=>{ const o=Object.assign({},q); if(v) o.lab=v; else delete o.lab; return o; }, hit=(q,i)=>id?q.id===id:i===k;
   const fix=spec=>spec&&spec.peaks?Object.assign({},spec,{peaks:spec.peaks.map((q,i)=>hit(q,i)?nm(q):q)}):spec, patch={};
   if(p.fit&&p.fit.kind==="composite") patch.fit=Object.assign({},p.fit,{spec:fix(p.fit.spec)});
+  if(p.fitKeep) patch.fitKeep=Object.fromEntries(Object.entries(p.fitKeep).map(([c,q])=>[c,q.kind==="composite"?Object.assign({},q,{spec:fix(q.spec)}):q]));
   const b=p.batch; if(b&&b.tmpl&&b.tmpl.kind==="composite"&&b.seed!=="found") patch.batch=Object.assign({},b,{tmpl:Object.assign({},b.tmpl,{spec:fix(b.tmpl.spec)}),rows:(b.rows||[]).map(r=>r.fit&&r.fit.kind==="composite"?Object.assign({},r,{fit:Object.assign({},r.fit,{spec:fix(r.fit.spec)})}):r)});
   if(d) d.peaks=d.peaks.map((q,i)=>hit(q,i)?nm(q):q);
   save(patch,v?`named peak ${k+1} "${v}"`:`cleared the name of peak ${k+1}`);
@@ -41271,7 +41374,7 @@ function flowNodeHtml(n,cur){
   let icon="", title="", sub="", cls="", spark="", warn=[], num="";
   if(n.kind==="table"){ const ok=rawVerified(); icon=ok===false?"alert":"lock"; title="Original data"; sub=`${rawCols().length} column${rawCols().length===1?"":"s"} · ${fpLab(fpOf(P().raw),P().raw&&P().raw.fpq)}`; if(ok===false){ cls+=" warn"; warn=["The original values no longer match their recorded check code."]; } }
   else if(n.kind==="raw"){ icon="table"; title=specName(n.c); sub=`${n.c.fx?"= "+fxShow(n.c):"Original"} · ${n.st?n.st.d.x.length:0} points`; spark=n.st?sparkSvg(n.st.d,40,20):""; }
-  else if(n.kind==="src"){ const s=srcOf(n.c); icon="reverse"; title=specName(n.c); sub=`From ${n.c.from==="raw"?"original":"processed"} ${specName(s)}`; spark=n.st?sparkSvg(n.st.d,40,20):""; }
+  else if(n.kind==="src"){ const s=srcOf(n.c); icon="reverse"; title=specName(n.c); sub=n.c.from==="fit"?`From the fit of ${specName(s)}`:`From ${n.c.from==="raw"?"original":"processed"} ${specName(s)}`; spark=n.st?sparkSvg(n.st.d,40,20):""; }
   else if(n.kind==="step"){ const s=n.s, st=n.st; warn=stageWarnings(st); num=`<span class="fn-n">${n.k}</span>`;
     icon=s.op==="python"?"code":""; title=stepShort(s); sub=s.on===false?"switched off":stepSummary(s,st,st&&st.d)||stepTitle(s);
     if(s.on===false) cls+=" off"; if(n.pending) cls+=" pending"; if(warn.length) cls+=st&&st.err?" bad":" warn";
@@ -41550,7 +41653,7 @@ function flowInspectorBody(n){
   }
   if(n.kind==="raw"||n.kind==="src"){
     const d=r?r.stages[0].d:EMPTY_SER, xc=xColFor(c), ec=errColFor(c.id);
-    h+=`<div class="fi-h">${ICON(n.kind==="src"?"reverse":"table")}<div class="grow"><div class="fi-t">${esc(specName(c))}</div><div class="lab">${n.kind==="src"?`Starts from the ${c.from==="raw"?"original":"processed"} data of <a href="#" data-fi="gosrc">${esc(specName(srcOf(c)))}</a>`:n.c.fx?`Computed from other columns: = ${esc(fxShow(n.c))}`:"Original data, as typed or imported"}</div></div>${discChip(n.key)}<button class="tb sm icon" data-fi="specmenu" aria-haspopup="menu" aria-expanded="false" aria-label="Column options" title="More">${ICON("more","sm")}</button></div>`;
+    h+=`<div class="fi-h">${ICON(n.kind==="src"?"reverse":"table")}<div class="grow"><div class="fi-t">${esc(specName(c))}</div><div class="lab">${n.kind==="src"?`Starts from the ${c.from==="fit"?"fit":c.from==="raw"?"original data":"processed data"} of <a href="#" data-fi="gosrc">${esc(specName(srcOf(c)))}</a>`:n.c.fx?`Computed from other columns: = ${esc(fxShow(n.c))}`:"Original data, as typed or imported"}</div></div>${discChip(n.key)}<button class="tb sm icon" data-fi="specmenu" aria-haspopup="menu" aria-expanded="false" aria-label="Column options" title="More">${ICON("more","sm")}</button></div>`;
     h+=kvHtml([["Points",String(d.x.length)],["X",`${esc(d.xn||"X")}${d.xu?` (${esc(d.xu)})`:""}, ${rangeTxt(d.x,"")}`],["Y",`${esc(d.yn||"Y")}${d.yu?` (${esc(d.yu)})`:""}, ${rangeTxt(d.y,"")}`],
       n.kind==="raw"?["Columns",`${esc(colLabel(xc,"X"))} and ${esc(colLabel(c,"Y"))}${ec?` with errors from ${esc(colLabel(ec,"error"))}`:""}`]:null,
       n.kind!=="final"&&c.origin?["Brought in",`from “${esc(c.origin.proj)}”, ${esc(ago(c.origin.t))}${c.origin.computed?" (computed there; its values were brought)":""}`]:null]);
@@ -42820,7 +42923,7 @@ ${DL([["Range…","All of it, rows from and to (counted as the worksheet shows t
 <p>The graph window's own bar has <b>Curves</b>: which are drawn, and their colours. ${MP("Plot › View")} has the ways of looking (Zoom, Pan, the Reader, the X–Y lines, show all), ${MP("Figure")} the look (format, Reverse X, Log Y, scales, grid lines, fonts, legend, annotations), and ${MP("Analyze › Curve fit…")} what of the fit is drawn. The toolbar has the pointer tools of the document in front: a graph's, or a scan's.</p>
 <h2 id="reader">Reading values</h2>
 <p>The status bar shows the value under the pointer. A selected point can be moved with ${K("←")} ${K("→")}. ${DA("keys#k-graph","All the graph's keys")}</p>
-${DL([["Data reader","The <em>Reader</em> tool: hovering rings the plotted point nearest the pointer, a click pins it, and a card on the graph gives its curve, its row and its X and Y (with its error, if it has one). "+K("←")+" "+K("→")+" step along the curve, "+K("↑")+" "+K("↓")+" go to the next curve, "+K("Home")+" "+K("End")+" the first and last points. The card's <em>Find</em> takes an X or a Y and goes to the nearest point with it, bringing it into view; <em>Copy</em> copies what it reads. The card goes anywhere on the screen, over any window: drag it by its head, resize it by its corner, double-click its head to put it back by the graph. Its place and size are kept for next time."],["X–Y lines","The <em>X–Y lines</em> tool: a vertical and a horizontal line through the graph, dragged by either (or where they cross). Where the vertical line is, the card gives every curve's Y; where the horizontal line is, the X at which each curve crosses it. Its list chooses both lines, the vertical alone (each curve's Y at one X) or the horizontal alone (where the curves cross one Y). The arrows move the lines a pixel at a time, ten with "+K("Shift")+"; X and Y can also be typed in the card."],["On a scan","On a matrix's graph (a scan drawn as a map) the Reader pins a cell and the arrows step a cell; the X–Y lines give the value where they cross and the row and column they lie on, as the matrix window's own tools do ("+DA("matrices#readscan","Axes and reading a scan")+")."]])}`},
+${DL([["Data reader","The <em>Reader</em> tool: hovering rings the plotted point nearest the pointer, a click pins it, and a card on the graph gives its curve, its row and its X and Y (with its error, if it has one). "+K("←")+" "+K("→")+" step along the curve, "+K("↑")+" "+K("↓")+" go to the next curve, "+K("Home")+" "+K("End")+" the first and last points. The card's <em>Find</em> takes an X or a Y and goes to the nearest point with it, bringing it into view; <em>Copy</em> copies what it reads. The card goes anywhere on the screen, over any window: drag it by its head, resize it by its corner, double-click its head to put it back by the graph. Its place and size are kept for next time."],["X–Y lines","The <em>X–Y lines</em> tool: a vertical and a horizontal line through the graph, dragged by either (or where they cross). Where the vertical line is, the card gives every curve's Y; where the horizontal line is, the X at which each curve crosses it. Its list chooses both lines, the vertical alone (each curve's Y at one X) or the horizontal alone (where the curves cross one Y). The arrows move the lines a pixel at a time, ten with "+K("Shift")+"; X and Y can also be typed in the card. Both tools read the fits drawn on the graph too."],["On a scan","On a matrix's graph (a scan drawn as a map) the Reader pins a cell and the arrows step a cell; the X–Y lines give the value where they cross and the row and column they lie on, as the matrix window's own tools do ("+DA("matrices#readscan","Axes and reading a scan")+")."]])}`},
 {id:"scales", g:"Graph", t:"Axis scales, dates and a second Y axis", kw:"scale log logarithmic ln natural log2 reciprocal 1/x arrhenius offset reciprocal celsius kelvin square root sqrt probability normal percent quantile date time clock hours timestamp second y axis right transmittance absorbance other units",
  lead:"Besides linear and logarithmic, an axis can be on a natural log, log₂, reciprocal, offset reciprocal, square-root or probability scale; its numbers can read as dates and times; and a second Y axis can show the heights in other units.",
  body:`<h2 id="kinds">Scales</h2>
@@ -43372,7 +43475,8 @@ ${DL([["Components","For each number of components up to <em>At most</em> (15): 
 ${DL([["Weights","How much each point counts, a robust fit, the X errors, an apparent fit."],["Constraints","Of a curve fit: parameters that follow others."],["Intervals","The confidence level, and bootstrap intervals."],["On the graph","The residuals, the bands and, for a peak fit, the shading and what the peaks' labels say."],["Fit control","The method, iterations and tolerance of a curve fit, and <em>Fit again when the data change</em>."]])}
 <h2>After fitting</h2>
 <p>The curve is drawn over the data, and the residuals under the graph after a peak fit. The Fit window's <em>On the graph</em> fold chooses what else is drawn: the residuals under the graph, the confidence band (shaded), the prediction band (dashed) and, for a peak fit, each fitted peak shaded; the Graph menu has them too. What the Results window lists is chosen there, from <em>Show</em> at its head: the confidence intervals, the analysis of variance, the correlation and the covariance matrices, the residual analysis and, for a peak fit, every parameter. The report and the copied table carry all of it whatever is chosen. The ${DA("results","Results")} window gives every parameter with its uncertainty and anything that makes it less certain. Each fit is kept in the fit history; a fit whose data or processing changed since is marked out of date.</p>
-${TIP("A fit belongs to its column. It is drawn only over the column it was fitted to.")}`},
+<p>Its curves can be worked with as data: ${DA("fitdata","Working with a fit's curves")}.</p>
+${TIP("A fit belongs to its column, and each column keeps its own.")}`},
 {id:"curvefit", g:"Fitting", t:"Curve fit", kw:"curve fit confidence level 90 95 99 percent model models list picker search sketch suggested suggestion linear straight line polynomial order quadratic cubic least squares qr solved directly no iterations centred centered far from zero exponential decay biexponential growth plateau association sigmoid boltzmann logistic dose response ec50 hill gompertz michaelis menten enzyme gaussian lorentzian voigt pseudo-voigt pearson log-normal lognormal extreme gumbel power law allometric logarithm arrhenius activation energy sine damped wave period frequency derived guess initial fixed weights control iteration iterations tolerance step stop lambda damping estimate starting values limits bounds lowest highest strict digits significant meaning confidence interval dependency robust huber bisquare tukey biweight outliers irls reweighted mad median absolute deviation bootstrap resample resamples cases residuals seed percentile interval",
  lead:"One model, fitted to the points in the fit's range.",
  body:`<h2>Fitting</h2>
@@ -43516,6 +43620,17 @@ ${DL([["Regular","y − f(x)."],["Standardised","The residual over s, the scatte
 <h2>History</h2>
 <p>Every fit is kept with its numbers, the processing it was made on and a thumbnail, to compare or bring back. <em>Copy</em> gives the tables as tab-separated text.</p>
 <p>With a batch fit, Results shows the active column's own fit. ${DA("batch","Fitting every column")}</p>`},
+{id:"fitdata", g:"Fitting", t:"Working with a fit's curves", kw:"fitted curve as data operate on the fit analyse analyze derivative integral area fourier transform subtract baseline residuals peak component separate export values sheet column select reader x-y lines make it a curve keep both fits two data sets compare",
+ lead:"A fit's curves are columns like any other: the fitted curve, its residuals and, for a peak fit, the baseline and each peak. Every tool that takes a column takes them, and they follow each new fit.",
+ body:`<h2>Choose one</h2>
+<p>Click the line on the graph: the fitted curve, a peak or the baseline. The status bar then says <em>Working on Fit of …</em>, and the commands of ${MP("Data")} and ${MP("Analyze")} act on it. Where the data run along the line, the first click takes the data and a second one at the same place takes the fit. A curve's right-click menu has <em>Its fit</em> too.</p>
+<h2>What can be done with it</h2>
+${DL([["Steps and analyses","A derivative, an integral, a transform, statistics. In a dialog's list of columns they are under <em>From fits</em>; so is the column a step subtracts or divides by."],["Data reader, X–Y lines","Both read the fits drawn on the graph, from their formula: the value at any X, and every X where the fit takes a Y."],["Make it a curve","In the line's right-click menu: a curve of the graph in the line's place, with every style and tool a curve has. Find peaks and Integrate do this by themselves."],["Open in new graph","The curve alone. In Plot setup the curves are under <em>From fits</em>."],["Values to a sheet","X and Y of the curve, the baseline and each peak, and the residuals, on a sheet: columns to compute with and to export. <em>Values to a sheet…</em> in Data › Columns does it for any column after its steps."]])}
+<h2>The curves</h2>
+${DL([["Fit, baseline, peaks","Over the range fitted, on evenly spaced points of their own: 1 001, or more where the curve is narrow, so that straight lines between them are within a thousandth of its height. A peak is alone, without the baseline under it."],["Residuals, less its baseline","At the data's own points, with their errors and masks."]])}
+<p>They change with each new fit of the column. Removing the fit removes the curves made from it, and ${K("Ctrl","Z")} brings all of it back. A column is not offered its own fit to subtract from itself, as the fit would change with it: <em>Residuals</em> and <em>… less its baseline</em> are that difference.</p>
+<h2>Several fits</h2>
+<p>Each column keeps its own fit. On a graph with several curves overlaid, every curve's fit is drawn; the bands, the shaded peaks and the residuals are those of the curve being worked on.</p>`},
 {id:"batch", g:"Fitting", t:"Fitting every column", win:"batch", kw:"batch fit every spectrum all series trend temperature time concentration pressure table parameter against sample slope straight line chain template summary global shared together simultaneous metadata header file trend graph desk right axis two axes matched",
  lead:"Fit one column, then every column from it, and compare them in one table and a trend plot: a peak's position against temperature, an area against time.",
  body:`<h2>From one fit to all of them</h2>
@@ -44366,7 +44481,83 @@ function windowItems(){
 const SEEDS={tmpl:"each started from the template's result",chain:"each started from the one before it",found:"each started from the peaks found in it"};
 function batchRowOf(cid){ const b=P()&&P().batch; return b&&cid?(b.rows||[]).find(r=>r.col===cid)||null:null; }
 function batchFitOf(c){ const r=c&&batchRowOf(c.id); return r&&r.fit&&fitModel(r.fit)?r.fit:null; }
-function laneFit(c){ const p=P(), bf=batchFitOf(c); if(p.fit&&fitModel(p.fit)&&p.fit.onCol===c.id&&!(bf&&bf.global&&(bf.at||0)>(p.fit.at||0))) return p.fit; return bf; }
+function laneFit(c){ const f=handFit(c), bf=batchFitOf(c); return f&&!(bf&&bf.global&&(bf.at||0)>(f.at||0))?f:bf; }
+/* ---- A fit's curves as columns (FIT2_SPEC 4.9, the user's words of 26.12: "it appears as an extra visual, not some data that I can
+   operate on") --------------------------------------------------------------------------------------------------------------------
+   Every tool reads columns, so a fit's curves are columns: the fitted curve (part "fit"), its residuals ("res"), and for a peak fit
+   the baseline ("base"), the data less it ("less") and each peak ("pk", by the peak's id). Each is made from the column fitted (src,
+   from "fit"), its id made from the two (fitColId), so it is the same column wherever it is named. It exists whenever there is a fit
+   (fitVirtual, which colById asks for an id it does not hold) and is stored in p.cols only while something uses it (fitColRule, in the
+   save). It follows the column's fit; with none, or without the part (a peak taken out), it is empty. */
+const FIT_PARTS=["fit","res","base","less","pk"], FITV=new Map(), FITSER=new Map();
+const fitColId=(src,part,pk)=>`ft_${src}_${part==="pk"?"pk"+pk:part}`;
+function fitIdOf(id){ if(typeof id!=="string"||!id.startsWith("ft_")) return null; const m=/^ft_(.+)_(fit|res|base|less|pk[^_]+)$/.exec(id); return m?{src:m[1],part:m[2].startsWith("pk")?"pk":m[2],pk:m[2].startsWith("pk")?m[2].slice(2):null}:null; }
+const pkKey=(pk,k)=>String(pk&&pk.id||k).replace(/_/g,"-");
+// The parts a fit has, in the order they are listed: [{part, pk, k (a peak's number)}].
+function fitParts(f){ const out=[{part:"fit"}], sp=f.kind==="composite"?f.spec:null; if(sp&&sp.base&&sp.base!=="none") out.push({part:"base"}); if(sp) (sp.peaks||[]).forEach((q,k)=>out.push({part:"pk",pk:pkKey(q,k),k})); out.push({part:"res"}); if(sp&&sp.base&&sp.base!=="none") out.push({part:"less"}); return out; }
+const fitPart=(f,c)=>fitParts(f).find(q=>q.part===c.part&&(q.pk||null)===(c.pk||null))||null;
+function fitPartName(s,f,q){ const n=specName(s), l=q.part==="pk"?((f.spec.peaks||[])[q.k]||{}).lab:"";
+  return q.part==="fit"?`Fit of ${n}`:q.part==="res"?`Residuals of ${n}`:q.part==="base"?`Baseline of ${n}`:q.part==="less"?`${n} less its baseline`:l?`${texPlain(l)} of ${n}`:`Peak ${q.k+1} of ${n}`; }
+const FITVBUSY=new Set();
+function fitVirtual(id){ const a=fitIdOf(id); if(!a||FITVBUSY.has(id)) return null; FITVBUSY.add(id);
+  try{ const s=colById(a.src), f=s?laneFit(s):null, q=f&&fitPart(f,a); if(!q) return null;
+    const nm=fitPartName(s,f,q), r=PIPE_CACHE.get(s.id), unit=(r&&r.out&&r.out.yu)||s.unit||"", mask=(a.part==="res"||a.part==="less")?(s.mask||[]):[], h=FITV.get(id);
+    if(h&&h.name===nm&&h.unit===unit&&h.mask.length===mask.length&&h.mask.every((v,i)=>v===mask[i])) return h;
+    const c={id,role:"y",name:nm,unit,of:undefined,data:[],src:a.src,from:"fit",part:a.part,mask:mask.slice(),pipe:[]}; if(a.pk) c.pk=a.pk; if(FITV.size>400) FITV.clear(); FITV.set(id,c); return c;
+  } finally{ FITVBUSY.delete(id); } }
+// A fit's own curve with nothing done to it, and the column it is worked with where fits are shown and made: the column fitted.
+const isFitCurve=c=>!!(c&&c.from==="fit"&&c.src&&!(c.pipe||[]).length);
+function fitHome(c){ return isFitCurve(c)?colById(c.src)||c:c; }
+const fitKeyOf=f=>`${f.at||0}|${f.model||f.kind||""}|${(f.params||[]).join(",")}|${(f.range||[]).join(",")}`;
+/* A fit's smooth curve over the range it was fitted in, at evenly spaced X (evenly in the logarithm for a fit made on a logarithmic X):
+   1 001 points, doubled until straight lines between them are within a thousandth of the curve's height of it (16 001 at most). base:
+   the peak with the baseline under it, as the graph draws it. */
+function fitCurve(f,part,pk,base){ const key=`${fitKeyOf(f)}|${part}|${pk||""}|${base?1:0}`, h=FITSER.get(key); if(h) return h;
+  const fn=fitFn(f,part,pk,base), r=f.range; if(!fn||!r||!(Math.abs(r[1]-r[0])>0)) return null; const a=Math.min(r[0],r[1]), b=Math.max(r[0],r[1]), lg=!!(f.app&&f.app.x)&&a>0;
+  const at=(k,n)=>k===0?a:k===n?b:lg?Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*k/n):a+(b-a)*k/n;
+  let n=1000, x=null, y=null; for(;;){ x=new Array(n+1); y=new Array(n+1); let lo=Infinity, hi=-Infinity; for(let k=0;k<=n;k++){ x[k]=at(k,n); const v=fn(x[k]); y[k]=v; if(Number.isFinite(v)){ if(v<lo) lo=v; if(v>hi) hi=v; } }
+    if(n>=16000||!(hi>lo)) break; let bad=false; for(let k=0;k<n&&!bad;k++){ const v=fn(at(2*k+1,2*n)); if(Number.isFinite(v)&&Math.abs(v-(y[k]+y[k+1])/2)>1e-3*(hi-lo)) bad=true; } if(!bad) break; n*=2; }
+  const X=[], Y=[]; x.forEach((v,k)=>{ if(Number.isFinite(y[k])){ X.push(v); Y.push(y[k]); } }); const out={x:X,y:Y,fn}; if(FITSER.size>200) FITSER.clear(); FITSER.set(key,out); return out; }
+// The formula of a fit's part, in the data's terms.
+function fitFn(f,part,pk,base){ const FM=fitModel(f); if(!FM) return null; const p=f.params; if(part==="fit") return x=>FM.f(x,p); if(!FM.composite) return null; const m=FM.model;
+  if(part==="base") return x=>m.baseF(x,p); const k=(f.spec.peaks||[]).findIndex((q,i)=>pkKey(q,i)===pk); if(k<0) return null; const g=m.peakF(k); return base?x=>g(x,p)+m.baseF(x,p):x=>g(x,p); }
+// What a column made from a fit starts from: the smooth curve on points of its own (no rows: idx below 0), or the data's points less the fit or its baseline.
+function fitSeries(c){ const s=colById(c.src), f=s?laneFit(s):null; if(!f||!fitPart(f,c)) return null; const r=pipeOf(s), o=r?r.out:null, pts=c.part==="res"||c.part==="less"; if(pts&&!o) return null;
+  const U=o||{xn:s.xn||"",xu:"",yn:s.name||"",yu:s.unit||""}, key=[fitKeyOf(f),c.part,c.pk||"",U.xn,U.xu,U.yn,U.yu,pts?objId(o):""].join("|"), k0="s:"+c.src+":"+c.part+":"+(c.pk||""), h=FITSER.get(k0); if(h&&h.key===key) return h.val;
+  let val; if(!pts){ const q=fitCurve(f,c.part,c.pk); if(!q) return null; val={x:q.x,y:q.y,e:null,idx:q.x.map((_,k)=>-1-k)}; }
+  else { const fn=c.part==="res"?fitFn(f,"fit"):fitFn(f,"base"), [a,b]=f.range?[Math.min(...f.range),Math.max(...f.range)]:[-Infinity,Infinity], x=[], y=[], idx=[], e=o.e?[]:null;
+    o.x.forEach((v,k)=>{ if(v<a||v>b) return; const w=o.y[k]-fn(v); if(!Number.isFinite(w)) return; x.push(v); y.push(w); idx.push(o.idx?o.idx[k]:k); if(e) e.push(o.e[k]); }); val={x,y,e,idx}; }
+  Object.assign(val,{xn:U.xn,xu:U.xu,yn:U.yn,yu:U.yu}); FITSER.set(k0,{key,val}); return val; }
+/* The curves of the fits, for the lists (an analysis's columns, a step's, Plot setup's): of the fits made by hand and of the active column's;
+   of a fit of every column's too while it has a dozen rows or fewer. o.sid: those of one sheet. */
+function fitCols(o){ o=o||{}; const p=P(); if(!p) return []; const src=[], add=id=>{ if(id&&!src.includes(id)) src.push(id); }, a=fitHome(activeYCol());
+  handFits(p).forEach(f=>add(f.onCol)); if(a) add(a.id); const rows=p.batch&&(p.batch.rows||[]); if(rows&&rows.length<=12) rows.forEach(r=>r.fit&&add(r.col));
+  const all=allCols(), out=[]; src.map(id=>all.find(c=>c.id===id)).filter(s=>s&&s.role==="y"&&(!o.sid||sheetOf(s)===o.sid)).sort((x,y)=>all.indexOf(x)-all.indexOf(y))
+    .forEach(s=>{ const f=laneFit(s); if(f) fitParts(f).forEach(q=>{ const c=colById(fitColId(s.id,q.part,q.pk)); if(c) out.push(c); }); });
+  return out; }
+/* Stored while used, gone when not: one rule in the save (as xFileRule and gownRule). Used: worked on, on a graph, read by an analysis
+   or a step, or another column made from it. One that has had steps of its own put on it stays. */
+function fitColRule(p,patch){ if(!p||!patch||S.readOnly||!["cols","graphs","ana","activeY"].some(k=>k in patch)) return;
+  const C=patch.cols||p.cols||[], use=new Set(), add=id=>{ if(typeof id==="string"&&id.startsWith("ft_")) use.add(id); };
+  add("activeY" in patch?patch.activeY:p.activeY); (patch.graphs||p.graphs||[]).forEach(g=>(g&&g.cols||[]).forEach(add)); (patch.ana||p.ana||[]).forEach(a=>((a&&a.in&&a.in.cols)||[]).forEach(add));
+  C.forEach(c=>{ if(!c) return; add(c.src); (c.pipe||[]).forEach(s=>{ const d=PIPE_OPS[s.op]&&PIPE_OPS[s.op].deps; if(d) try{ (d(s.p||{})||[]).forEach(q=>add(Array.isArray(q)?q[0]:q)); }catch(e){} }); });
+  const have=new Set(C.map(c=>c&&c.id)), drop=C.some(c=>isFitCurve(c)&&!c.gown&&!use.has(c.id)&&fitIdOf(c.id)), news=[...use].filter(id=>!have.has(id)).map(fitVirtual).filter(Boolean);
+  if(drop||news.length) patch.cols=C.filter(c=>!(isFitCurve(c)&&!c.gown&&!use.has(c.id)&&fitIdOf(c.id))).concat(news.map(c=>Object.assign({},c,{mask:c.mask.slice(),pipe:[]}))); }
+// A fit's curves on a sheet: the curve, the baseline and each peak on their points, the residuals on the data's.
+function fitValues(src){ const p=P(), s=colById(src), f=s&&laneFit(s); if(!p||!f||S.readOnly) return; const ids=fitParts(f).filter(q=>q.part!=="less").map(q=>fitColId(s.id,q.part,q.pk)), nm=`Fit of ${specName(s)}`;
+  const a=(p.ana||[]).find(x=>x.kind==="values"&&x.in&&JSON.stringify(x.in.cols)===JSON.stringify(ids)); if(a){ showSheet(a.out.sheet); toast(`${nm} is already on ${a.name}`); return; }
+  anaMake("values",{cols:ids},{name:nm}); }
+/* An analysis made without its dialog, on columns: its result sheet beside them, one undo step. */
+function anaMake(kind,inp,kp){ const q=P(), K=ANA_KINDS[kind]; if(!q||!K||S.readOnly) return null; pushUndo(K.label.toLowerCase()); stampSheets(q); const ana=anaList(q).map(x=>Object.assign({},x)), used=new Set(ana.map(x=>x.name).concat(sheetList(q).map(s=>s.name)));
+  const base=K.baseOf?K.baseOf(kp):K.base; let name=used.has(base)||!kp||!kp.name?"":base, n=1; if(!name){ while(used.has(`${base} ${n}`)) n++; name=`${base} ${n}`; }
+  const sh={id:newSheetId(),name}, a={id:newAnaId(),kind,name,in:Object.assign({by:null,read:{},masked:false},inp),p:kp||{},out:{sheet:sh.id},recalc:"auto",at:Date.now(),by:who()}; sh.ana=a.id;
+  const c0=colById(inp.cols[0]); if(c0&&Array.isArray(q.books)&&q.books.length) sh.book=bookOf(sheetOf(c0,q),q);
+  const ss=sheetList(q).concat([sh]); q.sheets=ss; ana.push(a); runAna(a,q); save(anaPatch({ana,sheets:ss,cols:q.cols},q),`made ${name} (${K.label.toLowerCase()}) of ${andList(inp.cols.map(id=>(colById(id)||{}).name||id).slice(0,4))}${inp.cols.length>4?` and ${inp.cols.length-4} more`:""}`);
+  showSheet(sh.id,{quiet:true}); toast(`${name}, on a sheet of its own`,{action:"Undo",run:undo}); return a.id; }
+// A fit is made of its column, not of its own curve: the commands that fit go back to the column.
+function fitBack(){ const a=activeYCol(); if(isFitCurve(a)) pickCol(a.src); }
+// What a column starts from, in words.
+const fromWords=c=>c.from==="fit"?`the fit of ${specName(srcOf(c))}`:`the ${c.from==="raw"?"original":"processed"} data of ${specName(srcOf(c))}`;
 function batchStale(f){ const c=colById(f.onCol); if(!c) return "The column this fit was made on is gone.";
   if(f.maskSig!=null&&f.maskSig!==maskSig(c)) return "Points have been masked or restored since this fit.";
   if(f.pipeSig!=null&&f.pipeSig!==pipeSig(c)) return "The processing steps, or the original data, have changed since this fit.";
@@ -44376,7 +44567,7 @@ function batchStale(f){ const c=colById(f.onCol); if(!c) return "The column this
       if(!c2) return "A column of this global fit is gone, and every result of a global fit depends on all of them.";
       if((r.fit.pipeSig!=null&&r.fit.pipeSig!==pipeSig(c2))||(r.fit.maskSig!=null&&r.fit.maskSig!==maskSig(c2))) return `${specName(c2)} has changed since this global fit, and every result of a global fit depends on all its columns.`; } }
   return null; }
-const fitStaleFor=(f,c)=>!f.batch&&(!c||c===activeYCol())?fitStale(f):batchStale(f);
+const fitStaleFor=(f,c)=>!f.batch&&(!c||c===fitHome(activeYCol()))?fitStale(f):batchStale(f);
 // A fit by hand on a spectrum of the batch, with the batch's model, becomes its row.
 function batchWith(fit){ const p=P(), b=p&&p.batch; if(!b||b.glob) return {}; const r=(b.rows||[]).find(q=>q.col===fit.onCol); if(!r) return {};
   const t=b.tmpl, same=t.kind==="composite"?fit.kind==="composite"&&(b.seed==="found"||(fit.spec.base===t.spec.base&&fit.spec.peaks.length===t.spec.peaks.length&&fit.spec.peaks.every((k,i)=>k.type===t.spec.peaks[i].type)))
@@ -45617,7 +45808,7 @@ function withGraph(id,fn){
 function snapSig(id,W,H){ const p=P(), cols=graphCols(id), lead=leadOf(id), lc=colById(lead), mg=matGraph(id);
   return [W,H,lead,mg?`${objId(mg.z)}:${JSON.stringify([mg.nx,mg.ny,mg.x,mg.y,mg.name,mg.xname,mg.xunit,mg.yname,mg.yunit,mg.zname,mg.zunit])}`:"",JSON.stringify(plotOf(id)),JSON.stringify((p.annos||[]).filter(a=>annoInGraph(a,id))),
     cols.concat(lc&&!cols.includes(lc)?[lc]:[]).map(c=>`${c.id}:${c.name}:${(c.mask||[]).length}:${pipeSig(c)}:${allCols().filter(o=>o.role==="e"&&o.of===c.id).map(o=>errKind(o)+arrKey(o.data)).join(",")}`).join("|"),
-    JSON.stringify(viewFor(id)),p.fit?`${p.fit.at}:${p.fit.onCol}`:"",JSON.stringify(p.integ||null),
+    JSON.stringify(viewFor(id)),p.fit?`${p.fit.at}:${p.fit.onCol}`:"",Object.values(p.fitKeep||{}).map(f=>`${f.at}:${f.onCol}`).join(),JSON.stringify(p.integ||null),
     S.pending&&cols.some(c=>c.id===S.pending.col)?JSON.stringify(S.pending.step):"",S.comments.length].join("\n"); }
 let snapT=0;
 function scheduleSnaps(delay){ if(snapT) return; snapT=setTimeout(()=>{ snapT=0; runSnaps(); },delay==null?40:delay); }
@@ -45919,6 +46110,8 @@ function plotCols(cids,o){
 // The tools that work on the graph (peaks, fits, bands) open it when it is
 // closed; with the analysed column on no graph, it is plotted.
 function ensureGraph(){ const p=P(), act=activeYCol(); if(!p||!act||S.readOnly) return; let id=S.gid;
+  // A fit's curve is drawn on its column's graph already: it is made a curve of that graph, not plotted apart.
+  if(isFitCurve(act)&&!graphForCol(act.id)){ const s=colById(act.src), on=graphOf(id)&&graphShows(s,id)?id:graphForCol(act.src); if(on&&fitOnGraph(act.id,{gid:on,act:true,quiet:true})) id=on; }
   if(!graphOf(id)||!graphShows(act,id)){ const on=graphForCol(act.id); if(!on){ plotCols([act.id],{undo:"plotting "+specName(act)}); return; } id=on; }
   { const f=figOf(id); if(f){ if(graphShut(f.id)){ setGraphShut(f.id,false); openWin(f.id,{quiet:true}); } if(id!==S.gid) activateGraph(id); return; } }
   if(graphShut(id)){ setGraphShut(id,false); openWin(winOfGraph(id),{quiet:true}); }
@@ -46346,7 +46539,8 @@ async function openPlotDlg(cids,o){
   const sideSel=(cid,u)=>{ const s=u.endsWith("+")?"+":u.endsWith("-")?"-":""; return `<select class="psu-side" data-pside="${cid}" aria-label="Which way the bars go"><option value=""${s?"":" selected"}>±</option><option value="+"${s==="+"?" selected":""}>+</option><option value="-"${s==="-"?" selected":""}>−</option></select>`; };
   const colsHtml=()=>{ const ids=st.sheet==="all"?ss.map(s=>s.id):[st.sheet], q=st.q.trim().toLowerCase(), shown=[];
     ids.forEach(sid=>{ const cols=sheetCols(sid).filter(c=>hasVals(c)).filter(c=>!q||(colLetter(c)+" "+(c.name||"")+" "+(c.unit||"")+" "+(c.comm||"")).toLowerCase().includes(q)); if(cols.length) shown.push([sid,cols]); });
-    if(!shown.length) return `<p class="lab">${q?"No column matches.":"No column with values here."}</p>`;
+    const fits=[]; ids.forEach(sid=>fitCols({sid}).forEach(c=>{ if((!q||c.name.toLowerCase().includes(q))&&finalOf(c).x.length) fits.push(c); }));
+    if(!shown.length&&!fits.length) return `<p class="lab">${q?"No column matches.":"No column with values here."}</p>`;
     const R=psuRoles(st,shown.flatMap(s=>s[1])), keys=R.keys;
     let h="";
     shown.forEach(([sid,cols])=>{ if(ids.length>1) h+=`<tr class="psu-sh"><th colspan="${3+keys.length}" class="l">${esc(sheetName(sid))}</th></tr>`;
@@ -46354,6 +46548,9 @@ async function openPlotDlg(cids,o){
         h+=`<tr data-pc="${c.id}"${u?` class="on"`:""}><td class="l psu-nm"><b>${ro(colLetter(c))}</b> ${ro(c.name||"")}${c.unit?` <span class="unit">(${ro(c.unit)})</span>`:""}</td><td class="r psu-n">${n}</td><td class="psu-spk">${sp}</td>`
           +keys.map(k=>{ const on=r0===k, why=on?"":psuWhyNot(c,roleUse(k,u));
             return `<td class="psu-rb${on?" on":""}"><input type="checkbox" data-prole="${k}" data-pcol="${c.id}"${on?" checked":""}${why?` disabled title="${esc(why)}"`:""} aria-label="${esc(`Column ${colLetter(c)} as ${PSU_ROLE[k][0]}`)}">${on&&(k==="ey"||k==="ex")?sideSel(c.id,u):""}</td>`; }).join("")+`</tr>`; }); });
+    // The curves of the fits (FIT2_SPEC 4.9): each a Y with an X of its own.
+    if(fits.length) h+=`<tr class="psu-sh"><th colspan="${3+keys.length}" class="l">From fits</th></tr>`+fits.map(c=>{ const d=finalOf(c), on=st.use[c.id]==="y"||st.curves.some(z=>z.y.id===c.id); return `<tr data-pc="${c.id}"${on?` class="on"`:""}><td class="l psu-nm">${ro(c.name)}</td><td class="r psu-n">${d.x.length}</td><td class="psu-spk">${sparkSvg(d,56,16,"spark")}</td>`
+      +keys.map(k=>`<td class="psu-rb${on&&k==="y"?" on":""}">${k==="y"?`<input type="checkbox" data-prole="y" data-pcol="${c.id}"${on?" checked":""} aria-label="${esc(c.name)} as Y">`:""}</td>`).join("")+`</tr>`; }).join("");
     return `<table class="ptab psu-t"><thead><tr><th class="l">Column</th><th class="r psu-n">Rows</th><th class="psu-spk"></th>${keys.map(k=>`<th class="psu-rh" title="${esc(PSU_ROLE[k][2])}">${PSU_ROLE[k][0]}</th>`).join("")}</tr></thead><tbody>${h}</tbody></table>`; };
   // What a curve can take for a part: the columns of its sheet with values that may be used so.
   const candOf=(q,role)=>{ if(q.y.src) return []; const use=roleUse(role,""); return sheetCols(sheetOf(q.y)).filter(c=>c!==q.y&&c!==q.x&&hasVals(c)&&!psuWhyNot(c,use)&&(role!=="ez"||c!==q.zcol)); };
@@ -46418,7 +46615,9 @@ async function openPlotDlg(cids,o){
     [q.x].concat(partsUsed(q)).forEach(o=>{ if(o&&o!==c&&!st.curves.some(z=>z.x===o||hasPart(z,o))&&st.use[o.id]&&st.use[o.id]!=="y") delete st.use[o.id]; });
     if(st.use[c.id]==="y") delete st.use[c.id];
     if(st.sel===c.id){ const n=st.curves[i]||st.curves[i-1]; st.sel=n?n.y.id:null; } };
-  const putOn=c=>{ if(st.curves.some(q=>q.y===c)) return; const n=psuBuild(st).find(q=>q.y===c); if(!n) return;
+  const putOn=c=>{ if(st.curves.some(q=>q.y===c)) return;
+    if(isFitCurve(c)){ st.curves.push({y:c,x:null,e:[],lab:null,zcol:null,scol:null,ez:null,tb:null,tc:null,va:null,vm:null,vx2:null,vy2:null,type:"line"}); st.sel=c.id; return; }
+    const n=psuBuild(st).find(q=>q.y===c); if(!n) return;
     // Its own error bars come with it, as from a selection; parts another curve has taken stay with that one.
     const eo=errColsOf(c.id); Object.keys(eo).filter(k=>k!=="z").forEach(k=>{ const ec=eo[k]; if(!n.e.some(e=>e.c===ec)&&!st.curves.some(z=>hasPart(z,ec))){ n.e.push({c:ec,k}); st.use[ec.id]="e:"+k; } });
     n.e=n.e.filter(e=>!st.curves.some(z=>hasPart(z,e.c))); PART_K.forEach(k=>{ if(n[k]&&st.curves.some(z=>hasPart(z,n[k]))) n[k]=null; });
@@ -46850,6 +47049,7 @@ function copySpectra(q,cids){
   const xs=new Set(); need.forEach(id=>{ const r=rootIn(byId(id)); if(!r) return; const i=sc.indexOf(r);
     for(let j=i-1;j>=0;j--) if(sc[j].role==="x"){ xs.add(sc[j].id); return; } const f=sc.find(o=>o.role==="x"); if(f) xs.add(f.id); });
   const keep=sc.filter(c=>need.has(c.id)||xs.has(c.id)||(c.role==="e"&&need.has(c.of)));
+  // A curve of a fit brings the fit it is read from.
   const map={}; keep.forEach(c=>{ map[c.id]=newColId(); }); const m=id=>map[id]||id, t=Date.now();
   const cols=keep.map(c=>{ const n=clone(c); n.id=map[c.id]; if(n.of) n.of=m(n.of); if(n.src) n.src=m(n.src);
     n.origin={pid:q.id,proj:projName(q),col:c.id,t,by:who()};
@@ -46860,7 +47060,8 @@ function copySpectra(q,cids){
       if(pp.readSigs&&typeof pp.readSigs==="object"){ const o={}; Object.keys(pp.readSigs).forEach(k=>{ o[m(k)]=pp.readSigs[k]; }); pp.readSigs=o; }
       return st; });
     return n; });
-  return {cols,map,need:[...need]};
+  const fits={}; keep.forEach(c=>{ if(c.from!=="fit"||!c.src||fits[m(c.src)]) return; const f=(q.fit&&q.fit.onCol===c.src?q.fit:null)||(q.fitKeep||{})[c.src]||(((q.batch||{}).rows||[]).find(r=>r&&r.col===c.src)||{}).fit; if(f){ const n=clone(f); n.onCol=m(c.src); delete n.batch; delete n.global; fits[n.onCol]=n; } });
+  return {cols,map,need:[...need],fits};
 }
 function bringIn(groups,onto,gid){
   const p=P(); if(!p||S.readOnly) return;
@@ -46872,7 +47073,8 @@ function bringIn(groups,onto,gid){
   if(own) stampSheets(p); else if(!empty) cols=dropBlanks(cols,sid,p);
   const n0=cols.length;
   const found=Object.assign({},p.found||{}), annos=(p.annos||[]).slice();
-  groups.forEach(({q,cids})=>{ const r=copySpectra(q,cids); if(!r.cols.length) return; from.push(`“${projName(q)}”`);
+  let fk=null;
+  groups.forEach(({q,cids})=>{ const r=copySpectra(q,cids); if(!r.cols.length) return; if(Object.keys(r.fits).length) fk=Object.assign(fk||Object.assign({},p.fitKeep||{}),r.fits); from.push(`“${projName(q)}”`);
     // An X column the same as the last one here is shared, not repeated.
     const lastX=cols.slice(own?n0:0).reverse().find(c=>c.role==="x"&&c.data.some(v=>v!=null)&&(own||empty||c.sheet===sid||sheetOf(c)===sid)), first=r.cols[0];
     cols=cols.concat(first&&first.role==="x"&&lastX&&sameAxis(lastX.data,first.data)&&(lastX.unit||"")===(first.unit||"")?r.cols.slice(1):r.cols);
@@ -46894,7 +47096,7 @@ function bringIn(groups,onto,gid){
   pushUndo("bringing in spectra");
   const fromW=winOfGraph(S.gid), wasOpen=graphWinIds().some(winOpen);
   p.cols=cols; const raw=recordRaw(`brought in ${andList(names)} from ${andList(from)}`);
-  const patch=Object.assign({cols,graphs,found,annos},raw?{raw}:{},empty?{activeY:shown[0],sheets:null,wsHide:null}:!cols.some(c=>c.id===p.activeY)?{activeY:shown[0]}:{});
+  const patch=Object.assign({cols,graphs,found,annos},fk?{fitKeep:fk}:{},raw?{raw}:{},empty?{activeY:shown[0],sheets:null,wsHide:null}:!cols.some(c=>c.id===p.activeY)?{activeY:shown[0]}:{});
   if(own){ patch.sheets=sheetList(p).concat([{id:sid,name:sheetNameFor(from.length===1?projName(groups[0].q):"Copied")}]); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid; S.ws={r:0,c:0,ar:0,ac:0,extra:0}; S.wsm=null; S.wsSort=null; }
   const list=names.length>4?names.slice(0,4).join(", ")+` and ${names.length-4} more`:names.join(", ");
   save(patch,`brought in ${names.length} column${names.length===1?"":"s"} (${list}) from ${andList(from)}${brought.length>shown.length?`, with ${brought.length-shown.length} they are made from`:""}`);
@@ -46959,6 +47161,7 @@ function renderTabMarks(){
 function showTab(t,scrollTo){
   if(t==="clean"||t==="data"||t==="proc"){ openWin("flow",{render:true}); return; }
   if(t==="fit"){
+    fitBack();
     ensureGraph();
     // The fit is made on the final data, so the graph goes back to it.
     if(S.stage!=null&&!S.pending){ S.stage=null; S.selStep=null; if(S.mode==="anchor"||S.mode==="range") setMode("zoom",true); renderPlot(); renderStages(); if(winOpen("flow")) renderFlow(); }

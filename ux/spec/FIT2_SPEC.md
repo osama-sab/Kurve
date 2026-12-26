@@ -484,6 +484,45 @@ chosen, its weights shown, a bootstrap run, stopped, run again, its section, a r
 **Leaves out.** Least trimmed squares and MM-estimators; the BCa interval (the percentile one only,
 said); bootstrap of a global fit.
 
+## 4.9 A fit is data
+
+<a name="fit-data"></a>**Asked** (26.12): *"why can I not do analysis operations on the fits? Nor can I use for the other tools such as the
+x-y lines, it appears as an extra visual, not some data that I can operate on."*
+
+**Why it was so.** Every tool reads columns; a fit was parameters, drawn over the graph as a formula. The readers listed the graph's
+columns, a command took the active column, a dialog listed the sheet's. The one way out was *Fit to worksheet*, two columns at the data's own
+points. And a project kept one fit made by hand: fitting a second column took the first one's away.
+
+**What it is now.**
+
+1. **Each column keeps its fit.** A fit made on another column moves the last one to that column (`p.fitKeep`), it does not replace it. A
+   graph draws the fit of every curve overlaid on it; bands, shaded peaks and residuals are the one's worked on.
+2. **A fit's curves are columns**: the fitted curve, its residuals, the baseline, each peak, and the data less the baseline. They exist
+   whenever there is a fit, follow each new one, and are stored in the project only while something uses them (a graph, an analysis, a step),
+   by one rule in the save. The smooth ones have their own evenly spaced points (1 001 at least, more until straight lines between them are within a
+   thousandth of the curve's height), so a derivative or a transform has something to work on; the residuals keep the data's points, rows and masks.
+3. **Clicked, it is what the commands act on.** The fit's line, a peak's or the baseline's: the status bar says *Working on Fit of
+   Intensity*, and Data's and Analyze's commands take it as they take a curve. The commands that fit take its column. Where the data run
+   along the line, the first click takes the data and the next one at that place the fit; a curve's right-click has *Its fit*.
+4. **The tools that read a graph read it**: the Data reader and the X–Y lines (the value the formula gives, not one between two points),
+   with the peaks and the baseline as they are drawn.
+5. **It is in the lists**: an analysis's columns, the column a step subtracts or divides by, Plot setup, under *From fits*.
+6. **On the graph it can be a curve like any other** (*Make it a curve*), with every style and tool a curve has; it takes the place of the
+   line, which is not drawn twice. Peaks and Integrate do it by themselves, since they work on a graph's curve.
+7. **On a sheet** (*Values to a sheet*; Data › Columns for any column): X and Y of the curve, the baseline and each peak, and the residuals, as
+   a result sheet that follows the fit.
+
+**Rules.** A column is never offered its own fit to subtract from itself (its fit would change with it, round and round): *Less its baseline*
+and *Residuals* are there for that. Removing a fit takes the columns made from it, with one Undo. A part a new fit no longer has (a peak
+taken out) is empty until a fit has it again.
+
+**Leaves out.** The confidence and prediction limits as columns; a fit of every column's rows drawn all at once (each is drawn when its curve
+is chosen, as before; its curves are in the lists then).
+
+**Checked.** `tools/flows/fitdata.mjs`: two samples fitted one after the other, both fits kept; one read by the Reader and the X–Y lines
+against its formula, differentiated, integrated, subtracted from the other sample, made a curve, put on a sheet, its peaks on a graph of
+their own, a refit followed, removed and undone, a reload.
+
 ## Words
 
 New words in the glossary (`ux/UX_SPEC.md` §3.6) with the slice that brings them: *multiple

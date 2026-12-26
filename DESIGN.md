@@ -3332,3 +3332,16 @@ and took 15 s to draw, again on every save; the page's start read every project'
   One open at a time, as only one has handles on the graph.
 - **Before there is a peak there is one task.** Greyed settings of a fit that cannot run yet are noise.
 - **Departures from the design system**: its FitPanel's *In the results*, its PeakFinder's boxed Search, its numbered steps 1, 2, 3.
+
+### 2026-12-26: a fit is data (FIT2_SPEC 4.9)
+
+- **The question.** *It appears as an extra visual, not some data that I can operate on.* Origin puts a fit's curve in a sheet and plots it, so
+  every command finds it there. Kurve drew a formula, and the fit was the one thing on a graph no tool could take.
+- **Columns, without filling the lists.** Origin's way leaves a sheet for every fit tried. The curves here are there to be chosen whenever there
+  is a fit, and kept in the project only while something uses them.
+- **They follow the fit.** A copy would be wrong after the next fit with nothing to say so. Someone who wants a copy exports it.
+- **The data first, the fit next.** Where a good fit runs along the data a click could mean either. A command meant for the data that fell on the
+  fit would give a smooth, wrong answer, so the first click takes the data, a second at the same place the fit, and the status bar says which.
+- **The fit over the data.** Its line was drawn under them, which hid it where a curve is dense. It is on top, as in every plot of a fit.
+- **Read, not interpolated.** The X–Y lines give the formula's value at the X, not one between two of its points.
+- **Both fits stay.** Fitting the second sample used to take the first one's fit off the graph.
