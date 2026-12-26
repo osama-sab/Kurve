@@ -418,7 +418,7 @@ if (fixtures.spots) {
   }
 }
 
-/* ---- Spots of a size (FIJI_SPEC F.8a): detectSpots against the same definition in NumPy and SciPy (tools/ref/detect_fixtures.py), on made scans, on
+/* ---- Detect spots (FIJI_SPEC F.8a): detectSpots against the same definition in NumPy and SciPy (tools/ref/detect_fixtures.py), on made scans, on
    the scan somebody took (tools/ref/qudi/real) and the simulated NV scan, both read by Kurve's own reader; noise-free spots against their truth; the plain filter
    against scipy.ndimage.gaussian_laplace ---- */
 if (fixtures.detect) {

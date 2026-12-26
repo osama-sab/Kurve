@@ -6,7 +6,7 @@
    Usage: node tools/flows/seltools.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, here, FILE } from "./lib.mjs";
+import { start, read, W, pickFiles, here, FILE, mxMb } from "./lib.mjs";
 import { loadKurve } from "../ref/run.mjs";
 
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
@@ -23,7 +23,7 @@ const roi = (p, bid) => read(p, bid => { const st = S.mxs[S.pid + ":" + bid]; re
 const at = (p, bid, r, c) => read(p, ([bid, r, c]) => { const box = document.querySelector(`#w-mx-${bid} .mximg`), g = box._g, b = box.getBoundingClientRect(), i = g.fx ? g.nx - 1 - c : c, j = g.fy ? g.ny - 1 - r : r; return [b.left + g.tx + (i + 0.5) * g.mx, b.top + g.ty + (j + 0.5) * g.my]; }, [bid, r, c]);
 const click = async (p, bid, r, c, o) => { const q = await at(p, bid, r, c); await p.mouse.click(q[0], q[1], o); await W(p, 200); };
 const path = async (p, bid, pts) => { const q = []; for (const [r, c] of pts) q.push(await at(p, bid, r, c)); await p.mouse.move(...q[0]); await p.mouse.down(); for (const a of q.slice(1)) await p.mouse.move(a[0], a[1], { steps: 3 }); await p.mouse.up(); await W(p, 300); };
-const mxMenu = async (p, bid, k, ...items) => { await win(p, bid).locator(`[data-mxm="${k}"]`).click(); await W(p, 250);
+const mxMenu = async (p, bid, k, ...items) => { await p.locator(mxMb(k)).click(); await W(p, 250);
   for (let i = 0; i < items.length; i++) { const it = p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + items[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last(); if (i < items.length - 1) { await it.hover(); await W(p, 350); } else { await it.click(); await W(p, 400); } } };
 const results = p => read(p, () => { const a = (P().ana || []).find(a => a.kind === "ijrois"); if (!a) return null; const c = k => { const q = P().cols.find(q => q.ana === a.id && q.ak === k); return q ? Array.from({ length: Math.max((q.data || []).length, q.txt ? Math.max(...Object.keys(q.txt).map(Number)) + 1 : 0) }, (_, i) => q.txt && q.txt[i] != null ? q.txt[i] : q.data[i]) : []; };
   return { sheet: a.out.sheet, nm: c("nm"), kind: c("kind"), n: c("n"), mean: c("mean"), max: c("max"), area: c("area"), len: c("len"), ang: c("ang"), raw: c("raw") }; });
@@ -67,7 +67,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
   const thr = await read(p, () => { const t = P().mats[0].sheets[0].thr; return { lo: t.lo, hi: t.hi }; });
   await click(p, b, br, bc); q = (await roi(p, b)).roi; want = K("ijWandSel")(M(s), { r: br, c: bc, mode: "legacy", tol, thr });
   check("with a threshold shown the wand outlines the cells in its range", JSON.stringify(q.pts) === JSON.stringify(want.pts.map(a => a.map(v => +v.toPrecision(12)))), JSON.stringify(thr));
-  await mxMenu(p, b, "edit", "Options", "Wand tool…"); check("Edit › Options › Wand tool… says the threshold decides", /A threshold is set/.test(await p.locator("#wdMsg").innerText())); await p.keyboard.press("Escape"); await W(p, 300);
+  await mxMenu(p, b, "edit", "Wand settings…"); check("Edit › Options › Wand tool… says the threshold decides", /A threshold is set/.test(await p.locator("#wdMsg").innerText())); await p.keyboard.press("Escape"); await W(p, 300);
   await p.keyboard.press("Control+z"); await W(p, 500); await w.locator(".mxth [aria-label=Close], .mxth [title=Close]").first().click().catch(() => {}); await W(p, 300);
 
   // Freehand: round the emitter
@@ -128,7 +128,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
 
 await page("A segmented line typed into the profile's dialog, with its refusals", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); const s = await scan(p), b = s.bid;
-  await mxMenu(p, b, "analyze", "Profile across a width…"); await p.selectOption("#aPLk", "pline"); await W(p, 200);
+  await mxMenu(p, b, "confocal", "Profile with errors…"); await p.selectOption("#aPLk", "pline"); await W(p, 200);
   check("a segmented line asks for its points; a width and a fit are a straight line's", await p.locator("#aPLp").isVisible() && !(await p.locator("#aPLx0").isVisible()) && !(await p.locator("#aPLw").isVisible()) && !(await p.locator("#aPLf").isVisible()));
   await p.fill("#aPLp", "10 12"); check("one point is refused in words", /two points at least/.test(await p.locator("#aPLmsg").innerText()) && await p.locator("#formOk").isDisabled());
   const X = K("matAxis")(s.x, s.nx), Y = K("matAxis")(s.y, s.ny), pts = [[X[5], Y[5]], [X[40], Y[12]], [X[30], Y[50]]].map(q => q.map(v => +v.toPrecision(12)));

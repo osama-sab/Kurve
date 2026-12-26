@@ -248,7 +248,7 @@ if (want("3.2")) {
     // From the tab's right-click menu: Move to workbook › A new workbook.
     await p.click('#wsTabs [data-wst="s2"]', { button: "right" }); await p.waitForTimeout(150);
     await p.locator(".menu:visible [role=menuitem]", { hasText: "Move to workbook" }).last().hover(); await p.waitForTimeout(350);
-    await p.locator(".menu:visible [role=menuitem]", { hasText: "A new workbook" }).last().click(); await p.waitForTimeout(500);
+    await p.locator(".menu:visible [role=menuitem]", { hasText: "New workbook" }).last().click(); await p.waitForTimeout(500);
     let r = await st(p); const bw = r.wins[0];
     check("a sheet moved to a new workbook from its tab's menu: the grid in its window, the worksheet window a picture of the other sheet, both in the taskbar", r.wins.length === 1 && r.live === bw && r.cur === "s2" && r.grid === "w-" + bw && r.pic && /Signal/.test(r.picText) && r.tk.includes(bw) && r.tk.includes("sheet"), JSON.stringify(r));
     check("…each window's tabs its own workbook's sheets", JSON.stringify(r.tabs) === '["s2"]' && JSON.stringify(r.books) === '["Book 1:Sheet 1","Book 2:Calib"]', JSON.stringify(r));
@@ -296,10 +296,10 @@ if (want("3.2")) {
     // A workbook's window is a document: it minimises and has no ×.
     check("a workbook's window has no ×: it minimises", await p.evaluate(bw => !$("#w-" + bw + " [data-wclose]") && !!$("#w-" + bw + " [data-wmin]"), bw));
     // The last sheet of a workbook cannot leave for a new one (it would leave its workbook empty).
-    const it = await p.evaluate(() => { const m = bookMoveItems("s2")[0].sub(); const n = m.find(i => i && i.label === "A new workbook"); return { en: n && n.enabled !== false, other: m.filter(i => i && i.label && i.label !== "A new workbook").map(i => i.label) }; });
+    const it = await p.evaluate(() => { const m = bookMoveItems("s2")[0].sub(); const n = m.find(i => i && i.label === "New workbook"); return { en: n && n.enabled !== false, other: m.filter(i => i && i.label && i.label !== "New workbook").map(i => i.label) }; });
     check("Move to workbook ›: the other workbooks, and A new workbook only while the workbook keeps another sheet", !it.en && JSON.stringify(it.other) === '["Book 1"]', JSON.stringify(it));
     // Window › New workbook makes one with a sheet, in its window.
-    await p.evaluate(() => { const i = menuItems("window").find(i => i && i.label === "New workbook"); i.run(); }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const i = menuItems("file").find(i => i && i.label === "New workbook"); i.run(); }); await p.waitForTimeout(500);
     r = await st(p); check("Window › New workbook: a workbook with a sheet in a window of its own, the grid there", r.wins.length === 2 && r.books.length === 3 && r.live === r.wins[1], JSON.stringify(r));
     // Both windows at 1024 and 390 px wide.
     for (const [w, h] of [[1024, 768], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400);
@@ -320,7 +320,7 @@ if (want("3.3")) {
     await p.evaluate(SET33); await p.waitForTimeout(300); await p.evaluate(() => focusWin("sheet"));
     // A condition through the dialog, from the column menu's Filter submenu.
     let r = await p.evaluate(() => { const c = sheetCols()[1]; const it = colMenuItems ? null : null; return filterItems(c.id).map(i => i.label); });
-    check("the column menu's Filter lists Filter by column B…, Apply again and Clear every filter", r[0] === "Filter by column B…" && r.includes("Apply the filter again") && r.some(l => /Clear every filter/.test(l)), JSON.stringify(r));
+    check("the column menu's Filter lists Filter column B…, Reapply filter and Clear all filters", r[0] === "Filter column B…" && r.includes("Reapply filter") && r.some(l => /Clear all filters/.test(l)), JSON.stringify(r));
     await p.evaluate(() => { filtDlg(sheetCols()[1].id); }); await p.waitForTimeout(150);
     r = await p.evaluate(() => ({ cond: $("#fdMc").checked, list: document.querySelectorAll(".fdv").length }));
     check("B has 23 values, so the dialog opens on conditions (its values listed too)", r.cond && r.list === 23, JSON.stringify(r));
@@ -382,7 +382,7 @@ if (want("3.3")) {
     // An analysis made on the filtered sheet takes the conditions as its rows; a later filter does not change it.
     await p.evaluate(() => { wsSelect(0, 3, false); anaDlg("desc", { cols: [sheetCols()[3].id] }); }); await p.waitForTimeout(200);
     r = await p.evaluate(() => ({ on: $("#aWhere") && $("#aWhere").checked, lab: $("#aWhere") && $("#aWhere").parentElement.textContent.trim() }));
-    check("Statistics on columns on a filtered sheet offers its rows, ticked, naming the conditions", r.on && r.lab === "Only the rows where (B < 3 or B among the 2 largest) and (C is “a” or “c”)", JSON.stringify(r));
+    check("Column statistics on a filtered sheet offers its rows, ticked, naming the conditions", r.on && r.lab === "Only the rows where (B < 3 or B among the 2 largest) and (C is “a” or “c”)", JSON.stringify(r));
     await p.click("#formOk"); await p.waitForTimeout(400);
     const nTwo = wantOr.length;
     r = await p.evaluate(() => { const a = P().ana[0]; return { N: a.res.report.sections[0].tables[0].rows[0][1], notes: a.res.report.notes || [] }; });
@@ -433,7 +433,7 @@ if (want("3.4")) {
       save({ cols: [makeCol("x", "X", "", x), Object.assign(makeCol("y", "B", "", b), { pipe: [], mask: [] }), Object.assign(makeCol("ignore", "G", "", new Array(20).fill(null)), { txt: ct })], activeY: null }, "typed"); focusWin("sheet"); });
     await p.waitForTimeout(300);
     r = await p.evaluate(() => cfItems(sheetCols()[1].id).map(i => i.label + (i.enabled === false ? " (off)" : "")));
-    check("the column menu's Conditional formatting: a scale, a highlight, manage and clear (these two off with no rules)", JSON.stringify(r) === JSON.stringify(["Colour scale…", "Highlight cells…", "Manage the rules… (off)", "Clear the rules of column B (off)", "Clear the rules of this sheet (off)"]), JSON.stringify(r));
+    check("the column menu's Conditional formatting: a scale, a highlight, manage and clear (these two off with no rules)", JSON.stringify(r) === JSON.stringify(["Colour scale…", "Highlight cells…", "Manage rules… (off)", "Clear rules of column B (off)", "Clear rules of the sheet (off)"]), JSON.stringify(r));
     await p.evaluate(() => { cfScaleDlg(sheetCols()[1].id); }); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(250);
     const cells = (ci) => p.evaluate(ci => [...document.querySelectorAll(`#ws tbody td[data-ci="${ci}"]`)].slice(0, 8).map(t => (t.className.match(/cf-(\S+)/) || [])[1] || null), ci);
     r = await cells(1);
@@ -478,7 +478,7 @@ if (want("3.4")) {
     await p.evaluate(() => { cfScaleDlg(sheetCols()[1].id); }); await p.waitForTimeout(150); await p.fill("#csLo", "1"); await p.click("#formCancel"); await p.waitForTimeout(100);
     await p.evaluate(() => { constDlg(); }); await p.waitForTimeout(150); await p.click("#kAdd"); await p.fill("#kN_0", "q"); await p.click("#formCancel"); await p.waitForTimeout(100);
     // Clear the sheet's, undo; junk from storage.
-    await p.evaluate(() => { cfItems(sheetCols()[1].id).find(i => i.label === "Clear the rules of this sheet").run(); }); await p.waitForTimeout(250);
+    await p.evaluate(() => { cfItems(sheetCols()[1].id).find(i => i.label === "Clear rules of the sheet").run(); }); await p.waitForTimeout(250);
     r = await p.evaluate(() => P().wsCf || null);
     check("Clear the rules of this sheet takes every column's", r === null, JSON.stringify(r));
     await p.evaluate(() => undo()); await p.waitForTimeout(250);
@@ -511,7 +511,7 @@ if (want("3.5")) {
   await page(async p => {
     await p.evaluate(SET35); await p.waitForTimeout(300); const I = await ids(p);
     let r = await p.evaluate(() => dataMenu().find(i => i.label === "Reshape").sub().map(i => i.label));
-    check("Data › Reshape lists the ten kinds", JSON.stringify(r) === JSON.stringify(["Stack columns…", "Unstack…", "Split by groups…", "Pivot table…", "Reduce rows…", "Duplicate rows…", "A sorted copy…", "Transpose…", "Join two sheets…", "Append sheets…"]), JSON.stringify(r));
+    check("Data › Reshape lists the ten kinds", JSON.stringify(r) === JSON.stringify(["Stack columns…", "Unstack…", "Split by groups…", "Pivot table…", "Reduce rows…", "Remove duplicates…", "Sorted copy…", "Transpose…", "Join sheets…", "Append sheets…"]), JSON.stringify(r));
     // Stack: A stacked with X kept beside.
     await open(p, "stack"); await tickOnly(p, ["X", "A"]); await p.click("#aSk_" + I.X); await p.click("#formOk"); await p.waitForTimeout(400);
     r = await result(p);
@@ -628,11 +628,11 @@ if (want("3.7")) {
     await p.waitForFunction(() => sheetList().some(s => s.name === "Data"), null, { timeout: 8000 });
     let r = await p.evaluate(() => { const cs = sheetCols(sheetList().find(s => s.name === "Data").id); return cs.map(c => [c.name, c.data.slice(0, 9), txtOf(c)]); });
     check("basic.xlsx dropped: on a sheet named Data, every digit of its numbers, 007 and 1.5 kept as text, booleans 1 and 0", r[1][1].join() === [0.1, 1 / 3, -2.5e-300, 1.7976931348623157e308, 5e-324, 123456789012345.6, 0, 42, 0.30000000000000004].join() && r[2][2] && r[2][2][0] === "007" && r[2][2][1] === "1.5" && r[3][1].slice(0, 2).join() === "1,0", JSON.stringify(r));
-    // Publish › Data as Excel: every sheet, read back.
+    // Export › All sheets (.xlsx): every sheet, read back.
     await p.evaluate(() => { const s = sheetList().find(q => q.name === "Data"); const cs = sheetCols(s.id); cs[0].unit = "s"; cs[1].comm = "the signal"; const t = Object.assign(makeCol("ignore", "When", "", [1709294730.25, 0, null, -2203891200]), { tfmt: "date", sheet: s.id }); P().cols.push(t); save({ cols: P().cols }, "typed"); });
     await p.waitForTimeout(300);
     const items = await p.evaluate(() => exportItems().filter(Boolean).filter(i => i.label).map(i => [i.label, i.enabled !== false]));
-    check("Publish has Data as Excel (.xlsx)", items.some(([l, e]) => l === "Data as Excel (.xlsx)" && e), JSON.stringify(items));
+    check("Export has All sheets (.xlsx)", items.some(([l, e]) => l === "All sheets (.xlsx)" && e), JSON.stringify(items));
     const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 10000 }), p.evaluate(() => { exportXlsx(); })]);
     const path = await dl.path(), bytes = readFileSync(path);
     r = await p.evaluate(b64 => { const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), b = xlsxRead(u); if (b.fail) return { fail: b.fail };

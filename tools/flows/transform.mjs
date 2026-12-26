@@ -9,7 +9,7 @@
    Usage: node tools/flows/transform.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, menu, here, FILE } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, here, FILE, mxMb } from "./lib.mjs";
 import { loadKurve } from "../ref/run.mjs";
 
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
@@ -30,10 +30,10 @@ async function toFront(p, bid) { const b = p.locator(`.tk[data-tk="mx-${bid}"]`)
   if (await b.isVisible()) { await b.click(); await W(p, 400); return; }
   const t = await b.getAttribute("title"); await p.locator("[data-tk-more]").click(); await W(p, 250); await item(p, t).click(); await W(p, 400); }
 // The window's menu k open, the path's submenus hovered, its last item clicked
-async function mx(p, bid, k, ...path) { await toFront(p, bid); await win(p, bid).locator(`[data-mxm="${k}"]`).click(); await W(p, 250);
+async function mx(p, bid, k, ...path) { await toFront(p, bid); await p.locator(mxMb(k)).click(); await W(p, 250);
   for (const w of path.slice(0, -1)) { await item(p, w).hover(); await W(p, 350); }
   await item(p, path[path.length - 1]).click(); await W(p, 900); }
-async function labels(p, bid, k, ...path) { await toFront(p, bid); await win(p, bid).locator(`[data-mxm="${k}"]`).click(); await W(p, 250);
+async function labels(p, bid, k, ...path) { await toFront(p, bid); await p.locator(mxMb(k)).click(); await W(p, 250);
   for (const w of path) { await item(p, w).hover(); await W(p, 350); }
   return p.locator(".menu:visible").last().locator("[role^=menuitem] .mlab").allInnerTexts(); }
 const esc3 = async p => { for (let i = 0; i < 3; i++) await p.keyboard.press("Escape"); await W(p, 200); };
@@ -138,7 +138,7 @@ await page("A confocal scan turned, moved, binned, put on a canvas and duplicate
 
   // Data › Matrix has them too
   await toFront(p, S0.bid);
-  await menu(p, "data", "Matrix", "Rotate, translate, bin", "Bin…");
+  await menu(p, "image", "Transform", "Bin…");
   check("Data › Matrix › Rotate, translate, bin › Bin… opens the same dialog", await p.locator("#aTRo").inputValue() === "bin" && await p.locator("#aTRkx").isVisible());
   await p.selectOption("#aTRb", "sum"); await ok(p);
   const B3 = await last(p, "bin");

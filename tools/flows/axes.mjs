@@ -2,7 +2,7 @@
    imported and plotted as lines on one graph. Each quantity put on an axis of its own from its curve's right-click: the
    pressure on the right, the flow on a third axis, the signal on a fourth. The fourth moved to the right and made logarithmic
    from its numbers' right-click, both undone with Ctrl+Z; the third's range typed in the Format pane, opened by a double click
-   on its numbers; the flow put back on the left in What it plots… and undone; the graph exported as SVG; a reload. Through
+   on its numbers; the flow put back on the left in Graph contents… and undone; the graph exported as SVG; a reload. Through
    the interface only; state only read. Usage: node tools/flows/axes.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { start, read, W, menu, ctxItem } from "./lib.mjs";
@@ -106,12 +106,12 @@ await page("Four quantities, four Y axes", async (p, ctx) => {
   s = await st(p);
   check("…Ctrl+Z: the range the flow's own again, one step", s.axes.find(e => e[0] === "y3")[3] !== -0.05, JSON.stringify(s.axes));
 
-  // What it plots…: the flow back on the left, then undone.
-  await menu(p, "plot", "What this graph plots"); await W(p, 500);
+  // Graph contents…: the flow back on the left, then undone.
+  await menu(p, "plot", "Graph contents"); await W(p, 500);
   const fid = await read(p, () => yCols().find(c => c.name === "Flow").id);
   await p.click(`tr[data-pcur="${fid}"]`); await W(p, 200);
   const opts = await p.locator(`select[data-cax="${fid}"] option`).allTextContents();
-  check("What it plots… lists the axes: Left, Right, Third, Fourth", opts.join() === "Left,Right,Third,Fourth", JSON.stringify(opts));
+  check("Graph contents… lists the axes: Left, Right, Third, Fourth", opts.join() === "Left,Right,Third,Fourth", JSON.stringify(opts));
   await p.selectOption(`select[data-cax="${fid}"]`, ""); await W(p, 200); await p.click("#formOk"); await W(p, 700);
   s = await st(p);
   check("…Flow put on the left there: no third axis now, one undo step", s.ax.Flow === "left" && s.axes.map(e => e[0]).join() === "y4" && s.undo === u0 + 1, JSON.stringify([s.ax, s.axes, s.undo]));
@@ -119,7 +119,7 @@ await page("Four quantities, four Y axes", async (p, ctx) => {
   check("…Ctrl+Z: on the third axis again", (await st(p)).ax.Flow === "y3");
 
   // Exported as SVG.
-  const dl = p.waitForEvent("download"); await menu(p, "publish", "Graph as SVG"); const f = await (await dl).path(); const svg = readFileSync(f, "utf8");
+  const dl = p.waitForEvent("download"); await menu(p, "publish", "Graph (.svg)"); const f = await (await dl).path(); const svg = readFileSync(f, "utf8");
   check("Publish › Graph as SVG: both further axes in the file, with their titles", (svg.match(/data-yaxis=/g) || []).length === 2 && /Flow/.test(svg) && /Signal/.test(svg), String((svg.match(/data-yaxis=/g) || []).length));
 
   // A reload.
@@ -145,7 +145,7 @@ await page("A waterfall keeps its order whichever trace is clicked", async p => 
   const fc = p.waitForEvent("filechooser"); await p.click("#importBtn"); await (await fc).setFiles([{ name: "logger.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }]); await W(p, 900);
   if (await p.locator("#impModal:not([hidden])").count()) { await p.click("#impGo"); await W(p, 900); }
   await p.locator('#ws th.ch[data-ch="1"]').click(); await p.locator('#ws th.ch[data-ch="2"]').click({ modifiers: ["Shift"] }); await W(p, 300);
-  await p.click("#wsPlotBtn"); await W(p, 300); await ctxItem(p, "Offset (waterfall)"); await W(p, 800);
+  await p.click("#wsPlotBtn"); await W(p, 300); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Layout" }).last().hover(); await W(p, 350); await ctxItem(p, /^\s*Waterfall\s*$/); await W(p, 800);
   // Each trace's lift: where its first point is drawn, less where the left axis puts its value.
   const lifts = () => read(p, () => { const g = S.geo, out = {}; yCols().forEach(c => { const path = document.querySelector(`#plot g[data-ser="${c.id}"] path`); if (!path) return;
     const m = (path.getAttribute("d") || "").match(new RegExp("^M([-\\d.]+),([-\\d.]+)")); const d = finalOf(c); out[c.name] = m ? +(g.Y(d.y[0]) - +m[2]).toFixed(0) : null; }); return out; });

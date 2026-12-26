@@ -91,11 +91,11 @@ await page(async p => {
     await createProject(Object.assign(blankProject("Two graphs"), { cols: [X, A, B], activeY: A.id, graphs: [{ id: "ga", name: "Graph 1", cols: [A.id], plot: { style: "auto" } }, { id: "gb", name: "Graph 2", cols: [B.id], plot: { style: "auto" } }] }), "test");
     await new Promise(r => setTimeout(r, 200)); renderAll(); });
   await p.waitForTimeout(400);
-  let r = await p.evaluate(() => { const items = graphWinItems(S.gid).filter(i => i && i.label); return { link: S.linkX, item: items.find(i => i.label === "Link the X zoom of the graphs") }; });
+  let r = await p.evaluate(() => { const items = graphWinItems(S.gid).filter(i => i && i.label); return { link: S.linkX, item: items.find(i => i.label === "Link X zoom") }; });
   check("in a browser that never chose, the graphs keep their own zoom; the graph's ⋯ menu offers the link", r.link === false && r.item && !r.item.checked, JSON.stringify(r));
   r = await p.evaluate(() => { activateGraph("ga"); S.view = { x0: 10, x1: 20, xu: "s" }; renderPlot(); return viewFor("gb"); });
   check("zooming Graph 1 leaves Graph 2 showing all of it", !r || r.x0 == null, JSON.stringify(r));
-  await p.evaluate(() => { graphWinItems(S.gid).find(i => i && i.label === "Link the X zoom of the graphs").run(); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { graphWinItems(S.gid).find(i => i && i.label === "Link X zoom").run(); }); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ v: viewFor("gb"), keep: localStorage.getItem("kurve.linkX") }));
   check("…linked from the ⋯ menu, Graph 2 follows, and the choice is kept", r.v && r.v.x0 === 10 && r.v.x1 === 20 && r.keep === "1", JSON.stringify(r));
 }, { name: "linked zoom" });
@@ -351,7 +351,7 @@ await page(async p => {
   check("the fitted scale is said in the step", sn[0] === "ref" && /scaled by .*fitted over 60 points/.test(sn[1]), JSON.stringify(sn));
   // Data › Calibrate.
   const cal = await p.evaluate(() => { const it = menuItems("data").find(i => i && i.label === "Calibrate"); return it ? (typeof it.sub === "function" ? it.sub() : it.sub).map(i => i.label) : null; });
-  check("Data › Calibrate: X on reference peaks, lined up with another column (25.11), energy, scale X, Y by a reference", cal && cal.length === 5 && /reference/.test(cal[4]) && cal[1] === "Line up with another column…", JSON.stringify(cal));
+  check("Data › Calibrate: X on reference peaks, lined up with another column (25.11), energy, scale X, Y by a reference", cal && cal.length === 5 && /^Response/.test(cal[4]) && cal[1] === "Align to a column…", JSON.stringify(cal));
   // Results: three columns, no time, no cramped second lines, no red rows.
   await p.evaluate(async () => { await loadExample("decay"); }); await p.waitForTimeout(800);
   await p.evaluate(() => { S.fitMode = "curve"; showTab("fit"); chooseModel("expdec"); }); await p.waitForTimeout(250);
@@ -503,9 +503,9 @@ await page(async p => {
   check("on a new graph: a new column from each curve, together on one graph, the curves untouched", ng.length === 2 && ng[1] === "A, smooth,B, smooth,C, smooth" && await p.evaluate(() => yCols().filter(c => !c.src).every(c => !(c.pipe || []).length)), JSON.stringify(ng));
   await p.evaluate(() => undo()); await p.waitForTimeout(300); await p.evaluate(() => toolScope("col"));
   // Lined up with another column on every shared peak, from Data › Calibrate.
-  await p.evaluate(() => { toolDest("here"); setActiveCol(yCols()[1].id); const it = menuItems("data").find(i => i && i.label === "Calibrate").sub().find(i => i && i.label === "Line up with another column…"); it.run(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { toolDest("here"); setActiveCol(yCols()[1].id); const it = menuItems("data").find(i => i && i.label === "Calibrate").sub().find(i => i && i.label === "Align to a column…"); it.run(); }); await p.waitForTimeout(400);
   const pr = await p.evaluate(() => ({ mode: S.pending.step.p.mode, col: specName(colById(S.pending.step.p.col)), rows: [...document.querySelectorAll("#pane-tool table.ptab tbody tr")].length }));
-  check("Line up with another column… opens on a column of the same graph, its shared peaks listed", pr.mode === "col" && pr.col === "A" && pr.rows === 8, JSON.stringify(pr));
+  check("Align to a column… opens on a column of the same graph, its shared peaks listed", pr.mode === "col" && pr.col === "A" && pr.rows === 8, JSON.stringify(pr));
   await p.click("#tlOk"); await p.waitForTimeout(400);
   const sh = await p.evaluate(() => finalOf(yCols()[1]).x[0] - 200);
   check("B lined up with A on its 8 peaks: shifted by 1.37 within 0.02", Math.abs(sh - 1.37) < 0.02, sh);
@@ -611,7 +611,7 @@ await page(async p => {
   check("three columns called Intensity are named apart by where they are (the folder, else the sheet and letter)", JSON.stringify([...ys].sort()) === '["Intensity (Raw)","Intensity (b!B)","Intensity (b!D)"]', JSON.stringify(ys));
   await p.evaluate(() => showSheet(sheetList().find(s => s.name === "a").id)); await W(400);
   await p.locator('#ws th.ch[data-ch="1"]').click(); await W(300);
-  await p.click('.mb[data-menu="data"]'); await W(250); await p.locator(".menu:visible [role=menuitem]", { hasText: "Baseline" }).last().hover(); await W(350);
+  await p.click('.mb[data-menu="data"]'); await W(250);
   await p.locator(".menu:visible [role=menuitem]", { hasText: "Subtract baseline" }).last().click(); await W(700);
   const on = await p.evaluate(() => { const c = colById(S.pending && S.pending.col); return c ? sheetName(sheetOf(c)) + "!" + colLetter(c) : null; });
   check("column B of sheet a selected, Data › Baseline › Subtract baseline…: the Tool window works on a!B (it took the column analysed before, on another sheet)", on === "a!B", on);
@@ -699,14 +699,14 @@ await page(async p => {
   await put(["20261118-0930-46_confocal_xy_image_Dev1Ctr1.dat", "20261118-0930-46_confocal_xy_image_Dev1Ctr2.dat"]);
   id = await front();
   const book = await p.evaluate(id => matBookOf(mxSt(mxBid(id)).sid).sheets.map(s => s.name), id);
-  await p.locator(`#w-${id} [data-mxm="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Color/ }).last().hover(); await W(400);   // Image › Color, as Fiji's (FIJI_SPEC F.1)
+  await p.locator(`.titlebar .mb[data-menu="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Color/ }).last().hover(); await W(400);   // Image › Color, as Fiji's (FIJI_SPEC F.1)
   await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Composite/ }).last().click(); await W(500);
   await p.locator(`#w-${id} [data-mxt="reader"]`).click(); await W(300);
   const bb = await p.locator(`#w-${id} .mximg`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await W(400);
   const two = await p.evaluate(id => { const el = document.querySelector(`#w-${id} .mxrd`), st = mxSt(mxBid(id)), b = matBookOf(st.sid), r = st.rd;
     return { rows: [...el.querySelectorAll(".srr .srl")].map(q => q.textContent), vals: [0, 1].map(k => (el.querySelector(`[data-srv="z${k}"]`) || {}).textContent), want: b.sheets.map(s => s.z[r.r * s.nx + r.c]) }; }, id);
   check(`a composite of ${book.join(" and ")}: the Reader gives each channel's value at the cell`, two.vals.length === 2 && two.want.every((w, k) => two.vals[k] && Math.abs(parseFloat(two.vals[k].replace(/−/g, "-")) - w) <= Math.abs(w) * 1e-5), JSON.stringify(two));
-  await p.locator(`#w-${id} [data-mxm="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Axes, colour bar and grid" }).last().hover(); await W(400);
+  await p.locator(`.titlebar .mb[data-menu="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Axes and colour bar" }).last().hover(); await W(400);
   const barOff = await p.locator(".menu:visible [role^=menuitem]", { hasText: "Colour bar" }).last().isDisabled();
   await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(200);
   check("…and the colour bar is not offered while they are a composite (each channel has its own range)", barOff === true, barOff);
@@ -852,7 +852,7 @@ await page(async p => {
   await p.waitForFunction(() => !$("#formModal").hidden, null, { timeout: 8000 }).catch(() => {});
   c = await p.evaluate(() => __calls.slice());
   const rows = await p.evaluate(() => [...document.querySelectorAll("#formBody tr[data-bik]")].length);
-  check("Import a folder: the folders' dialog under the data's id, two files read, the hidden one left out", c.length === 1 && c[0].kind === "dir" && c[0].id === "kurve-data" && rows === 2, JSON.stringify([c, rows]));
+  check("Import folder: the folders' dialog under the data's id, two files read, the hidden one left out", c.length === 1 && c[0].kind === "dir" && c[0].id === "kurve-data" && rows === 2, JSON.stringify([c, rows]));
   await p.click("#formOk"); await W(1200);
   const paths = await p.evaluate(() => P().cols.filter(x => x.file).map(x => x.file).filter((v, i, a) => a.indexOf(v) === i));
   check("…both imported", paths.includes("a.csv") && paths.includes("b.csv") && !paths.some(f => /hidden/.test(f)), JSON.stringify(paths));

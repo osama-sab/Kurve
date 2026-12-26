@@ -121,7 +121,7 @@ suite.
 | Power spectrum (Welch)… · Correlation… (of signals) · Filter (designed)… · Notch… | Power spectrum… · Cross-correlation… · Digital filter… · Notch filter… |
 | Remove cosmic-ray spikes… · Name the peaks from known lines… · Overview of the spectrum… | Remove spikes… · Identify peaks… · Spectrum overview… |
 | Subtract or divide by another column… · Average with other columns… | Column arithmetic… · Average columns… |
-| Scale and offset Y… · Scale and offset X… · Calibrate X on reference peaks… · Line up with another column… | Scale Y… · Scale X… · Calibrate X… · Align to a column… |
+| Calibrate X on reference peaks… · Line up with another column… | Calibrate X… · Align to a column… |
 | Leave out an X range… · Resample to even spacing… · Sort by X (as a step) | Exclude range… · Resample… · Sort by X |
 | Fit every column… · Put the fit in the worksheet · Integrate the fitted curve… | Fit all columns… · Fit to worksheet · Integrate fit… |
 | What this graph plots… · Plot the selected columns · Several curves · Lines and symbols… | Graph contents… · Plot selected · Layout · Curve style… |
@@ -130,3 +130,32 @@ suite.
 | Save to a file… · Save a copy to a file… · Copy from another project… · Back up every project… | Save project… · Save a copy… · Import from project… · Back up all projects… |
 | Spots… · Spots of a size… · Shift between scans… | Fit spots… · Detect spots… · Scan shift… |
 | Measure a region… · Profile across a width… | Measure with errors… · Profile with errors… |
+
+<a name="done"></a>
+## 5. Done
+
+**U.1, 26 December 2026.** <a name="u1-done"></a> One menu bar for the document in front, the tree and the names of §4, the search over both sets.
+
+| Measured (`tools/ux/words.mjs`, `find.mjs`) | before | now |
+| --- | --- | --- |
+| commands listed, in how many lists | 891 in 131 | 614 in 93 |
+| clicks to one, on average | 3.4 | 3.0 |
+| four clicks away or more | 358 | 105 |
+| names longer than 28 characters | 39 | 7 |
+| names said in three places or more | 104 | 3 |
+| 73 words for a graph's command: answered first | 47 | 72 |
+| 49 words in Fiji's for a scan's: answered first | 37 | 49 |
+| 50 words kept aside and looked at once: answered first | 29 | 48 |
+
+The first two lists of words were used while the search's own words were written, so their numbers now say little more than that nothing was
+forgotten; the third was not. All three were written by the same author, who also wrote the names: a person who has not seen Kurve is the
+real test. The seven long names are two examples, Undo with what it takes back, and four that are called so (*Two-sample Kolmogorov–Smirnov…*,
+*Principal component analysis…*).
+
+What changed beyond names: a step set up from *Data* or *Analyze* goes on the document in front, so on the graph when a graph is in front (before, on the column
+unless the graph's own bar had been used); *What it plots…* is *Graph contents…*; *Examples* are in Help; *Preferences* in File alone; the matrix's
+commands are in the scan's menus alone, *Data › Matrix* makes and opens one. `tools/ux/paths.mjs` looks up every *Menu › Item* that Help, a message or a
+tooltip names (655). `tools/flows/menus.mjs` is the story.
+
+Not kept from §2: 16 lists are longer than 14 or so entries (Fiji's Selection, Math and Zoom levels, the lookup tables and the fonts among them, which are
+lists of values or Fiji's own).

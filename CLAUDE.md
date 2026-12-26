@@ -14,9 +14,10 @@ commit's message begins `Plan:`.
 
 ## The screen
 
-A desktop-style frame, top to bottom: a title bar with the **menus** (File, Edit, Data, Plot,
-Analyze, Figure, Publish, Window, Help, in the order of the work: Data prepares, Plot makes and
-looks, Analyze measures, Figure styles, Publish exports; the tree is `ux/spec/menus-after.txt`; each short, its kinds opening side submenus on
+A desktop-style frame, top to bottom: a title bar with the **menus** of the document in front (`ux/spec/FRAME_SPEC.md`:
+over a graph or a worksheet File, Edit, Data, Plot, Analyze, Figure, Export, Window, Help, in the order of the work: Data prepares,
+Plot makes and looks, Analyze measures, Figure styles, Export saves; over a scan File, Edit, Image, Process, Analyze, Plugins,
+Confocal, Window, Help: Fiji's, in Fiji's order, and Kurve's own instruments under Confocal; the tree is `ux/spec/menus-after.txt`; each short, its kinds opening side submenus on
 hover, and a tool opening its dialog) and the project name, a field (click to rename; the arrow
 beside it switches, creates and deletes projects); a **toolbar** (the Project Explorer's switch, Import, Export, undo/redo,
 the pointer tools Zoom / Pan / Mask / Label / Arrow / Shape (a box or an ellipse, chosen from its menu) / Comment (in a
@@ -30,10 +31,10 @@ drawer over the desk);
 the **desk**; and a **status bar**
 (what the commands act on, *Working on …*; tool hint, live cursor readout, or off the graph the numbers of what is selected, point
 counts, fit state, save state). A gear at the title bar's right
-opens **Preferences** (File › Preferences…, Edit › Preferences…, Ctrl+,): whether a history of
+opens **Preferences** (File › Preferences…, Ctrl+,): whether a history of
 changes is kept (off, nothing but errors is logged), the theme, the style, animations, how text
-is typed (formatted or LaTeX), what opens after an import, and the errors met, all kept per browser. Window › Theme picks
-light or dark, and Window › Style the look of the interface: **Bench** (the default: IBM Plex,
+is typed (formatted or LaTeX), what opens after an import, and the errors met, all kept per browser. Window › Appearance picks
+light or dark, and the look of the interface: **Bench** (the default: IBM Plex,
 blue for everything you can change) or **Graphite** (Geist, black and white, blue only for the
 keyboard focus). Both are remembered per browser; neither changes the graph's colours. Both are
 made for screens with little contrast: a desk darker than its windows, dark window edges, the
@@ -89,11 +90,10 @@ four the taskbar gathers them under one Graphs button. Graphs plotted one by one
 together by holding and dropping: a graph by the grip in its title bar onto another graph
 (or its taskbar button) merges into it, a spectrum's chip adds that spectrum (or, dropped on
 the empty desk, gets a graph of its own); Window › Graphs › Combine graphs… does it from a list, and
-File › Copy from another project… copies spectra between projects. Graphs can also be
+File › Import from project… copies spectra between projects. Graphs can also be
 the **panels of a figure** (Plot › New graph › A figure…, Window › Graphs › A figure of panels…, a graph's Put in a figure, or a
 graph dropped on a figure): one window with the graphs in rows and columns, their plot areas
-lined up, X or Y shared, lettered (a), (b)…; the panel clicked is worked on. The **graph window** has its own bar repeating the Data, Plot, Analyze
-and Figure menus, then **Curves** (each curve ticked while drawn, Show only…, Show every curve;
+lined up, X or Y shared, lettered (a), (b)…; the panel clicked is worked on. The **graph window**'s own bar holds **Curves** (each curve ticked while drawn, Show only…, Show every curve;
 `curveVisItems`), and a chip saying which stage of the processing is shown when it is not the
 final data (a box selected in the History; its ✕ goes back). A graph always shows the processed
 data: the Original / Processed / Both switch went on 11.11 (`anyProcessing()` still gates the
@@ -111,7 +111,7 @@ units, the frame and grid (with quick
 styles), the text (each kind its own font, size in points, bold, italic, underline, colour,
 like a word processor), the legend (place, columns, size, box), the layout and colours, and
 the labels and lines (each with its own text, style, turn, box and place). The **Peaks
-window** (Analyze › Peaks…) finds the peaks of the analysed spectrum and marks them on
+window** (Analyze › Find peaks…) finds the peaks of the analysed spectrum and marks them on
 the graph, each with a symbol, a drop line, a vertical line, a leader or nothing, and a label
 you type (in its table, on the graph, or in the History); fitting them is one button, not
 the way in. The **Integrate window** (Analyze › Integrate…) measures bands without a
@@ -133,7 +133,7 @@ the right-click menu moves or deletes it; each sheet has its own columns lettere
 X columns and formulas; graphs show columns from any sheet), shown in two views: **Original**
 (the data as typed or imported, editable, every change in the original-data record, unless the
 project locks it) and **Processed** (the active column after processing, read only), the second
-only when asked for (a column's menu, *Show its processed values*, or Data › Processed values),
+only when asked for (a column's menu, *Show its processed values*, or Data › Columns › Show processed values),
 with a chip on the bar that says whose and goes back (`#wsStage`; no switch on the bar since
 25.11, `showProcessed(id)`). An
 import puts every column of the file there (beside data, on a sheet of its own named after the file), as X, Y, error bars or other data (not plotted),
@@ -309,7 +309,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   within 1.2 FWHM, in offsets from the top; `{x, se, w, how}`, the parabola through the top three,
   `peakTop3`, when it cannot), `peakHalfWidth`, and with a fit the top nearest the reference among
   those highest over three points either side and a fifth of the window's highest; **`mode` "col"**
-  (Data › Calibrate › Line up with another column…, the user's request of 25.11), `col`, `use`
+  (Data › Calibrate › Align to a column…, the user's request of 25.11), `col`, `use`
   (`deps`): `alignPeaks(d, r, {win, order})` (the coarse shift from the cross-correlation of the two
   on a common grid, each less its running mean, refined by a parabola; each one's peaks by
   `peakSearch`, the strongest 40 of a tenth of the strongest's prominence or more, centred by
@@ -332,7 +332,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   (an apodisation's own FWHM, 40-point Gauss–Legendre and bisection, `FSDW`), held at the Nyquist frequency
   (`clamped`), `gain` the filter's root mean square (white noise's rise, Parseval); the step warns when the
   raised noise passes 2 % of the bands' height, of uneven or unsorted X and of a clamp), log, absorb, km,
-  bose; hist (Analyze › Statistics › Histogram: the values of Y, or of X, counted into `histBins`'
+  bose; hist (Analyze › Statistics › Descriptive › Histogram: the values of Y, or of X, counted into `histBins`'
   bins, as counts, probability, percent or density, cumulative or not; X the bin centres named
   after the values (`d.yn0`, the source's value name, carried into a derived spectrum's input
   by `pipeOf`), `idx` negative, `bins {w, start, n, out}` for drawing; a start param is
@@ -410,7 +410,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   whose shoulders have no prominence by definition). The app passes both. `seedPeak` takes the
   half width from whichever side reaches half height first, and returns the height `h` it saw;
   callers turn that into each shape's own area with `peakAreaForHeight`.
-  `peakSearch(X, Y, o)` is the finder behind Analyze › Peaks…. Methods `max`, `window`,
+  `peakSearch(X, Y, o)` is the finder behind Analyze › Find peaks…. Methods `max`, `window`,
   `deriv1`, `deriv2`; `log` searches on log10 of the data; `smooth` is `"auto"` (half the
   narrowest clear band's width in points), 0 or a window; `thr` is `{mode, v}` with modes
   `snr` (prominence over `noiseSigma`, default 4), `pct` (of the largest), `abs` and `decades`
@@ -639,7 +639,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `fitWarnings` says when a fit stopped at its limit; `batchTemplate` carries `ctl` and
   `fitOne` runs with it. *Remove fit* is in the fit's summary (`fitSummary(f, more)`), so the
   footer (Fit, 1 iteration, Guess, Done; a peak fit's Fit n peaks, Reset to estimates, Done)
-  keeps to one row in the dock and holds buttons only, and *Fit every column…* is Analyze › Fit's
+  keeps to one row in the dock and holds buttons only, and *Fit every column…* is Analyze › Fit tools'
   and the Batch window's.
   **How points count** (`FIT_SPEC.md` slice 7): `fitWeights(kind, Y, E, Wc)` (in MODELS: each
   point's factor 1/σ, `none` 1, `yerr` 1/e, `counts` 1/√y, `col` √w; `{fail:"noerr"|"nocount"|
@@ -702,7 +702,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `fitSetOf(d, c)`; `fitSetText` (the tooltip), `saveFitSetAs`, `renameFitSet`, `copyFitSet`,
   `deleteFitSet`, `useFitSet(s)` (the draft set, one undo entry, a carried function adopted, the
   range used only in the same X units, formula starts measured, a toast with Fit),
-  `fitSetMenuItems` (`#fitSets` in the Model heading, `.gh.ghact`; Analyze › Fit › Saved fit
+  `fitSetMenuItems` (`#fitSets` in the Model heading, `.gh.ghact`; Analyze › Fit tools › Fit
   settings). A fit's `follow` (the drafts' `follow`; `followSw`, `#fitFollow`, `#pfFollow`,
   `setFollow`: the fit on screen at once, one undo entry): `followFits()` in `renderAll` after
   `followPeakSets` refits `p.fit` through `fitOne(c, batchTemplate(f), f.params)` (a column's
@@ -720,7 +720,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   Choosing a function (`chooseModel`, the editor's save) gives the draft its constraints and
   formula starts (`ufnDraftFrom`). The model list files your functions and the library's by
   category (`byCat`; a category is searched too) and has *Your functions…* (`data-morg`).
-  `openFnOrganizer()` (Analyze › Fit › Your functions…): every function of the project and the
+  `openFnOrganizer()` (Analyze › Fit tools › Function library…): every function of the project and the
   library in one table by category (`#fnOrg`, `.fnorg`), name and category typed in place (one
   undo entry for the project's, the library's copy too), Edit… (closes it, adopting a library
   function first), To browser, To project, Delete (`deleteUserFn`, or the library's with a
@@ -803,7 +803,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   out of date (`fitStaleFor`), in `FX_NOTE` (the header's `.fxm.old`, its title, the bar's
   hint on F(x)=, the column menu). `save` recalculates them when a patch carries `fit` or
   `batch` (and adds `cols` to it when they changed). `fitToSheet(f)` (Results' `#rToWs`,
-  Analyze › Fit › Put the fit in the worksheet, the fit curve's menu): Fitted values and
+  Analyze › Fit tools › Fit to worksheet, the fit curve's menu): Fitted values and
   Residuals after the column and its error columns, `ignore`, one undo entry, a log line, no
   record entry; once per column (`fitColsOf`), asked again it shows them; a derived spectrum is
   refused in words.
@@ -1054,7 +1054,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   Columns heading counts the rows, and **Put it in** (the project's name beside it, a readout
   of both X ranges when they do not overlap) offers New sheet, Add to the sheet shown and New
   project; the footer holds Cancel and Import alone. Replacing the project is File › Replace
-  the data… (`replaceData`: `confirmDlg` first, then `pickFile(true)`, which sets
+  data… (`replaceData`: `confirmDlg` first, then `pickFile(true)`, which sets
   `S.impReplace`; `openImport` takes it as `im.mode` "replace" and clears it, and any other
   `pickFile` clears it too), and the dialog then says so in a note instead of the choices.
   Only a blank project (`projBlank(p)`: no values, one sheet never named or added to, no folders,
@@ -1071,7 +1071,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   lists it: `whenOpen(fn)` waits for it.
   **Many files at once** (QUALITY_SPEC S.4, `ux/spec/IMPORT_SPEC.md`; the block before the dropped files'): several files
   chosen together (`readFilesIn(files, {dir})`: a folder's sorted by path, `impSortFiles`; at most `IMP_MAX`, 200; qudi's scans
-  matrices first, an Excel workbook a workbook of its own after) or a folder (File › Import a folder…, `pickFolder`, `#dirIn`
+  matrices first, an Excel workbook a workbook of its own after) or a folder (File › Import folder…, `pickFolder`, `#dirIn`
   with `webkitdirectory`; a folder dropped, `dropWalk` over `webkitGetAsEntry`, each file's `_kpath`; `readAny` gives every
   file's `path`, the old reader `readAny0`). Each file is read as the dialog reads it with its automatic choices (`impAuto(f,
   rd)`: `impBuild` on `S.imp` for the moment, `{fname, base, cols, ys, res, noX, path (its folders, impDirs)}` or `{fname,
@@ -1202,7 +1202,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   on the first sheet; one undo step, one record entry, one log line; dropped on a graph, plotted
   there; *Read it differently*), `autoImport` (a dropped workbook's visible sheets), `rawDeflate`
   (`CompressionStream("deflate-raw")`, else gzip less its 10 and 8 bytes, else stored),
-  `exportXlsx()` (Publish › Data as Excel (.xlsx): every sheet with values, a computed column its
+  `exportXlsx()` (Export › All sheets (.xlsx): every sheet with values, a computed column its
   values, refused past Excel's rows or columns); the worksheet's paste takes `text/html` when it has
   a table with a span or the plain text has no tab.
   **qudi's confocal scans** (QUDI_SPEC Q.1; PARSER block): `QUDI_CLASSIC` (the classic header's first line), `qudiNum` (a
@@ -1229,7 +1229,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   down from the largest Y, a missing cell NaN; the ImageDescription `ImageJ=1.54f`, `unit`, `yunit`, `vunit`, `min`, `max`,
   `xorigin` = 0.5 − lo/pw, `yorigin` = hi/ph + 0.5 (the least double where it would be 0, which ImageJ reads as none),
   `inverty=true`, `name`; `{bytes, desc, w, h, pw, ph, xo, yo, rx, ry, flipX, flipY, dev, lost}`). The page: `exportMatTiff(sid)`
-  (the matrix window's File › Save as › TIFF (.tif), Publish › Matrix for ImageJ (.tif); the toast the pixels, their size,
+  (File › Save image as › TIFF (.tif); the toast the pixels, their size,
   single precision, values lost, a listed axis's spacing, an inexact pixel size). `tools/ref/ij_fixtures.mjs` writes TIFFs of 15
   matrices with matTiff and reads them with `tools/ref/ij_read.py` (Pillow, and ImageJ 1.54f's reading written out from its
   source: the rational, the description as java.util.Properties, `getX(x + 0.5)`, `getY(y + 0.5, h)` with inverty) into
@@ -1253,7 +1253,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   in ImageJ). The page: `ANA_FORMS.ijmeasure` (`#aQm`, `#aQr`, `#aQx0`/`#aQx1`, `#aQy0`/`#aQy1` in `.anarows`, `#aQp`, `#aQs`,
   `#aQmsg` the cells and the macro, or the refusal), `ijParsePts`, `ijmStart(sid)` (the matrix in front, its window's selection as
   a rectangle), the report's `ijmShow(id)` (the region drawn on the matrix's map, made if there is none) and `ijmHist(id)`;
-  Analyze › Image › Measure…, the matrix window's Analyze › Measure and Measure a region…. A matrix's map draws annotations now (`annoCtx`'s
+  Confocal › Measure with errors…, and Analyze › Measure for the selection. A matrix's map draws annotations now (`annoCtx`'s
   `heat` false for it; `addAnno` takes the matrix's units there). `tools/ref/ij_read.py` ports ImageJ's Measure (FloatStatistics'
   raw sums, OvalRoi, PolygonFiller with its float corners and bounds) and works the same definitions out in exact rationals;
   `fixtures/imagej.json`'s `meas` (9 images, 27 regions) and `measFail`; ref-test's `ijMeasure.cells`, `.order` (exact), `.geo`,
@@ -1276,8 +1276,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   samples and the makeLine); `ijxStart(sid)` (a tenth of the range, two digits), `ijpStart(sid)` (the window's selection corner to
   corner, else the middle row), `ijMapOf(sid)` (the matrix's map brought forward or made), the report's `ijxShow(id)` (an ellipse
   0.7 of a pixel across round each of the first 400, marked `ijx` with the analysis's id, replaced when asked again; one undo step),
-  `ijpPlot(id)`, `ijpShow(id)` (an arrow along the line). Data › Matrix › ImageJ (Measure…, Find maxima…, Profile…,
-  Save as a TIFF (.tif)); Analyze › Image (Measure…, Find maxima…, Profile…). `tools/ref/ij_read.py` ports MaximumFinder and
+  `ijpPlot(id)`, `ijpShow(id)` (an arrow along the line). Confocal › Measure with errors… and Profile with errors…,
+  Process › Find maxima…. `tools/ref/ij_read.py` ports MaximumFinder and
   ProfilePlot (float arithmetic where ImageJ's is float); `fixtures/imagej.json`'s `peaks` (6 images: spots with a flat top and an
   edge maximum, whole-number ties, empty cells, a range under the prominence, one value, pixels not square on descending axes, each
   with several settings and lines); ref-test's `ijMaxima.list` and `ijProfile` (exact).
@@ -1310,7 +1310,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   *Clock frequency of scanner (Hz)* or *pixel frequency*), `SPOT_RATE`, `SPOT_COUNTS` (Z's units), `spxStart(sid)` (the prominence five
   times 1.4826 × the median distance from the median, the noise by Z's unit and the header), the report's `spxShow(id)` (a ring at
   each spot's FWHM, an ellipse, or a 36-corner polygon turned; marked `spt`, replaced when asked again; one undo step) and
-  `spxPlot(id)` (Y against X with both errors). Analyze › Image › Spots…; the matrix window's Analyze › Spots…. References:
+  `spxPlot(id)` (Y against X with both errors). Confocal › Fit spots…. References:
   `tools/ref/spot_fixtures.py` writes the NV scan (`tools/ref/qudi/nv/`, qudi's classic format: 64 × 64 over 8 µm, a 100 Hz clock, 13
   emitters, a pair 0.30 µm apart) and `fixtures/spots.json` (six cases worked out again with SciPy's least_squares from the same
   definitions); ref-test's `spotFit.count` (exact), `.values` (against their errors, 1e-6), `.errors` (1e-6) and `.truth` (a
@@ -1354,8 +1354,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `mxObMarks` (outline, lines, band, handles: `obHandles` a the line's angle, t the shape's turn), `mxObSay` (in the image's `aria-label`),
   `mxObDraw`, `obChart`, `obTable`, `mxObWire` (`data-obs` lists, `data-obn` numbers, `data-obp` corners, `data-obl` lines, `data-obr` length,
   `data-oba` place, centre, plot, copy, keep, drawn, help, close; `data-obv` what is written), `obCentre` (Gaussian fits along both axes until it
-  stays), `obPlot` (a sheet `<matrix> lines` and a graph: a copy that does not follow, one undo step), `obCopy`, `obKeep`. Analyze › Image ›
-  Objective test…, the matrix window's Analyze › Kurve; Help `objective` (F1 while it is open).
+  stays), `obPlot` (a sheet `<matrix> lines` and a graph: a copy that does not follow, one undo step), `obCopy`, `obKeep`. Confocal › Objective test…
+  ; Help `objective` (F1 while it is open).
   **Every emitter of a scan** (OBJECTIVE_SPEC O.4, its §8; the user's word of 24.12): in MAT the theory's own pattern as a kind of fit, `confParts(o)` (confFwhm's two
   patterns), `confKind(o, "x"|"z")` → `"conf:<em/ex>:<pin>"` | `"confz:…"` (`CONF_KIND`), `confShape(kind)` (the pattern by the distance in its own FWHMs, a spline table to 12,
   memoised in `CONFT`), taken by `profShape`, `lineScan` and `spotFit`; `spotFit`'s third shape `"cut"` (A, x0, y0, wx, wy, ρ: the FWHMs along X and Y through the centre and the
@@ -1423,7 +1423,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `anaClean` know; each axis even and the cells the same size, else refused; the section *Shift*: `dx`, `sdx`, `dy`, `sdy` in the units
   (the grids' offset counted), `sx`, `ssx`, `sy`, `ssy` in cells, `r`, `up`; `p.out` "moved" or "diff" a matrix). The page: `ANA_FORMS.shift`
   (`#aSHa`, `#aSHb`, `#aSHm`, `#aSHu`, `#aSHn`, `#aSHt`, `#aSHo`, `#aSHmsg`), `shStart(sid)` (the second another of its size, its book's
-  first), the report's *Draw the map*; Analyze › Image › Shift between scans…, the matrix window's Analyze › Shift between scans….
+  first), the report's *Draw the map*; Confocal › Scan shift….
   `tools/ref/shift_fixtures.py` (the registration in NumPy from the paper, a back scan of the NV scan) → `fixtures/shift.json`; ref-test's
   `regShift.shift` (the same grid point) and `regShift.r` (1e-12).
   **Intensities with their noise** (QUDI_SPEC Q.7): in MAT `kMeasure(M, reg, {noise, t, ring})` (over `ijRegion`'s cells: the sum and
@@ -1539,8 +1539,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   for the names), `followAnas()` (in `renderAll` after `followFits`: `auto` ones worked out again, a log line, no
   undo step); `anaRO()`/`anaColRO(c)` refuse writes to a result sheet (`wsBeginEdit`, `wsBarBegin`, `wsClear`,
   `wsPasteText`, `wsFill`, `doFill`, `wsRowsEdit`, `wsInsertCols`, `deleteCols`, `setCellsHold`); `rawCols`
-  leaves `c.ana` out; `moveColsToSheet` cuts a result column from its analysis. `anaDlg(kind, {id})` (Analyze ›
-  Statistics › Statistics on columns…: `#aI_<id>` ticks, `#aR_<id>` Processed/Original for a column with steps,
+  leaves `c.ana` out; `moveColsToSheet` cuts a result column from its analysis. `anaDlg(kind, {id})` (Analyze › Statistics › Descriptive › Column statistics…
+  : `#aI_<id>` ticks, `#aR_<id>` Processed/Original for a column with steps,
   `#aBy`, `#aRc`, `#aMask`), `anaMenuItems(a)` at the top of the result sheet's tab menu (Report, Change
   settings…, Recalculate, Recalculate by itself, Only when asked, Cut from its data, Delete the analysis…:
   `anaReport`, `anaRecalc`, `anaSetRecalc`, `anaCut`, `anaDelete`), the tab's lock (`.wstab.ana`, `.stale`
@@ -1625,7 +1625,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   50, as R; `exact` true or false forces. Shared by the kinds: `anaSets(ins)`, `anaFactor(ins, notes)` (anova1 too),
   `anaPairs(A, B, notes)`, `anaTab(title, spec, rows, cols, secs, pre)`, `npEx`, `npOne`, `DUNN_ADJ`. Kinds `mw`, `wsr`,
   `sign`, `kw` (`dunn`, `adj`), `fried` (columns, rows complete in each), `mood`, `ks2`; forms `npExHtml` (`#aEx`),
-  `npTypeHtml`/`npTypeRead` (`#aTt`, `#aMu`), `#aZ`, `#aDn`, `#aAdj`. Analyze › Statistics › Nonparametric.
+  `npTypeHtml`/`npTypeRead` (`#aTt`, `#aMu`), `#aZ`, `#aDn`, `#aAdj`. Analyze › Statistics › Nonparametric tests.
   **Correlation** (STATS_SPEC 2.9): `twoSum`, `twoProd`, `ddAdd`, `ddMul` (double-double), `ddDevs(v)` (deviations
   in double-double, scaled by powers of two), `corrCore(x, y)` (`{r, omr2, n}`: 1 − r² from Σa²Σb² − (Σab)² in
   double-double), `pearsonR`, `corrP(c, df, alt)` (p as I_{1−r²}((n − 2)/2, ½), no t between), `corrTest(x, y, {alt, conf})` (`{n, r, t, df,
@@ -1686,7 +1686,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `p.icpt`; the sheet's `cols` (names), `k`, `r2`, `ar2`, `cp`, `aic`, `bic`, `rss`; `report.subsets` with column ids, `report.y`),
   form `#aBf` (`aBf_<id>`), `#aBn`, `#aBc`, `#aLn`. Report actions `anaPartial(id)` (worked out again with `partial`, a graph a
   column, a figure, one undo step) and `anaSubsetFit(id)` (a `formDlg` of the subsets, `#bsP<i>`, then `anaDlg("lm", {cols, p})`;
-  `anaDlg` takes `o.p`, a new analysis's starting settings). Analyze › Fit › Multiple regression… and Best subsets….
+  `anaDlg` takes `o.p`, a new analysis's starting settings). Analyze › Regression › Multiple regression… and Best subsets….
   **Comparing fits** (FIT2_SPEC 4.3; before `lmPredict`): `fitDescModel(s)` (a fit setting's model: `MODELS[s.model]`, or a
   function of yours from `s.fn.expr` by `compileExpr`, its guess `guessUserParams`), `fitByDesc(s, X, Y, E, wk)` (the setting's
   starts or the model's guess, fixed, limits by `fitBounds`, constraints by `parseCons`/`consFit`, a polynomial by `polyLsq`;
@@ -1701,7 +1701,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   F test (`ft…`), a parameter each (`v<i>…`), alone and shared; constraints refused). `cmpPts`, `cmpParTab`. Forms:
   `cmpCands()` (the fit on screen `screen`, saved settings `p:`/`b:`, your functions `u:`, every built-in model `m:<id>`, with
   group headings), `#aMm0`…`#aMm4`, `#aDs`, `#aDt` (filled with the chosen model's parameters), `cmpCommonHtml`/`cmpCommonRead`
-  (`#aMw`, `#aMx0`, `#aMx1`). Analyze › Fit › Compare models… and Compare data sets….
+  (`#aMw`, `#aMx0`, `#aMx1`). Analyze › Regression › Compare models… and Compare data sets….
   **Honest intervals** (FIT2_SPEC 4.8; after `nestedOf`): `ROBUST_K` (huber 1.345, bisquare 4.685), `robustPsi(kind, c)` (`{w,
   psi, dpsi}`), `robustFit(f, X, Y, W0, p0, fixed, solve, {kind, k, res0, tol, jac, noCov, maxIter (1000)})` (statsmodels' RLM: from the
   least-squares fit `res0` (else `solve(W0, p0)`), the scale the median of |r|·W0 over 0.6745, each point's weight ψ(u)/u, `solve(W,
@@ -1748,7 +1748,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `in.mat`: `anaDlg` calls a form's `inp(p, inp)`, and a typed kind's `typedWhat` may be a function of its settings). Report actions
   `surfToMatrix(id, "fit"|"res")` (a matrix computed by `surfFormula`'s text, on the matrix's grid or 101 × 101 over the extent, the
   residuals `<matrix> - (…)`, and its map: one undo step) and `surfResMap(id)` (from columns: `pty` against `ptx` as a `tmap` curve
-  coloured by `ptres`). Analyze › Fit › Surface fit….
+  coloured by `ptres`). Analyze › Regression › Surface fit….
   **Implicit fits** (FIT2_SPEC 4.5; after the surface fits): `circleGuess(X, Y)` (Kåsa's algebraic circle, about the mean and scaled),
   `eig3`, `conicEllipse`, `ellipseGuess(X, Y)` (Fitzgibbon's ellipse as Halír and Flusser solve it; null for a hyperbola or nothing),
   `ellFoot(a, b, u, v)` (a ≥ b: `[d, fu, fv]`, the signed distance, outside positive, and the foot; Eberly's root by `ellRoot(h, lo, hi)`,
@@ -1766,8 +1766,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   distances, s, iterations), each point's `ptx` (an X), `pty`, `ptd`, `ptfx`, `ptfy`, the curve's `cvx` (an X), `cvy`; `report.impl
   {model, x, y, params}`; X and Y in different units said). Form `ANA_FORMS.impl` (`#aJx`, `#aJy`, `#aJmod`, `#aJf` shown for a
   formula, `#aCf`, `#aSpar` by `surfParHtml(id, formula, p, implModel)`, `#aSmsg`; a formula needs a start for each parameter);
-  `implPlot(id)` (the report's *Plot it over the data*: `pty` as symbols and `cvy` as a line, one undo step). Analyze › Fit ›
-  Implicit fit….
+  `implPlot(id)` (the report's *Plot it over the data*: `pty` as symbols and `cvy` as a line, one undo step). Analyze › Regression › Implicit fit…
+  .
   **Rows of a model and two- and three-way ANOVA** (STATS_SPEC 2.6): `linModel` returns `vars`, `termList` and `spec`;
   `lmCell(M, codes)` (a cell's design row, memoised per model in `LMCELL`), `lmEstOk(M, L)` (estimable: each aliased
   column's entry what the kept ones make it), `lmEst(M, L)` (`{est, v, se}`, b in double-double; `lmContrast` is on it),
@@ -1865,7 +1865,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   place. It is edited in the worksheet like any spreadsheet (typed over, cleared, pasted and
   filled over, rows inserted and deleted), each change one undo entry and an entry in the
   raw-data record, unless the project **locks** it (`p.rawLock`, in `UNDO_KEYS`; `rawLocked()`,
-  `setRawLock(on)`: the lock button `#wsLockBtn` above the grid and Data › Lock the original data).
+  `setRawLock(on)`: the lock button `#wsLockBtn` above the grid and Data › Lock original data).
   Locked, empty cells can still be filled; typing over a recorded value opens `correctCell`,
   which asks for a reason and adds a `correct` step to the pipeline of every spectrum that uses
   the value; pasting over values offers new columns (`pasteAsNew`); Delete keeps values; rows
@@ -1935,7 +1935,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   drops a book left with no sheet; `sheetNameRule(p, patch)` renames a sheet still called `Sheet n` that held only
   placeholders when a file's columns (`c.file`) come into it. `projCheck` adds: book ids and names once, every sheet's book
   there, every book a sheet. **Commands** (each one undo step and a log line): `newBook({folder, name, quiet})` (a book with
-  an empty X and Y, filed in the folder given or the one selected; File and Window › New workbook, a folder's *New workbook
+  an empty X and Y, filed in the folder given or the one selected; File and File › New workbook, a folder's *New workbook
   here*; the first made in a folder takes over the project's untouched first workbook, `blankFirstBook(p)`: alone, at the top,
   Book n with one sheet Sheet n of placeholders, renamed after the folder and filed there, FOLDER_BUGS 13), `renameBook`, `deleteBook` (its sheets through `deleteSheet` in one `undoGroup`; a project keeps one book),
   `moveSheetToBook(sid, bid|"new", {stay, quiet})` (after the sheets already there; a new book filed where the old one is),
@@ -2010,18 +2010,14 @@ graph first, with the taskbar kept at the bottom of the screen.
   `mxEdBegin`/`mxEdPlace`/`mxEdEnd` (a box over the cell; what is not a number stays marked), `mxWrite` (cells into a
   sheet of original data, one undo step, one record entry), `mxPaste`, `mxSelText`, `wireMx` (the keys of a sheet,
   Shift and Ctrl with them, Delete, Ctrl+A/C/V, a drag, headers selecting rows and columns, tabs with a double click to
-  rename and a right-click menu), `matMenuItems(sid)` (Data › Matrix for the matrix in front, the cells' and tabs' right-click),
-  **Fiji's menus on the window** (FIJI_SPEC F.1): the bar `.mxbar` is `.mxmenus` (`role=menubar`; `MX_MENUS` `[key, label, tooltip]`: file, edit,
-  image, process, analyze, plugins; a button `.mxmb[data-mxm]`, the Process one also `data-mxproc`; ← and → between them), the tools, the cell's
-  address and value (the Cells view), Plot, then Image and Cells; `mxMenuItems(id, k)` each menu in Fiji's order and names (File: New
-  matrix…, Open a picture…, Save as › TIFF and PNG, Delete; Edit: Undo, Copy, Selection › Select all, Select none, Add to manager; Image:
-  Adjust › Brightness/Contrast… (`mxBcOpen`), Threshold… (`mxThOpen`), Size… (Resample), Properties… (`matDimsDlg`), Color
-  (`mxChanItems`), Crop…, Rename…, Transform › Flip horizontally and vertically, Rotate 90 degrees right and left, Image to results,
-  then *Kurve* (half a turn, flips with the X or Y values, Transpose), Zoom › In, Out, View 100 %, To fit, Set (`mxMagItems`' levels),
-  Lookup tables (`mxLutItems`), then *Kurve*: Axes, colour bar and grid (`mxAxItems`), Results on the image; Process: `ijProcItems`;
-  Analyze: Measure (`mxMeasure` of a selection, else the ijmeasure dialog), Analyze particles…, Set scale…, Histogram, Plot profile
-  (`mxProfile` of a line, else the ijprofile dialog), Surface plot (`plotMatrix(sid, "3d")`), Tools › ROI Manager, Scale bar…, then
-  *Kurve*: Measure a region…, Profile across a width…, Spots…, Shift between scans…), `mxSelectAll`, `mxSelectNone` (`mxSelDrawn`); the
+  rename and a right-click menu), `matMenuItems(sid)` (the cells' and tabs' right-click: Transpose, Crop, Rename and the like),
+  **Fiji's menus** (FIJI_SPEC F.1, FRAME_SPEC U.1): the window has none; while a scan is the front document the one menu bar shows
+  `MB_SCAN`, built by `mxMenuItems(id, k)` each in Fiji's order and names (`image`: Adjust (Brightness/Contrast… `mxBcOpen`, Threshold…
+  `mxThOpen`, Size…, Canvas size…), Properties… (`matDimsDlg`), Color (`mxChanItems`), Stacks, Crop…, Duplicate…, Rename…, Transform, Zoom
+  (`mxMagItems`' levels), Lookup tables (`mxLutItems`), then under *Kurve* Plot as graph (`plotMatrix`), Axes and colour bar
+  (`mxAxItems`), Show results; `process` `ijProcItems`; `analyze` (the bar's key `mxanalyze`); `plugins`; `confocal`: Objective test…, Fit spots…, Detect spots…, Measure with
+  errors…, Profile with errors…, Scan shift…; `file` and `edit` the scan's part of those two); the window's bar `.mxbar` holds the tools, the
+  cell's address and value (the Cells view), Plot, then Image and Cells; `mxSelectAll`, `mxSelectNone` (`mxSelDrawn`); the
   magnification in the title (`.mxmagt`, the fit's while fitted, written by `mxImgBar`); Fiji's keys with Shift on the image (`Shift+A`
   Select none, `Shift+T` Threshold, `Shift+X` Crop, `Shift+P` Properties; C, M, K, T, H kept; the Reader's keep is t alone),
   **the image view** (IMAGE_SPEC I.2; `mxSt`'s `view` "img"|"cells", decided at the first drawing: an image unless the sheet
@@ -2080,7 +2076,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   the matrix an analysis reads carries `disp`. The page: `ANA_FORMS.ijproc` (`#aIPm` (never a matrix made from the analysis edited:
   `matFromAna(sid, aid)`, `S.anaEdit` set by `anaDlg`), `#aIPo`, `#aIPs` with `#aIPu` (ticking it turns the σ typed into the other unit),
   `#aIPw`, `#aIPr`, `#aIPb` with `#aIPlt`, `#aIPpb`, `#aIPsm`, `#aIPcr` (Subtract background's), `#aIPk`, `#aIPq`, `#aIPv`, `#aIPl`/`#aIPh`, rows shown by `data-ipr`, `#aIPmsg` the cells σ comes to or the
-  circle's), `ijProcItems(sid)` (in Fiji's order: Smooth, Sharpen, Find edges, Find maxima…, Enhance contrast…, Binary, Math (with Macro…, Set values, and Keep the values only), FFT, Filters (Gaussian blur first, Unsharp mask among them), Image calculator… (`matArithDlg`), Subtract background…; the window's Process menu `[data-mxproc]`, Data › Matrix › Process, Analyze › Image › Process),
+  circle's), `ijProcItems(sid)` (in Fiji's order: Smooth, Sharpen, Find edges, Find maxima…, Enhance contrast…, Binary, Math (with Macro…, Set values, and Keep the values only), FFT, Filters (Gaussian blur first, Unsharp mask among them), Image calculator… (`matArithDlg`), Subtract background…; the window's Process menu `[data-mxproc]`, Process, Process),
   `ijProcRun(sid, kp)` (what needs no setting, through `anaMakeTyped`), `ijProcDlg(sid, op, mop)`, `ijProcOpen(aid, say)` (its window
   brought forward; a kind with `opensMat` opens its matrix after `anaDlg`, and `anaDone` after the worker when `S.anaOpen` names it);
   `mxFoot` says *Results of …* for an analysis's matrix); **Threshold** (I.6: in MAT `IJ_TH_METHODS` (Default, Huang, Intermodes, IsoData,
@@ -2095,7 +2091,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   ImageJ's window), `mxThOpen(sid)`, `mxThDraw`, `mxThWire`: `[data-thm]` the method or By hand, `[data-thd]` dark, `[data-thk]` the
   empty cells left out, `[data-thl]`/`[data-thh]` a range typed, `.thn` the count and level, `[data-ths]` Show in red, `[data-tha]` auto,
   reset, mask, nan); Process's `mask` op (Convert to mask: 255 in the range, 0 elsewhere; `#aIPtm`, `#aIPdk`, `#aIPsk`, a range by
-  hand in `#aIPl`/`#aIPh`; Process › Binary › Convert to mask…), Matrix › Threshold, Analyze › Image › Threshold); **Analyze
+  hand in `#aIPl`/`#aIPh`; Process › Binary › Convert to mask…), Matrix › Threshold, Image › Adjust › Threshold…); **Analyze
   Particles** (I.6: in MAT `ijWand` (Wand.autoOutline, threshold and legacy mode, 8-connected, the thresholds as floats), `ijPolyMask`
   (PolygonFiller of a traced outline), `ijFloodMask` (FloodFiller.particleAnalyzerFill: the particle's own cells, its holes out),
   `ijTracedPerim`, `ijEllipseFit` (EllipseFitter), `ijHull` (FloatPolygon.getConvexHull), `ijFeret` (Roi.getFeretValues), `ijHullArea`,
@@ -2113,7 +2109,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `#aPAc0`/`#aPAc1`, `#aPAe`, `#aPAo`, `#aPAx`, `#aPAmsg` the count as set, past 250 000 cells when worked out), `ijpaStart(sid)` (the
   sheet's threshold, else Default with a dark background), the outlines and numbers drawn by `mxOverlay` in cyan, the report's
   *Show the outlines*, *Histogram of the areas*, *Open the matrix*; the Threshold panel's *Particles…* (`[data-tha="pa"]`), Matrix ›
-  Analyze particles…, Analyze › Image › Analyze particles…);
+  Analyze particles…, Analyze › Analyze particles…);
   **Scale bar, channels, histogram** (I.7: in MAT `ijJavaInt`, `ijD2s(x, d)` (IJ.d2s: DecimalFormat half even on the double's
   exact value, a tie found from the digits past it; negative d scientific), `ijD2sSig(x, sig, max)`, `ijD2sHist` (HistogramPlot's),
   `ijRound125` (ScaleBar.Utils.round, its power of ten by `+("1e"+k)`: `Math.pow(10, -4)` is not 10⁻⁴ here), `ijDigitsStr`, `ijDigits`,
@@ -2130,8 +2126,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   every channel on clear), `matCompSet`, `matCompColours` (`IJ_CHAN`: red, green, blue, grays, cyan, magenta, yellow; one undo step),
   `mxChanItems(sid)` (Image › Color, Data › Matrix › Channels), `mxDispLine` and `mxRead` (each
   channel's value) in a composite, the PNG the composite alone; `ijHistDlg(sid)` (H on the image, its right-click, the window's Analyze ›
-  Histogram, Data › Matrix › ImageJ › Histogram…, Analyze › Image › Histogram…: `ijMeasure` over `ijmStart`'s region in single precision, `.ijhistd` with `#ijhLog`,
-  `[data-ijh]` list, copy, plot (an `ijmeasure` analysis and `ijmHist`)); Analyze › Image › Scale bar…. `tools/ref/ij_scalebar.py` →
+  Histogram, Analyze › Histogram…, Analyze › Histogram: `ijMeasure` over `ijmStart`'s region in single precision, `.ijhistd` with `#ijhLog`,
+  `[data-ijh]` list, copy, plot (an `ijmeasure` analysis and `ijmHist`)); Analyze › Scale bar…. `tools/ref/ij_scalebar.py` →
   `fixtures/ij-scalebar.json` (1620 numbers, 92 of the histogram's, 89 roundings, 680 bars, 12 composites; ref-test's
   `ijScaleBar.numbers`, `.bars`, `ijComposite.colours`, exact);
   **Axes and reading a scan** (I.8, the user's request of 08.12; after `mxImgDraw`): in MAT `matClimb(m, r, c, {k})` (from a cell to its
@@ -2180,8 +2176,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   Forms: `ANA_FORMS.ijfft` (`#aFTm`, `#aFTo`, `#aFTl`, `#aFTs`, `#aFTst`, `#aFTt`, `#aFTp`, hidden `#aFTr` and `#aFTf`, rows shown by
   `data-ftr`, `#aFTmsg`) and `ANA_FORMS.ijfdmath` (`#aFDa`, `#aFDo`, `#aFDb`, `#aFDi`, `#aFDmsg`). The page: `ijFftOf(sid)` (the FFT a
   matrix is the spectrum of), `fdPartner` (another matrix of its size not made by an analysis, else itself), `ijFftItems(sid)` (FFT,
-  Inverse FFT, FFT options…, Bandpass filter…, FD Math…, Swap quadrants: the last item of the window's Process menu and Analyze ›
-  Image › FFT), `ijFftInverse(sid)` (a spectrum's source transformed again; the selection on the spectrum or the ones kept in Selections,
+  Inverse FFT, FFT options…, Bandpass filter…, FD Math…, Swap quadrants: the last item of the window's Process menu and Process › FFT
+  ), `ijFftInverse(sid)` (a spectrum's source transformed again; the selection on the spectrum or the ones kept in Selections,
   `#ifW`, kept or taken away, `#ifP`), `ijFftRead(s, c, r)` (the readout's period in the source's unit and θ over a spectrum);
   `ijProcRun(sid, kp, kind)`. `tools/ref/ij_fft.py` (ImageJ's FFT classes again in NumPy's float32, NumPy's |FFT|² and `fftfreq`) →
   `fixtures/ij-fft.json`; ref-test's `ijFFT.<op>` and `ijFdMath.<op>` (exact), `ijFFT.numpy`, `ijFFT.axes`, `ijFFT.roundtrip`.
@@ -2326,10 +2322,10 @@ graph first, with the taskbar kept at the bottom of the screen.
   y0, x1, y1]]} drawn by `mxOverlay` on the screen alone. `matKept(s)` is what a matrix made again by its analysis keeps of its own (display,
   bars, grid, texts, threshold). The Text tool: `mxTextAt`, `mxTextType(id, {x, y | tid})` (a textarea `.mxtxin` over the image), `mxTextDlg`,
   `mxTextMenu`, `mxTextDelete`; `st.txt` the one selected, `st.txtPv` a drag's place, `S.txtO` the last look. Menus: `ijToolItems(sid, id)`,
-  `ijGelItems(sid, id)` (the window's Analyze, Data › Matrix, Analyze › Image); keys 1, 2, 3 (`mxGelFirst`, `mxGelNext`, `mxGelPlot`; `kurve.gelopt`).
+  `ijGelItems(sid, id)` (Analyze › Tools and Gels); keys 1, 2, 3 (`mxGelFirst`, `mxGelNext`, `mxGelPlot`; `kurve.gelopt`).
   `mxXYText`, `mxSaveXY`, `ijCurveFit`, `S.mxSync` with `mxSyncView`, `mxSyncPt`, `mxSyncOthers` (images open in the same units; `st.synPt` the mark).
   `tools/ref/ij_analyze2.py` → `fixtures/ij-analyze2.json`; ref-test's `ijStraighten.*`, `ijBoxCount.*`, `ijLineGraph.*`, `ijGrid.*`, `ijCalBar.*`, `ijGelLanes.*`.
-  **Image › Stacks** (FIJI_SPEC F.5, its first half): a stack is a book's matrices of one size, its slices in the book's order (`mxChans`; channels instead while the composite is on). In MAT `IJ_ZP` (`[key, ImageJ's name, prefix]`: avg, max, min, sum, sd, median), `ijFCmp` (Java's Float.compare: −0 before 0, NaN last), `ijZMedian`, `ijZProject(Zs, n, {method, start, stop, skip})` (ImageJ 1.54f's ZProjector on 32-bit slices: Average the double sum of the values with one over their count made float (doAverageFloatProjection); Max and Min from ∓Float.MAX_VALUE; Sum the float running sum; SD (n·Σv² − (Σv)²)/n from double sums, its root over n − 1 made float, 0 where not above 0; Median Arrays.sort's order, the two middle ones' float sum halved; where a slice is empty Sum, SD and Median leave the cell empty (ImageJ's NaN, 0, biased median), `skip` works them out over the slices with a value; `{z, empty, none, lost (cells whose SD sums cancel past nine digits), a, b, k, method}` or `{fail}`; the cells in any one order) and `ijZProfile(Ms, reg, {at})` (ZAxisProfiler: each slice's mean over `ijRegion`'s cells on slice `at`'s positions, FloatStatistics' double sum over the count made float; a straight line's (`kind` line) mean of `ijProfile`'s samples made float; `{mean, n, cells, region, geom}`). In ANA `IJ_ZP_CMD`, `IJ_ZP_SN`, `IJ_ZP_LAB`, `IJ_ZP_HOW`, `stackIns(ins)` (the slices, `which` "s", by `k`), `IJ_ZREGIONS` (`IJ_REGIONS` and line), `ijZRegOf`, `ijZRegText`, `ANA_KINDS.ijzproject` (`typed`, `typedWhat` "a stack", `mat`, `opensMat`, `baseOf` (*Max projection*); `p.mat` a slice, `method`, `start`, `stop`, `skip`; rows of what was done; its matrix `<PREFIX>_<book>`, the first slice's axes and lookup table; the method `run("Z Project...", …)`; notes for the empty cells and the cancelling sums) and `ANA_KINDS.ijzprofile` (`p.mat`, `region` and its edges, `pts` or a line's ends, `noise`, `t`; columns `sl`, `nm` (text), `z` (an X: the slices' positions, else `sl` is), `mean` (a Y), `sm` (its error, kMeasure's shot noise, not for a line), `n`; `report.ijz {mat, region}`). An analysis reads a stack by `a.in.stack` `{b (a book), nx, ny}` (`anaStackOf(a, p)`: the book's sheets of that size as they are now, so a slice added is read; `runAna` pushes each as `{which: "s", k, zv, zn, zu, book, mat}`, the worker job carries them; `anaSig`, `anaStale`, `anaClean`, `matFromAna` know it). The page (after `mxCompOn`): a book's `zpos` (`ZPOS_BY`: n, step with `z0` and `d` (ImageJ's voxel depth), key a header field; `name`, `unit`; `zposClean` in `matClean`), `zposKeyVal`, `zposKeyUnit`, `zposKeyName`, `zposKeys(ch)` (the fields every slice has as a differing number), `stackOf(b, s)` (`{ch, k, n, z, name, unit, by, key, auto, even, lost}`: with no `zpos` a field naming a z position taken by itself, metres in µm when X is; else the numbers), `stackLabel`, `mxStackOn(b, s)`; the strip `.mxstk` under the image (`mxStkDraw(id)` from `renderMatWin`: `[data-mxz]` prev, the slider `sl` (`.mxzsl`), next, play, `.mxzlab`), `mxStkGo(id, k)`, `mxStkStep(id, d)`, `MX_ANIM` (fps 7, bounce), `mxPlay(id, on)` (`st.play`), `mxAnimDlg` (`#anF`, `#anB`), `mxSetSliceDlg` (`#ssN`), `matAddSlice(bid)` (an empty matrix after the one shown), `ITS_METHODS`, `matOnto(s, W, H, how, empty)` (a matrix copied onto a larger size as ImageJ's Copy (center) or (top-left) places it, X and Y carried on), `matImagesToStackDlg(sid)` (`#itsN`, `#itsF` Title contains, `#itsM`, `#itsE`, `#itsK` Keep source images, ticks `[data-its]` (`itsS_<i>`), `#itsMsg`), `matImagesToStack(ids, {name, how, empty, keep})` (of one size moved into a new book, or copied with Keep or when an analysis made it; of different sizes copied; one undo step), `matStackToImages(bid)`, `matDispAll(sid)` (B&C's `[data-bca="all"]`, *All slices*), `mxStackItems(id)` (Image › Stacks in ImageJ's order, also Data › Matrix › Stacks), `ZP_KEY` (`kurve.zproj`, the last method), `stackChoices`, `stackOptsHtml`, `stackInp`, `ijzStart`, `ijzpStart` (the window's selection), `mxZProfile(id)` (Plot Z-axis profile at once), `ijzPlot`, `ijzShow`; `ANA_FORMS.ijzproject` (`#aZPm`, `#aZPa`, `#aZPb`, `#aZPo`, `#aZPk`, `#aZPmsg`) and `ANA_FORMS.ijzprofile` (`#aZFm`, `#aZFr`, `#aZFx0`…, `#aZFp`, `#aZFa`/`#aZFa2`, `#aZFb`/`#aZFb2` a line's ends, `#aZFn`, `#aZFt`, `#aZFmsg`); `matDimsDlg`'s *Slices at* (`.mdstk`: `#mdKb`, `#mdK0`, `#mdKd`, `#mdKk`, `#mdKn`, `#mdKu`, the book's `zpos` set in the same undo step); `mxDimText` begins *3/5;*; keys > or . and < or , (Alt ten) and \\ in `wireMxImg`. `tools/ref/ij_stacks.py` → `fixtures/ij-stacks.json`; ref-test's `ijZProject.<method>`, `.<method>Skip`, `ijZProfile.<region>` (exact).
+  **Image › Stacks** (FIJI_SPEC F.5, its first half): a stack is a book's matrices of one size, its slices in the book's order (`mxChans`; channels instead while the composite is on). In MAT `IJ_ZP` (`[key, ImageJ's name, prefix]`: avg, max, min, sum, sd, median), `ijFCmp` (Java's Float.compare: −0 before 0, NaN last), `ijZMedian`, `ijZProject(Zs, n, {method, start, stop, skip})` (ImageJ 1.54f's ZProjector on 32-bit slices: Average the double sum of the values with one over their count made float (doAverageFloatProjection); Max and Min from ∓Float.MAX_VALUE; Sum the float running sum; SD (n·Σv² − (Σv)²)/n from double sums, its root over n − 1 made float, 0 where not above 0; Median Arrays.sort's order, the two middle ones' float sum halved; where a slice is empty Sum, SD and Median leave the cell empty (ImageJ's NaN, 0, biased median), `skip` works them out over the slices with a value; `{z, empty, none, lost (cells whose SD sums cancel past nine digits), a, b, k, method}` or `{fail}`; the cells in any one order) and `ijZProfile(Ms, reg, {at})` (ZAxisProfiler: each slice's mean over `ijRegion`'s cells on slice `at`'s positions, FloatStatistics' double sum over the count made float; a straight line's (`kind` line) mean of `ijProfile`'s samples made float; `{mean, n, cells, region, geom}`). In ANA `IJ_ZP_CMD`, `IJ_ZP_SN`, `IJ_ZP_LAB`, `IJ_ZP_HOW`, `stackIns(ins)` (the slices, `which` "s", by `k`), `IJ_ZREGIONS` (`IJ_REGIONS` and line), `ijZRegOf`, `ijZRegText`, `ANA_KINDS.ijzproject` (`typed`, `typedWhat` "a stack", `mat`, `opensMat`, `baseOf` (*Max projection*); `p.mat` a slice, `method`, `start`, `stop`, `skip`; rows of what was done; its matrix `<PREFIX>_<book>`, the first slice's axes and lookup table; the method `run("Z Project...", …)`; notes for the empty cells and the cancelling sums) and `ANA_KINDS.ijzprofile` (`p.mat`, `region` and its edges, `pts` or a line's ends, `noise`, `t`; columns `sl`, `nm` (text), `z` (an X: the slices' positions, else `sl` is), `mean` (a Y), `sm` (its error, kMeasure's shot noise, not for a line), `n`; `report.ijz {mat, region}`). An analysis reads a stack by `a.in.stack` `{b (a book), nx, ny}` (`anaStackOf(a, p)`: the book's sheets of that size as they are now, so a slice added is read; `runAna` pushes each as `{which: "s", k, zv, zn, zu, book, mat}`, the worker job carries them; `anaSig`, `anaStale`, `anaClean`, `matFromAna` know it). The page (after `mxCompOn`): a book's `zpos` (`ZPOS_BY`: n, step with `z0` and `d` (ImageJ's voxel depth), key a header field; `name`, `unit`; `zposClean` in `matClean`), `zposKeyVal`, `zposKeyUnit`, `zposKeyName`, `zposKeys(ch)` (the fields every slice has as a differing number), `stackOf(b, s)` (`{ch, k, n, z, name, unit, by, key, auto, even, lost}`: with no `zpos` a field naming a z position taken by itself, metres in µm when X is; else the numbers), `stackLabel`, `mxStackOn(b, s)`; the strip `.mxstk` under the image (`mxStkDraw(id)` from `renderMatWin`: `[data-mxz]` prev, the slider `sl` (`.mxzsl`), next, play, `.mxzlab`), `mxStkGo(id, k)`, `mxStkStep(id, d)`, `MX_ANIM` (fps 7, bounce), `mxPlay(id, on)` (`st.play`), `mxAnimDlg` (`#anF`, `#anB`), `mxSetSliceDlg` (`#ssN`), `matAddSlice(bid)` (an empty matrix after the one shown), `ITS_METHODS`, `matOnto(s, W, H, how, empty)` (a matrix copied onto a larger size as ImageJ's Copy (center) or (top-left) places it, X and Y carried on), `matImagesToStackDlg(sid)` (`#itsN`, `#itsF` Title contains, `#itsM`, `#itsE`, `#itsK` Keep source images, ticks `[data-its]` (`itsS_<i>`), `#itsMsg`), `matImagesToStack(ids, {name, how, empty, keep})` (of one size moved into a new book, or copied with Keep or when an analysis made it; of different sizes copied; one undo step), `matStackToImages(bid)`, `matDispAll(sid)` (B&C's `[data-bca="all"]`, *All slices*), `mxStackItems(id)` (Image › Stacks in ImageJ's order, also Image › Stacks), `ZP_KEY` (`kurve.zproj`, the last method), `stackChoices`, `stackOptsHtml`, `stackInp`, `ijzStart`, `ijzpStart` (the window's selection), `mxZProfile(id)` (Plot Z-axis profile at once), `ijzPlot`, `ijzShow`; `ANA_FORMS.ijzproject` (`#aZPm`, `#aZPa`, `#aZPb`, `#aZPo`, `#aZPk`, `#aZPmsg`) and `ANA_FORMS.ijzprofile` (`#aZFm`, `#aZFr`, `#aZFx0`…, `#aZFp`, `#aZFa`/`#aZFa2`, `#aZFb`/`#aZFb2` a line's ends, `#aZFn`, `#aZFt`, `#aZFmsg`); `matDimsDlg`'s *Slices at* (`.mdstk`: `#mdKb`, `#mdK0`, `#mdKd`, `#mdKk`, `#mdKn`, `#mdKu`, the book's `zpos` set in the same undo step); `mxDimText` begins *3/5;*; keys > or . and < or , (Alt ten) and \\ in `wireMxImg`. `tools/ref/ij_stacks.py` → `fixtures/ij-stacks.json`; ref-test's `ijZProject.<method>`, `.<method>Skip`, `ijZProfile.<region>` (exact).
   **Make Montage, Reslice and Images to Stack's scaling** (FIJI_SPEC F.5, its second half): in MAT ImageJ 1.54f's resize on 32-bit images
   (v top row first) in Java's float arithmetic: `ijResize(v, W, H, W2, H2, interp)` (FloatProcessor.resize of a whole image: the
   destination's centre shifted xScale/4 when interpolating, bilinear held within 0 and W − 1.001 by `ijBilin`, bicubic `ijBicubic`, nearest
@@ -2357,13 +2353,13 @@ graph first, with the taskbar kept at the bottom of the screen.
   labels drawn over its image, white with a dark edge at each tile's foot, the font in cells, from `mxOverlay` whether or not the results are
   shown); `ANA_FORMS.ijmontage` (`#aMOm`, `#aMOc`, `#aMOr`, `#aMOs`, `#aMOa`, `#aMOb`, `#aMOi`, `#aMOw`, `#aMOf`, `#aMOl`, `#aMOe`, `#aMOmsg`)
   and `ANA_FORMS.ijreslice` (`#aRSm`, `#aRSs`, `#aRSx0`…`#aRSy1`, `#aRSa`/`#aRSa2`, `#aRSb`/`#aRSb2`, `#aRSo`, `#aRSst`, `#aRSn`, `#aRSf`, `#aRSr`,
-  `#aRSv`, `#aRSmsg`); Image › Stacks' *Make montage…* and *Reslice…* after Stack to images, also Analyze › Image › Stacks. Images to Stack's
+  `#aRSv`, `#aRSmsg`); Image › Stacks' *Make montage…* and *Reslice…* after Stack to images, also Image › Stacks. Images to Stack's
   `ITS_METHODS` grow `small` and `large` (Scale (smallest), Scale (largest); `itsSize(ss, how)`, `#itsB` Bicubic interpolation shown for them),
   `matScaled(s, W, H, interp)` (ImageJ's resize over the matrix's own X and Y). `tools/ref/ij_montage.py` → `fixtures/ij-montage.json` (252
   resizes, 20 montages, 66 reslices on 6 images); ref-test's `ijResize.<interp>`, `ijResizeAvg.<interp>`, `ijMontage.cells`, `.tiles`,
   `ijReslice.<start|line>`, `ijReslice.refused` (exact).
-  `matDataItems` (Data › Matrix: New, From columns, From a picture, Open, then the matrix in front's, `matFront`),
-  `matPlotItems` (Plot › Plot a matrix). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
+  `matDataItems` (Data › Matrix: New matrix…, From columns…, From XYZ points…, From picture…, Open; what is done to one is in the
+  scan's menus). The graph: `plotCfg` forces the heat layout while `plot.mat` names a matrix;
   `buildPlot` draws it with no column (`MAT`: `ps` from its names, no points, `matViewOf` the zoom in its X units or
   the extent, `matExtent`), `matMapSvg` (each pixel the cell holding it, `matCellAt`, or bilinear between centres for
   filled contours and lines; at the screen's pixels, 1200 a side, 2400 in an export; memoised by `heatMemo`; the
@@ -2448,7 +2444,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   (`plotMatrix(…, "image")`); `matPut` refuses a sheet with `ana`; `matClean` keeps `ana`, `anaClean` a string `out.mat`; `anaCut`
   makes the matrix ordinary, `anaDelete` removes its book. Forms `#aPm`, `#aPd0`/`#aPd1`, `#aPl`, `#aPg`, `#aPn`, `#aPs`,
   `#aPr0`/`#aPr1`, `#aPa`, `#aPe`; `#aGx`, `#aGy`, `#aGz`, `#aGm`, `#aGs`, `#aGr`, `#aGnx`/`#aGny`, `#aGx0`… Analyze › Calculus ›
-  Interpolate…, Data › Matrix › From scattered X, Y, Z…. **5.4**: `analytic(y, N)` (scipy.signal.hilbert), `gradientV` (numpy.gradient),
+  Interpolate…, Data › Matrix › From XYZ points…. **5.4**: `analytic(y, N)` (scipy.signal.hilbert), `gradientV` (numpy.gradient),
   `extremaIdx(y, order, lower)` (argrelextrema, ends clipped), `envelope(x, y, {out, order, join, pad})` (`env` about the mean, `phase`,
   `freq`, `imag`, or `upper`/`lower`/`mean` through `interp1`); in PIPE `ENV_OUTS`, `ENV_JOINS`; step `env` (`dep`). **5.5**:
   `stft(y, fs, {win (tukey, α 0.25), wpar, nseg, over (⌊nseg/8⌋), nfft, detrend, scaling, mode "psd"|"magnitude"})` →
@@ -2471,8 +2467,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `lowessY`. Kinds `integ` (`x0`, `x1`; `trap`, `etrap`, `simp`, `esimp`, `abs`, `cen`, `n`) and `between` (`what`, `val`, `cx`), forms
   `#aIr0`/`#aIr1`; Smooth's `lowess`/`loess` (`frac`, `it`, `smLocal`; fitted at points a hundredth of X's range apart at most, a tenth of the fraction's share when
   smaller, as R's `delta`; its band check on the band and the neighbours scaled to 60 points together, with no robust rounds); `fitIntegral(f, a, b)` (through `fitView`, the error by
-  central differences through the covariance) and `fitIntegralDlg` (Analyze › Fit › Integrate the fitted curve…: `#fiA`, `#fiB`,
-  `#fiOut`; a log line and a toast with Copy). Analyze › Calculus › Integrate as an analysis…, Area between two curves….
+  central differences through the covariance) and `fitIntegralDlg` (Analyze › Fit tools › Integrate fit…: `#fiA`, `#fiB`,
+  `#fiOut`; a log line and a toast with Copy). Analyze › Calculus › Definite integral…, Area between two curves….
 - **Many variables** (MULTI_SPEC, wave 6): the pure `==MV:START/END==` block (after SIG; loaded by the compute worker,
   `tools/ref/run.mjs`, `tools/mv-test.mjs`). **6.2**: `MV_LAYOUTS` (`cols`, `curves`), `MV_SCALES` (`unit`, `none`, `pareto`),
   `mvLayout(p)`, `mvScaleOf(p)` (unit for columns, centred for curves unless chosen), `mvScaleWord`, `mvAnd`, `mvGrp`, `mvAt` (a
@@ -2548,8 +2544,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `sx`, `sy`, `sl` the scores; `pobs`, `pp<k>` the predictions; `report.pls {A, used, lay, q, ynames, curves, vids, npred, rows, prow,
   two}`). `anaPts` and the worker carry `sv`, `svn`, `svu`; `anaSig` reads the series. Page: `mvFormHtml`'s `noGroups`,
   `ANA_FORMS.pls` (`#aPy` with `aPy_<id>` ticks, the last column ticked by default, `#aPs` how many curves have a value, `#aPa`,
-  `#aPk`, `#aPm`, `#aPc`, `#aPf`), `plsPlot(id, "mp"|"rmse"|"coef"|"vip"|"scores")`. Analyze › Statistics › Multivariate › PLS
-  regression…, and Analyze › Fit › PLS regression….
+  `#aPk`, `#aPm`, `#aPc`, `#aPf`), `plsPlot(id, "mp"|"rmse"|"coef"|"vip"|"scores")`. Analyze › Regression › PLS regression…
+  , and Analyze › Regression › PLS regression….
 - **3D graphs** (PLOT2_SPEC 7.8, `ux/spec/D3_SPEC.md`): the pure `==D3:START/END==` block (after MV; loaded by `tools/ref/run.mjs`):
   `D3_AZ` (−60), `D3_EL` (30), `D3_ASP` (1, 1, 0.75), `D3_DIST` (3), `d3Basis(az, el)` (the screen's right `r`, up `u` and towards the
   viewer `e`, the rows of Rx(el − 90°)·Rz(−az − 90°)), `d3Frame(o, L, T, pw, ph)` (`o` {az, el, persp, asp, rx, ry, rz}: the box's half sizes
@@ -2585,7 +2581,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   plot's pointerdown starts `S.d3drag` on a 3D graph in the tools that read or zoom, its pointerup saves the turn or, a second click within
   450 ms, the first view; the wheel does nothing there; `graphKey`'s arrows turn it 5° (Shift 15°) as a drag would, 0 the first view;
   `onGraphDouble` the first view. `plotCfg` keeps a matrix's layout `3d`; `MAT_KINDS`' *A 3D surface* (`plotMatrix(sid, "3d")`, the matrix
-  window's Plot button, Plot › Plot a matrix), the map's *A 3D surface*; the Format pane's Layout page (`#pdD3az`, `#pdD3el`, `#pdD3s`,
+  window's Plot button, Image › Plot as graph), the map's *A 3D surface*; the Format pane's Layout page (`#pdD3az`, `#pdD3el`, `#pdD3s`,
   `#pdD3f`, `#pdD3c`, `#pdD3b`, `#pdD3g`, `#pdD3p`; `pdSet`'s `d3.` paths), the layout list offering 3D for any graph (7.8b); `d3` in
   `FMT_KEYS`, `z` in `AX_ALL` (`ax.z` its title and typed range), `AXN`, `helpFor` (`d3`). `graphDrawable()` (a matrix or points) is what the
   exports, *Copy the graph as a picture* and a graph's ⋯ menu ask (they asked the active column's points, so a matrix's graph could not be
@@ -2624,7 +2620,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `PSU_KROLES` X, Y, Z or X, Y); one rule for a kind's type and layout, `psuType(k)` and `psuLayout(k)` (a layout's own, `3d` for the 3D
   kinds, none for a plot type), read by the preview, `psuApply`, `psuTrellis` and `psuSetGraph`; `psuTm(st)` (a column marked for a
   curve's third column is its Z where the kind has a Z, a map's or a 3D graph's, else its colour; the grid and `tmOn` read it: ticking Z
-  for a 3D kind had marked a colour). Plot › Plot the selected columns' *3D points* (`d3From(cids)`: each two columns a curve and its
+  for a 3D kind had marked a colour). Plot › Plot selected' *3D points* (`d3From(cids)`: each two columns a curve and its
   height, else Plot setup on the kind) and, with several, *3D waterfall*.
 - **Worksheet** (`renderWs`, `setupWs`): a spreadsheet grid as in Excel, with Origin's label
   rows. Columns have fixed widths (`WS_W`, 100 px; `p.wsw[colId]` when dragged or autofitted by
@@ -2664,7 +2660,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `UNDO_BYID`, merged constant by constant across tabs in `mergeProj`): `CONST_NAME`, `constList`,
   `constById`, `constByName`, `constNameWhy` (a column's letters, a cell, x, i, y, a built-in name, taken),
   `constClean` (in `migrate`), `constReaders`, `constTxt` (a value with every digit it has and none it
-  has not), `constDlg` (Data › Constants…: `#kRows` rows `#kN_<i>`, `#kV_<i>`, `#kU_<i>`, `#kT_<i>`,
+  has not), `constDlg` (Data › Columns › Constants…: `#kRows` rows `#kN_<i>`, `#kV_<i>`, `#kU_<i>`, `#kT_<i>`,
   `[data-kdel]` (a constant in use deleted by a second press, `#kHint` saying who reads it), `#kAdd`;
   Done refused while a row is wrong), `setConsts(list)` (one undo step, a log line naming each change,
   the formulas worked out again); the report's Method lists the column formulas and the constants
@@ -2680,7 +2676,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   text is copied, Ctrl swaps the two; a double click fills down as far as the column beside
   goes; Ctrl+D and Ctrl+R copy the first row or column. Computed cells are never written, nor
   values while the raw data is locked (one undo entry); labels fill right. **The Fill dialog** (`openFillDlg(kind,
-  {col})`: a column's Fill column with, a cell's Fill (`fillMenuItems`), Data › Fill; it is
+  {col})`: a column's Fill column with, a cell's Fill (`fillMenuItems`), Edit › Fill; it is
   not on the bar, since a fill is done to a column): `FILL_KINDS` (series, growth series, evenly between two values, row
   numbers, repeat a list, random numbers with `FILL_DIST`, continue the trend), where
   (`fillTarget`: the selection, or the rows of the longest column; a column holding values
@@ -2779,7 +2775,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   id], rows:[data row]}`, in `UNDO_KEYS`), a view only (hidden values are plotted, fitted and
   exported). `wsHideOf(p)` (cleaned of what is gone), `wsHideCols`, `wsShowCols(ids|null)`,
   `wsHideRows`, `wsShowRows(rows|null)`, `wsHideSave` (one undo entry, a log line, a toast with
-  Undo), `hideItems()` (Data › Hide and show, the cell and row menus; the column menu has Hide,
+  Undo), `hideItems()` (Data › Hide, the cell and row menus; the column menu has Hide,
   Show beside it, Show every). A hidden column stays in `wsModel`'s columns as
   `{hidden:true, w:WS_HIDW}`, a 6 px marked strip (`th.ch.hidc`, `td.hid`) so the letters keep
   their places; `wsMove` and `wsSelect` step over it (`wsVisCol`), and a double click on it shows
@@ -3068,7 +3064,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   show or hide) toggles the column on the graph in front, and with no graph on the desk (none,
   or the one in front closed) plots it on a graph of its own, never beside a closed graph's curves.
   `plotItems(cids)` is the menu (PLOT_TYPES, panels, offset, heat map, Add to a graph), from
-  the worksheet's `#wsPlotBtn`, Plot › Plot the selected columns, the cell menu and the
+  the worksheet's `#wsPlotBtn`, Plot › Plot selected, the cell menu and the
   column menu (`wsSelColIds`, `plotTargets(cid)`); its first item is **Plot setup…**:
   `openPlotDlg(cids)` (also first in Plot, and what `#wsPlotBtn` opens when nothing plottable
   is selected), as Origin's Plot Setup (`ux/spec/PLOT_SPEC.md` slices 2 and 7; `.psu`, the sheet
@@ -3138,7 +3134,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `histogramCols`. The column menu's *Plot against* has *Its row number* (`setXOf(id, "row")`).
   **On a graph** (PLOT_SPEC slice 3, Origin's Layer Contents): `openPlotDlg(null, {gid})`, from
   `plotsOf(gid)` (*What it plots…* in the graph's ⋯ menu, a panel's `figPanelItems`, the plot's
-  right-click `graphMenuItems`, Plot › What this graph plots…; not a figure itself): the title
+  right-click `graphMenuItems`, Plot › Graph contents…; not a figure itself): the title
   *What Graph 1 plots*, `psuFromGraph(g)` the graph's curves with their ranges, axes, labels,
   colour and size and the marks they make, no kind chosen (`st.kind` null: each curve keeps its
   type, the gallery checked only when one is picked; the histogram card disabled), no Into but
@@ -3262,32 +3258,35 @@ graph first, with the taskbar kept at the bottom of the screen.
   with its panels inside.
 - **Tools and menus**: `TOOL_GROUPS` lists every op by kind; `toolMenuItems({col, at})` is
   the menu the History's "+" and Step buttons open, one submenu per group (a group of one
-  tool stays a plain item); `dataMenu` (with Clean, Baseline and Transform), `plotMenu`
-  (with View), `analyzeMenu` (Fit, Peaks, Integrate, Signal processing, Calculus, Statistics,
-  and Spectroscopy, `spectroscopyItems`), `figureMenu` and `publishMenu` (`exportItems()` and the
-  two copies) build the menu bar (and the graph window's bar), each a short
-  list of kinds with the tools in submenus (DESIGN.md, Menus and the toolbar; `tools/ux/menucheck.py`
-  compares a crawl of them with `ux/spec/menus-after.txt`). Items that cannot apply are left out
-  (Fit every column… with one column, Batch results without a batch, the second axes' pages while
-  they are off). `sortViewItems(ci)` is Data › Sort the view and the cell
-  menu's; Edit's Copy, Paste (`wsPasteMenu`), Clear and Find act on the worksheet. The menu bar
+  tool stays a plain item); `dataMenu` (Sheets, Columns `columnsMenuItems`, Sort, Filter…; Subtract baseline…, Clean, Transform, Calibrate; Reshape; Matrix), `plotMenu`,
+  `analyzeMenu` (Curve fit…, Peak fit…, Fit tools, Regression; Find peaks…, Integrate…; Signal processing, Calculus, Statistics, Spectroscopy
+  `spectroscopyItems`; `anaIt(kind)` an analysis's item, its name the kind's label), `figureMenu`, `exportItems()` (Export, with *Copy graph* and *Copy
+  results*). **The menu bar** (FRAME_SPEC U.1): `MB_DOC` and `MB_SCAN` (`[[key, name]]`), `scanWin()` (the scan's window when it is the
+  front document, by `docWinIds` and z; `MB_AS` puts another in its place while a list is built), `barKind()` "doc"|"scan",
+  `renderMenuBar()` (from `applyWins`: the buttons written again only when the kind changes, an open menu closed), `wireMenuBar()` (listeners on
+  the bar, once), `menuItems(key)` each list (File, Edit, Window and Help are one menu in both sets, File and Edit with the
+  scan's part). `tools/ux/menucheck.py` compares a crawl of both sets with `ux/spec/menus-after.txt` (`--write` writes it afresh);
+  `tools/ux/words.mjs` measures the lists (names, lengths, repeats, depth), `tools/ux/paths.mjs` looks up every *Menu › Item* that Help, a message or a
+  tooltip names, `tools/ux/find.mjs` types 122 words people use into the search and says which command answers (`--held` a second list, not to be tuned to).
+  A label is a name of two or three words, 28 characters at most, with an ellipsis when a dialog follows; what it does more is its tooltip. `sortViewItems(ci)`
+  is Data › Sort and the cell menu's; Edit's Copy, Paste (`wsPasteMenu`), Clear, Fill and Find act on the worksheet. The menu bar
   moves to another menu only after the pointer rests 150 ms on its name.
   **Find a command** (Ctrl+K in the global key handler, Help › Find a command…; `#cmdkModal`, a
-  modal through `openModal` with `_cancel`): `cmdkIndex()` walks `menuItems(k)` for every menu of
-  `CMDK_MENUS` (with its icon) to three levels, leaving out separators, headings, swatch rows and
-  disabled submenus, each entry `{top, icon, path, label, op, run, kbd, title, kw (DOC_KW[op];
-  `toolItem` returns its `op`), checked, enabled}`; `cmdkTerms(q)` the words typed, a phrase of
-  `CMDK_SYN` (`CMDK_PHRASES`) kept whole; `cmdkScore(it, words, spare)` (the name's start 12, a
-  word's start 9, anywhere 6, a word for it in the name 8 (`cmdkSynOf`, the groups of
-  `CMDK_SYN`; 9 when its search words have the word typed), the menu's words or a word for them 3, the step's search words 2, the tooltip 1; a
-  word of one or two letters only at a word's start; +1 enabled, +2 a step; `spare` words may be
-  missing, 1 when nothing has them all); `renderCmdk` (Recent from `kurve.cmdk`, `cmdkRecent`/
+  modal through `openModal` with `_cancel`): `cmdkIndex()` walks both sets, the front document's first, each command once
+  (its top menu, path and name; the scan's *Analyze (scan)*), to three levels, leaving out separators, headings and swatch rows, each entry `{top, icon, path, label, op, run,
+  kbd, title, kw (DOC_KW[op]; `toolItem` returns its `op`), checked, enabled, why, front}`; a scan's commands are there with no scan too, greyed, built on a stub matrix, and
+  run with a graph in front they bring the scan forward; `cmdkTerms(q)` the words typed, a phrase of
+  `CMDK_SYN` (`CMDK_PHRASES`) kept whole; `cmdkScore(it, words, spare)` (what people call it: `CMDK_SAY[name]` or
+  `CMDK_SAY["Menu › name"]`, `cmdkSay`, the whole phrase 40, begun 16; the name itself 45, its beginning 20; then word by word: the name's start 12, a word's start 9, a
+  word of what it is called 8 (10 the whole), the submenu it is in 7, anywhere 6, a synonym in the name 8 (`cmdkSynOf`, `CMDK_SYN`), the menu's words 3, the step's search
+  words 2, the tooltip 1; a word of one or two letters only at a word's start; +12 the front document's, +1 enabled, +2 a step; `spare` words may be missing);
+  `renderCmdk` (Recent from `kurve.cmdk`, `cmdkRecent`/
   `cmdkRemember`, else six to start; else the best 40 grouped by menu in the order of each
   group's best, `cmdkMark` bolds the words, `.syn` says "matches <word>" or the tooltip,
-  disabled ones `.off` titled Not available now), `cmdkHi` (the highlight, `aria-activedescendant`,
+  disabled ones `.off` titled *Not available now*, or *Needs a scan or a matrix*), `cmdkHi` (the highlight, `aria-activedescendant`,
   scrolled by hand), `cmdkMove` (↑/↓ and PageUp/PageDown over the disabled), `cmdkRun` (remembers,
   closes, then runs on a timer, an error logged and toasted), `setupCmdk` (Ctrl+K inside closes;
-  a press on the backdrop closes). `tools/ux/terms.py` leaves `CMDK_SYN` out: it is what people
+  a press on the backdrop closes). `tools/ux/terms.py` leaves `CMDK_SAY` and `CMDK_SYN` out: it is what people
   type, not what Kurve says.
   `openTool(op, {col, at, p})` opens the Tool window with a pending step (ops without settings
   are added at once by `addPipeStep`); `renderTool` shows the target spectrum, its **Input** (the
@@ -3344,8 +3343,8 @@ graph first, with the taskbar kept at the bottom of the screen.
 - **Python** was removed (round 6, the user's request): no window, menu item, worker or Pyodide.
   A project made with it keeps each Python step as a stored result (see the pipeline's
   `python` op); nothing can run code.
-- **Preferences** (`openPrefs`, `#prefModal`, the gear `#prefBtn`, File and Edit ›
-  Preferences…, Ctrl+,; as the design system's: History, Appearance with Theme Light, Dark,
+- **Preferences** (`openPrefs`, `#prefModal`, the gear `#prefBtn`, File and File › Preferences…
+  , Ctrl+,; as the design system's: History, Appearance with Theme Light, Dark,
   System and Style, Animations, Graphs (*Link the X zoom of graphs*, `#prLinkX`, `setLinkX`, off
   by default; 25.11), Typing text, After an import, Errors; each switch's explanation
   its tooltip, Done alone in the footer): `PREF_DEF` (`history`, `anim`, `flowAuto`, `notify`), `prefGet(k)`/`prefSet(k, v)`
@@ -3423,8 +3422,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   peak**, `#pfAddMode`, is the Add peak pointer mode, which left the toolbar), 3 Fit; both fits have
   an *On the graph* group (`fitResidHtml(peaks)`, `.fitshow`: the residuals `#fitResid`, the
   confidence band `#fitBandC` (`bandConf`), the prediction band `#fitBandP` (`bandPred`), and
-  for a peak fit each fitted peak shaded `#fitPkFill` (`series.__peaks.fill`)), also Analyze ›
-  Fit; for the residuals `residOn(cfg,
+  for a peak fit each fitted peak shaded `#fitPkFill` (`series.__peaks.fill`)), also Analyze › Curve fit…
+  ; for the residuals `residOn(cfg,
   fit)` is every reader's door (`resid` true or false by hand; "auto" or missing: on for a peak
   fit, off for a curve fit; `residHint()` the fit the window is set to make); then the
   confidence level and *In the results* (`rShowHtml`, see the residuals above). The curve
@@ -3561,7 +3560,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `detCurve(kind, xu)` the fitted curve for that X unit, memoised in `DCMEMO`); `bandEff(q, ec)` a
   window's efficiency, typed or the curve's at its centre (`from`, the field's greyed placeholder and
   its tooltip); a window wider than 1.3 times the resolution curve there is marked (`.warnc`, "two
-  lines?"). `detCalDlg(kind)` (Analyze › Spectroscopy › Detector › Efficiency against energy…,
+  lines?"). `detCalDlg(kind)` (Analyze › Spectroscopy › Efficiency curve…,
   Resolution against energy…): `formDlg` with a table of points (`#dcRows`, `data-dci`/`data-dck`,
   `data-dcdel`), `#dcAdd`, `#dcFrom` (efficiency: the counted windows with their emission and the
   source's activity `#dcAct`, ε = N ÷ (A·t·I); resolution: the windows' FWHM and the fitted peaks'),
@@ -3587,7 +3586,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   spectrum (`looksLikeSpectrum(c)`: 50 points or more, in order, evenly spaced, a band at least
   five times the noise; the same test gates *Label the peak at…* on a curve and the statistics'
   spectral measures) (`autoOverview`, off per browser under
-  `kurve.ovAuto`), from Analyze › Spectroscopy › Overview of the spectrum…, and from a raw box in the History.
+  `kurve.ovAuto`), from Analyze › Spectroscopy › Spectrum overview…, and from a raw box in the History.
 - **Reading values** (the `readers` module after `MODE_HINT`; DESIGN.md, Menus and the toolbar):
   two pointer modes, `reader` and `cross`. `readerCurves()` (the curves drawn, their points on
   screen), `readerNear(px, py, maxd)`, `rdPin(hit, say)`, `rdStep(dk, dc)` (along a curve, between
@@ -3832,8 +3831,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   "Untitled analysis"),
   `uniqueProjName(nm, except)` (every new project; imports that rename an untitled one),
   `batchProjName(names)` (what the files' names share, or "first to last"); `switchProject`
-  (the list's run) toasts what is in the project. **Bringing in** (File › Copy from
-  another project…, the Explorer's project menu, `bringInDlg(gid)`, `bringIn(groups, onto, gid)`): `copySpectra(q, cids)`
+  (the list's run) toasts what is in the project. **Bringing in** (File › Import from project…
+  , the Explorer's project menu, `bringInDlg(gid)`, `bringIn(groups, onto, gid)`): `copySpectra(q, cids)`
   copies chosen spectra with their sources and what their steps read (`stepReads`, from each
   op's `deps`), their X (nearest left of the root) and error columns, with new column and step
   ids (`ref`, `cols`, `reads`, `readSigs` remapped), a computed column as values, and
@@ -3846,12 +3845,12 @@ graph first, with the taskbar kept at the bottom of the screen.
   saved, by, fp, project, comments, extra}` (`pfDoc(pid)`: the project as stored without its id, each
   column of 256 values or more that `idbPack` packs written `{$f64: base64 of the Float64Array, n}`
   by `pfPackCol`, `pfB64`; the threads with their ids, `pfComments`; `extra` `{}`, kept for later);
-  `pfGzip`, `pfCanWrite`. `saveProjectFile(copy)` (File › Save to a file…, Ctrl+S; Save a copy to a
+  `pfGzip`, `pfCanWrite`. `saveProjectFile(copy)` (File › Save project…, Ctrl+S; Save a copy to a
   file…, Ctrl+Shift+S): `flushEdits`, `fpSettle`, then with `showSaveFilePicker` (and not the
   claude.ai runtime) the picker the first time and the handle again after (`PF_HANDLES`, per
   project for the session; a write refused forgets it and asks again, once; a cancel is nothing),
   else `saveFile` (a download); `pfMark(pid, name)` saves `p.file {name, at}` (not in `UNDO_KEYS`;
-  the project field's tooltip). `backupProjects()` (File › Back up every project…): `{format:
+  the project field's tooltip). `backupProjects()` (File › Back up all projects…): `{format:
   "kurve-backup", fv, saved, projects:[docs]}`. Opening: `pickProjectFile` (`#projFileIn`),
   `isProjFile` (a name ending `.kurve`: `#fileIn`, `readFileIn` and the drop send it here),
   `openProjectFile(f)`: `pfRead` (the gzip's magic, inflated by `DecompressionStream` and counted,
@@ -4155,7 +4154,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `catXs()` the graph's X values, `catNamesDlg()` (a field each, 60 values at most, else a toast;
   one undo step through `setAxisKeys`, a log line), from the X axis's menu (ticked while set) and
   *Columns*.
-  **Histograms**: `histogramCols(cids)` (Plot › Plot the selected columns › Histogram, Analyze › Statistics › Histogram (the selected
+  **Histograms**: `histogramCols(cids)` (Plot › Plot selected › Statistical › Histogram, Analyze › Statistics › Descriptive › Histogram (the selected
   columns, or the active one), a spectrum's right-click; one undo entry) makes `Histogram of …`, a spectrum derived
   from each column's final data with a `hist` step, each on a graph of its own, several in a
   figure; `editHistStep(cid)` opens the step in the History (right-click Histogram bins…).
@@ -4345,7 +4344,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `openFontPicker(btn, cur, pick, opt)` lists them by kind, each in its own face
   (`loadFontPreviews`: subsets named `KP <family>`), with search, a name box and, where the
   browser allows, this computer's fonts (`queryLocalFonts`). The graph's font is
-  `fontFam`/`fontName` and `font` (a scale); `fontMenuItems` is Figure › Font.
+  `fontFam`/`fontName` and `font` (a scale); `fontMenuItems` is Figure › Text.
   **Colours**: `openColorPicker(btn, cur, onInput, onDone, opt)` (a saturation/value square
   and hue strip drawn in CSS, hex, Kurve's colours, recent ones in `kurve.colors`, an eye
   dropper; `onInput` at most once a frame while dragging), `colorBtn`. **Text bars**:
@@ -4418,7 +4417,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   per-browser library (`fmtLib`, `fmtLibSave`, under `kurve.formats`); `saveFormatAs` asks
   which (the project by default when the store is shared), `renameFormat`, `copyFormat`,
   `deleteFormat`, `allFormats()`; `useFormat(f, every)` gives one to the graph or every
-  graph, `formatMenuItems` lists them by group (Figure › Saved styles, and the Format pane's
+  graph, `formatMenuItems` lists them by group (Figure › Styles, and the Format pane's
   More…), and the Format pane's Saved styles button opens them as a gallery
   (`openStyleGallery(btn, apply, src)`, `.fpick.sgalpick`: the graph drawn in each,
   `styleCard(f, base)` through `withGraph`, one a frame; hovered or focused, the graph shows it;
@@ -4443,7 +4442,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `extra`; what is missing in words), `tplFindRef(y, name)` (a column read beside a Y: that name on its sheet, nearest, the right
   first), `tplPlotOf(P, cs, extra)` (`{ids, pl}` a panel's settings for those columns), `plotIntoTemplate(t, cids)` (a missing
   part said by `confirmDlg` with *Plot what there is*; one panel through `plotCols(ids, {base: pl, undo, note})`; a figure's graphs
-  and the figure in one save and undo step), `templateItems(cids)` (Plot › Templates, the worksheet's Plot › Into a template),
+  and the figure in one save and undo step), `templateItems(cids)` (Plot › Templates, the worksheet's Plot › Into template),
   `tplManageItems()` (Rename, the default, Keep it in this browser too / Put it in this project, Delete). `plotCols` takes a
   kind's default template for a new graph (its curves in the template's order; `o.base` and `o.into` skip it). Plot setup's Kind
   gallery has a row of the project's and one of this browser's (`data-pk="tpl:<id>"`, `data-ptpl`; `tplOfKind`, the preview by
@@ -4572,7 +4571,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   side on hover (after 110 ms, with the same grace leaving it), on a click, or with →; ← and
   Escape close it (`buildMenu`, `openSub`, `closeSubs`, `menuOpen.subs`). A menu with a
   search box (`opt.search`) searches every submenu and lists the matches flat with their path;
-  `menuItems(name)` defines the menu bar and the graph window's bar. `openModal`/`closeModal` make everything behind a
+  `menuItems(name)` defines the menu bar's lists. `openModal`/`closeModal` make everything behind a
   dialog inert, trap Tab, route Escape to the dialog's `_cancel`, and return focus; the import
   wizard, `confirmDlg` and `formDlg` use them. A font or colour picker
   open over a dialog keeps Escape and Tab for itself: the modal key handler looks at
@@ -4757,7 +4756,7 @@ and the preview at once, one unticked, a row dragged by its grip and moved by Al
 range in its own row, What it plots… showing the same rows). `fft.mjs` Process › FFT's (FIJI_SPEC F.2: the NV scan's power spectrum
 from the window's Process menu, numbered in cycles per µm, a period read off it, inverted back to the scan, an oval round its
 middle kept (a low pass), the Bandpass filter through its dialog, the scan correlated with itself at no offset, Swap quadrants
-undone, a cell typed over followed, a reload; Analyze › Image › FFT's options, a matrix not a power of two padded; 390 px). `fijimenus.mjs`
+undone, a cell typed over followed, a reload; Process › FFT's options, a matrix not a power of two padded; 390 px). `fijimenus.mjs`
 Fiji's menus on the matrix window (FIJI_SPEC F.1: the NV scan's window, its five menus and their items in Fiji's order, the tools in
 Fiji's order, the magnification in the title, Zoom, Brightness/Contrast, Threshold, a lookup table, Select all and none, the ROI
 Manager, Measure, FFT, Save as TIFF and Surface plot through the menus, the Shift keys, the old buttons' commands in Data › Matrix, every
@@ -4765,7 +4764,7 @@ item of the five menus clicked once; the bar one row at 1600, 1440 and 1024 px, 
 Binary's (FIJI_SPEC F.3: the NV scan's Binary commands waiting for a mask, a threshold set by Image › Adjust, Make binary from it,
 Watershed, Fill holes, Outline, Skeletonize, Erode, Open, Close, the distance map, ultimate points and Voronoi each the cells ijBinary
 gives, Binary Options with Do and a 32-bit output kept in the browser, Median… with its radius, undo, a cell of the scan typed over
-followed through the mask to the watershed, a reload; Convert to mask… from Analyze › Image with Black background off; 1024 and 390 px).
+followed through the mask to the watershed, a reload; Convert to mask… from Analyze with Black background off; 1024 and 390 px).
 `process.mjs` the rest of Process's (FIJI_SPEC F.4a: the NV scan's Process, Noise, Shadows, Math and Filters in Fiji's order, Salt and
 pepper waiting on counts, AND… taking the scan as 16-bit and waiting on a noisy copy, Remove outliers… with a refusal, seeded noise the
 same twice and its macro, Add noise, Despeckle, NaN background… then Remove NaNs…, Shadows › North, Convolve… refusing an even kernel and
@@ -4844,7 +4843,7 @@ section to it for each report fixed.
 the pointer and keys (typing junk into cells and fields, sizing columns and rows, zooming, every
 pointer tool, wandering the menus and right-click menus, dialogs answered at random, windows
 dragged, resized, maximised and minimised, the dock, undo bursts, Find a command, examples, files
-imported, screen sizes, the theme, a sheet's own window, a matrix made, typed into and changed, Analyze › Fit's, Signal processing's,
+imported, screen sizes, the theme, a sheet's own window, a matrix made, typed into and changed, Analyze › Curve fit…'s, Signal processing's,
 Calculus' and Statistics › Multivariate's dialogs with their lists and ticks changed at random and run or left, their tools' steps kept or cancelled, coffee breaks), sampling
 memory, page elements, listeners, lag, long tasks and storage every 30 s into a CSV, and at the end reloading and comparing
 every project; run it for a long while (40 minutes) after touching windows, storage or rendering. `BIAS=text` makes the
@@ -4884,7 +4883,7 @@ residuals, Find X/Y, a refusal, the axis made linear again). Slice 8: a formula 
 measured, refused and measured again by Guess; a constraint read as typed, the follower in the
 grid and fitted with its error carried, Results' row, a refusal by the box and by Fit, a model
 change clearing them, two decays kept in order, 1 iteration, a reload. Slice 9: the menu, saved
-in the browser and the project (one undo step), used again and undone, Analyze › Fit's list,
+in the browser and the project (one undo step), used again and undone, Analyze › Curve fit…'s list,
 deleted and back; following set at once, a mask change refitted with a log line, one undo taking
 both back, a refit that cannot be made said in the notes. Slice 10: the editor's refusals (a start,
 a derived value), a function saved with its category, formula start, meaning, constraints and
@@ -4949,17 +4948,17 @@ the profile plot, a refusal, a reload, no id twice in any kind's dialog), and 2.
 sizes and the size for a power against powerAt, Cohen's d, the power curve and its undo, the exact binomial test, a refusal, a
 reload), and 2.12 (Groups and Positive offered, each area, SE, interval, Youden's point and the comparison against rocTest
 and rocCompare, the curve with the diagonal, a lower score positive, a third group refused, a reload), and FIT2_SPEC 4.2
-(Analyze › Fit's doors, the Weights list, a weighted fit's coefficients, VIFs, condition number, each row's influence and a
+(Analyze › Curve fit…'s doors, the Weights list, a weighted fit's coefficients, VIFs, condition number, each row's influence and a
 row predicted against linModel and lmPredict, the planted outlier's Cook's distance, the partial residual figure and its undo,
 best subsets ordered by BIC against bestSubsets, Fit one of them…, 21 columns refused, a reload), and 4.3 (the doors, every
 model offered by kind, four models' χ², AICc and weights against fitByDesc and fitCompare, the nested pair's F test, no
 verdict, the fit on screen offered first, followed after a value typed, data sets with every parameter and the centre alone
 shared, refusals, a reload), and 4.8 (the linear model's bootstrap through its dialog, its errors and intervals on the sheet
-as the kind gives them with that seed, the report's section and method, followed, a reload), and 4.4 (Analyze › Fit's Surface
+as the kind gives them with that seed, the report's section and method, followed, a reload), and 4.4 (Analyze › Curve fit…'s Surface
 fit…, X, Y and Z from their roles and one column twice refused, a paraboloid's coefficients, errors and units against surfFit,
 the fitted surface as a matrix and its map in one undo step, the residual map, followed, a formula's parameters listed as typed
 and a fixed one refused without a value, a turned Gaussian from a matrix, its residuals as a matrix, the matrix deleted, a
-reload), and 4.5 (Analyze › Fit's Implicit fit…, X and Y from their roles and one column for both refused, a circle's and an
+reload), and 4.5 (Analyze › Curve fit…'s Implicit fit…, X and Y from their roles and one column for both refused, a circle's and an
 ellipse's parameters listed, an ellipse's errors, units, distances, feet and curve against implFit, Plot it over the data
 and its undo, followed, a formula asked for, refused without parameters and without starts, fitted, points on a line refused,
 a reload); `ONLY=2.11` runs one section.
@@ -5001,9 +5000,9 @@ measurements (`ux/spec/QUDI_SPEC.md`): Q.1, the files of `tools/ref/qudi/` impor
 dropped, a 1D scan into the dialog, each matrix's positions, values and header fields against `fixtures/qudi.json`, Plot it, the
 Dimensions dialog's header fields, undo, a reload, a refusal; Q.2, a qudi scan saved for ImageJ from the matrix window's menu and
 Publish, the file matTiff's, the message, and ImageJ's calibration of it (`tools/ref/ij_read.py`) giving the scan's positions, an
-uneven X refused; Q.3, Measure from the matrix window and Analyze › Image (the whole matrix, an oval with single precision, a
+uneven X refused; Q.3, Measure from the matrix window and Analyze (the whole matrix, an oval with single precision, a
 polygon typed, each value against ijMeasure, the histogram, the region drawn on the map, Plot the histogram, refusals in the
-dialog, a changed cell followed, a reload); Q.4, Find maxima and Profile from the ImageJ submenu and Analyze › Image (the
+dialog, a changed cell followed, a reload); Q.4, Find maxima and Profile from the ImageJ submenu and Analyze (the
 prominence and count, minima, a refusal, each row against ijMaxima, ImageJ's command, the maxima ringed once however often asked,
 two spots of a test matrix at their centres with edges left out, a profile along the middle row giving that row's values, against
 ijProfile, plotted and drawn on the map, a diagonal, a changed cell followed by both, a reload). Run it after touching the import or
@@ -5023,7 +5022,7 @@ through ImageJ's levels by the wheel, the keys and the list, Fit, a pan, a resiz
 lookup tables and Brightness and Contrast against ImageJ's; I.4, the selection tools, handles and keys, the ROI Manager and its
 Results, the overlays; I.5, Process (its menu, Smooth at once, Gaussian blur through its dialog in the scan's unit, Median, Log, NaN
 background, Subtract background by the ball and the paraboloid, each against ijProcess cell by cell, a result following its source and another made from it, its own settings never
-offered its result, empty cells spreading as ImageJ's or left out, Analyze › Image › Process, undo, a reload); I.6, Threshold and Analyze
+offered its result, empty cells spreading as ImageJ's or left out, Process, undo, a reload); I.6, Threshold and Analyze
 Particles; I.7, the scale bar (its default width at the magnification, its white run on the screen and in the PNG as long as its pixels,
 growing with the zoom, undo, a vertical one at the upper left), the channels (ImageJ's colours, each cell the colour ijComposite gives, one
 left out, the brightest, the readout), the histogram (H, ImageJ's numbers, Log, Plot it) and a reload.
@@ -7182,6 +7181,13 @@ scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now
 only the open project's values in memory (eight projects of 21 MB: 165 MB to 25, the start's peak 1.1 GB to 440 MB); undo held to
 256 MB. `tools/mem-test.mjs` holds each to a budget; D3_SPEC's *Large surfaces* has the figures. Then F.6, the
 user's choice; the objective test after FIJI_SPEC.
+
+Then, 26.12, the user's word: *when it comes to user-experience, the ability to find a functionality in the most efficient way is really
+important … everything has to be placed logically and written in a professional concise manner*, and yes to one frame. The plan is
+`ux/spec/FRAME_SPEC.md` (measured, rules for where a command is, what it is called and what each bar is for, six slices). U.1 done the same day:
+one menu bar for the document in front (Fiji's over a scan, with *Confocal*), one home a command, names of two or three words, Export for Publish, the
+search over both sets in the words people use; 614 commands listed where there were 891, 48 of 50 words kept aside answered first where 29 were. A step goes on the
+document in front. `tools/flows/menus.mjs` the story; `tools/ux/words.mjs`, `find.mjs` and `paths.mjs` measure it.
 
 ## Known gaps
 

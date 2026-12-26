@@ -22,7 +22,7 @@ const at = (p, bid, r, c) => read(p, ([bid, r, c]) => { const box = document.que
 const drag = async (p, bid, a, b, key) => { const q = await at(p, bid, ...a), t = await at(p, bid, ...b); if (key) await p.keyboard.down(key); await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move((q[0] + t[0]) / 2, (q[1] + t[1]) / 2, { steps: 3 }); await p.mouse.move(...t, { steps: 3 }); await p.mouse.up(); if (key) await p.keyboard.up(key); await W(p, 250); };
 const click = async (p, bid, r, c, o) => { const q = await at(p, bid, r, c); await p.mouse.click(q[0], q[1], o); await W(p, 150); };
 const path = async (p, bid, pts) => { const q = []; for (const [r, c] of pts) q.push(await at(p, bid, r, c)); await p.mouse.move(...q[0]); await p.mouse.down(); for (const a of q.slice(1)) await p.mouse.move(a[0], a[1], { steps: 2 }); await p.mouse.up(); await W(p, 300); };
-const open = async (p, bid) => { await win(p, bid).locator('[data-mxm="edit"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*Selection/ }).last().hover(); await W(p, 350); };
+const open = async (p, bid) => { await p.locator('.titlebar .mb[data-menu="edit"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*Selection/ }).last().hover(); await W(p, 350); };
 const item = (p, name) => p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last();
 const cmd = async (p, bid, name) => { await open(p, bid); await item(p, name).click(); await W(p, 350); };
 const M = s => ({ nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z });
@@ -59,7 +59,7 @@ await page("Areas added and cut, circles of an exact size, a band, masks and sel
   const res = await read(p, () => { const a = P().ana.find(a => a.kind === "ijrois"), c = k => P().cols.find(q => q.ana === a.id && q.ak === k); return { nm: c("nm").txt[0], n: c("n").data[0], mean: c("mean").data[0], raw: c("raw").data[0] }; }), mm = K("ijMeasure")(M(s), ring, {});
   check(`M measures the ring alone: ${mm.n} cells, their mean and sum`, res.nm === "Composite 1" && res.n === mm.n && near(res.mean, mm.mean) && near(res.raw, mm.raw), J(res));
   // the same ring through Measure a region's dialog, its corners as text: an empty line between the outlines
-  await w.locator('[data-mxm="analyze"]').click(); await W(p, 250); await item(p, "Measure a region…").click(); await W(p, 500);
+  await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await item(p, "Measure with errors…").click(); await W(p, 500);
   check(`the dialog's own count is the ring's ${mm.n} cells, not both outlines run together`, (await p.locator("#aQmsg").innerText()).startsWith(`${mm.n} cells: `) && /\n\n/.test(await p.inputValue("#aQp")), await p.locator("#aQmsg").innerText());
   const typed = (await p.inputValue("#aQp")).replace(/\n\n[^]*$/, ""); await p.fill("#aQp", typed); await W(p, 200); check("its second outline deleted, the hole is filled", (await p.locator("#aQmsg").innerText()).startsWith(`${cells(s, q)} cells: `), await p.locator("#aQmsg").innerText());
   await p.keyboard.press("Control+z"); await p.locator("#formModal").getByRole("button", { name: "Cancel" }).click(); await W(p, 250); await win(p, b).locator(".win-h").click(); await W(p, 200);
@@ -133,7 +133,7 @@ await page("Fitted, turned, scaled and moved; lines and areas; a threshold's cel
   s = await sheet(p); check("kept by T and named by its properties", s.rois.length === 1 && s.rois[0].name === "Emitters" && same(s.rois[0], thr), J(s.rois.map(r => r.name)));
   await img.press("Shift+A"); await W(p, 700); await p.reload(); await ready(p); await W(p, 900); s = await sheet(p);
   check("after a reload the selection is there, every outline of it", s.rois.length === 1 && same(s.rois[0], thr));
-  await win(p, b).locator(".win-h").click(); await win(p, b).locator('[data-mxm="analyze"]').click(); await W(p, 250); await item(p, "Tools").hover(); await W(p, 350); await item(p, "ROI Manager").click(); await W(p, 400);
+  await win(p, b).locator(".win-h").click(); await p.locator('.titlebar .mb[data-menu="mxanalyze"]').click(); await W(p, 250); await item(p, "Tools").hover(); await W(p, 350); await item(p, "ROI Manager").click(); await W(p, 400);
   await win(p, b).locator(".roirow").first().click(); await W(p, 300); check("a click in the manager shows it", same(now(s, await state(p, b)), thr) && /^Composite · N /.test(await foot(p, b)), await foot(p, b));
 });
 

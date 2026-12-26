@@ -32,12 +32,12 @@ const clickAt = async (p, x, y) => { const q = await at(p, x, y); await p.mouse.
 // the widths' table: {line: {w, e, th, chi}}
 const table = async p => { const o = {}; for (const r of await ob(p).locator(".obtab tbody tr").all()) { const c = await r.locator("td").allInnerTexts(), [w, e] = c[1].split("±").map(num); o[c[0].trim()] = { w, e, th: num(c[2]), chi: num(c[3]), tip: await r.getAttribute("title") }; } return o; };
 const type = async (p, k, v) => { const f = ob(p).locator(`[data-obn="${k}"]`); await f.fill(String(v)); await W(p, 200); };
-async function openTest(p) { await win(p).locator('[data-mxm="analyze"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Objective test" }).click(); await W(p, 450); }
+async function openTest(p) { await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Objective test" }).click(); await W(p, 450); }
 const logN = p => read(p, () => P().log.length), toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
 
 await page("An emitter of the NV scan tested: a circle 2 µm across where it is clicked, the counts along the lines, the widths, a copy", async p => {
   await pickFiles(p, [NV]); await W(p, 1400); await openTest(p);
-  check("Objective test, from the window's Analyze menu, opens beside the image: a circle 2 µm across, waiting for a click, nothing measured yet", await ob(p).isVisible() && await ob(p).locator('[data-obs="k"]').inputValue() === "circle" && await ob(p).locator('[data-obn="w"]').inputValue() === "2" && /Click the scan to place it/.test(await ob(p).innerText()) && !await ob(p).locator(".obtab").count() && await ob(p).locator('[data-oba="plot"]').isDisabled(), await ob(p).innerText());
+  check("Objective test, from the Confocal menu, opens beside the image: a circle 2 µm across, waiting for a click, nothing measured yet", await ob(p).isVisible() && await ob(p).locator('[data-obs="k"]').inputValue() === "circle" && await ob(p).locator('[data-obn="w"]').inputValue() === "2" && /Click the scan to place it/.test(await ob(p).innerText()) && !await ob(p).locator(".obtab").count() && await ob(p).locator('[data-oba="plot"]').isDisabled(), await ob(p).innerText());
   const n0 = await logN(p), ex = E.x + 0.041, ey = E.y - 0.052;
   await clickAt(p, ex, ey); let c = await place(p);
   check(`a click puts its centre where it was clicked, not on the emitter (${c && c.x}, ${c && c.y} µm for ${ex.toFixed(3)}, ${ey.toFixed(3)})`, c && Math.abs(c.x - ex) < 0.012 && Math.abs(c.y - ey) < 0.012 && /a circle 2 µm across/.test(await say(p)), await say(p));
@@ -127,7 +127,7 @@ await page("A depth scan: the width along z beside the axial theory", async p =>
 });
 
 await page("On a phone", async p => {
-  await pickFiles(p, [NV]); await W(p, 1500); await openTest(p); await clickAt(p, E.x, E.y); const T = await table(p);
+  await pickFiles(p, [NV]); await W(p, 1500); await openTest(p); await p.locator(".mximg:visible").last().scrollIntoViewIfNeeded(); await W(p, 300); await clickAt(p, E.x, E.y); const T = await table(p);
   check("the test opens under the image, a tap places the shape, the widths beside", T["Along x"] && Math.abs(T["Along x"].w - E.w1) < 0.06, JSON.stringify(T));
   check("nothing reaches past the screen", await read(p, () => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll(".mxwin .mxob *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > w + 1).length; }) === 0);
 }, { vw: { width: 390, height: 844 } });

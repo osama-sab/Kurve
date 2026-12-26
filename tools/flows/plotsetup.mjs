@@ -37,11 +37,11 @@ await page("A new plot, whatever is highlighted; a graph's setup on a new graph 
   await undoBtn(p);
   check("one undo takes back the new graph alone", JSON.stringify(await graphsNow(p)) === JSON.stringify(before), JSON.stringify(await graphsNow(p)));
 
-  // What it plots… on Graph 1, its setup sent to a new graph: Graph 1 left as it was.
+  // Graph contents… on Graph 1, its setup sent to a new graph: Graph 1 left as it was.
   await row(p, "Graph 1").click(); await W(p, 900);
-  await menu(p, "plot", "What this graph plots");
+  await menu(p, "plot", "Graph contents");
   r = await read(p, () => ({ title: document.getElementById("formTitle").textContent, btn: !!document.getElementById("psuToNew"), into: !!document.getElementById("pdlgInto") }));
-  check("What it plots… on Graph 1: on Graph 1, with Make a new graph instead", r.title === "What Graph 1 plots" && r.btn && !r.into, JSON.stringify(r));
+  check("Graph contents… on Graph 1: on Graph 1, with Make a new graph instead", r.title === "What Graph 1 plots" && r.btn && !r.into, JSON.stringify(r));
   await p.selectOption("#psuSheet", "all"); await W(p, 400);
   const a2 = await read(p, () => P().cols.find(c => c.role === "y" && sheetName(sheetOf(c)) === "A_02").id);
   await p.check(`#psuCols [data-prole="y"][data-pcol="${a2}"]`); await W(p, 300);
@@ -112,12 +112,12 @@ await page("The curves as a list that reads: the grid decides, one row a curve (
   await p.click("#formOk"); await W(p, 1200);
   r = await read(p, i => { const g = P().graphs[P().graphs.length - 1], u = ((g.plot || {}).use || {})[i] || {}; return { cols: g.cols.map(k => specName(colById(k))), rng: u.rng || null }; }, id.Third);
   check("Plot: a graph of Large and Third, Third drawing rows 5 to 20", JSON.stringify(r.cols) === JSON.stringify(["Large", "Third"]) && r.rng && r.rng.by === "row" && r.rng.a === 5 && r.rng.b === 20, JSON.stringify(r));
-  // What it plots… on that graph: the same rows.
-  await menu(p, "plot", "What this graph plots");
+  // Graph contents… on that graph: the same rows.
+  await menu(p, "plot", "Graph contents");
   r = { rows: (await rows(p)).map(q => q.replace(" *", "")), title: await read(p, () => document.getElementById("formTitle").textContent) };
   await p.locator(`#psuCur tr[data-pcur="${id.Third}"] .psu-cn`).click(); await W(p, 300);
   const rg = await read(p, i => { const t = document.querySelector(`#psuCur tr[data-pcur="${i}"]`); return [t.querySelector("select[data-crng]").value, t.querySelector("input[data-cra]").value, t.querySelector("input[data-crb]").value]; }, id.Third);
-  check("What it plots… on the graph made: the same rows, Third's range in its row", /^What Graph \d+ plots$/.test(r.title) && JSON.stringify(r.rows) === JSON.stringify(["Large", "Third"]) && rg.join() === "row,5,20", JSON.stringify([r, rg]));
+  check("Graph contents… on the graph made: the same rows, Third's range in its row", /^What Graph \d+ plots$/.test(r.title) && JSON.stringify(r.rows) === JSON.stringify(["Large", "Third"]) && rg.join() === "row,5,20", JSON.stringify([r, rg]));
   await p.click("#formCancel"); await W(p, 300);
 });
 

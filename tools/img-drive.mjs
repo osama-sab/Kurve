@@ -84,7 +84,7 @@ console.log("I.2 The image view");
 const fmtS = v => Number(v).toPrecision(4);
 // the matrix window's menus (FIJI_SPEC F.1): one of File, Edit, Image, Process, Analyze, then the items of the path by their labels
 // exactly (a RegExp as it is), the submenus hovered and the last clicked
-const mxMenu = async (p, win, top, ...path) => { await p.click(`#w-${win} [data-mxm="${top}"]`); await p.waitForTimeout(180);
+const mxMenu = async (p, win, top, ...path) => { await p.evaluate(id => focusWin(id), win); await p.click(`.titlebar .mb[data-menu="${top === "analyze" ? "mxanalyze" : top}"]`); await p.waitForTimeout(180);
   for (let i = 0; i < path.length; i++) { const t = path[i], re = t instanceof RegExp ? t : new RegExp("^\\s*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
     const it = p.locator(".menu:visible").last().locator("[role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: re }) }).first();
     if (i < path.length - 1) { await it.hover(); await p.waitForTimeout(330); } else await it.click(); }
@@ -350,15 +350,15 @@ await page(async p => {
   const last = () => p.evaluate(() => { const a = anaList().filter(x => x.kind === "ijproc").pop(), s = a && anaMatSheet(a); return a && { aid: a.id, name: a.name, sid: s && s.id, sname: s && s.name, z: s && s.z, ana: s && s.ana, disp: s && s.disp, zname: s && s.zname, zunit: s && s.zunit, front: frontWinId(), win: s && mxWinId(a.out.mat), err: a.res && a.res.err }; });
   await p.evaluate(sid => matDispSet(sid, { lut: "ij:fire" }), sid); await p.waitForTimeout(100);
   const items = await p.evaluate(() => ijProcItems(matFront()).filter(x => x && x !== "-").map(x => x.label));
-  check(`the image's bar has Process, ImageJ's menu in Fiji's order (${items.join(", ")})`, await p.isVisible(`${W} [data-mxproc]`) && items.join("|") === "Smooth|Sharpen|Find edges|Find maxima…|Enhance contrast…|Noise|Shadows|Binary|Math|FFT|Filters|Image calculator…|Subtract background…", JSON.stringify(items));
+  check(`the menu bar has Process, ImageJ's menu in Fiji's order (${items.join(", ")})`, await p.isVisible('.titlebar .mb[data-menu="process"]') && items.join("|") === "Smooth|Sharpen|Find edges|Find maxima…|Enhance contrast…|Noise|Shadows|Binary|Math|FFT|Filters|Image calculator…|Subtract background…", JSON.stringify(items));
   // Smooth: at once, a new matrix in its window, ImageJ's values, the source's lookup table, one undo step
-  const u0 = await p.evaluate(() => undoStack.length); await pick(`${W} [data-mxproc]`, "Smooth"); await p.waitForTimeout(400); let r = await last();
+  const u0 = await p.evaluate(() => undoStack.length); await pick('.titlebar .mb[data-menu="process"]', "Smooth"); await p.waitForTimeout(400); let r = await last();
   let w = await want(sid, { op: "smooth" });
   check(`Smooth makes ${r.sname}, a new matrix of ImageJ's values, in its own window in front, with the source's lookup table, one undo step`, r && same(r.z, w) && r.ana === r.aid && r.front === r.win && r.disp && r.disp.lut === "ij:fire" && !Number.isFinite(r.disp.lo) && await p.evaluate(() => undoStack.length) === u0 + 1, JSON.stringify([r && r.sname, r && r.front, r && r.win, r && r.disp]));
   const smooth = r;
   // Gaussian blur… through its dialog: sigma in the scan's unit
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await pick(`${W} [data-mxproc]`, "Filters", "Gaussian blur"); await p.waitForTimeout(200);
+  await pick('.titlebar .mb[data-menu="process"]', "Filters", "Gaussian blur"); await p.waitForTimeout(200);
   const g0 = await p.evaluate(() => ({ title: $("#formTitle") && $("#formTitle").textContent, s: $("#aIPs").value, shown: [...document.querySelectorAll("#formBody [data-ipr]")].filter(e => !e.hidden).map(e => e.dataset.ipr) }));
   await p.fill("#aIPs", "0"); await p.waitForTimeout(80); const bad0 = [await p.isDisabled("#formOk"), await p.textContent("#aIPmsg")];
   await p.fill("#aIPs", "2"); await p.check("#aIPu"); await p.waitForTimeout(80); const conv = await p.inputValue("#aIPs");
@@ -370,21 +370,21 @@ await page(async p => {
   check(`…and makes ${r.name}: ImageJ's Gaussian Blur with sigma 0.25 µm scaled, every cell; the method gives ImageJ's command`, same(r.z, w) && await p.evaluate(aid => /run\("Gaussian Blur\.\.\.", "sigma=0\.25 scaled"\)/.test(anaOf(aid).res.report.method), r.aid), r.name);
   // Filters › Median… and Math › Log, Math › NaN background…
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await pick(`${W} [data-mxproc]`, "Filters", "Median"); await p.waitForTimeout(200); await p.fill("#aIPr", "200"); await p.waitForTimeout(80); const rb = [await p.isDisabled("#formOk"), await p.textContent("#aIPmsg")];
+  await pick('.titlebar .mb[data-menu="process"]', "Filters", "Median"); await p.waitForTimeout(200); await p.fill("#aIPr", "200"); await p.waitForTimeout(80); const rb = [await p.isDisabled("#formOk"), await p.textContent("#aIPmsg")];
   await p.fill("#aIPr", "2"); await p.waitForTimeout(80); const rm = await p.textContent("#aIPmsg"); await p.click("#formOk"); await p.waitForTimeout(500); r = await last(); w = await want(sid, { op: "median", radius: 2 });
   check(`Filters › Median: a radius of 200 refused ("${rb[1]}"), 2 cells a circle of 21 ("${rm}"), ImageJ's median of every cell`, rb[0] && same(r.z, w) && /21 cells/.test(rm), JSON.stringify([rb, rm]));
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await pick(`${W} [data-mxproc]`, "Math", "Log"); await p.waitForTimeout(400); r = await last(); w = await want(sid, { op: "math", mop: "log" });
+  await pick('.titlebar .mb[data-menu="process"]', "Math", "Log"); await p.waitForTimeout(400); r = await last(); w = await want(sid, { op: "math", mop: "log" });
   check(`Math › Log at once: ImageJ's natural log, named ${r.zname}, no unit`, same(r.z, w) && /^ln /.test(r.zname) && !r.zunit, JSON.stringify([r.zname, r.zunit]));
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await pick(`${W} [data-mxproc]`, "Math", "NaN background"); await p.waitForTimeout(200);
+  await pick('.titlebar .mb[data-menu="process"]', "Math", "NaN background"); await p.waitForTimeout(200);
   const nb = await p.evaluate(sid => { const { lo, hi } = matRange(matOf(sid).z); return [+$("#aIPl").value === lo, +$("#aIPh").value === hi, lo, hi]; }, sid);
   await p.fill("#aIPl", "20000"); await p.fill("#aIPh", "1e9"); await p.click("#formOk"); await p.waitForTimeout(500); r = await last(); w = await want(sid, { op: "math", mop: "nan", lo: 20000, hi: 1e9 });
   const kept = r.z.filter(v => v != null).length;
   check(`Math › NaN background starts with the values' range, and keeps only the cells from 20 000 up (${kept} of 4096)`, nb[0] && nb[1] && same(r.z, w) && kept > 20 && kept < 2000, JSON.stringify([nb, kept]));
   // Subtract background… as ImageJ's: the rolling ball, the sliding paraboloid
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await pick(`${W} [data-mxproc]`, "Subtract background"); await p.waitForTimeout(200);
+  await pick('.titlebar .mb[data-menu="process"]', "Subtract background"); await p.waitForTimeout(200);
   const b0 = await p.evaluate(() => ({ r: $("#aIPb").value, sm: $("#aIPsm").checked, msg: $("#aIPmsg").textContent, title: $("#formTitle").textContent }));
   await p.fill("#aIPb", "0"); await p.waitForTimeout(80); const b1 = [await p.isDisabled("#formOk"), await p.textContent("#aIPmsg")];
   await p.fill("#aIPb", "6"); await p.waitForTimeout(80); await p.click("#formOk"); await p.waitForTimeout(600); r = await last(); w = await want(sid, { op: "bg", radius: 6 });
@@ -409,9 +409,9 @@ await page(async p => {
     return { err: anaOf(a).res.err, empty: anaMatSheet(anaOf(b)).z.filter(v => v == null).length }; }, sid);
   check(`with empty cells the sliding paraboloid is refused in words ("${pb.err}"), the rolling ball leaves only them empty (${pb.empty})`, /sliding paraboloid cannot pass an empty cell/.test(pb.err || "") && pb.empty === 384, JSON.stringify(pb));
   // Analyze › Image › Process; undo; the report's Open the matrix; a reload
-  const az = await p.evaluate(() => { const im = menuItems("analyze").find(i => i && i.label === "Image"), sub = im && im.sub(); const pr = sub && sub.find(i => i && i.label === "Process"); return pr ? pr.sub().filter(x => x && x !== "-").map(x => x.label) : null; });
+  const az = await p.evaluate(() => { return menuItems("process").filter(x => x && x.label).map(x => x.label); });
   const nb0 = await p.evaluate(() => matBooks().length); await p.evaluate(() => undo()); await p.waitForTimeout(300); const nb1 = await p.evaluate(() => matBooks().length);
-  check(`Analyze › Image › Process has the same menu (${az && az.length} items); undo takes the last processed matrix away (${nb0} → ${nb1} books)`, az && az.length === 13 && az[9] === "FFT" && nb1 === nb0 - 1, JSON.stringify(az));
+  check(`Process has ImageJ's menu (${az && az.length} items); undo takes the last processed matrix away (${nb0} → ${nb1} books)`, az && az.length === 13 && az[9] === "FFT" && nb1 === nb0 - 1, JSON.stringify(az));
   const acts = await p.evaluate(aid => anaActs(anaOf(aid)).map(a => a.label), smooth.aid);
   await p.evaluate(() => flushEdits()); await p.waitForTimeout(800); await p.reload(); await ready(p); await p.waitForTimeout(600);
   const rl = await p.evaluate(aid => { const a = anaOf(aid), s = a && anaMatSheet(a); return s && { n: s.z.length, lut: s.disp && s.disp.lut, ok: anaSig(a) === a.sig }; }, smooth.aid);
@@ -453,7 +453,7 @@ await page(async p => {
   let mk = await p.evaluate(() => { const a = anaList().filter(x => x.kind === "ijproc").pop(), m = anaMatSheet(a), s = matOf(a.in.mat); return { ok: m.z.every((v, i) => v === (s.z[i] != null && Math.fround(s.z[i]) >= 20000 ? 255 : 0)), name: m.zname, meth: a.res.report.method.slice(-90) }; });
   check(`Mask: a new matrix of 255 in the range and 0 elsewhere (${mk.name}), its method ImageJ's commands`, mk.ok && /setThreshold\(20000, 1e\+30\); setOption\("BlackBackground", true\); run\("Convert to Mask"\);/.test(mk.meth), JSON.stringify(mk));
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  await p.click(`${W} [data-mxproc]`); await p.waitForTimeout(120); await p.locator(".menu .mi").filter({ hasText: /^Binary/ }).last().click(); await p.waitForTimeout(150); await p.locator(".menu .mi").filter({ hasText: /^Convert to mask/ }).last().click(); await p.waitForTimeout(250);
+  await p.click('.titlebar .mb[data-menu="process"]'); await p.waitForTimeout(120); await p.locator(".menu .mi").filter({ hasText: /^Binary/ }).last().click(); await p.waitForTimeout(150); await p.locator(".menu .mi").filter({ hasText: /^Convert to mask/ }).last().click(); await p.waitForTimeout(250);
   const dm = await p.inputValue("#aIPtm"); await p.selectOption("#aIPtm", "Triangle"); await p.check("#aIPdk"); await p.waitForTimeout(80); const dmsg = await p.textContent("#aIPmsg"); await p.click("#formOk"); await p.waitForTimeout(500);
   w = await want({ method: "Triangle", dark: true });
   mk = await p.evaluate((w) => { const a = anaList().filter(x => x.kind === "ijproc").pop(), m = anaMatSheet(a), s = matOf(a.in.mat); return m.z.every((v, i) => v === (s.z[i] != null && Math.fround(s.z[i]) >= w.lo && Math.fround(s.z[i]) <= w.hi ? 255 : 0)); }, w);
@@ -513,8 +513,8 @@ await page(async p => {
   const after = await p.evaluate(aid => (P().cols.find(c => c.ana === aid && c.ak === "cnt") || { data: [] }).data[0], aid); w = await want({ method: "Otsu", dark: true, min: 0.3 / (pw * pw), exclude: true });
   check(`a spot typed into the scan is found when the particles are worked out again (${before} → ${after})`, after === w.length && after !== before, JSON.stringify([before, after, w.length]));
   await p.evaluate(() => flushEdits()); await p.waitForTimeout(800); await p.reload(); await ready(p); await p.waitForTimeout(600);
-  const rl = await p.evaluate(aid => { const a = anaOf(aid); return a && { cnt: (P().cols.find(c => c.ana === aid && c.ak === "cnt") || { data: [] }).data[0], ok: anaSig(a) === a.sig, items: menuItems("analyze").find(i => i && i.label === "Image").sub().map(i => i && i.label) }; }, aid);
-  check(`kept across a reload and up to date; Analyze › Image has Analyze particles… (${rl.items.filter(Boolean).join(", ")})`, rl && rl.cnt === after && rl.ok && rl.items.includes("Analyze particles…"), JSON.stringify(rl));
+  const rl = await p.evaluate(aid => { const a = anaOf(aid); return a && { cnt: (P().cols.find(c => c.ana === aid && c.ak === "cnt") || { data: [] }).data[0], ok: anaSig(a) === a.sig, items: menuItems("mxanalyze").map(i => i && i.label) }; }, aid);
+  check(`kept across a reload and up to date; Analyze has Analyze particles… (${rl.items.filter(Boolean).join(", ")})`, rl && rl.cnt === after && rl.ok && rl.items.includes("Analyze particles…"), JSON.stringify(rl));
 }, { name: "I.6" });
 
 console.log("I.7 Scale bar, channels, histogram");
@@ -522,10 +522,10 @@ await page(async p => {
   const sid = await nv(p); await p.evaluate(() => { const id = matWinIds()[0], st = winState(id); st.g = [0.03, 0.03, 0.8, 0.9]; st.max = false; applyWins(); }); await p.waitForTimeout(300);
   const id = await p.evaluate(() => matWinIds()[0]);
   // The menus.
-  const mi = await p.evaluate(sid => ({ mat: matMenuItems(sid).filter(Boolean).map(i => i.label), ij: matMenuItems(sid).find(i => i && i.label === "ImageJ").sub().filter(i => i && i.label).map(i => i.label), an: menuItems("analyze").find(i => i && i.label === "Image").sub().filter(i => i && i.label).map(i => i.label) }), sid);
-  check(`the Matrix menu has Tools (with Scale bar…) and Channels, its ImageJ submenu Histogram…, Analyze › Image both (${mi.an.join(", ")})`, mi.mat.includes("Tools") && mi.mat.includes("Channels") && mi.ij.includes("Histogram…") && mi.an.includes("Histogram…") && mi.an.includes("Tools"), JSON.stringify(mi));
+  const mi = await p.evaluate(sid => ({ im: menuItems("image").filter(i => i && i.label).map(i => i.label), an: menuItems("mxanalyze").filter(i => i && i.label).map(i => i.label) }), sid);
+  check(`Analyze has Histogram and Tools (with Scale bar…), Image its Color (${mi.an.join(", ")})`, mi.an.includes("Histogram") && mi.an.includes("Tools") && mi.im.includes("Color"), JSON.stringify(mi));
   // The dialog opens on ImageJ's default width at the magnification on screen.
-  await p.evaluate(sid => { matMenuItems(sid).find(i => i && i.label === "Tools").sub().find(i => i && i.label === "Scale bar…").run(); }, sid); await p.waitForTimeout(300);
+  await p.evaluate(sid => { menuItems("mxanalyze").find(i => i && i.label === "Tools").sub().find(i => i && i.label === "Scale bar…").run(); }, sid); await p.waitForTimeout(300);
   const d0 = await p.evaluate(sid => { const s = matOf(sid), st = mxStFor(sid), G = ijScaleBar({ W: s.nx, H: s.ny, pw: ijGeom(s.x, s.y, s.nx, s.ny).pw, ph: ijGeom(s.x, s.y, s.nx, s.ny).ph, mag: st.mag, unit: "µm" }); return { w: $("#sbW").value, want: ijD2s(G.hw, G.hd), lab: [...document.querySelectorAll("#formBody label")].map(l => l.textContent).slice(0, 3), mag: st.mag }; }, sid);
   check(`the dialog's width is ImageJ's default at ${Math.round(d0.mag * 100)} % (${d0.w}), in µm; the height and font in pixels`, d0.w === d0.want && /Width in µm/.test(d0.lab[0]) && /Height in pixels/.test(d0.lab[1]), JSON.stringify(d0));
   await p.fill("#sbW", "2"); await p.selectOption("#sbB", "black"); await p.click("#formOk"); await p.waitForTimeout(400);
@@ -559,9 +559,9 @@ await page(async p => {
   // Channels: three matrices of one size in the book.
   await p.evaluate(sid => { const s = matOf(sid), b = matBookOf(sid), mk = (nm, f) => Object.assign({}, s, { id: "mt" + nm, name: nm, z: s.z.map((v, i) => v == null ? null : f(v, i)), raw: undefined, sbar: undefined, disp: undefined });
     save({ mats: matBooks().map(q => q.id === b.id ? Object.assign({}, q, { sheets: q.sheets.concat([mk("Green", (v, i) => (i % 64) * 10), mk("Blue", (v, i) => Math.floor(i / 64) * 10)]) }) : q) }); }, sid); await p.waitForTimeout(400);
-  await p.evaluate(sid => { mxChanItems(sid).find(i => i && /^Colours/.test(i.label)).run(); }, sid); await p.waitForTimeout(400);
+  await p.evaluate(sid => { mxChanItems(sid).find(i => i && i.label === "Assign colours").run(); }, sid); await p.waitForTimeout(400);
   const ch = await p.evaluate(sid => { const b = matBookOf(sid); return { on: b.comp && b.comp.on, luts: b.sheets.map(q => q.disp && q.disp.lut), btn: (mxMenuItems(matWinIds()[0], "image").find(i => i && i.label === "Color") || {}).enabled !== false && mxChanItems(sid).filter(i => i && i.label && i.checked != null && !i.radio).length === 4, line: $("#w-" + matWinIds()[0] + " .mxdsp").textContent }; }, sid);
-  check(`Colours: red, green, blue gives the channels ImageJ's colours and shows them together (${ch.luts.join(", ")}; "${ch.line}")`, ch.on && ch.luts.join() === "ij:red,ij:green,ij:blue" && ch.btn && /Composite of 3 channels, added/.test(ch.line), JSON.stringify(ch));
+  check(`Assign colours gives the channels ImageJ's colours and shows them together (${ch.luts.join(", ")}; "${ch.line}")`, ch.on && ch.luts.join() === "ij:red,ij:green,ij:blue" && ch.btn && /Composite of 3 channels, added/.test(ch.line), JSON.stringify(ch));
   const px = () => p.evaluate(sid => { const id = matWinIds()[0], box = $("#w-" + id + " .mximg"), g = box._g, ctx = box.querySelector("canvas").getContext("2d"), b = matBookOf(sid), s = matOf(sid), ch = mxChans(b, s), c = compClean(b.comp);
     const want = ijComposite(ch.map(q => { const d = matDispOf(q); return { z: q.z, lo: d.lo, hi: d.hi, lut: mxLut(d.lut, d.inv), on: !c.off.includes(q.id) }; }), s.nx * s.ny, c.mode); let bad = 0, n = 0;
     for (const [r, cc] of [[0, 0], [10, 50], [33, 33], [63, 5], [20, 61], [47, 12]]) { const q = mxCellRect(g, r, cc); if (q.x < 0 || q.y < 0 || q.x + q.w > g.W || q.y + q.h > g.H) continue; n++;
@@ -573,7 +573,7 @@ await page(async p => {
   await p.evaluate(sid => { const it = mxChanItems(sid).find(i => i && i.label === "Green"); it.run(); }, sid); await p.waitForTimeout(250); cp = await px();
   const off = await p.evaluate(sid => compClean(matBookOf(sid).comp).off.length, sid);
   check("a channel switched off leaves it out", off === 1 && cp.bad === 0, JSON.stringify([off, cp]));
-  await p.evaluate(sid => { mxChanItems(sid).find(i => i && i.label === "The brightest of them").run(); }, sid); await p.waitForTimeout(250); cp = await px();
+  await p.evaluate(sid => { mxChanItems(sid).find(i => i && i.label === "Brightest").run(); }, sid); await p.waitForTimeout(250); cp = await px();
   check("the brightest of them, as ImageJ's Max projection", await p.evaluate(sid => matBookOf(sid).comp.mode === "max", sid) && cp.bad === 0, JSON.stringify(cp));
   const rd = await p.evaluate(() => { const id = matWinIds()[0], box = $("#w-" + id + " .mximg"); mxRead(id, { x: box._g.W / 2, y: box._g.H / 2 }); return $("#w-" + id + " .mxread").textContent; });
   check(`the readout gives each channel's value ("${rd}")`, /M?\S* [\d.]+ .*Blue [\d.]+/.test(rd) && !/Green/.test(rd), rd);

@@ -11,14 +11,17 @@ await page("the menus' words", async p => {
   await pickFiles(p, [NV]); await W(p, 1300);
   const R = await p.evaluate(() => { const lists = [], items = []; const strip = s => String(s).replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
     const walk = (l, path, d) => { const L = (l || []).filter(x => x && x !== "-" && !x.group && !x.swatches && x.label); lists.push([path.join(" › "), L.length]); for (const it of L) { const q = [...path, strip(it.label)]; if (it.sub && d < 6) { let s = []; try { s = subItems(it) || []; } catch (e) {} walk(s, q, d + 1); } else items.push(q); } };
-    const id = Object.keys(WINS).find(w => /^mx-/.test(w)), M = typeof menuBarOf === "function" ? ["doc", "scan"].flatMap(k => menuBarOf(k).map(m => [k, m])) : null;
-    if (M) for (const [k, m] of M) walk(m[2] ? m[2]() : [], [(k === "scan" ? "Scan: " : "") + m[1]], 0);
-    else { for (const m of CMDK_MENUS) walk(menuItems(m[0]), [m[1]], 0); for (const m of MX_MENUS) walk(mxMenuItems(id, m[0]), ["Scan: " + m[1]], 0); }
+    const id = Object.keys(WINS).find(w => /^mx-/.test(w)), set = (S, as, tag) => { MB_AS = as; try { for (const [k, l] of S) if (!tag || !/window|help/.test(k)) walk(menuItems(k), [tag + l], 0); } finally { MB_AS = undefined; } };
+    set(MB_DOC, null, ""); set(MB_SCAN, id, "Scan: ");
     return { lists, items }; });
   const last = q => q[q.length - 1], seen = new Map(); for (const q of R.items) { const k = last(q); seen.set(k, (seen.get(k) || []).concat([q.join(" › ")])); }
   const long = R.items.filter(q => last(q).length > 28 && !/two|Confocal|Sample|Wavenumber/.test(last(q))), big = R.lists.filter(l => l[1] > 12), many = [...seen].filter(([, v]) => v.length > 2), deep = R.items.filter(q => q.length > 3);
   const n = R.items.length; console.log(`  ${n} commands in ${R.lists.length} lists; ${(R.items.reduce((s, q) => s + q.length, 0) / n).toFixed(2)} clicks to one on average, ${deep.length} of them four or more away`);
   console.log(`  ${long.length} names longer than 28 characters; ${big.length} lists longer than 12: ${big.map(l => l[0] + " " + l[1]).join(", ")}`); console.log(`  ${many.length} names in more than two places, ${many.reduce((s, m) => s + m[1].length, 0)} commands`);
+  // the rules of FRAME_SPEC §2, held: a name is a name, a command has one home, nothing is far
+  const odd = long.filter(q => !/^(Undo|Redo) |^(Two-sample Kolmogorov–Smirnov|Continuous wavelet transform|Principal component analysis)…$/.test(q[q.length - 1]) && !q.join().includes("Examples"));
+  check("names of 28 characters or fewer (but Undo's, the examples' and three that are called so)", !odd.length, odd.map(q => q.join(" › ")).join("; ")); check("no command name in three places or more, but three", many.length <= 3, many.map(m => m[0]).join("; "));
+  check("three clicks to a command on average, or little more", R.items.reduce((s, q) => s + q.length, 0) / n <= 3.1);
   if (all) { console.log(long.map(q => "    " + q.join(" › ")).join("\n")); }
 }, { vw: { width: 1440, height: 900 } });
 await done();

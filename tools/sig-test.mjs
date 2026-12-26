@@ -272,7 +272,7 @@ console.log("5.8 calculus, further");
   { const sop = get("PIPE_OPS").smooth, xx = Array.from({ length: 1000 }, (_, i) => i), yy = xx.map((v, i) => 10 / (1 + ((v - 500) / 15) ** 2) + 0.05 * Math.sin(i * 12.9898)), d = { x: xx, y: yy, e: null, idx: xx.slice(), xu: "s" };
     const wide = sop.run(d, { method: "lowess", frac: 0.3, it: 3 }, {}), narrow = sop.run(d, { method: "lowess", frac: 0.01, it: 3 }, {});
     ok((wide.warn || []).some((w) => /lowers the band at 500/.test(w)) && !(narrow.warn || []).some((w) => /lowers the band/.test(w)), "LOWESS over 30% of the points says it lowers a band 30 points wide; over 1% it does not", JSON.stringify(wide.warn)); }
-  ok(Math.abs(R.tables[0].cols.find((q) => q.k === "simp").vals[0] - 2400) < 1e-9 && R.tables[0].cols.find((q) => q.k === "trap").unit === "V·s", "Integrate as an analysis: Simpson's 2400 beside the trapezoid's, in V·s");
+  ok(Math.abs(R.tables[0].cols.find((q) => q.k === "simp").vals[0] - 2400) < 1e-9 && R.tables[0].cols.find((q) => q.k === "trap").unit === "V·s", "Definite integral: Simpson's 2400 beside the trapezoid's, in V·s");
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

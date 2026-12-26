@@ -377,6 +377,8 @@ scan thresholded and made binary, dilated three times so neighbouring emitters t
 Watershed (10), filled, outlined, thinned, its distance map, ultimate points and Voronoi, the options with Do, Median…, undo, a cell of
 the scan typed over followed through the mask, a reload, and Black background off.
 
+*(Since 26.12 these menus are the application's own menu bar while a scan is in front, and Kurve's commands have a menu of their own, Confocal: FRAME_SPEC U.1.)*
+
 **F.1, 19.12** <a id="f1-done"></a>: the matrix window's bar is Fiji's menus, **File, Edit, Image, Process, Analyze**, then the
 tools, the cell's address and value (in the Cells view), Plot, and Image and Cells. Each menu in Fiji's order and under Fiji's names:
 File (New matrix…, Open a picture…, Save as › TIFF and PNG, Delete this matrix…); Edit (Undo, Copy, Selection › Select all, Select

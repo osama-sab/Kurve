@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const get = loadKurve(process.argv[2] || join(here, "..", "kurve.html"));
 const spotFit = get("spotFit"), mul = get("mulberry32"), pois = get("poissonRand"), matAxis = get("matAxis");
 // the sections, each in a process of its own and four at once (ONLY="A line" runs those so named, here)
-const SECTIONS = ["Shapes by their size, and what stands out on a line", "Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "Every emitter of a scan: honest errors", "Every emitter of a scan: one or two", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands", "Asymmetry along the axis", "Projections and encircled energy", "Across the field", "Brightness against the laser's power", "Spots of a size, on a glow"];
+const SECTIONS = ["Shapes by their size, and what stands out on a line", "Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "Every emitter of a scan: honest errors", "Every emitter of a scan: one or two", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands", "Asymmetry along the axis", "Projections and encircled energy", "Across the field", "Brightness against the laser's power", "Detect spots, on a glow"];
 if (!process.env.ONLY) { const { spawn } = await import("node:child_process"); const out = [], left = SECTIONS.map((n, i) => [n, i]); let bad = 0, good = 0;
   const one = ([n, i]) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { env: { ...process.env, ONLY: n } }); let t = ""; p.stdout.on("data", (d) => t += d); p.stderr.on("data", (d) => t += d);
     p.on("close", (code) => { const m = /(\d+) passed, (\d+) failed/.exec(t); if (m) { good += +m[1]; bad += +m[2]; } else { bad++; t += `\n  FAIL the section stopped (code ${code})\n`; } out[i] = t.replace(/\n*\d+ passed, \d+ failed\s*$/, "\n"); done(); }); });
@@ -410,7 +410,7 @@ if (want("Edit › Selection (FIJI_SPEC F.6): random selections through random c
   check("an outline far past the image still holds the cells it covers: its inverse is the rows it leaves", !inv.fail && inv.roi.kind === "rect" && Math.min(inv.roi.y0, inv.roi.y1) === 10 && Math.max(inv.roi.y0, inv.roi.y1) === 19, JSON.stringify(inv)); }
 }
 
-if (want("Spots of a size, on a glow")) { console.log("Spots of a size, on a glow (FIJI_SPEC F.8a)");
+if (want("Detect spots, on a glow")) { console.log("Detect spots, on a glow (FIJI_SPEC F.8a)");
   const DS = get("detectSpots"), LZ = get("logSize"), FW = get("LOG_FW"), QF = get("qudiFile"), rnd = mul(812), n = 31, ax = grid(n, 0, 1);
   const pull = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1))]; };
   // a spot somewhere between the cells on a level and a slope, 400 Poisson scans: value less truth over the stated error

@@ -243,8 +243,8 @@ await page(async p => {
   const id = await six(p);
   await p.evaluate(id => { plotCols([id.B, id.D, id.E], { quiet: true }); }, id); await p.waitForTimeout(400);
   await p.evaluate(() => { addAnno({ t: "text", x: 5, y: 300, text: "Hello there" }); }); await p.waitForTimeout(200);
-  let r = await p.evaluate(id => { const lab = a => a.filter(i => i && i.label).map(i => i.label); return { plot: lab(plotMenu()).includes("What this graph plots…"), right: lab(graphMenuItems(id.B)).includes("What it plots…"), empty: lab(graphMenuItems(null)).includes("What it plots…"), win: lab(graphWinItems(GID())).includes("What it plots…") }; }, id);
-  check("What it plots… in the Plot menu, the curve's and the plot's right-click and the graph's ⋯ menu", r.plot && r.right && r.empty && r.win, JSON.stringify(r));
+  let r = await p.evaluate(id => { const lab = a => a.filter(i => i && i.label).map(i => i.label); return { plot: lab(plotMenu()).includes("Graph contents…"), right: lab(graphMenuItems(id.B)).includes("Graph contents…"), empty: lab(graphMenuItems(null)).includes("Graph contents…"), win: lab(graphWinItems(GID())).includes("Graph contents…") }; }, id);
+  check("Graph contents… in the Plot menu, the curve's and the plot's right-click and the graph's ⋯ menu", r.plot && r.right && r.empty && r.win, JSON.stringify(r));
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
   await p.click("#psuKind"); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({ title: $("#formTitle").textContent, ok: $("#formOk").textContent, cur: [...document.querySelectorAll("#psuCur [data-pcur]")].map(t => t.dataset.pcur), kind: $("#psuKindN").textContent, checked: [...document.querySelectorAll(".kindpick [data-pk]")].filter(b => b.getAttribute("aria-checked") === "true").length, hist: $('.kindpick [data-pk="hist"]').disabled, into: !!$("#pdlgInto"), hello: /Hello there/.test($("#pdlgSk").innerHTML), ax: document.querySelectorAll("#psuDet [data-cax]").length, nw: !!$("#psuToNew") }));
@@ -281,10 +281,10 @@ await page(async p => {
   // A figure's panel.
   await p.evaluate(id => { plotCols([id.H], { quiet: true }); }, id); await p.waitForTimeout(300);
   await p.evaluate(() => { makeFigure(P().graphs.map(g => g.id)); }); await p.waitForTimeout(500);
-  r = await p.evaluate(() => { const pan = P().graphs.filter(g => !g.fig)[0]; return { has: figPanelItems(pan.id).some(i => i && i.label === "What it plots…"), id: pan.id }; });
+  r = await p.evaluate(() => { const pan = P().graphs.filter(g => !g.fig)[0]; return { has: figPanelItems(pan.id).some(i => i && i.label === "Graph contents…"), id: pan.id }; });
   await p.evaluate(g => { plotsOf(g); }, r.id); await p.waitForTimeout(400);
   const t = await p.evaluate(() => ({ title: $("#formTitle").textContent, pv: /<svg/.test($("#pdlgSk").innerHTML) }));
-  check("a figure's panel has What it plots… and opens on its curves", r.has && /^What Figure 1 › \(a\)/.test(t.title) && t.pv, JSON.stringify([r, t]));
+  check("a figure's panel has Graph contents… and opens on its curves", r.has && /^What Figure 1 › \(a\)/.test(t.title) && t.pv, JSON.stringify([r, t]));
   await p.click("#formCancel"); await p.waitForTimeout(200);
 }, { name: "Plot setup on a graph" });
 
@@ -388,8 +388,8 @@ await page(async p => {
 console.log("Slice 6: remembered setups");
 await page(async p => {
   const id = await six(p);
-  let r = await p.evaluate(id => { const it = plotItems([id.B]).find(i => i && i.label === "Plot like the last time"); return it ? { en: it.enabled !== false } : null; }, id);
-  check("Plot like the last time is in the Plot list, off before Plot setup has plotted from the sheet", r && !r.en, JSON.stringify(r));
+  let r = await p.evaluate(id => { const it = plotItems([id.B]).find(i => i && i.label === "Plot like last time"); return it ? { en: it.enabled !== false } : null; }, id);
+  check("Plot like last time is in the Plot list, off before Plot setup has plotted from the sheet", r && !r.en, JSON.stringify(r));
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
   await kind(p, "bubble"); await use(p, id.F, "size"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
   r = await p.evaluate(id => { const m = ((JSON.parse(localStorage.getItem("kurve.psu") || "{}"))[S.pid] || {}).s1; return m ? { kind: m.kind, f: m.use[id.F] } : null; }, id);
@@ -399,18 +399,18 @@ await page(async p => {
   const rw = (await psu(p)).curves[0].with;
   check("opened again on that sheet: Bubbles chosen, F still the size, B's curve sized by it, ready to plot", r.kind === "Bubbles" && r.f === "size" && /size F/.test(rw) && r.ok, JSON.stringify([r, rw]));
   await p.click("#formCancel"); await p.waitForTimeout(200);
-  r = await p.evaluate(id => { const it = plotItems([id.E]).find(i => i && i.label === "Plot like the last time"); return { en: it.enabled !== false, note: it.note }; }, id);
+  r = await p.evaluate(id => { const it = plotItems([id.E]).find(i => i && i.label === "Plot like last time"); return { en: it.enabled !== false, note: it.note }; }, id);
   const n0 = await p.evaluate(() => P().graphs.length);
-  await p.evaluate(id => { plotItems([id.E]).find(i => i && i.label === "Plot like the last time").run(); }, id); await p.waitForTimeout(400);
+  await p.evaluate(id => { plotItems([id.E]).find(i => i && i.label === "Plot like last time").run(); }, id); await p.waitForTimeout(400);
   const r2 = await p.evaluate(id => { const g = P().graphs[P().graphs.length - 1], s = g.plot.series[id.E] || {}; return { n: P().graphs.length, open: !$("#formModal").hidden, cols: g.cols, scol: s.scol, type: s.type }; }, id);
-  check("Plot like the last time: E plotted at once as bubbles sized by F, no dialog", r.en && r.note === "bubbles" && r2.n === n0 + 1 && !r2.open && r2.cols.join() === id.E && r2.scol === id.F && r2.type === "scatter", JSON.stringify([r, r2]));
-  r = await p.evaluate(id => (plotItems([id.H]).find(i => i && i.label === "Plot like the last time") || {}).enabled, id);
+  check("Plot like last time: E plotted at once as bubbles sized by F, no dialog", r.en && r.note === "bubbles" && r2.n === n0 + 1 && !r2.open && r2.cols.join() === id.E && r2.scol === id.F && r2.type === "scatter", JSON.stringify([r, r2]));
+  r = await p.evaluate(id => (plotItems([id.H]).find(i => i && i.label === "Plot like last time") || {}).enabled, id);
   check("…not on another sheet, which has nothing remembered", r === false, JSON.stringify(r));
   // When what it needs has gone, the dialog opens instead.
   await p.evaluate(id => { deleteCols([id.F]); }, id); await p.waitForTimeout(300);
   await p.evaluate(id => { plotLikeLast([id.B]); }, id); await p.waitForTimeout(400);
   r = await p.evaluate(() => ({ open: !$("#formModal").hidden, need: $("#psuNeed") ? $("#psuNeed").textContent : "" }));
-  check("…with the size column deleted, Plot like the last time opens the dialog, saying what to mark", r.open && /tick one as Size/.test(r.need), JSON.stringify(r));
+  check("…with the size column deleted, Plot like last time opens the dialog, saying what to mark", r.open && /tick one as Size/.test(r.need), JSON.stringify(r));
   await p.click("#formCancel"); await p.waitForTimeout(200);
   // What it remembers never changes a column: error bars undone stay undone.
   await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(400);
@@ -418,12 +418,12 @@ await page(async p => {
   await p.evaluate(() => undo()); await p.waitForTimeout(300);
   await p.evaluate(id => { plotLikeLast([id.B]); }, id); await p.waitForTimeout(400);
   r = await p.evaluate(id => ({ c: colById(id.C).role, open: !$("#formModal").hidden }), id);
-  check("…error bars undone are not given back by Plot like the last time", r.c === "ignore" && !r.open, JSON.stringify(r));
+  check("…error bars undone are not given back by Plot like last time", r.c === "ignore" && !r.open, JSON.stringify(r));
   // Junk in storage.
   await p.evaluate(() => { localStorage.setItem("kurve.psu", "{bad"); }); await p.evaluate(id => { openPlotDlg([id.B]); }, id); await p.waitForTimeout(300);
   r = await p.evaluate(() => !$("#formModal").hidden && $("#psuKindN").textContent); await p.click("#formCancel"); await p.waitForTimeout(150);
   await p.evaluate(() => { localStorage.setItem("kurve.psu", JSON.stringify({ [S.pid]: { s1: { kind: "nope", use: 3 } } })); });
-  const r3 = await p.evaluate(id => (plotItems([id.B]).find(i => i && i.label === "Plot like the last time") || {}).enabled, id);
+  const r3 = await p.evaluate(id => (plotItems([id.B]).find(i => i && i.label === "Plot like last time") || {}).enabled, id);
   check("what storage gives back that does not read is not remembered", !!r && r3 === false, JSON.stringify([r, r3]));
 }, { name: "remembered setups" });
 
@@ -680,8 +680,8 @@ await page(async p => {
   r = await p.evaluate(() => ({ img: !!document.querySelector("#plot image[data-tmap]"), pic: /data-tmap/.test(handPic(600, 400, 1).svg) }));
   check("…undo gives the image back, an export drawing it too", r.img && r.pic, JSON.stringify(r));
   // A masked point leaves the map; the plot type list has the map, and no colour column greys it.
-  r = await p.evaluate(id => { const it = plotTypeItems(colById(id.Y), false).find(i => i && /^Map from X, Y/.test(i.label || "")); return it ? { checked: it.checked, enabled: it.enabled !== false } : null; }, id);
-  check("the curve's Plot type list has Map from X, Y and its colour column, ticked", r && r.checked && r.enabled, JSON.stringify(r));
+  r = await p.evaluate(id => { const it = plotTypeItems(colById(id.Y), false).find(i => i && /^Map from XYZ/.test(i.label || "")); return it ? { checked: it.checked, enabled: it.enabled !== false } : null; }, id);
+  check("the curve's Plot type list has Map from XYZ, ticked", r && r.checked && r.enabled, JSON.stringify(r));
   // Points on one line make no map, and draw nothing rather than fail.
   await p.evaluate(async () => { const x = [1, 2, 3, 4, 5], X = makeCol("x", "a", "", x), Y = Object.assign(makeCol("y", "b", "", x.map(v => 2 * v)), { pipe: [], mask: [] }), Z = makeCol("ignore", "c", "", x);
     await createProject(Object.assign(blankProject("Line"), { cols: [X, Y, Z], activeY: Y.id }), "test"); await new Promise(r => setTimeout(r, 80)); renderAll(); plotCols([Y.id], { type: "tmap", series: { [Y.id]: { zcol: Z.id } } }); });
@@ -1077,7 +1077,7 @@ await page(async p => {
   await p.evaluate(() => { openBatchDialog(); }); await p.waitForTimeout(400);
   let r = await p.evaluate(() => { const how = document.querySelector("#bfHow"); how.value = "global"; how.dispatchEvent(new Event("change", { bubbles: true }));
     const sel = document.querySelector("#bfP2"); return { opts: [...sel.options].map(o => o.value), lab: document.querySelector("#bfShare .lab").textContent }; });
-  check("Fit every column, together: each parameter its own, shared, a line in the series or Arrhenius in it", JSON.stringify(r.opts) === '["own","same","lin","arr"]' && /or following temperature/.test(r.lab), JSON.stringify(r));
+  check("Fit all columns, together: each parameter its own, shared, a line in the series or Arrhenius in it", JSON.stringify(r.opts) === '["own","same","lin","arr"]' && /or following temperature/.test(r.lab), JSON.stringify(r));
   r = await p.evaluate(() => { const set = (i, v) => { const el = document.querySelector("#bfP" + i); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); };
     set(0, "same"); set(1, "own"); set(2, "lin"); set(3, "same"); return document.querySelector("#bfCount").textContent; });
   check("…counted: the line is two numbers", /2 shared, 1 following the series \(two numbers each\), 1 for each column: 9 parameters fitted at once/.test(r), JSON.stringify(r));
@@ -1488,7 +1488,7 @@ await page(async p => {
   check("the readout at a point gives its Z with its error", /value .*±/.test(r) && r.includes(pt.want), JSON.stringify([r, pt]));
   await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
   r = await p.evaluate(() => ({ head: [...document.querySelectorAll("#psuCols th.psu-rh")].map(t => t.textContent).join(), kind: $("#psuKindN").textContent }));
-  check("What it plots… on the map: the grid's roles are the map's, the kind as drawn", r.head === "X,Y,Z,Z error" && r.kind === "As drawn now", JSON.stringify(r));
+  check("Graph contents… on the map: the grid's roles are the map's, the kind as drawn", r.head === "X,Y,Z,Z error" && r.kind === "As drawn now", JSON.stringify(r));
   await p.click("#formCancel"); await p.waitForTimeout(150);
 }, { name: "Plot setup, Z error" });
 

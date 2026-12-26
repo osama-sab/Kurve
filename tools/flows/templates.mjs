@@ -53,14 +53,14 @@ await page("A template made from one graph, three samples plotted into it", asyn
   await curveMenu(p, "Pressure", 20, "Y axis", "Right");
   await curveMenu(p, "Flow", 30); await p.locator(".menu:visible .mswrow button").nth(4).click(); await W(p, 400);
   await curveMenu(p, "Temperature", 10, "Plot type", /^\s*Symbols\s*$/);
-  await menu(p, "figure", "Saved styles", "Journal"); await W(p, 300);
-  await menu(p, "figure", "Legend", "Place", "Top left"); await W(p, 300);
+  await menu(p, "figure", "Styles", "Journal"); await W(p, 300);
+  await menu(p, "figure", "Legend", "Position", "Top left"); await W(p, 300);
   const look = await read(p, gid => { const g = graphOf(gid), pl = g.plot, ids = g.cols; return { right: ((pl.use || {})[ids[1]] || {}).ax, flow: ((pl.series || {})[ids[2]] || {}).color, temp: ((pl.series || {})[ids[0]] || {}).type, frame: pl.frame, legend: pl.legend }; }, gA);
   check("sample A's graph made: pressure on the right, the flow recoloured, the temperature as symbols, the journal's frame, the legend top left", look.right === "r" && !!look.flow && look.temp === "scatter" && look.frame === "l" && look.legend === "tl", JSON.stringify(look));
 
   // Saved as a template from its ⋯ menu.
   const wid = await read(p, gid => winOfGraph(gid), gA);
-  await p.locator(`#w-${wid} [data-gmenu]`).click(); await W(p, 300); await ctxItem(p, "Save as a template");
+  await p.locator(`#w-${wid} [data-gmenu]`).click(); await W(p, 300); await ctxItem(p, "Save as template");
   await p.fill("#tpN", "Three sensors"); await p.click("#formOk"); await W(p, 600);
   let t = await tpls(p);
   check("⋯ › Save as a template…: \"Three sensors\" kept in the project, one undo step", t.proj.length === 1 && t.proj[0][0] === "Three sensors" && t.proj[0][2] === "line", JSON.stringify(t));
@@ -92,7 +92,7 @@ await page("A template made from one graph, three samples plotted into it", asyn
   await p.keyboard.press("Control+z"); await W(p, 600);
 
   // The default for line graphs.
-  await menu(p, "plot", "Templates", "Rename, copy or delete", "Three sensors", "The default for line graphs"); await W(p, 500);
+  await menu(p, "plot", "Templates", "Manage templates", "Three sensors", "The default for line graphs"); await W(p, 500);
   t = await tpls(p);
   check("…made the default for line graphs", t.proj[0][1] === true, JSON.stringify(t));
   await selectCols(p, SN.sampleC, ["Pressure", "Flow", "Temperature"]);
@@ -103,12 +103,12 @@ await page("A template made from one graph, three samples plotted into it", asyn
   check("sample C's columns plotted as lines: the new graph takes the default template, setting by setting", !!gC && kC === kA, gC ? [...kA].findIndex((ch, i) => ch !== kC[i]) : "none");
 
   // Renamed, kept in the browser too, deleted and undone.
-  await menu(p, "figure", "Templates", "Rename, copy or delete", "Three sensors", "Rename"); await W(p, 400);
+  await menu(p, "plot", "Templates", "Manage templates", "Three sensors", "Rename"); await W(p, 400);
   await p.fill("#tpR", "Sensors, thesis"); await p.click("#formOk"); await W(p, 500);
-  await menu(p, "figure", "Templates", "Rename, copy or delete", "Sensors, thesis", "Keep it in this browser too"); await W(p, 400);
+  await menu(p, "plot", "Templates", "Manage templates", "Sensors, thesis", "Keep it in this browser too"); await W(p, 400);
   t = await tpls(p);
   check("renamed in the project, and kept in this browser too (not its default there)", t.proj[0][0] === "Sensors, thesis" && t.lib.length === 1 && t.lib[0][0] === "Sensors, thesis" && t.lib[0][1] === false, JSON.stringify(t));
-  await menu(p, "plot", "Templates", "Rename, copy or delete", /Sensors, thesis\s*project/, "Delete"); await W(p, 500);
+  await menu(p, "plot", "Templates", "Manage templates", /Sensors, thesis\s*project/, "Delete"); await W(p, 500);
   t = await tpls(p);
   check("…the project's deleted: the browser's stays", t.proj.length === 0 && t.lib.length === 1, JSON.stringify(t));
   await p.keyboard.press("Control+z"); await W(p, 600);
@@ -125,7 +125,7 @@ await page("A template made from one graph, three samples plotted into it", asyn
   const fid = await read(p, ids => { const f = (P().graphs || []).find(g => g.fig && g.fig.cells.some(c => c.gid === ids[0])); return f ? f.id : null; }, [gT]);
   check("a figure of the two graphs", !!fid, String(fid));
   const fw = await read(p, f => winOfGraph(f), fid);
-  await p.locator(`#w-${fw} [data-gmenu]`).click(); await W(p, 300); await ctxItem(p, "Save as a template"); await p.fill("#tpN", "Two panels"); await p.click("#formOk"); await W(p, 600);
+  await p.locator(`#w-${fw} [data-gmenu]`).click(); await W(p, 300); await ctxItem(p, "Save as template"); await p.fill("#tpN", "Two panels"); await p.click("#formOk"); await W(p, 600);
   t = await read(p, () => projTemplates().map(t => [t.name, t.kind, t.panels.map(P => P.curves.length).join("+")]));
   check("the figure's ⋯ › Save as a template…: a figure of two panels, of 1 and 2 curves", t.some(q => q[0] === "Two panels" && q[1] === "figure" && q[2] === "1+2"), JSON.stringify(t));
   await selectCols(p, SN.sampleC, ["Pressure", "Flow", "Temperature"]);

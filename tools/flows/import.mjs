@@ -2,7 +2,7 @@
    reference and a file that is not data, imported all at once into last week's project. The dialog lists the six, the bad one
    with its reason; by default each file on a sheet of its own in the workbook in front, the tree beside the list showing them.
    By their names, each group a workbook: three workbooks. The two of sample A ticked and given a folder once: both go there.
-   Import is one step, undone and redone. Then a folder of files kept in subfolders, File › Import a folder…: the same folders,
+   Import is one step, undone and redone. Then a folder of files kept in subfolders, File › Import folder…: the same folders,
    each a workbook, a sheet a file. Files with the same axis on one sheet share their X; a sheet named that holds data takes
    the files after its columns; several files dropped on a folder of the Explorer go into its workbook. A reload keeps it all.
    Through the interface only; state only read. Usage: node tools/flows/import.mjs [kurve.html] */
@@ -30,7 +30,7 @@ const dialog = p => read(p, () => { const m = document.getElementById("formModal
 const run = [csv("sampleA_01"), csv("sampleA_02"), csv("sampleB_01"), csv("sampleB_02"), csv("ref"), ["notes.txt", "Some words about the run\nand no numbers at all\n"]];
 
 await page("A run of six files into last week's project", async (p, ctx) => {
-  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open a project file"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
+  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open project"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
   if (!(await p.locator("#xplTree").isVisible())) { await p.click("#xplBtn"); await W(p); }
   const before = await books(p), c0 = await counts(p);
   const front = await read(p, () => bookName(winBook(wsLiveWin())));
@@ -80,7 +80,7 @@ await page("A run of six files into last week's project", async (p, ctx) => {
   bs = await books(p);
   check("Ctrl+Y: all of it back", book(bs, "sampleA") && book(bs, "sampleA").folder === "Run 3" && book(bs, "ref"), JSON.stringify(bs));
 
-  // A folder of files kept in subfolders, File › Import a folder….
+  // A folder of files kept in subfolders, File › Import folder….
   const dir = mkdtempSync(join(tmpdir(), "kimp-")), top = join(dir, "run4");
   mkdirSync(join(top, "sampleC"), { recursive: true }); mkdirSync(join(top, "sampleD"), { recursive: true });
   for (const [n, t] of [csv("c_01"), csv("c_02")]) writeFileSync(join(top, "sampleC", n), t);
@@ -91,9 +91,9 @@ await page("A run of six files into last week's project", async (p, ctx) => {
     while (f) { const o = t.folders.find(x => x.id === f); if (!o) break; path.unshift(o.name); f = o.parent; } return path.join(" › "); });
   const pre = at ? at + " › " : "";
   check("after the import the first file's workbook is in front: sampleA, in Run 3", at === "Run 3" && await read(p, () => bookName(winBook(wsLiveWin()))) === "sampleA", at);
-  const fc3 = p.waitForEvent("filechooser"); await menu(p, "file", "Import a folder"); await (await fc3).setFiles(top); await W(p, 1200);
+  const fc3 = p.waitForEvent("filechooser"); await menu(p, "file", "Import folder"); await (await fc3).setFiles(top); await W(p, 1200);
   d = await dialog(p);
-  check("File › Import a folder…: its four files listed, As their folders the arrangement", d.open && d.rows.length === 4 && d.group === "path" && d.as === "folder", JSON.stringify({ g: d.group, as: d.as, n: d.rows.length }));
+  check("File › Import folder…: its four files listed, As their folders the arrangement", d.open && d.rows.length === 4 && d.group === "path" && d.as === "folder", JSON.stringify({ g: d.group, as: d.as, n: d.rows.length }));
   check("…the tree shows run4 › sampleC and sampleD", /run4/.test(d.tree) && /sampleC/.test(d.tree) && /sampleD/.test(d.tree), d.tree);
   await p.click("#formOk"); await W(p, 1500);
   bs = await books(p);

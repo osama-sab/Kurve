@@ -16,7 +16,7 @@ const onCurve = (p, id) => read(p, id => { const d = finalOf(colById(id)), i = M
 const toolOn = p => read(p, () => S.pending ? S.pending.col : null);
 
 await page("A curve, a column, a graph: the subject of every command", async p => {
-  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open a project file"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
+  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open project"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
   if (!(await p.locator("#xplTree").isVisible())) { await p.click("#xplBtn"); await W(p); }
   const B1 = await colOf(p, "B_01"), B2 = await colOf(p, "B_02"), A1 = await colOf(p, "A_01"), A2 = await colOf(p, "A_02");
 
@@ -35,7 +35,7 @@ await page("A curve, a column, a graph: the subject of every command", async p =
   const s1 = await subj(p);
   check("a curve clicked on the graph is the subject: the status bar names it, and it is the active column", s1.act === other && s1.bar.includes(s1.name) && s1.name.includes(other === B2 ? "B_02" : "B_01"), JSON.stringify(s1));
   check("…choosing it is no change: no log line", s1.log === s.log, JSON.stringify([s.log, s1.log]));
-  await menu(p, "data", "Baseline", "Subtract baseline"); await W(p, 600);
+  await menu(p, "data", "Subtract baseline"); await W(p, 600);
   check("Data › Baseline › Subtract baseline… opens on the curve clicked", await toolOn(p) === other, String(await toolOn(p)));
   await p.click("#tlCancel"); await W(p, 400);
   check("…cancelled, nothing was made", (await toolOn(p)) === null && (await subj(p)).log === s.log);
@@ -46,7 +46,7 @@ await page("A curve, a column, a graph: the subject of every command", async p =
   const s2 = await subj(p);
   check("column B of A_01 clicked in the grid: the status bar names it", s2.bar.includes("A_01") && s2.act === A1, JSON.stringify(s2));
   check("…and the graph in front is still sample B's: choosing brought no graph forward", s2.gid === g.gid, JSON.stringify([s2.gid, g.gid]));
-  await menu(p, "data", "Baseline", "Subtract baseline"); await W(p, 600);
+  await menu(p, "data", "Subtract baseline"); await W(p, 600);
   check("Data › Baseline › Subtract baseline… opens on A_01's column", await toolOn(p) === A1, String(await toolOn(p)));
 
   // A graph clicked in the Explorer while the step waits: its curve is the subject, and the step goes with it.

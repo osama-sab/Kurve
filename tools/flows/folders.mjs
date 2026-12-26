@@ -16,7 +16,7 @@ const files = d => [["sample.csv", spec([[560, 900, 5], [640, 400, 8]], 1 + d / 
   .map(([name, t]) => ({ name, mimeType: "text/csv", buffer: Buffer.from(t) }));
 const toolOpen = p => read(p, () => winOpen("tool"));
 async function graphTool(p, kind, item) {
-  await p.click('#gRibbon [data-rmenu="data"]'); await W(p, 300);
+  await p.click('.titlebar .mb[data-menu="data"]'); await W(p, 300);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: new RegExp("^" + kind) }).last().hover(); await W(p, 400);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: item }).last().click(); await W(p, 900);
 }
@@ -67,7 +67,7 @@ await page("Samples › Day 1 and Day 2: the same files, the same work, then acr
     check(`${folder}: the sheet opened in the Explorer is what is worked on`, sb.includes(folder === "Day 1" ? "sample (Day 1)" : "sample (Day 2)"), sb);
     await p.click("#ws th.ch >> nth=0"); await p.click("#ws th.ch >> nth=1", { modifiers: ["Shift"] }); await W(p, 300);
     await p.click("#wsPlotBtn"); await W(p, 400); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Line$/ }).first().click(); await W(p, 1300);
-    await graphTool(p, "Transform", /Subtract or divide/);
+    await graphTool(p, "Transform", /Column arithmetic/);
     const t = await read(p, () => { const s = document.querySelector('#w-tool select[data-pk="ref"]'), o = s ? s.options[s.selectedIndex] : null;
       return { chosen: o ? o.textContent : null, groups: s ? [...s.querySelectorAll("optgroup")].map(g => g.label) : [], all: s ? [...s.options].map(o => o.textContent) : [],
         notes: [...document.querySelectorAll("#w-tool .note")].map(n => n.textContent) }; });
@@ -100,13 +100,13 @@ await page("Samples › Day 1 and Day 2: the same files, the same work, then acr
 
   // Average and Line up on Graph 1: nothing of the curve's own data, nothing ticked, the folders as headings (FOLDER_BUGS 3, 4).
   await row(p, "Graph 1").click(); await W(p, 900);
-  await graphTool(p, "Transform", /Average with other columns/);
+  await graphTool(p, "Transform", /Average columns/);
   const av = await read(p, () => { const b = document.querySelector("#w-tool .colpick"); return b ? { heads: [...b.querySelectorAll(".colgrp")].map(e => e.textContent), boxes: [...b.querySelectorAll("label.chk")].map(l => l.textContent.trim() + (l.querySelector("input").checked ? " [x]" : "")) } : null; });
   check("Average ticks nothing", av && av.boxes.length && !av.boxes.some(b => b.endsWith("[x]")), JSON.stringify(av));
   check("Average offers the other columns by folder, not the curve's own data, a placeholder or Graph 2's copy",
     av && JSON.stringify(av.heads) === JSON.stringify(["In Samples › Day 1", "In Samples › Day 2"]) && JSON.stringify(av.boxes) === JSON.stringify(["background (Day 1)", "sample (Day 2)", "background (Day 2)"]), JSON.stringify(av));
   await p.click("#tlCancel"); await W(p, 500);
-  await graphTool(p, "Calibrate", /Line up with another column/);
+  await graphTool(p, "Calibrate", /Align to a column/);
   const lu = await read(p, () => { const s = document.querySelector('#w-tool select[data-pk="col"]'); return s ? { v: s.value, chosen: s.options[s.selectedIndex].textContent, groups: [...s.querySelectorAll("optgroup")].map(g => g.label) } : null; });
   check("Line up chooses nothing of its own, and puts the curve's own data last", lu && lu.v === "" && lu.groups[lu.groups.length - 1] === "Made from the same data", JSON.stringify(lu));
   await p.click("#tlCancel"); await W(p, 500);
@@ -156,8 +156,8 @@ await page("Samples › Day 1 and Day 2: the same files, the same work, then acr
 });
 
 // The second folder's work done once more from the first's graph (FOLDER_BUGS 11): Day 2's graph duplicated, moved to Day 1, its
-// curve replaced by Day 1's sample in What it plots…: the graph's processing comes with it, reading Day 1's background.
-await page("A graph's processing given to the other folder's sample in What it plots", async p => {
+// curve replaced by Day 1's sample in Graph contents…: the graph's processing comes with it, reading Day 1's background.
+await page("A graph's processing given to the other folder's sample in Graph contents", async p => {
   await p.locator("#xplTree .xr").first().click(); await W(p, 200);
   await p.click("#xplNew"); await W(p, 300); await p.fill("#fdXf", "Samples"); await p.click("#formOk"); await W(p, 500);
   for (const d of ["Day 1", "Day 2"]) { await row(p, "Samples").click({ button: "right" }); await W(p, 300); await ctxItem(p, "New folder here"); await W(p, 300); await p.fill("#fdXf", d); await p.click("#formOk"); await W(p, 500); }
@@ -169,15 +169,15 @@ await page("A graph's processing given to the other folder's sample in What it p
   await (await sheetRow(p, "Day 2", "sample (Day 2)")).click(); await W(p, 900);
   await p.click("#ws th.ch >> nth=0"); await p.click("#ws th.ch >> nth=1", { modifiers: ["Shift"] }); await W(p, 300);
   await p.click("#wsPlotBtn"); await W(p, 400); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Line$/ }).first().click(); await W(p, 1300);
-  await graphTool(p, "Transform", /Subtract or divide/); await p.click("#tlOk"); await W(p, 1000);
+  await graphTool(p, "Transform", /Column arithmetic/); await p.click("#tlOk"); await W(p, 1000);
   // Duplicated and moved to Day 1 from the Explorer.
   await row(p, "Graph 1").click({ button: "right" }); await W(p, 300); await ctxItem(p, /^Duplicate$/); await W(p, 1200);
   await row(p, "Graph 2").click({ button: "right" }); await W(p, 300);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Move to/ }).last().hover(); await W(p, 400); await ctxItem(p, "Samples › Day 1"); await W(p, 600);
   await row(p, "Graph 2").click(); await W(p, 900);
-  await menu(p, "plot", "What this graph plots");
+  await menu(p, "plot", "Graph contents");
   const cur0 = await read(p, () => [...document.querySelectorAll("tr[data-pcur]")].map(r => r.innerText.replace(/\s+/g, " ").trim()));
-  check("What it plots shows the curve as processed on this graph", cur0.length === 1 && /processed here: reference/.test(cur0[0]), JSON.stringify(cur0));
+  check("Graph contents shows the curve as processed on this graph", cur0.length === 1 && /processed here: reference/.test(cur0[0]), JSON.stringify(cur0));
   const opt = await read(p, () => [...document.querySelectorAll("#psuSheet option")].map(o => [o.value, o.textContent]));
   const sh = opt.find(o => /^sample(?! \(Day 2\))/.test(o[1])); if (sh) { await p.selectOption("#psuSheet", sh[0]); await W(p, 500); }
   const yi = await read(p, () => { const bs = [...document.querySelectorAll('#psuCols input[data-prole="y"]')]; return bs.findIndex(b => !b.disabled && (colById(b.dataset.pcol) || {}).role === "y"); });

@@ -437,41 +437,36 @@ never code.
 
 ## Menus and the toolbar
 
-The menu tree is `ux/spec/menus-after.txt`; `tools/ux/menucheck.py` compares the app's with it.
+The menu tree is `ux/spec/menus-after.txt`; `tools/ux/menucheck.py` compares the app's with it. The rules are `ux/spec/FRAME_SPEC.md`.
 
-- **Menus in the order of the work** (the design system's slice 2): File, Edit, Data, Plot,
-  Analyze, Figure, Publish, Window, Help. Data is the worksheet and what prepares it (cleaning,
-  Baseline, Transform); Plot makes graphs and looks at them (View: zoom, pan, the Reader, the X–Y
-  lines); Analyze measures (Fit, Peaks, Integrate, Signal processing, Calculus, Statistics, and
-  Spectroscopy as one submenu); Figure is the graph's look (Format, saved styles, axes, font,
-  legend, annotations); Publish is what leaves Kurve (every export, the report, the two copies).
-  Never a menu for a kind of mathematics: someone who wants a baseline off their data looks in
-  the stage they are at, not under "Mathematics" or "Spectroscopy", and a baseline, peaks and a
-  linear detrend belong to any data, not only spectra. The last menu bar had nine menus too,
-  but three were by subject (Analysis, Statistics, Spectroscopy) and a fourth, Graph, came and
-  went with the graph, so the bar changed under the pointer; five of them had to be tried to
-  find a command.
-- **Find a command** (Ctrl+K, Help › Find a command…; the design system's command palette): a
-  box over the desk that finds any command of the menu bar by its name, by the menu it is in,
-  or by a word people use for it (*background* finds Subtract baseline… and Linear detrend…,
-  *fourier* or *power spectrum* the FFT filter, *export* the Publish menu), grouped by menu,
-  each with where it lives, so a search also teaches the menus. It runs what the menu item runs,
-  so it can never do what the menus cannot. A command that cannot apply now is listed dimmed
-  ("Not available now") and passed over by the keys, rather than left out: a search that finds
-  nothing would say the command does not exist. A word for a command is matched when it is in
-  the command's name or its menu's ("export" is Publish), and a phrase people use ("power
-  spectrum") is kept whole. With nothing typed it lists the commands run last, else six places
-  to start. On a phone the notes and the key hints give way to the names.
-- **One place each, by what it is.** Making a graph is plotting (Plot › New graph); Window
-  lists and arranges windows. Copying from another project is File's. Edit has the worksheet's
-  Copy, Paste, Clear and Find, because a spreadsheet user looks there. A command that combines
-  graphs already made sits in Window › Graphs beside Combine graphs… (A figure of panels…
-  too, where T9 looked first).
-- **Shown when it can apply**: Fit every column… with two columns or more, Batch results after
-  a batch, a trend graph with several columns, the second axes' pages once they are on, the
-  inset when zoomed, the Original / Processed sheets once there is processing.
-- **An ellipsis means more to come**: a dialog or a window that asks before it acts. Report and
-  Histogram act at once and have none. A shortcut beside an item is a real one (Format graph…
+- **One bar, the menus of the document in front** (26 December 2026). Over a graph or a worksheet: File, Edit, Data, Plot, Analyze,
+  Figure, Export, Window, Help, in the order of the work. Over a scan: File, Edit, Image, Process, Analyze, Plugins, Confocal, Window,
+  Help: Fiji's menus in Fiji's order, and Kurve's own instruments for a confocal microscope in one of their own. Before, Kurve's menus
+  were always on top, a graph's window repeated four of them, a scan's window had six of its own, and *Data › Matrix* and *Analyze ›
+  Image* listed most of those again: 104 names were in three places or more, and the way to a command depended on which row one began
+  in. In October we decided against a bar that changes under the pointer; that was about a menu that came and went with a graph. This bar
+  changes only with the document one has clicked, keeps its first two and last two menus, and never while a menu is open.
+- **One home a command.** A command is in one menu, and in the right-click menu of what it acts on. The search is the third way, not a
+  second menu. What is done to a scan is in the scan's menus; *Data › Matrix* only makes and opens one. Making a graph is
+  plotting (Plot › New graph); Window lists and arranges windows; Edit has the worksheet's Copy, Paste, Clear, Fill, Insert, Delete and Find,
+  as a spreadsheet's. Fitting, done every day, is at the top of Analyze, not a menu further in.
+- **Names, not sentences.** Two or three words, 28 characters at most, no article, no "of the", no explanation in brackets: *Column
+  statistics…*, not *Statistics on columns…*; *Export figure…*, not *Graph for a paper or slides…*. What a name leaves out is its tooltip's. The
+  menu, the window's title, the History's step and Help use the same name. People's other words (*trendline*, *despike*, *b&c*, *save
+  image*) are in the search, never on the menus.
+- **Export, not Publish.** The design system's bar says Publish; people looked for *export* and *save image*, and nothing is published by it.
+  Its items are what is written and how: *Graph (.svg)*, *Data and fit (.csv)*, *All sheets (.xlsx)*, *Report (.html)*.
+- **Find a command** (Ctrl+K, Help › Find a command…; the design system's command palette): a box over the desk that finds any command of
+  both sets by its name, its menu, or a word people use for it, grouped by menu, each with where it lives, so a search also teaches the
+  menus. The front document's commands come first when two answer alike. It runs what the menu item runs, so it can never do what
+  the menus cannot. A command that cannot apply now is listed dimmed with the reason (*Needs a scan or a matrix*) and passed over by the keys, rather than
+  left out: a search that finds nothing would say the command does not exist. `tools/ux/find.mjs` types 122 words
+  that a user of Origin, Fiji, Excel or Prism would, and says how many are answered first.
+- **Greyed, not hidden.** A command that cannot run now stays in its place, dimmed; a list that changes its order cannot be learnt. Left out
+  only: what belongs to something the project does not have at all (All graphs with one graph, Batch results before a batch, the second axes' pages
+  before they are on).
+- **An ellipsis means more to come**: a dialog or a window that asks before it acts. Report, Histogram and
+  Fit now act at once and have none. A shortcut beside an item is a real one (Format graph…
   has no "Double-click": a double click on the plot shows all the data).
 - **Tooltips name the thing**, with its shortcut ("Zoom", "Import (Ctrl+O)", "Help (F1)"),
   on the toolbar, the title bar, the window buttons, the taskbar and the dock. They used to
@@ -482,11 +477,8 @@ The menu tree is `ux/spec/menus-after.txt`; `tools/ux/menucheck.py` compares the
   150 ms: a pointer crossing the bar on its way into a submenu changed menus (Phase 1, T2).
 - **The graph's tools only with a graph** (the user: "they shouldn't be there when I am using
   the worksheet and no graph is open"). The toolbar's graph group is there while a graph is on
-  the desk and gone with the worksheet alone (`syncGraphTools`, `body.nograph`). The Graph menu
-  that did the same for the menu bar went in slice 2: its pointer tools are in Plot › View and
-  Figure › Annotate, its switches in Figure › Axes and Analyze › Fit. Plot › View and Figure stay
-  on the bar and are greyed with no graph, so the bar keeps its shape; the graph window's own
-  bar repeats Data, Plot, Analyze and Figure.
+  the desk and gone with the worksheet alone (`syncGraphTools`, `body.nograph`). Plot › View and Figure stay
+  on the bar and are greyed with no graph.
 - **Reading values, two ways** (Origin's Data Reader and its screen reader's crosshair): the
   Reader snaps to the plotted point nearest the pointer and pins it on a click, with a card on
   the graph that names the curve, the row, X and Y, steps along the curve and between curves
@@ -497,11 +489,11 @@ The menu tree is `ux/spec/menus-after.txt`; `tools/ux/menucheck.py` compares the
 - **Toolbar**: Explorer │ Import, Export │ Undo, Redo │ Zoom, Pan, Mask, Label, Arrow, Shape,
   Reader, X–Y lines │ Show all │ Reverse X, Log Y, Grid. The switches are off until there is data. Comment shows
   in a shared project only (alone, Add here › A comment here…). Which curves the graph draws is
-  *Curves* on the graph window's own bar, beside the menus it repeats; the plot
+  *Curves* on the graph window's own bar; the plot
   type and the layout are in Plot and a curve's right-click; the residual panel is switched in
-  the Fit window and Analyze › Fit; Add a peak is a button in the peak fit's second part.
+  the Fit window and Analyze › Fit tools; Add a peak is a button in the peak fit's second part.
 - **Right-click menus** hold what belongs to the thing clicked, then Add here, then Format
-  graph…, Copy the graph as a picture and Export (the Publish list). A curve's menu needs
+  graph…, Copy the graph as a picture and Export (the Export menu's list). A curve's menu needs
   the click on the curve (within 14 px of a point); elsewhere it is the plot's, with Add here
   inline. None repeats a Plot submenu; the axis menu leaves the outward offset and the edge
   across to the Format pane. The worksheet's column menu chooses a use (Use as › X, Y, Error
@@ -3072,6 +3064,18 @@ a class, and what is still a guess is said.
   at its exact edge. Kurve says which and asks for fewer slices or a smaller spacing rather than make cells of nothing.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
+
+### 2026-12-26: one menu bar for the document in front (FRAME_SPEC U.1)
+
+- The user: *the ability to find a functionality in the most efficient way is really important … everything has to be placed logically and
+  written in a professional concise manner*. Measured first (`tools/ux/words.mjs`, `find.mjs`): 891 commands in 131 lists, 3.4 clicks to one on
+  average, 358 four clicks away or more, 104 names in three places or more. Of 73 words a person would type for a graph's command the
+  search answered 47 first and did not know 15; of 49 in Fiji's words 37.
+- The decisions are in *Menus and the toolbar* above: one bar that follows the front document, one home a command, names of two or three
+  words, Export for Publish. A graph's window and a scan's window have no menus of their own, so a scan shown at the same size has one row more of image.
+- **What the names cost.** Someone who learnt *Statistics on columns* must find *Column statistics*. The old names are kept as search words and in
+  FRAME_SPEC §4's table; a stored analysis keeps the name its sheet was given.
+- **What it does not do yet.** The pointer tools of a graph and of a scan are still two rows, and a scan's side panels are its window's: U.2.
 
 ### 2026-12-26: a scan whose file does not say where it was (QUDI_SPEC, files with an offset)
 

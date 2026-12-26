@@ -9,6 +9,8 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 
 export const here = dirname(fileURLToPath(import.meta.url));
+// The menu bar while a scan is in front (FRAME_SPEC): a menu by its Fiji name
+export const mxMb = k => `.titlebar .mb[data-menu="${k === "analyze" ? "mxanalyze" : k}"]`;
 export const FILE = resolve(process.argv[2] && !process.argv[2].startsWith("-") ? process.argv[2] : join(here, "..", "..", "kurve.html"));
 export const FIX = join(here, "fixtures");
 

@@ -22,8 +22,8 @@ const num = t => parseFloat(String(t).replace(/−/g, "-").replace(/[^\d.eE+-].*
 const axesOf = say => { const m = String(say).replace(/−/g, "-").match(/axes: (.+?) from (\S+) to (\S+), (.+?) from (\S+) to ([^;\s]+)/); return m ? { x: m[1], x0: +m[2], x1: +m[3], y: m[4], y0: +m[5], y1: +m[6] } : null; };
 const panel = (p, k) => read(p, k => { const el = [...document.querySelectorAll(".mxwin .mxrd")].find(q => !q.hidden); const v = el && el.querySelector(`[data-srv="${k}"]`); return v ? v.textContent : null; }, k);
 const imgSays = p => read(p, () => { const b = [...document.querySelectorAll(".mxwin .mximg")].find(q => q.getClientRects().length); return b ? b.getAttribute("aria-label") : ""; });
-// The window's Image › Axes, colour bar and grid (FIJI_SPEC F.1), its submenu open.
-async function axesMenu(p) { await mxWin(p).locator('[data-mxm="image"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Axes, colour bar and grid" }).last().hover(); await W(p, 400); }
+// The window's Image › Axes and colour bar (FIJI_SPEC F.1), its submenu open.
+async function axesMenu(p) { await p.locator('.titlebar .mb[data-menu="image"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Axes and colour bar" }).last().hover(); await W(p, 400); }
 async function axesItem(p, words) { await axesMenu(p); await p.locator(".menu:visible [role^=menuitem]", { hasText: words }).last().click(); await W(p, 450); }
 async function typeIn(p, sel, v) { const f = mxWin(p).locator(sel); await f.click(); await f.fill(String(v)); await f.press("Enter"); await W(p, 350); }
 
@@ -39,7 +39,7 @@ await page("A confocal scan read: its axes from the file, an emitter found by it
   await axesMenu(p);
   const ticked = await p.locator(".menu:visible").last().locator("[role=menuitemcheckbox]").evaluateAll(bs => bs.filter(b => b.getAttribute("aria-checked") === "true").map(b => b.querySelector(".mlab").textContent));
   await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200);
-  check("Image › Axes, colour bar and grid shows Axes and Colour bar ticked", ticked.join() === "Axes,Colour bar", ticked.join());
+  check("Image › Axes and colour bar shows Axes and Colour bar ticked", ticked.join() === "Axes,Colour bar", ticked.join());
   check("the colour bar's room taken from the image's, the axes' numbers inside the window", await read(p, () => { const w = [...document.querySelectorAll(".mxwin")].find(q => q.getClientRects().length), b = w.querySelector(".mximg").getBoundingClientRect(), g = w.querySelector(".mximg")._g; return !!g && g.f.x0 > 30 && g.f.x1 < b.width - 60 && g.f.y1 < b.height - 25; }));
   await axesItem(p, "Grid lines");
   say = await imgSays(p);

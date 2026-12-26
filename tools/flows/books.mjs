@@ -96,7 +96,7 @@ await page("Two samples, a workbook each", async (p, ctx) => {
   await p.locator("#xplTree .xr[data-xk^='ws:']").filter({ has: p.locator(".xn", { hasText: /^B_02$/ }) }).click(); await W(p, 500);
   await p.locator("#wsTabs [data-wst]", { hasText: /^B_02$/ }).click({ button: "right" }); await W(p);
   await p.locator(".menu:visible [role=menuitem]", { hasText: "Move to workbook" }).last().hover(); await W(p, 350);
-  await ctxItem(p, "A new workbook"); await W(p, 600);
+  await ctxItem(p, "New workbook"); await W(p, 600);
   bs = await books(p);
   const nb = bs.find(b => b.sheets.join() === "B_02");
   check("a tab's Move to workbook › A new workbook: B_02 in a workbook of its own, filed where B's is", !!nb && nb.folder === "Sample B" && !bs.find(b => b.name === "Sample B").sheets.includes("B_02"), JSON.stringify(bs));
@@ -117,19 +117,19 @@ await page("Two samples, a workbook each", async (p, ctx) => {
   check("after a reload: the same workbooks, folders, sheets and graph", await sig() === s1, await sig());
 
   // A project file saved (a download) and opened: the same workbooks.
-  const dl = p.waitForEvent("download"); await menu(p, "file", "Save a copy to a file"); const path = await (await dl).path();
-  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open a project file"); await (await fc).setFiles(path); await W(p, 1800);
+  const dl = p.waitForEvent("download"); await menu(p, "file", "Save a copy"); const path = await (await dl).path();
+  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open project"); await (await fc).setFiles(path); await W(p, 1800);
   check("saved to a project file and opened again: the same workbooks", JSON.stringify(await books(p)) === JSON.stringify(JSON.parse(s1)[0]), JSON.stringify(await books(p)));
 
   // Excel's export: one workbook, every sheet, named by its workbook.
-  const dx = p.waitForEvent("download"); await menu(p, "publish", "Data as Excel"); const xp = await (await dx).path();
+  const dx = p.waitForEvent("download"); await menu(p, "publish", "All sheets (.xlsx)"); const xp = await (await dx).path();
   const names = xlsxSheets(readFileSync(xp));
   check("Publish › Data as Excel: every sheet with values, each named by its workbook", names.some(n => /Sample A · A_01/.test(n)) && names.some(n => /Sample B · B_01/.test(n)), JSON.stringify(names));
   check("the document's rules hold", (await read(p, () => projCheck())).length === 0, JSON.stringify(await read(p, () => projCheck())));
 }, { setup: ctx => ctx.addInitScript(() => { delete window.showSaveFilePicker; }) });
 
 await page("Last week's project, made before workbooks", async p => {
-  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open a project file"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
+  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open project"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
   const bs = await books(p);
   const by = Object.fromEntries(bs.map(b => [b.folder, b]));
   check("its sheets where they were: Raw's a workbook in Raw, Sample B's one in Sample B, the top level's one at the top", by.Raw && by.Raw.sheets.join() === "A_01,A_02" && by["Sample B"] && by["Sample B"].sheets.join() === "B_01,B_02" && by.top && by.top.sheets.slice(0, 2).join() === "C_01,C_02", JSON.stringify(bs));

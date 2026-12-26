@@ -231,7 +231,7 @@ await page(async p => {
 console.log("6.5 PLS regression");
 await page(async p => {
   await p.evaluate(TABLE); await p.waitForTimeout(300);
-  await menu(p, "analyze", "Fit", "PLS regression…");
+  await menu(p, "analyze", "Regression", "PLS regression…");
   const f = await p.evaluate(() => ({ lay: $("#aMl").value, sc: $("#aMs").value, g: !!$("#aMg") && !$("#aMg").hidden, ys: [...document.querySelectorAll('#aPy input')].map(x => colById(x.id.slice(4)).name + (x.checked ? "*" : "")), sv: $("#aPs").hidden, f: $("#aPf").hidden, miss: !!$("#aMiss") }));
   check("Analyze › Fit › PLS regression… opens its dialog: columns, unit variance, no groups, the Response the last column ticked, no folds for leave one out", f.lay !== "curves" && f.ys.join() === "Length,Mass,Width,Ratio*" && f.sv && f.f && !f.g && !f.miss, JSON.stringify(f));
   const mid = await p.evaluate(() => P().cols.find(c => c.name === "Mass").id), rid = await p.evaluate(() => P().cols.find(c => c.name === "Ratio").id);
@@ -273,7 +273,7 @@ await page(async p => {
   // curves: each a sample, the series typed its response, the last with none predicted
   await p.evaluate(CURVES, [30, 200]); await p.waitForTimeout(300);
   await p.evaluate(() => { const cs = yCols(), vals = {}; cs.slice(0, 29).forEach(c => { vals[c.id] = +(c.data[100] / 100).toFixed(4); }); setSeries({ mode: "typed", vals, label: "Concentration", unit: "mM" }, true); });
-  await menu(p, "analyze", "Statistics", "Multivariate", "PLS regression…");
+  await menu(p, "analyze", "Regression", "PLS regression…");
   await p.selectOption("#aMl", "curves"); await p.waitForTimeout(150);
   const f = await p.evaluate(() => ({ ys: $("#aPy").hidden, sv: $("#aPs").hidden, t: $("#aPs").textContent, sc: $("#aMs").value }));
   check("curves: the Response is the series variable, 29 of 30 with a value, the rest predicted", f.ys && !f.sv && /^Concentration \(mM\): 29 of the 30 curves ticked have a value, the rest are predicted/.test(f.t), JSON.stringify(f));

@@ -20,7 +20,7 @@ const ex = s => new RegExp("^\\s*" + s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + 
 const win = (p, bid) => p.locator(`#w-mx-${bid}`);
 const item = (p, words) => p.locator(".menu:visible [role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: ex(words) }) }).last();
 const toFront = async (p, bid) => { const b = p.locator(`.tk[data-tk="mx-${bid}"]`); if (await b.count() && !/\bfront\b/.test(await b.getAttribute("class") || "")) { await b.click(); await W(p, 400); } };
-async function plugin(p, bid) { await toFront(p, bid); await win(p, bid).locator('[data-mxm="plugins"]').click(); await W(p, 250); await item(p, "Tracking").hover(); await W(p, 350); await item(p, "Spots of a size…").click(); await W(p, 700); }
+async function plugin(p, bid) { await toFront(p, bid); await p.locator('.titlebar .mb[data-menu="plugins"]').click(); await W(p, 250); await item(p, "Tracking").hover(); await W(p, 350); await item(p, "Detect spots…").click(); await W(p, 700); }
 const scan = p => read(p, () => { const b = P().mats[0], s = b.sheets[0]; return { bid: b.id, sid: s.id, name: s.name, nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z, xunit: s.xunit, zunit: s.zunit }; });
 // The analysis's own columns by their keys, and its report
 const result = p => read(p, () => { const a = (P().ana || []).filter(a => a.kind === "logspots").pop(); if (!a) return null; const c = {}; P().cols.filter(q => q.ana === a.id).forEach(q => { c[q.ak] = { name: q.name, unit: q.unit, data: q.data }; });
@@ -33,8 +33,8 @@ await page("A scan that glows: its bright places found by their size, as Fiji's 
   await pickFiles(p, [REAL]); await W(p, 1500);
   const S0 = await scan(p);
   check("the scan opens as it was published: 100 × 100 cells over 10 µm, in counts a second", S0.nx === 100 && S0.ny === 100 && S0.xunit === "µm" && S0.zunit === "c/s", JSON.stringify([S0.nx, S0.ny, S0.xunit, S0.zunit]));
-  const tops = await win(p, S0.bid).locator(".mxmenus [data-mxm]").evaluateAll(b => b.map(e => e.textContent.trim()));
-  check("the window's menus end with Plugins, after Analyze, as Fiji's", tops.slice(-2).join() === "Analyze,Plugins", tops.join());
+  const tops = await p.locator(".titlebar .mb").evaluateAll(b => b.map(e => e.textContent.trim()));
+  check("Plugins follows Analyze in the menu bar, as Fiji's", tops.join().includes("Analyze,Plugins,Confocal"), tops.join());
   await plugin(p, S0.bid);
   check("the dialog starts with a size read from the scan (0.46 µm) and five times the error", await p.locator("#aLGd").inputValue() === "0.46" && await p.locator("#aLGs").inputValue() === "5", await p.locator("#aLGd").inputValue());
   check("the noise from the header: the shot noise of a count rate, 10 ms a cell", await p.locator("#aLGn").inputValue() === "rate" && await p.locator("#aLGt").inputValue() === "0.01", await p.locator("#aLGt").inputValue());
@@ -77,14 +77,14 @@ await page("A scan that glows: its bright places found by their size, as Fiji's 
 
 await page("The simulated scan of NV centres: the emitters where they were put", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); const S0 = await scan(p);
-  await menu(p, "analyze", "Image", "Spots of a size…"); await W(p, 600);
-  check("Analyze › Image has it too; the size read from this scan is 0.4 µm", await p.locator("#aLGd").inputValue() === "0.4", await p.locator("#aLGd").inputValue());
+  await menu(p, "confocal", "Detect spots…"); await W(p, 600);
+  check("Confocal has it too; the size read from this scan is 0.4 µm", await p.locator("#aLGd").inputValue() === "0.4", await p.locator("#aLGd").inputValue());
   await p.click("#formOk"); await W(p, 1300);
   const w = want(S0, { d: 0.4, snr: 5, hmin: null, noise: "rate", t: 0.01, dark: false }), r = await result(p);
   const off = TRUTH.map(e => Math.min(...w.map(s => Math.hypot(s.x - e.x, s.y - e.y)))).sort((a, b) => a - b);
   check(`12 spots for the 13 emitters (two are 0.30 µm apart), eleven within ${Math.round(off[10] * 1000)} nm of where they were put`, agrees(r, w) && w.length === 12 && off[10] < 0.03, JSON.stringify([w.length, off]));
   // dark spots: none stand out in a scan of bright ones
-  await menu(p, "data", "Matrix", "Spots of a size…"); await W(p, 500); await p.locator("#aLGk").check(); await W(p, 250);
+  await menu(p, "plugins", "Tracking", "Detect spots…"); await W(p, 500); await p.locator("#aLGk").check(); await W(p, 250);
   check("Dark spots looks for dips: beside the bright emitters the filter's own hollows answer, or nothing", /^\d+ spots?$/.test(await msg(p)), await msg(p));
   await p.keyboard.press("Escape"); await W(p, 200);
 });

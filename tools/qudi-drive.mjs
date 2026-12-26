@@ -91,24 +91,24 @@ console.log("Q.2 A matrix for ImageJ");
 const ijRead = (bytes) => { const d = mkdtempSync(join(tmpdir(), "kurve-ijd-")); writeFileSync(join(d, "m.tif"), bytes);
   try { return JSON.parse(execFileSync("python3.13", ["-I", join(here, "ref", "ij_read.py"), d], { encoding: "utf8" }))["m.tif"]; } finally { rmSync(d, { recursive: true, force: true }); } };
 // the matrix window's command where Fiji has it (FIJI_SPEC F.1): its menu, then the item by its label exactly
-const MX_AT = { "Measure…": ["analyze", "Measure a region…"], "Find maxima…": ["process", "Find maxima…"], "Profile…": ["analyze", "Profile across a width…"],
-  "Spots…": ["analyze", "Spots…"], "Shift between scans…": ["analyze", "Shift between scans…"] };
+const MX_AT = { "Measure…": ["confocal", "Measure with errors…"], "Find maxima…": ["process", "Find maxima…"], "Profile…": ["confocal", "Profile with errors…"],
+  "Spots…": ["confocal", "Fit spots…"], "Scan shift…": ["confocal", "Scan shift…"] };
 const mxItem = (p, label) => p.locator(".menu:visible").last().locator("[role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: new RegExp("^\\s*" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$") }) }).first();
-const mxIJ = async (p, label, win) => { const [k, l] = MX_AT[label]; await p.click((win ? `#w-${win} ` : ".mxwin ") + `[data-mxm="${k}"]`); await p.waitForTimeout(200);
+const mxIJ = async (p, label, win) => { const [k, l] = MX_AT[label]; if (win) await p.evaluate(id => focusWin(id), win); await p.click(`.titlebar .mb[data-menu="${k}"]`); await p.waitForTimeout(200);
   return mxItem(p, l).click(); };
 await page(async p => {
   const f = file(/0930-46_confocal_xy_image_Dev1Ctr1/), w = want(f);
   await p.setInputFiles("#fileIn", join(QD, f)); await p.waitForFunction(() => matAll().length >= 1, null, { timeout: 8000 }); await p.waitForTimeout(400);
   // the matrix window's Analyze menu in Fiji's order (FIJI_SPEC F.1), then File › Save as › TIFF (.tif)
-  await p.click(".mxwin [data-mxm=\"analyze\"]"); await p.waitForTimeout(200);
+  await p.click(".titlebar .mb[data-menu=\"mxanalyze\"]"); await p.waitForTimeout(200);
   const subs = await p.evaluate(() => [...[...document.querySelectorAll(".menu")].pop().querySelectorAll("[role^=menuitem]")].map(e => (e.querySelector(".mlab") || e).textContent.trim()));
   await p.keyboard.press("Escape"); await p.waitForTimeout(150);
-  check("the matrix window's Analyze: Measure, Analyze particles…, Summarize to Set measurements…, Set scale…, Calibrate…, Histogram, Plot profile, Surface plot, Gels, Tools, as Fiji's, and Kurve's Spots… among the rest", subs.slice(0, 14).join("|") === "Measure|Analyze particles…|Summarize|Distribution…|Label|Clear results|Set measurements…|Set scale…|Calibrate…|Histogram|Plot profile|Surface plot|Gels|Tools" && subs.includes("Spots…"), subs.join("|"));
-  await p.click(".mxwin [data-mxm=\"file\"]"); await p.waitForTimeout(200); await mxItem(p, "Save as").hover(); await p.waitForTimeout(400);
+  check("the scan's Analyze: Measure, Analyze particles…, Summarize to Set measurements…, Set scale…, Calibrate…, Histogram, Plot profile, Surface plot, Gels, Tools, as Fiji's and nothing else", subs.join("|") === "Measure|Analyze particles…|Summarize|Distribution…|Label|Clear results|Set measurements…|Set scale…|Calibrate…|Histogram|Plot profile|Surface plot|Gels|Tools", subs.join("|"));
+  await p.click(".titlebar .mb[data-menu=\"file\"]"); await p.waitForTimeout(200); await mxItem(p, "Save image as").hover(); await p.waitForTimeout(400);
   const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }), mxItem(p, "TIFF (.tif)").click()]);
   const bytes = readFileSync(await dl.path()), name = dl.suggestedFilename();
   const same = await p.evaluate(b => { const s = matOf(matFront()), t = matTiff(s, { xunit: s.xunit, yunit: s.yunit, zunit: s.zunit, name: matBookOf(s.id).name }); return t.bytes.length === b.length && t.bytes.every((v, i) => v === b[i]); }, [...bytes]);
-  check("the matrix window's File › Save as › TIFF (.tif): the file is the matrix as matTiff writes it, named after its book", same && name === "Confocal_xy_20261118-0930-46.tif", name);
+  check("File › Save image as › TIFF (.tif): the file is the matrix as matTiff writes it, named after its book", same && name === "Confocal_xy_20261118-0930-46.tif", name);
   const toastT = await p.evaluate(() => ($("#toast") || {}).textContent || "");
   const px = (w.x[1] - w.x[0]), py = (w.y[1] - w.y[0]), f6 = (v) => String(+v.toPrecision(6));
   check("…the message says its pixels, their size and single precision", toastT.includes(`${w.nx} × ${w.ny} pixels of ${f6(px)} µm by ${f6(py)} µm, the values as single precision`), toastT);
@@ -117,10 +117,10 @@ await page(async p => {
   check("…ImageJ's calibration from it: µm, every pixel's centre the qudi scan's position (to a part in 10¹⁵), inverted Y, the count rate's unit", r.ij.unit === "µm" && r.ij.yunit === "µm" && r.ij.vunit === "c/s" && r.ij.inv && posErr < 1e-15 && r.pil.mode === "F", JSON.stringify({ posErr, u: r.ij.unit, v: r.ij.vunit }));
   const zTop = []; for (let row = w.ny - 1; row >= 0; row--) for (let c = 0; c < w.nx; c++) zTop.push(Math.fround(w.z[row * w.nx + c]));
   check("…every value as single precision, the top row the largest Y", zTop.every((v, i) => v === r.pil.z[i]));
-  // Publish › Matrix for ImageJ (.tif): the matrix in front
-  await p.click(".mb[data-menu=publish]"); await p.waitForTimeout(150);
-  const [dl2] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }), p.click(".menu [role=menuitem]:has-text('Matrix for ImageJ')")]);
-  check("Publish › Matrix for ImageJ (.tif): the same file", Buffer.compare(readFileSync(await dl2.path()), bytes) === 0);
+  // a second time
+  await p.click(".mb[data-menu=file]"); await p.waitForTimeout(150); await mxItem(p, "Save image as").hover(); await p.waitForTimeout(400);
+  const [dl2] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }), mxItem(p, "TIFF (.tif)").click()]);
+  check("again: the same file", Buffer.compare(readFileSync(await dl2.path()), bytes) === 0);
   // a matrix whose X is not evenly spaced is refused in words, nothing saved
   await p.evaluate(() => { const s = matSheetNew({ nx: 3, ny: 2, x: { v: [0, 1, 3] }, y: { a: 0, b: 1 }, z: [1, 2, 3, 4, 5, 6] }, "Uneven"); matSaveNew([matBookNew(s, "Uneven")], { undo: "a test matrix", log: "made a test matrix" }); exportMatTiff(s.id); });
   await p.waitForTimeout(300);
@@ -184,10 +184,10 @@ await page(async p => {
   r = await cmp("oval-after");
   const after = await p.evaluate(() => (P().cols.find(c => c.ana === anaList()[0].id && c.ak === "max") || {}).data[0]);
   check("a cell of the matrix changed: the measurement follows (its Max the new value)", before !== after && after === 1e7, JSON.stringify([before, after]));
-  // Analyze › Image › Measure… from the menu bar
-  await p.click(".mb[data-menu=analyze]"); await p.waitForTimeout(150); await p.hover(".menu [role=menuitem]:has-text('Image')"); await p.waitForTimeout(250);
-  await p.click(".menu [role=menuitem]:has-text('Measure…')"); await p.waitForSelector("#aQr", { timeout: 4000 }).catch(() => {});
-  check("Analyze › Image › Measure… opens the dialog on the matrix in front", await p.evaluate((sid) => !!$("#aQm") && $("#aQm").value === sid, sid));
+  // Confocal › Measure with errors… from the menu bar
+  await p.evaluate(() => focusWin(mxWinId(matBookOf(matFront()).id))); await p.click(".mb[data-menu=confocal]"); await p.waitForTimeout(250);
+  await p.click(".menu [role=menuitem]:has-text('Measure with errors…')"); await p.waitForSelector("#aQr", { timeout: 4000 }).catch(() => {});
+  check("Confocal › Measure with errors… opens the dialog on the matrix in front", await p.evaluate((sid) => !!$("#aQm") && $("#aQm").value === sid, sid));
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   await p.reload(); await ready(p); await p.waitForTimeout(800);
   r = await p.evaluate(() => anaList().filter(x => x.kind === "ijmeasure").map(a => !!(a.res && a.res.report) && !anaStale(a)));
@@ -230,14 +230,14 @@ await page(async p => {
   await p.evaluate((id) => anaReport(id), xid); await p.waitForTimeout(400); await p.click(`#w-res button[data-anaact="show"]`); await p.waitForTimeout(600);
   const again = await rings(); await p.evaluate(() => undo()); await p.waitForTimeout(400); const undone = await rings();
   check("…asked again, the rings replaced, not doubled; one undo takes the second drawing back", again.n === r.n && undone.n === r.n, JSON.stringify([r.n, again.n, undone.n]));
-  // two spots of known places on a matrix made for the test, from Analyze › Image › Find maxima…
+  // two spots of known places on a matrix made for the test, from Process › Find maxima…
   const tid = await p.evaluate(() => { const nx = 41, ny = 31, z = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * 0.5, y = j * 0.5;
       z.push(1 * Math.exp(-((x - 5) ** 2 + (y - 5) ** 2) / 2) + 0.8 * Math.exp(-((x - 14) ** 2 + (y - 10) ** 2) / 2) + 0.01 * ((i * 7 + j * 3) % 5) / 5); }
     const s = matSheetNew({ nx, ny, x: { a: 0, b: 20 }, y: { a: 0, b: 15 }, z }, "Spots", { xunit: "µm", yunit: "µm", zunit: "c/s" }); matSaveNew([matBookNew(s, "Spots")], { undo: "a test matrix", log: "made a test matrix" }); matOpen(matBookOf(s.id).id); return s.id; });
   await p.waitForTimeout(400);
-  await p.click(".mb[data-menu=analyze]"); await p.waitForTimeout(150); await p.hover(".menu [role=menuitem]:has-text('Image')"); await p.waitForTimeout(250);
+  await p.evaluate(() => focusWin(mxWinId(matBookOf(matFront()).id))); await p.click(".mb[data-menu=process]"); await p.waitForTimeout(250);
   await p.locator(".menu [role=menuitem]:has-text('Find maxima…')").last().click(); await p.waitForSelector("#aFXp", { timeout: 4000 });
-  r = await p.evaluate(() => $("#aFXm").value); check("Analyze › Image › Find maxima… opens on the matrix in front", r === tid, r);
+  r = await p.evaluate(() => $("#aFXm").value); check("Process › Find maxima… opens on the matrix in front", r === tid, r);
   await p.fill("#aFXp", "0.3"); await p.check("#aFXe"); await p.waitForTimeout(100); r = await p.evaluate(() => $("#aFXmsg").textContent);
   check("…two spots and a ripple of 0.01: two maxima at a prominence of 0.3, edge maxima left out", r === "2 maxima", r);
   await p.click("#formOk"); await lastOf("ijmaxima"); r = await cmpX();
@@ -289,11 +289,11 @@ await page(async p => {
   const sid = await p.evaluate(() => matAll()[0].s.id);
   let r = await p.evaluate(([sid, z]) => { const s = matOf(sid); return { same: s.z.length === z.length && s.z.every((v, i) => v === z[i]), zu: s.zunit, xu: s.xunit }; }, [sid, want.m.z]);
   check("the NV scan read from qudi's classic file: every count rate as SciPy's reference has it, in µm and c/s", r.same && r.zu === "c/s" && r.xu === "µm", JSON.stringify(r));
-  // Analyze › Image › Spots…: the shot noise of a count rate, the pixel time from the header, the prominence from the scatter
-  await p.click(".mb[data-menu=analyze]"); await p.waitForTimeout(150); await p.hover(".menu [role=menuitem]:has-text('Image')"); await p.waitForTimeout(250);
-  await p.locator(".menu [role=menuitem]:has-text('Spots…')").last().click(); await p.waitForSelector("#aSPp", { timeout: 4000 });
+  // Confocal › Fit spots…: the shot noise of a count rate, the pixel time from the header, the prominence from the scatter
+  await p.evaluate(() => focusWin(mxWinId(matBookOf(matFront()).id))); await p.click(".mb[data-menu=confocal]"); await p.waitForTimeout(250);
+  await p.locator(".menu [role=menuitem]:has-text('Fit spots…')").last().click(); await p.waitForSelector("#aSPp", { timeout: 4000 });
   r = await p.evaluate(() => ({ mat: $("#aSPm").value, n: $("#aSPn").value, t: parseNum($("#aSPt").value), th: $("#aSPth").textContent + " | " + $("#aSPth").title, prom: parseNum($("#aSPp").value), want: spxStart(matFront()).prom, msg: $("#aSPmsg").textContent, ok: $("#formOk").disabled }));
-  check("Analyze › Image › Spots…: shot noise of a count rate, the pixel time 0.01 s from the header's clock, five times the scatter as the prominence, the seeds counted", r.n === "rate" && r.t === 0.01 && /^header: 100 Hz \| Clock frequency of scanner \(Hz\)/.test(r.th) && r.prom === r.want && /^\d+ maxima as seeds$/.test(r.msg) && !r.ok, JSON.stringify(r));
+  check("Confocal › Fit spots…: shot noise of a count rate, the pixel time 0.01 s from the header's clock, five times the scatter as the prominence, the seeds counted", r.n === "rate" && r.t === 0.01 && /^header: 100 Hz \| Clock frequency of scanner \(Hz\)/.test(r.th) && r.prom === r.want && /^\d+ maxima as seeds$/.test(r.msg) && !r.ok, JSON.stringify(r));
   await p.fill("#aSPt", ""); await p.waitForTimeout(100); r = await p.evaluate(() => ({ msg: $("#aSPmsg").textContent, ok: $("#formOk").disabled }));
   check("…the pixel time taken away: refused in words, Work it out not offered", /needs its pixel time/.test(r.msg) && r.ok, JSON.stringify(r));
   await p.fill("#aSPt", "0.01"); await p.fill("#aSPp", "7500"); await p.waitForTimeout(100);
@@ -342,8 +342,8 @@ console.log("Q.6 A profile across a width, fitted");
 await page(async p => {
   const SP = JSON.parse(readFileSync(join(here, "ref", "fixtures", "spots.json"), "utf8")), T = SP.scan.truth[5];
   await p.setInputFiles("#fileIn", join(here, "ref", SP.scan.file)); await p.waitForFunction(() => matAll().length >= 1, null, { timeout: 8000 }); await p.waitForTimeout(400);
-  await p.click(".mb[data-menu=analyze]"); await p.waitForTimeout(150); await p.hover(".menu [role=menuitem]:has-text('Image')"); await p.waitForTimeout(250);
-  await p.locator(".menu [role=menuitem]:has-text('Profile…')").last().click(); await p.waitForSelector("#aPLn", { timeout: 4000 });
+  await p.evaluate(() => focusWin(mxWinId(matBookOf(matFront()).id))); await p.click(".mb[data-menu=confocal]"); await p.waitForTimeout(250);
+  await p.locator(".menu [role=menuitem]:has-text('Profile with errors…')").last().click(); await p.waitForSelector("#aPLn", { timeout: 4000 });
   let r = await p.evaluate(() => ({ n: $("#aPLn").value, t: parseNum($("#aPLt").value), tshown: !$("#aPLt").closest(".anarows").hidden, w: $("#aPLw").value, f: $("#aPLf").value }));
   check("Profile…'s Beyond ImageJ: the shot noise of a count rate and the pixel time from the header, a pixel wide, no fit to begin with", r.n === "rate" && r.t === 0.01 && r.tshown && r.w === "" && r.f === "none", JSON.stringify(r));
   const L = { x0: T.x - 0.8, y0: T.y - 0.7, x1: T.x + 0.9, y1: T.y + 0.8 };
@@ -396,11 +396,11 @@ await page(async p => {
   await p.setInputFiles("#fileIn", join(here, "ref", SP.scan.file)); await p.waitForFunction(() => matAll().length >= 1, null, { timeout: 8000 }); await p.waitForTimeout(400);
   const [aid, bid] = await p.evaluate((B) => { const a = matAll()[0].s; const s = matSheetNew({ nx: B.nx, ny: B.ny, x: B.x, y: B.y, z: B.z }, "BackScan", { xunit: a.xunit, yunit: a.yunit, zunit: a.zunit, xname: a.xname, yname: a.yname, zname: a.zname });
     matSaveNew([matBookNew(s, "Back scan")], { undo: "a back scan", log: "made a back scan" }); matOpen(matBookOf(a.id).id); return [a.id, s.id]; }, nv.B);
-  await p.waitForTimeout(500); await mxIJ(p, "Shift between scans…", await p.evaluate((sid) => "mx-" + matBookOf(sid).id, aid)).catch(() => null);
-  if (!(await p.$("#aSHa"))) { await p.keyboard.press("Escape"); await p.waitForTimeout(150); await mxIJ(p, "Shift between scans…", await p.evaluate((sid) => "mx-" + matBookOf(sid).id, aid)); }
+  await p.waitForTimeout(500); await mxIJ(p, "Scan shift…", await p.evaluate((sid) => "mx-" + matBookOf(sid).id, aid)).catch(() => null);
+  if (!(await p.$("#aSHa"))) { await p.keyboard.press("Escape"); await p.waitForTimeout(150); await mxIJ(p, "Scan shift…", await p.evaluate((sid) => "mx-" + matBookOf(sid).id, aid)); }
   await p.waitForSelector("#aSHa", { timeout: 4000 });
   let r = await p.evaluate(() => ({ a: $("#aSHa").value, b: $("#aSHb").value, n: $("#aSHn").value, t: parseNum($("#aSHt").value), u: $("#aSHu").value, o: $("#aSHo").value }));
-  check("the matrix window's Shift between scans…: this scan first, the other of its size second, the shot noise of a rate and the pixel time from its header", r.a === aid && r.b === bid && r.n === "rate" && r.t === 0.01 && r.u === "100" && r.o === "none", JSON.stringify(r));
+  check("the matrix window's Scan shift…: this scan first, the other of its size second, the shot noise of a rate and the pixel time from its header", r.a === aid && r.b === bid && r.n === "rate" && r.t === 0.01 && r.u === "100" && r.o === "none", JSON.stringify(r));
   await p.selectOption("#aSHb", aid); await p.waitForTimeout(80); r = await p.evaluate(() => ({ msg: $("#aSHmsg").textContent, ok: $("#formOk").disabled }));
   check("…a scan against itself: refused in words", /two different matrices/.test(r.msg) && r.ok, JSON.stringify(r));
   await p.selectOption("#aSHb", bid); await p.selectOption("#aSHo", "moved"); await p.waitForTimeout(80); await p.click("#formOk");
@@ -435,8 +435,8 @@ console.log("Q.7 Intensities with their noise");
 await page(async p => {
   const SP = JSON.parse(readFileSync(join(here, "ref", "fixtures", "spots.json"), "utf8")), T = SP.scan.truth[5];
   await p.setInputFiles("#fileIn", join(here, "ref", SP.scan.file)); await p.waitForFunction(() => matAll().length >= 1, null, { timeout: 8000 }); await p.waitForTimeout(400);
-  await p.click(".mb[data-menu=analyze]"); await p.waitForTimeout(150); await p.hover(".menu [role=menuitem]:has-text('Image')"); await p.waitForTimeout(250);
-  await p.locator(".menu [role=menuitem]:has-text('Measure…')").last().click(); await p.waitForSelector("#aQn", { timeout: 4000 });
+  await p.evaluate(() => focusWin(mxWinId(matBookOf(matFront()).id))); await p.click(".mb[data-menu=confocal]"); await p.waitForTimeout(250);
+  await p.locator(".menu [role=menuitem]:has-text('Measure with errors…')").last().click(); await p.waitForSelector("#aQn", { timeout: 4000 });
   let r = await p.evaluate(() => ({ n: $("#aQn").value, t: parseNum($("#aQt").value), tshown: !$("#aQt").closest(".anarows").hidden, ring: $("#aQg").value }));
   check("Measure…'s Beyond ImageJ: the shot noise of a count rate and the pixel time from the header, no ring to begin with", r.n === "rate" && r.t === 0.01 && r.tshown && r.ring === "", JSON.stringify(r));
   await p.selectOption("#aQr", "oval"); const e = { x0: T.x - 0.6, x1: T.x + 0.6, y0: T.y - 0.6, y1: T.y + 0.6 };

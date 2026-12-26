@@ -77,8 +77,8 @@ await page(async p => {
   check("the copied report names the window, the normalisation and the largest amplitude's frequency", /Rectangle/.test(rep) && /A²\/2/.test(rep) && /12\.5 Hz/.test(rep), rep.slice(0, 300));
   // Welch
   await p.evaluate(() => showSheet(SHEET0.id, { quiet: true })); await p.waitForTimeout(200);
-  await menu(p, "analyze", "Signal processing", "Power spectrum (Welch)…");
-  check("Power spectrum (Welch)… opens with Hann chosen", await p.evaluate(() => $("#aWw").value === "hann"));
+  await menu(p, "analyze", "Signal processing", "Power spectrum…");
+  check("Power spectrum… opens with Hann chosen", await p.evaluate(() => $("#aWw").value === "hann"));
   await p.fill("#aWn", "100"); await p.selectOption("#aWa", "median"); await p.check("#aWdb"); await p.click("#formOk"); await p.waitForTimeout(600);
   r = await RES(p, 1);
   check("…a density in V²/Hz and a column in dB, 7 segments of 100", r && r.meta.p0.unit === "V²/Hz" && r.meta.db0 && r.rep.sections[0].tables[0].rows[0][6] === 7, JSON.stringify(r && r.meta));
@@ -114,10 +114,10 @@ await page(async p => {
   // a 2 Hz sine with a 30 Hz hum, X in seconds at 200 Hz
   await p.evaluate(() => { const x = [], y = []; for (let i = 0; i < 800; i++) { x.push(+(i * 0.005).toFixed(10)); y.push(Math.sin(2 * Math.PI * 2 * i * 0.005) + 0.4 * Math.sin(2 * Math.PI * 30 * i * 0.005)); }
     save({ cols: [makeCol("x", "Time", "s", x), Object.assign(makeCol("y", "Signal", "V", y), { pipe: [], mask: [] })], activeY: null }, "typed"); }); await p.waitForTimeout(300);
-  await menu(p, "analyze", "Signal processing", "Filter (designed)…");
+  await menu(p, "analyze", "Signal processing", "Digital filter…");
   const fld = (k) => `#pane-tool [data-pk="${k}"]:not([type="range"])`;
   let r = await p.evaluate(() => ({ op: S.pending && S.pending.step.op, f1: S.pending && S.pending.step.p.f1, svg: !!document.querySelector("#pane-tool .filtresp svg path"), unit: [...document.querySelectorAll("#pane-tool .lab")].some(e => e.textContent.trim() === "Hz") }));
-  check("Analyze › Signal processing › Filter (designed)… opens the tool, its edge suggested in Hz, the response drawn", r.op === "filt" && r.f1 === 10 && r.svg && r.unit, JSON.stringify(r));
+  check("Analyze › Signal processing › Digital filter… opens the tool, its edge suggested in Hz, the response drawn", r.op === "filt" && r.f1 === 10 && r.svg && r.unit, JSON.stringify(r));
   check("…Butterworth shows no ripple or attenuation fields", !(await p.isVisible(fld("rp"))) && !(await p.isVisible(fld("rs"))));
   await p.selectOption(fld("kind"), "ellip"); await p.waitForTimeout(250);
   check("…elliptic shows the pass-band ripple and the stop-band attenuation", await p.isVisible(fld("rp")) && await p.isVisible(fld("rs")));
@@ -135,7 +135,7 @@ await page(async p => {
   check("OK: the step in the column's processing, the 30 Hz hum gone, the 2 Hz kept", r.ops.join() === "filt" && r.e < 0.01, JSON.stringify(r));
   await p.evaluate(() => undo()); await p.waitForTimeout(300);
   check("…undone", await p.evaluate(() => (activeYCol().pipe || []).length === 0));
-  await menu(p, "analyze", "Signal processing", "Notch…");
+  await menu(p, "analyze", "Signal processing", "Notch filter…");
   await p.fill(fld("f0"), "30"); await p.press(fld("f0"), "Enter"); await p.waitForTimeout(400);
   r = await p.evaluate(() => ({ svg: !!document.querySelector("#pane-tool .filtresp svg path"), txt: $("#pane-tool").textContent }));
   check("Notch…: 30 Hz taken out, its response drawn", r.svg && /30 Hz taken out/.test(r.txt), r.txt.slice(0, 200));
@@ -152,7 +152,7 @@ await page(async p => {
   await p.evaluate(() => { let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; }; const base = Array.from({ length: 640 }, r), sm = base.map((_, i) => base.slice(Math.max(0, i - 3), i + 4).reduce((a, v) => a + v, 0));
     const x = Array.from({ length: 600 }, (_, i) => +(i * 0.5).toFixed(6)), a = sm.slice(20, 620), b = sm.slice(7, 607);
     save({ cols: [makeCol("x", "Time", "s", x), Object.assign(makeCol("y", "A", "V", a), { pipe: [], mask: [] }), Object.assign(makeCol("y", "B", "V", b), { pipe: [], mask: [] })], activeY: null }, "typed"); }); await p.waitForTimeout(300);
-  await menu(p, "analyze", "Signal processing", "Correlation…");
+  await menu(p, "analyze", "Signal processing", "Cross-correlation…");
   check("Analyze › Signal processing › Correlation… opens its dialog, the coefficient chosen", await p.isVisible("#aXn") && await p.evaluate(() => $("#aXn").value === "coeff"));
   const ids = await p.evaluate(() => yCols().map(c => c.id));
   await p.evaluate(ids => { const a = document.getElementById("aI_" + ids[0]), b = document.getElementById("aI_" + ids[1]); a.checked = false; b.checked = true; a.dispatchEvent(new Event("change", { bubbles: true })); }, ids);
@@ -222,7 +222,7 @@ console.log("5.6 Wavelets");
 await page(async p => {
   await p.evaluate(() => { let s = 9; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; }; const x = [], y = []; for (let i = 0; i < 512; i++) { x.push(i * 0.01); y.push(Math.sin(i * 0.05) * 3 + (i > 256 ? 2 : 0) + r()); }
     save({ cols: [makeCol("x", "Time", "s", x), Object.assign(makeCol("y", "Noisy", "V", y), { pipe: [], mask: [] })], activeY: null }, "typed"); }); await p.waitForTimeout(300);
-  await menu(p, "analyze", "Signal processing", "Wavelets", "Decompose (DWT)…");
+  await menu(p, "analyze", "Signal processing", "Wavelets", "Wavelet decomposition…");
   check("Analyze › Signal processing › Wavelets › Decompose (DWT)… opens with Daubechies 4", await p.evaluate(() => $("#aDw").value === "db4"));
   await p.fill("#aDl", "3"); await p.click("#formOk"); await p.waitForTimeout(500);
   let r = await RES(p);
@@ -234,7 +234,7 @@ await page(async p => {
   await p.click("#tlOk"); await p.waitForTimeout(400);
   check("…OK: the step in the column's processing", await p.evaluate(() => activeYCol().pipe.map(s => s.op).join() === "wden"));
   await p.evaluate(() => { showSheet(SHEET0.id, { quiet: true }); }); await p.waitForTimeout(150);
-  await menu(p, "analyze", "Signal processing", "Wavelets", "Continuous (CWT)…");
+  await menu(p, "analyze", "Signal processing", "Wavelets", "Continuous wavelet transform…");
   await p.fill("#aCn", "20"); await p.selectOption("#aCy", "freq"); await p.click("#formOk"); await p.waitForTimeout(800);
   r = await p.evaluate(() => { const a = anaList().find(x => x.kind === "cwt"), s = a && anaMatSheet(a); return a && { err: a.res && a.res.err, nx: s && s.nx, ny: s && s.ny, yn: s && s.yname, yu: s && s.yunit, xn: s && s.xname, nm: s && s.name, an: a.name }; });
   check("Continuous (CWT)…: a matrix of 20 frequencies (Hz) by 512 X, the analysis's own, named as it is, X the column's own", r && !r.err && r.ny === 20 && r.nx === 512 && r.yn === "Frequency" && r.yu === "Hz" && r.xn === "Time" && r.nm === r.an.replace(/ /g, ""), JSON.stringify(r));
@@ -244,12 +244,12 @@ console.log("5.8 Calculus, further");
 await page(async p => {
   await p.evaluate(() => { const x = [], y = [], z = []; for (let i = 0; i <= 200; i++) { const t = i * 0.05; x.push(+t.toFixed(4)); y.push(5 * Math.exp(-0.5 * ((t - 5) / 0.8) ** 2) / (0.8 * Math.sqrt(2 * Math.PI)) + 0.2 + 0.004 * Math.sin(i * 12.9898)); z.push(0.2 + 0.01 * t); }
     save({ cols: [makeCol("x", "Energy", "eV", x), Object.assign(makeCol("y", "Peak", "counts", y), { pipe: [], mask: [] }), Object.assign(makeCol("y", "Base", "counts", z), { pipe: [], mask: [] })], activeY: null }, "typed"); }); await p.waitForTimeout(300);
-  await menu(p, "analyze", "Calculus", "Area between two curves…");
+  await menu(p, "analyze", "Calculus", "Area between curves…");
   await p.click("#formOk"); await p.waitForTimeout(500);
-  let r = await RES(p); check("Analyze › Calculus › Area between two curves…: the peak's area over the line, about 5 − the line's share", r && Math.abs(r.t.val[0] - (5 + 0.2 * 10 - (0.2 * 10 + 0.01 * 50))) < 0.02, JSON.stringify(r && r.t.val));
+  let r = await RES(p); check("Analyze › Calculus › Area between curves…: the peak's area over the line, about 5 − the line's share", r && Math.abs(r.t.val[0] - (5 + 0.2 * 10 - (0.2 * 10 + 0.01 * 50))) < 0.02, JSON.stringify(r && r.t.val));
   await p.evaluate(() => showSheet(SHEET0.id, { quiet: true })); await p.waitForTimeout(150);
-  await menu(p, "analyze", "Calculus", "Integrate as an analysis…"); await p.evaluate(() => yCols().forEach(c => { const b = document.getElementById("aI_" + c.id); if (b && !b.checked) b.click(); })); await p.click("#formOk"); await p.waitForTimeout(500);
-  r = await RES(p, 1); check("Integrate as an analysis…: each column's area by the trapezoid and Simpson, in counts·eV", r && r.t.col.length === 2 && r.meta.simp.unit === "counts·eV" && Math.abs(r.t.simp[0] - 7) < 0.01, JSON.stringify(r && { col: r.t.col, simp: r.t.simp }));
+  await menu(p, "analyze", "Calculus", "Definite integral…"); await p.evaluate(() => yCols().forEach(c => { const b = document.getElementById("aI_" + c.id); if (b && !b.checked) b.click(); })); await p.click("#formOk"); await p.waitForTimeout(500);
+  r = await RES(p, 1); check("Definite integral…: each column's area by the trapezoid and Simpson, in counts·eV", r && r.t.col.length === 2 && r.meta.simp.unit === "counts·eV" && Math.abs(r.t.simp[0] - 7) < 0.01, JSON.stringify(r && { col: r.t.col, simp: r.t.simp }));
   // LOWESS as a smoothing method
   await p.evaluate(() => { showSheet(SHEET0.id, { quiet: true }); P().activeY = yCols()[0].id; renderAll(); openTool("smooth"); }); await p.waitForTimeout(300);
   const fld = (k) => `#pane-tool [data-pk="${k}"]:not([type="range"])`;
@@ -264,7 +264,7 @@ await page(async p => {
   r = await p.evaluate(() => { const f = activeFit(); if (!f) return null; const q = fitIntegral(f, 0, 10), [y0, A, xc, w] = f.params, s = Math.abs(w) * Math.SQRT2;
     return { v: q.v, se: q.se, want: A * Math.abs(w) * Math.sqrt(2 * Math.PI) * 0.5 * (erfFn((10 - xc) / s) - erfFn((0 - xc) / s)) + y0 * 10 }; });
   check("the fitted Gaussian's integral from 0 to 10 is its closed form, with an error from the covariance", r && Math.abs(r.v - r.want) < 1e-9 * Math.abs(r.want) && r.se > 0 && Math.abs(r.v - 7) < 0.01, JSON.stringify(r));
-  await menu(p, "analyze", "Fit", "Integrate the fitted curve…"); await p.waitForTimeout(200);
+  await menu(p, "analyze", "Fit tools", "Integrate fit…"); await p.waitForTimeout(200);
   let t = await p.evaluate(() => $("#fiOut").textContent);
   check("Analyze › Fit › Integrate the fitted curve… says the integral and its error over the data", /∫ = 7\.0\d*\s*±/.test(t) && /counts·eV/.test(t), t);
   await p.fill("#fiA", "4"); await p.waitForTimeout(100); t = await p.evaluate(() => $("#fiOut").textContent);
@@ -295,8 +295,8 @@ await page(async p => {
   // gridding into a matrix
   await p.evaluate(() => { let s = 5; const rr = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; const X = [], Y = [], Z = []; for (let i = 0; i < 120; i++) { const x = rr() * 10, y = rr() * 4; X.push(+x.toFixed(4)); Y.push(+y.toFixed(4)); Z.push(+(2 * x - y + 1).toFixed(6)); }
     const cs = P().cols.filter(c => !c.ana); save({ cols: P().cols.concat([makeCol("ignore", "PX", "mm", X), makeCol("ignore", "PY", "mm", Y), makeCol("ignore", "Height", "nm", Z)]) }, "typed"); showSheet(SHEET0.id, { quiet: true }); }); await p.waitForTimeout(300);
-  await menu(p, "data", "Matrix", "From scattered X, Y, Z…");
-  check("Data › Matrix › From scattered X, Y, Z… opens its dialog", await p.isVisible("#aGm"));
+  await menu(p, "data", "Matrix", "From XYZ points…");
+  check("Data › Matrix › From XYZ points… opens its dialog", await p.isVisible("#aGm"));
   await p.evaluate(() => { const id = n => P().cols.find(c => c.name === n).id; $("#aGx").value = id("PX"); $("#aGy").value = id("PY"); $("#aGz").value = id("Height"); $("#aGx").dispatchEvent(new Event("change", { bubbles: true })); });
   await p.selectOption("#aGm", "tps"); await p.waitForTimeout(80); check("…the thin-plate spline shows its smoothing, not a radius", await vis("aGs") && !(await vis("aGr")));
   await p.selectOption("#aGm", "tri"); await p.fill("#aGnx", "21"); await p.fill("#aGny", "9"); await p.click("#formOk"); await p.waitForTimeout(700);

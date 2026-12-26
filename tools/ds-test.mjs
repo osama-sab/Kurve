@@ -124,27 +124,27 @@ await page(async p => {
     const an = menuItems("analyze"), sp = find(an, "Spectroscopy"), pub = menuItems("publish"), ed = menuItems("edit"), pl = menuItems("plot"), dt = menuItems("data");
     return { bar: [...document.querySelectorAll(".menubar .mb")].map(b => b.textContent.trim()).join(),
       ribbon: [...document.querySelectorAll("#gRibbon [data-rmenu]")].filter(b => !b.hidden).map(b => b.textContent.trim()).join(),
-      an: labs(an), sp: labs(sp && sp.sub), pub: labs(pub), ed: labs(ed), view: labs((find(pl, "View") || {}).sub), base: labs((find(dt, "Baseline") || {}).sub),
-      tr: labs((find(dt, "Transform") || {}).sub), fit: labs((find(an, "Fit") || {}).sub) }; });
-  check("the menu bar is in the order of the work", m.bar === "File,Edit,Data,Plot,Analyze,Figure,Publish,Window,Help", m.bar);
-  check("the graph window's bar repeats Data, Plot, Analyze and Figure, then Curves (11.11)", m.ribbon === "Data,Plot,Analyze,Figure,Curves", m.ribbon);
-  check("Analyze measures: Fit, Peaks, Integrate, then kinds", m.an.join("|") === ["Fit", "Peaks…", "Integrate…", "Signal processing", "Calculus", "Image", "Statistics", "Spectroscopy", "Results"].join("|"), m.an);
-  check("Spectroscopy is a submenu of Analyze", m.sp.join("|") === ["Overview of the spectrum…", "Remove cosmic-ray spikes…", "Name the peaks from known lines…", "X axis", "Corrections", "Detector"].join("|"), m.sp);
-  check("Data has Baseline: Subtract baseline… and Linear detrend…", m.base.join("|") === "Subtract baseline…|Linear detrend…", m.base);
-  check("Data's Transform holds what changes values or units", m.tr.length === 7 && m.tr[0] === "Scale and offset Y…" && m.tr[6] === "Fourier self-deconvolution…", m.tr);
-  check("Plot's View has the graph's pointer tools", ["Zoom", "Pan", "Reader", "X–Y lines", "Show all the data"].every(l => m.view.includes(l)), m.view);
-  check("Analyze › Fit switches what of the fit is drawn", ["Show residuals", "Confidence band", "Prediction band", "Remove fit"].every(l => m.fit.includes(l)), m.fit);
-  check("Publish has every export and the two copies", ["Graph as PDF", "Report", "Copy the graph as a picture", "Copy the results table"].every(l => m.pub.includes(l)), m.pub);
+      an: labs(an), sp: labs(sp && sp.sub), pub: labs(pub), ed: labs(ed), view: labs((find(pl, "View") || {}).sub), base: labs(dt),
+      tr: labs((find(dt, "Transform") || {}).sub), fit: labs((find(an, "Fit tools") || {}).sub) }; });
+  check("the menu bar is in the order of the work", m.bar === "File,Edit,Data,Plot,Analyze,Figure,Export,Window,Help", m.bar);
+  check("the graph window's bar has Curves alone, the menus being the menu bar's (26.12) (11.11)", m.ribbon === "Curves", m.ribbon);
+  check("Analyze measures: the two fits first, peaks, then kinds", m.an.join("|") === ["Curve fit…", "Peak fit…", "Fit tools", "Regression", "Find peaks…", "Integrate…", "Signal processing", "Calculus", "Statistics", "Spectroscopy", "Results"].join("|"), m.an);
+  check("Spectroscopy is a submenu of Analyze", m.sp.join("|") === ["Spectrum overview…", "Remove spikes…", "Identify peaks…", "Wavelength to Raman shift…", "Convert X units…", "Transmittance to absorbance…", "Kubelka–Munk…", "Bose–Einstein correction…", "Efficiency curve…", "Resolution curve…"].join("|"), m.sp);
+  check("Data has Subtract baseline… itself, and Transform its Linear detrend…", m.base.includes("Subtract baseline…") && m.tr.includes("Linear detrend…"), m.base);
+  check("Data's Transform holds what changes values or units", m.tr.length === 8 && m.tr[0] === "Scale and offset Y…" && m.tr[7] === "Fourier self-deconvolution…", m.tr);
+  check("Plot's View has the graph's pointer tools", ["Zoom", "Pan", "Reader", "X–Y lines", "Show all"].every(l => m.view.includes(l)), m.view);
+  check("Analyze › Fit tools switches what of the fit is drawn", ["Residuals", "Confidence band", "Prediction band", "Remove fit"].every(l => m.fit.includes(l)), m.fit);
+  check("Export has every export and the two copies", ["Graph (.pdf)", "Report (.html)", "Copy graph", "Copy results"].every(l => m.pub.includes(l)), m.pub);
   check("Edit no longer copies the graph", !m.ed.some(l => /graph|results/i.test(l)), m.ed);
   // Linear detrend is the baseline step with its straight line chosen.
-  const ld = await p.evaluate(() => { const b = menuItems("data").find(i => i && i.label === "Baseline"); b.sub().find(i => i.label === "Linear detrend…").run();
+  const ld = await p.evaluate(() => { const b = menuItems("data").find(i => i && i.label === "Transform"); b.sub().find(i => i.label === "Linear detrend…").run();
     return S.pending ? { op: S.pending.step.op, m: S.pending.step.p.method } : null; });
   check("Linear detrend… opens the baseline step on a straight line", ld && ld.op === "bg" && ld.m === "line", JSON.stringify(ld));
   await p.evaluate(() => cancelTool());
   // The menu bar opens the new menus.
   await p.click('.menubar [data-menu="analyze"]'); await p.waitForTimeout(250);
   const open = await p.evaluate(() => [...document.querySelectorAll(".menu [role=menuitem]")].map(e => e.textContent.trim()).slice(0, 3));
-  check("Analyze opens from the bar", /^Fit/.test(open[0] || ""), open);
+  check("Analyze opens from the bar", /^Curve fit/.test(open[0] || ""), open);
   await p.keyboard.press("Escape");
   // Help's articles render and every link goes somewhere.
   const h = await p.evaluate(() => { const bad = [], ids = new Set(docList().map(d => d.id)); let n = 0;
@@ -171,7 +171,7 @@ await page(async p => {
     start: [...document.querySelectorAll("#cmdkL .cmdk-i .lab")].map(e => e.textContent) }));
   check("Ctrl+K opens it, the search box focused", o.open && o.focus === "cmdkQ", JSON.stringify(o));
   check("it knows every command of the menu bar", o.n > 150, o.n);
-  check("with nothing typed it offers where to start", o.start[0] === "Import data…" && o.start.includes("Curve fit…"), o.start);
+  check("with nothing typed it offers where to start", o.start[0] === "Import…" && o.start.includes("Curve fit…"), o.start);
   const first = async q => { await p.fill("#cmdkQ", q); await p.waitForTimeout(50);
     return p.evaluate(() => ({ labs: [...document.querySelectorAll("#cmdkL .cmdk-i")].map(e => e.querySelector(".lab").textContent),
       on: (document.querySelector("#cmdkL .cmdk-i.on .lab") || {}).textContent, where: (document.querySelector("#cmdkL .cmdk-i.on .where") || {}).textContent,
@@ -180,12 +180,12 @@ await page(async p => {
   check("“background” finds Subtract baseline… first, and Linear detrend…", r.on === "Subtract baseline…" && r.labs.includes("Linear detrend…") && /matches background/.test(r.syn || ""), JSON.stringify(r));
   r = await first("fourier");
   // two commands are Fourier's (FIT2_SPEC 4.7): the self-deconvolution by its name, the FFT filter by the word for it
-  check("“fourier” finds the FFT filter beside the self-deconvolution", r.labs.slice(0, 2).includes("FFT filter…") && r.labs.slice(0, 2).includes("Fourier self-deconvolution…"), JSON.stringify(r));
+  check("“fourier” finds the FFT filter beside the self-deconvolution", r.labs.slice(0, 3).includes("FFT filter…") && r.labs.slice(0, 3).includes("Fourier self-deconvolution…"), JSON.stringify(r));
   r = await first("power spectrum");
   // a power spectrum is a command of its own since SIGNAL_SPEC 5.1; the phrase is still read whole, not as "power" and "spectrum"
-  check("a phrase people use is kept whole", r.on === "Power spectrum (Welch)…", JSON.stringify(r));
+  check("a phrase people use is kept whole", r.on === "Power spectrum…", JSON.stringify(r));
   r = await first("export");
-  check("“export” finds the Publish menu", /^Graph/.test(r.on || "") && /^Publish/.test(r.where || ""), JSON.stringify(r));
+  check("“export” finds the Export menu", /^Export figure/.test(r.on || "") && /^Export/.test(r.where || ""), JSON.stringify(r));
   r = await first("log y");
   check("“log y” finds Figure › Axes › Log Y first", r.on === "Log Y" && r.where === "Figure › Axes" && !!r.ad, JSON.stringify(r));
   await p.keyboard.press("Enter"); await p.waitForTimeout(250);
@@ -454,7 +454,7 @@ await page(async p => {
   check("a setting chosen by hand loses its tint and offers Auto", !r.det && r.auto, JSON.stringify(r));
   await p.evaluate(() => closeImport());
   // Replacing the data is File's, behind a confirmation.
-  r = await p.evaluate(() => { const it = menuItems("file").find(x => x && x.label === "Replace the data…"); return { has: !!it, on: it && it.enabled !== false }; });
+  r = await p.evaluate(() => { const it = menuItems("file").find(x => x && x.label === "Replace data…"); return { has: !!it, on: it && it.enabled !== false }; });
   check("File has Replace the data…", r.has && r.on, JSON.stringify(r));
   await p.evaluate(() => { replaceData(); }); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ open: !$("#dlgModal").hidden, t: $("#dlgTitle").textContent, ok: $("#dlgOk").textContent }));
@@ -564,7 +564,7 @@ await page(async (p, ctx) => {
   check("a list changed there changes Results here, and both show it", await p.evaluate(() => resKind()) === "stud" && await c2.evaluate(() => document.querySelector("#rKind").value) === "stud");
   await c2.click("#rCopy").catch(() => {}); await p.waitForTimeout(300);
   check("a button pressed there runs here, and its message shows there", /copied/i.test(await c2.evaluate(() => document.querySelector(".dwin-msg").textContent)));
-  r = await p.evaluate(() => { const its = menuItems("window").filter(x => x && x.label); const f = l => its.find(x => x.label === l); return { move: !!f("Move to new window"), ret: f("Return all to desk") && f("Return all to desk").enabled !== false, item: (its.find(x => /^Results/.test(x.label)) || {}).note }; });
+  r = await p.evaluate(() => { const its = menuItems("window").filter(x => x && x.label); const f = l => its.find(x => x.label === l); return { move: !!f("Move to new window"), ret: f("Return all windows") && f("Return all windows").enabled !== false, item: (its.find(x => /^Results/.test(x.label)) || {}).note }; });
   check("the Window menu: Move to new window, Return all to desk, and where Results is", r.move && r.ret && /own|Display/.test(r.item || ""), JSON.stringify(r));
   await c2.close(); await p.waitForTimeout(1400);
   check("closed by the user, it comes back to the desk", await p.evaluate(() => !AWAY.has("res") && winOpen("res") && !$("#w-res").hidden));

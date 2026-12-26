@@ -46,7 +46,7 @@ await page(async p => {
   check("every step declares what it does to the rows", r.length === 0, JSON.stringify(r));
 }, { name: "flags" });
 
-console.log("Statistics on columns");
+console.log("Column statistics");
 await page(async p => {
   await p.evaluate(SETUP); await p.waitForTimeout(400);
   const ids = await p.evaluate(() => sheetCols(curSheet()).map(c => c.id)), fp0 = await p.evaluate(() => { fpSettle && fpSettle(); return rawFp(); });
@@ -54,7 +54,7 @@ await page(async p => {
   await make(p, async () => { await p.check(`#aI_${ids[2]}`); });
   let r = await RES(p);
   const st = await p.evaluate(ids => { const s = statRow(colById(ids[1]), "final"); return { n: s.n, mu: s.mu, sd: s.sd, med: s.med }; }, ids);
-  check("Statistics on columns makes a result sheet: a row a column, N, mean, SD and median as the Statistics window has them", r && r.t.col[0] === "Height" && r.t.col[1] === "Width" && r.t.n[0] === st.n && Math.abs(r.t.mean[0] - st.mu) < 1e-12 && Math.abs(r.t.sd[0] - st.sd) < 1e-12 && r.t.med[0] === st.med, JSON.stringify([r, st]).slice(0, 400));
+  check("Column statistics makes a result sheet: a row a column, N, mean, SD and median as the Statistics window has them", r && r.t.col[0] === "Height" && r.t.col[1] === "Width" && r.t.n[0] === st.n && Math.abs(r.t.mean[0] - st.mu) < 1e-12 && Math.abs(r.t.sd[0] - st.sd) < 1e-12 && r.t.med[0] === st.med, JSON.stringify([r, st]).slice(0, 400));
   r = await p.evaluate(() => { const s = sheetList().find(q => q.ana); return { tab: !!document.querySelector(`#wsTabs [data-wst="${s.id}"].ana svg`), shown: curSheet() === s.id, name: s.name }; });
   check("…its tab carries a lock, shown at once, named Statistics 1", r.tab && r.shown && r.name === "Statistics 1", JSON.stringify(r));
   check("…and the check code is the same: results are not original data", await p.evaluate(() => rawFp()) === fp0);
@@ -129,7 +129,7 @@ await page(async p => {
   r = await p.evaluate(() => { const b = $("#pane-res"); return { fit: /No fit yet/.test(b.textContent), pick: !!b.querySelector("#rShowing") }; });
   check("…and back to the fit, the list still there", r.fit && r.pick, JSON.stringify(r));
   r = await p.evaluate(() => { const a = anaList()[0], t = anaText(a), h = reportAnaHtml(); return { t: t.split("\n").slice(0, 4), reads: /# Reads: /.test(t), rep: h.includes("<h2>Analyses</h2>") && h.includes("Statistics 1") && /grouped by Batch/.test(h) && /worked out again whenever/.test(h) }; });
-  check("Copy gives its tables as tab-separated rows with what it read; the exported report has a section for it", r.t[2] === "Statistics on columns" && /^Column\tGroup\tN/.test(r.t[3]) && r.reads && r.rep, JSON.stringify(r));
+  check("Copy gives its tables as tab-separated rows with what it read; the exported report has a section for it", r.t[2] === "Column statistics" && /^Column\tGroup\tN/.test(r.t[3]) && r.reads && r.rep, JSON.stringify(r));
   // Cut from its data, then delete.
   await p.evaluate(() => { anaCut(anaList()[0].id); }); await p.waitForTimeout(300);
   r = await p.evaluate(() => ({ n: anaList().length, cols: P().cols.filter(c => c.ana).length, sheet: sheetList().filter(s => s.ana).length, kept: sheetList().length }));
@@ -175,7 +175,7 @@ await page(async p => {
   // The dialog: the statistics as ticks, the old eleven ticked; the method's settings shown only with what uses them.
   await p.evaluate(() => { anaDlg("desc"); }); await p.waitForSelector("#aRc");
   let d = await p.evaluate(() => ({ on: DESC_STATS.map(e => e[0]).filter(k => document.getElementById("aS_" + k).checked), qt: !document.getElementById("aQt").hidden, conf: !document.getElementById("aConf").hidden }));
-  check("the dialog ticks the eleven statistics Statistics on columns had, and hides the interval's level until it is ticked", d.on.join() === DESC_DEF_JS && d.qt && !d.conf, JSON.stringify(d));
+  check("the dialog ticks the eleven statistics Column statistics had, and hides the interval's level until it is ticked", d.on.join() === DESC_DEF_JS && d.qt && !d.conf, JSON.stringify(d));
   for (const k of ["n", "miss", "sd", "se", "min", "q1", "q3", "max", "sum"]) await p.uncheck(`#aS_${k}`);
   for (const k of ["ci", "skew", "kurt", "cv", "mode", "mad"]) await p.check(`#aS_${k}`);
   await p.fill("#aPct", "10, 90"); await p.selectOption("#aQt", "6"); await p.selectOption("#aConf", "0.99");
@@ -326,7 +326,7 @@ await page(async p => {
   await p.evaluate(ids => { anaDlg("vartest", { cols: [ids[3]] }); }, ids); await p.waitForSelector("#aV_bf");
   for (const k of ["lev", "bart", "f"]) await p.check(`#aV_${k}`); await p.selectOption("#aBy", ids[4]); await p.click("#formOk"); await p.waitForTimeout(600);
   r = await last(); w = await p.evaluate(() => { const A = [10.0, 10.2, 9.9, 10.1, 10.05, 9.95], B = [6, 15, 8, 13.5, 4.5, 16]; return [leveneTest([A, B], "median").p, leveneTest([A, B], "mean").p, bartlettTest([A, B]).p, fTest2(A, B).p]; });
-  check("Comparing spreads: a row a test, each p as its function gives it, no verdict column", r.rows.length === 4 && r.rows.map(x => x[4]).join() === w.join() && r.head.length === 7, JSON.stringify(r.rows));
+  check("Variance tests: a row a test, each p as its function gives it, no verdict column", r.rows.length === 4 && r.rows.map(x => x[4]).join() === w.join() && r.head.length === 7, JSON.stringify(r.rows));
   // Proportions and Fisher's test: counts typed, no columns.
   await p.evaluate(() => { anaDlg("prop"); }); await p.waitForSelector("#aPx");
   d = await p.evaluate(() => !document.querySelector("#formBody .anacols") && document.getElementById("aPx2").hidden);
@@ -747,8 +747,8 @@ await page(async p => {
   await p.waitForTimeout(400);
   const ids = await p.evaluate(() => sheetCols(curSheet()).map(c => c.id));
   // Analyze › Fit › Multiple regression… opens the linear model's dialog.
-  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Fit"), it = (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); return it; });
-  check("Analyze › Fit has Multiple regression… and Best subsets…", r.includes("Multiple regression…") && r.includes("Best subsets…"), JSON.stringify(r));
+  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Regression"), it = (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); return it; });
+  check("Analyze › Regression has Multiple regression… and Best subsets…", r.includes("Multiple regression…") && r.includes("Best subsets…"), JSON.stringify(r));
   await p.evaluate(ids => { anaDlg("lm", { cols: ids }); }, ids); await p.waitForSelector("#aLy");
   await p.selectOption("#aLy", ids[4]); await p.waitForTimeout(100);
   r = await p.evaluate(() => [...document.querySelectorAll("#aLw option")].map(o => o.textContent.trim()));
@@ -813,8 +813,8 @@ await page(async p => {
     save({ cols: [Object.assign(makeCol("x", "X", ""), { data: x }), col("P1", c[0]), col("P2", c[1]), col("P3", c[2])], activeY: null }, "typed"); });
   await p.waitForTimeout(400);
   const ids = await p.evaluate(() => sheetCols(curSheet()).map(c => c.id));
-  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Fit"); return (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); });
-  check("Analyze › Fit has Compare models… and Compare data sets…", r.includes("Compare models…") && r.includes("Compare data sets…"), JSON.stringify(r));
+  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Regression"); return (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); });
+  check("Analyze › Regression has Compare models… and Compare data sets…", r.includes("Compare models…") && r.includes("Compare data sets…"), JSON.stringify(r));
   await p.evaluate(ids => { anaDlg("cmpmod", { cols: [ids[1]] }); }, ids); await p.waitForSelector("#aMm0");
   r = await p.evaluate(() => ({ g: [...document.querySelectorAll("#aMm0 optgroup")].map(o => o.label), ok: $("#formOk").disabled }));
   check("the dialog offers every built-in model by kind", r.g.includes("Peaks") && r.g.includes("Lines and polynomials") && !r.ok, JSON.stringify(r));
@@ -892,8 +892,8 @@ await page(async p => {
     const col = (role, nm, u, d) => Object.assign(makeCol(role, nm, u), { data: d, pipe: [], mask: [] });
     save({ cols: [col("x", "Temperature", "K", x), col("ignore", "Pressure", "bar", y), col("y", "Yield", "%", z)], activeY: null }, "typed"); });
   await p.waitForTimeout(300);
-  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Fit"); return (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); });
-  check("Analyze › Fit has Surface fit…", r.includes("Surface fit…"), JSON.stringify(r));
+  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Regression"); return (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); });
+  check("Analyze › Regression has Surface fit…", r.includes("Surface fit…"), JSON.stringify(r));
   await p.evaluate(() => { anaDlg("surf"); }); await p.waitForSelector("#aSmod");
   r = await p.evaluate(() => ({ src: $("#aSsrc").value, x: $("#aSx").selectedOptions[0].textContent, y: $("#aSy").selectedOptions[0].textContent, z: $("#aSz").selectedOptions[0].textContent, mat: $("#aSm").hidden, f: $("#aSf").hidden, par: [...document.querySelectorAll("#aSpar td.pn")].map(t => t.textContent), ok: $("#formOk").disabled }));
   check("the dialog: three columns, X, Y and Z chosen from their roles, a plane's three parameters", r.src === "cols" && /Temperature/.test(r.x) && /Pressure/.test(r.y) && /Yield/.test(r.z) && r.mat && r.f && r.par.join() === "c00,c10,c01" && !r.ok, JSON.stringify(r));
@@ -983,8 +983,8 @@ await page(async p => {
     const col = (role, nm, u, d) => Object.assign(makeCol(role, nm, u), { data: d, pipe: [], mask: [] });
     save({ cols: [col("x", "Position x", "mm", x), col("y", "Position y", "mm", y)], activeY: null }, "typed"); });
   await p.waitForTimeout(300);
-  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Fit"); return (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); });
-  check("Analyze › Fit has Implicit fit… after Surface fit…", r.indexOf("Implicit fit…") === r.indexOf("Surface fit…") + 1, JSON.stringify(r));
+  let r = await p.evaluate(() => { const fit = menuItems("analyze").find(i => i && i.label === "Regression"); return (typeof fit.sub === "function" ? fit.sub() : fit.sub).filter(Boolean).map(i => i.label); });
+  check("Analyze › Regression has Implicit fit… after Surface fit…", r.indexOf("Implicit fit…") === r.indexOf("Surface fit…") + 1, JSON.stringify(r));
   await p.evaluate(() => { anaDlg("impl"); }); await p.waitForSelector("#aJmod");
   r = await p.evaluate(() => ({ x: $("#aJx").selectedOptions[0].textContent, y: $("#aJy").selectedOptions[0].textContent, m: $("#aJmod").value, f: $("#aJf").hidden, par: [...document.querySelectorAll("#aSpar td.pn")].map(t => t.textContent).join(), ok: $("#formOk").disabled, msg: $("#aSmsg").hidden }));
   check("the dialog: X and Y from their roles, a circle's three parameters, no formula, nothing to say", /Position x/.test(r.x) && /Position y/.test(r.y) && r.m === "circle" && r.f && r.par === "xc,yc,r" && !r.ok && r.msg, JSON.stringify(r));

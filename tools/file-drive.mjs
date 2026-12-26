@@ -156,7 +156,7 @@ await page(async p => {
     const p0 = __picks; await saveProjectFile(false); return { asked: __picks - p0, files: Object.keys(__files).length }; });
   check("a file that can no longer be written asks where again", r.asked === 1, JSON.stringify(r));
   r = await p.evaluate(() => { const items = menuItems("file"), lab = items.filter(i => i && i.label).map(i => i.label); return lab; });
-  check("the File menu has Open a project file…, Save to a file…, Save a copy… and Back up every project…", ["Open a project file…", "Save to a file…", "Save a copy to a file…", "Back up every project…"].every(l => r.includes(l)), JSON.stringify(r));
+  check("the File menu has Open project…, Save project…, Save a copy… and Back up all projects…", ["Open project…", "Save project…", "Save a copy…", "Back up all projects…"].every(l => r.includes(l)), JSON.stringify(r));
   // A .kurve dropped on the window opens as a project.
   r = await p.evaluate(async () => { const f = __asFile(Object.keys(__files)[0]), dt = new DataTransfer(); dt.items.add(f); const n0 = S.projects.length;
     window.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, bubbles: true }));

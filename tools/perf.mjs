@@ -51,7 +51,7 @@ const BUDGET = {
   "ANOVA: 1M values": [1000, "one-way ANOVA of four groups of 250 000 values (the table, Welch's F, the groups)"],
   "Rank tests: 1M values": [2500, "Mann–Whitney of two samples of 500 000 and Kruskal–Wallis of four groups of 250 000"],
   "Correlation: 1M pairs": [6000, "Pearson's r, Spearman's ρ and Kendall's τ of a million pairs"],
-  "Counts in tables: 1M pairs": [3000, "the cross-table of two columns of a million categories, χ² and G"],
+  "Contingency tables: 1M pairs": [3000, "the cross-table of two columns of a million categories, χ² and G"],
   "Linear model: 200 000 rows": [1800, "a response by three numbers and a factor of five levels, type III (worked out in the worker in the app)"],
   "Linear model: pairs": [7000, "the same with every pair of them (23 columns), type III"],
   "Power: the exact test's size": [700, "the smallest size at which the exact binomial test of 0.5 reaches a power of 0.8 against 0.52 (4927 trials, every size in turn)"],
@@ -176,7 +176,7 @@ await withPage(async (p) => {
   got["Rank tests: 1M values"] = await best(() => p.evaluate(() => { const mb = mulberry32(9), v = (n, s) => Array.from({ length: n }, () => s + mb());
     const two = [{ name: "A", vals: v(500000, 0) }, { name: "B", vals: v(500000, 0.001) }], four = [0, 1, 2, 3].map((g) => ({ name: "G" + g, vals: v(250000, g * 0.001) }));
     const a = performance.now(); anaRunKind("mw", two, {}); anaRunKind("kw", four, { dunn: false }); return performance.now() - a; }));
-  got["Counts in tables: 1M pairs"] = await best(() => p.evaluate(() => { const mb = mulberry32(11), n = 1000000, rows = Array.from({ length: n }, (_, i) => i), L = ["a", "b", "c", "d"], M = ["p", "q", "r"];
+  got["Contingency tables: 1M pairs"] = await best(() => p.evaluate(() => { const mb = mulberry32(11), n = 1000000, rows = Array.from({ length: n }, (_, i) => i), L = ["a", "b", "c", "d"], M = ["p", "q", "r"];
     const ins = [{ name: "A", rows, cats: { keys: rows.map(() => L[Math.floor(mb() * 4)]), order: null } }, { name: "B", rows, cats: { keys: rows.map(() => M[Math.floor(mb() * 3)]), order: null } }];
     const a = performance.now(); anaRunKind("xtab", ins, { mode: "pair", tests: ["chi2", "g"] }); return performance.now() - a; }));
   const lmRun = (inter) => p.evaluate((inter) => { const mb = mulberry32(12), n = 200000, rows = Array.from({ length: n }, (_, i) => i), v = (f) => rows.map(f), L = ["a", "b", "c", "d", "e"];

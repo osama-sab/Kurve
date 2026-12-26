@@ -12,7 +12,7 @@ const where = p => read(p, () => { const t = treeOf(); return Object.fromEntries
 
 await page("A week later: last week's project opened and carried on", async p => {
   // File › Open a project file…, the file chosen in the picker.
-  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open a project file"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
+  const fc = p.waitForEvent("filechooser"); await menu(p, "file", "Open project"); await (await fc).setFiles(join(FIX, "lived-in.kurve")); await W(p, 1500);
   const opened = await read(p, () => ({ name: projName(P()), sheets: sheetList().length, folders: treeOf().folders.map(f => f.name).sort().join(",") }));
   check("File › Open a project file…: last week's project, its sheets and its folders", opened.name.startsWith("Two samples") && opened.sheets === 7 && opened.folders === "Raw,Reports,Sample A,Sample B", JSON.stringify(opened));
   if (!(await p.locator("#xplTree").isVisible())) { await p.click("#xplBtn"); await W(p); }
@@ -37,7 +37,7 @@ await page("A week later: last week's project opened and carried on", async p =>
 
   // Its Intensity selected by its letter, then Data › Baseline › Subtract baseline….
   await p.locator('#ws th.ch[data-ch="1"]').click(); await W(p, 300);
-  await menu(p, "data", "Baseline", "Subtract baseline");
+  await menu(p, "data", "Subtract baseline");
   const on = await read(p, () => { const c = colById(S.pending && S.pending.col); return c ? sheetName(sheetOf(c)) + "!" + colLetter(c) : null; });
   check("Subtract baseline… works on the column selected, B_01!B (six columns are called Intensity)", on === "B_01!B", on);
   const label = await read(p, () => (document.querySelector("#tlCol option:checked") || {}).textContent);

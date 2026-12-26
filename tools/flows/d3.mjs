@@ -34,11 +34,11 @@ await page("A confocal scan as a 3D surface", async (p, ctx) => {
   const books = await read(p, () => matBooks().map(b => b.sheets[0].nx + "x" + b.sheets[0].ny));
   check("the scan imported into last week's project as a matrix of 64 × 64", books.includes("64x64"), JSON.stringify(books));
 
-  // The matrix window's Plot button › A 3D surface.
+  // The matrix window's Plot button › 3D surface.
   await p.locator("[data-mxplot]:visible").first().click(); await W(p, 300);
-  await ctxItem(p, "A 3D surface"); await W(p, 1000);
+  await ctxItem(p, "3D surface"); await W(p, 1000);
   let s = await st(p);
-  check("Plot › A 3D surface: a new graph of the matrix, laid out in 3D, at the first view", s.lay === "3d" && s.mat && s.az === -60 && s.el === 30 && (await read(p, () => P().graphs.length)) === graphs0 + 1, JSON.stringify(s));
+  check("Plot › 3D surface: a new graph of the matrix, laid out in 3D, at the first view", s.lay === "3d" && s.mat && s.az === -60 && s.el === 30 && (await read(p, () => P().graphs.length)) === graphs0 + 1, JSON.stringify(s));
   check("…the surface drawn (its 63 × 63 cells, ink on the screen), three axes numbered, a colour bar", s.cells >= 63 * 63 && s.ink > 500 && s.x.length >= 2 && s.y.length >= 2 && s.z.length >= 2 && s.bar, JSON.stringify(s));
   check("…X and Y numbered in the scan's positions (µm), Z in counts per second", Math.min(...s.x) >= 11 && Math.max(...s.x) <= 21 && Math.max(...s.z) >= 30000, JSON.stringify([s.x, s.y, s.z]));
 
@@ -93,10 +93,10 @@ await page("A confocal scan as a 3D surface", async (p, ctx) => {
   check("the Format pane's Layout page: an azimuth of 30° typed, the graph turned there", s.az === 30 && s.d.az === 30, JSON.stringify(s.d));
 
   // Exported as SVG and PDF: the surface as polygons back to front, the box and numbers as lines and letters.
-  let dl = p.waitForEvent("download"); await menu(p, "publish", "Graph as SVG"); const svg = readFileSync(await (await dl).path(), "utf8");
+  let dl = p.waitForEvent("download"); await menu(p, "publish", "Graph (.svg)"); const svg = readFileSync(await (await dl).path(), "utf8");
   const polys = (svg.match(/<g data-d3surf="1">([\s\S]*?)<\/g>/) || [, ""])[1].match(/<path /g) || [];
   check("Publish › Graph as SVG: the surface as polygons (63 × 63 or more), the floor's lines, the numbers as text", polys.length >= 3969 && /data-d3floor/.test(svg) && /data-d3num="z:/.test(svg), polys.length);
-  dl = p.waitForEvent("download"); await menu(p, "publish", "Graph as PDF"); const pdf = readFileSync(await (await dl).path());
+  dl = p.waitForEvent("download"); await menu(p, "publish", "Graph (.pdf)"); const pdf = readFileSync(await (await dl).path());
   check("Publish › Graph as PDF: a PDF", pdf.slice(0, 5).toString() === "%PDF-" && pdf.length > 20000, pdf.length);
 
   // F1 on the graph: its article.
@@ -184,13 +184,13 @@ await page("Points and traces in depth", async p => {
   const n2 = await setup(p, "surf3", H.id); s = await cur3(p);
   check("Plot setup again on the sheet: it remembers the height as Z", n2.had === true, JSON.stringify(n2));
   check("Plot setup's 3D surface: the points joined in triangles (Delaunay's) coloured by height, a colour bar", s.lay === "3d" && s.poly > 250 && s.bar && s.ser[Y.id].type === "tmap", JSON.stringify([s.poly, s.bar, s.ser[Y.id]]));
-  const dl = p.waitForEvent("download"); await menu(p, "publish", "Graph as SVG"); const svg = readFileSync(await (await dl).path(), "utf8");
+  const dl = p.waitForEvent("download"); await menu(p, "publish", "Graph (.svg)"); const svg = readFileSync(await (await dl).path(), "utf8");
   const n = ((svg.match(/<g data-d3surf="1">([\s\S]*?)<\/g>/) || [, ""])[1].match(/<path /g) || []).length;
   check("Publish › Graph as SVG: every triangle a polygon", n >= s.poly, n + " of " + s.poly);
 
   // The same from Plot's menu: the two columns selected, Plot the selected columns › 3D points.
   await selectCols(p, "^profile", ["y", H.name]);
-  const g1 = await read(p, () => P().graphs.length); await menu(p, "plot", "Plot the selected columns", "3D points"); s = await cur3(p);
+  const g1 = await read(p, () => P().graphs.length); await menu(p, "plot", "Plot selected", "3D points"); s = await cur3(p);
   check("Plot › Plot the selected columns › 3D points, with y and the height selected: a new 3D graph, the height y's Z", (await read(p, () => P().graphs.length)) === g1 + 1 && s.lay === "3d" && s.sym === 160 && s.ser[Y.id].zcol === H.id, JSON.stringify([s.lay, s.sym]));
 
   // A series of spectra as a waterfall, then at the series variable, filled to the floor.
@@ -219,7 +219,7 @@ await page("Points and traces in depth", async p => {
 await page("At 390 px the 3D graph keeps its numbers on the screen", async p => {
   const fc = p.waitForEvent("filechooser"); await p.click("#importBtn");
   await (await fc).setFiles([{ name: "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", mimeType: "text/plain", buffer: readFileSync(NV) }]); await W(p, 1200);
-  await p.locator("[data-mxplot]:visible").first().click(); await W(p, 300); await ctxItem(p, "A 3D surface"); await W(p, 900);
+  await p.locator("[data-mxplot]:visible").first().click(); await W(p, 300); await ctxItem(p, "3D surface"); await W(p, 900);
   await p.setViewportSize({ width: 390, height: 800 }); await W(p, 900);
   const r = await read(p, () => { const sv = document.getElementById("plot").getBoundingClientRect(); let out = 0;
     document.querySelectorAll("#plot [data-d3num]").forEach(e => { const b = e.getBoundingClientRect(); if (b.left < sv.left - 1 || b.right > sv.right + 1 || b.top < sv.top - 1 || b.bottom > sv.bottom + 1) out++; });

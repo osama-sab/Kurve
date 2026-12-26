@@ -29,10 +29,10 @@ async function toFront(p, bid) { const b = p.locator(`.tk[data-tk="mx-${bid}"]`)
   if (await b.isVisible()) { await b.click(); await W(p, 400); return; }
   const t = await b.getAttribute("title"); await p.locator("[data-tk-more]").click(); await W(p, 250); await item(p, t).click(); await W(p, 400); }
 // The window's Process menu open, the path's submenus hovered, its last item clicked
-async function proc(p, bid, ...path) { await toFront(p, bid); await win(p, bid).locator("[data-mxproc]").click(); await W(p, 250);
+async function proc(p, bid, ...path) { await toFront(p, bid); await p.locator('.titlebar .mb[data-menu="process"]').click(); await W(p, 250);
   for (const w of path.slice(0, -1)) { await item(p, w).hover(); await W(p, 350); }
   await item(p, path[path.length - 1]).click(); await W(p, 900); }
-async function procLabels(p, bid, ...path) { await toFront(p, bid); await win(p, bid).locator("[data-mxproc]").click(); await W(p, 250);
+async function procLabels(p, bid, ...path) { await toFront(p, bid); await p.locator('.titlebar .mb[data-menu="process"]').click(); await W(p, 250);
   for (const w of path) { await item(p, w).hover(); await W(p, 350); }
   const l = await p.locator(".menu:visible").last().locator("[role^=menuitem] .mlab").allInnerTexts(); return l; }
 const esc2 = async p => { await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200); };

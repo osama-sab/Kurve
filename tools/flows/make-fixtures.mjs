@@ -5,7 +5,7 @@
    instrument, each on a sheet of its own named after the file, every one with the columns Wavenumber and Intensity, 300 to 800
    rows, over different ranges; A_01 and A_02 in Sample A › Raw, B_01 and B_02 in Sample B, C_01 and C_02 at the top; a graph of
    each, those of A and B filed with their sheets; C's two graphs the panels of a figure; a background step on A_01's Intensity;
-   Statistics on columns of A_01 and A_02 (a result sheet). */
+   Column statistics of A_01 and A_02 (a result sheet). */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { start, FIX, spectrum } from "./lib.mjs";
@@ -39,7 +39,7 @@ await page("making lived-in.kurve", async p => {
   // A background step on A_01's Intensity.
   await p.evaluate(by => { const y = sheetCols(by.A_01).find(c => c.role === "y"); openTool("bg", { col: y.id }); }, ids); await p.waitForTimeout(600);
   await p.evaluate(() => applyTool({ here: true })); await p.waitForTimeout(600);
-  // Statistics on columns of A_01 and A_02.
+  // Column statistics of A_01 and A_02.
   await p.evaluate(by => { const cs = ["A_01", "A_02"].map(sn => sheetCols(by[sn]).find(c => c.role === "y").id); showSheet(by.A_01); anaDlg("desc", { cols: cs }); }, ids);
   await p.waitForTimeout(700); await p.click("#formOk").catch(() => {}); await p.waitForTimeout(900);
   const sum = await p.evaluate(() => ({ sheets: sheetList().map(s => s.name), graphs: deskGraphIds().map(graphName), folders: treeOf().folders.length, at: Object.keys(treeOf().at).length, steps: yCols().map(c => (c.pipe || []).length).join(""), ana: (P().ana || []).length, check: projCheck() }));

@@ -20,25 +20,25 @@ subtract background | Subtract baseline
 remove baseline | Subtract baseline
 differentiate | Derivative
 area under curve | Integrate
-find peaks | Peaks
+find peaks | Peaks, Find peaks
 normalize | Normalize
 fourier transform | FFT
 log scale | Log Y, Y scale, Logarithmic
 error bars | Plot setup, Error bars
-legend | Place, Legend, Emptiest corner, Add a legend title, Legend position
+legend | Legend style, Place, Legend, Emptiest corner, Add a legend title, Legend position
 axis title | X axis, Y axis, Axis titles
 axis range | X axis, Y axis
-line colour | Lines and symbols, Curves, Colours, Each column's own colour, Distinct, then dashed
-export png | Graph as PNG, PNG
-save image | Graph as PNG, Graph for a paper or slides, PNG, Figure for a paper or slides
+line colour | Curve style, By column, Lines and symbols, Curves, Colours, Each column's own colour, Distinct, then dashed
+export png | Graph as PNG, PNG, Graph (.png)
+save image | Graph as PNG, Graph for a paper or slides, PNG, Export figure, Graph (.png)
 copy graph | Copy the graph as a picture, Copy graph
-save project | Save to a file, Save
-open project | Open a project file, Open
-save as | Save a copy to a file, Save as, Save a copy
+save project | Save to a file, Save project
+open project | Open a project file, Open project
+save as | Save a copy to a file, Save a copy, Save project
 new sheet | New sheet, A sheet
-add column | Add a column, A column at the end, Column to the right, Column to the left, Column right, Column left, Column
+add column | Add a column, Add column, A column at the end, Column at the end, Column to the right, Column to the left, Column right, Column left, Column
 insert row | Row above, Row below, 200 rows above, 200 rows below
-delete column | Columns, Column, Column B, Column C, 2 columns, Delete column
+delete column | Columns, Column, Column B, Column C, 2 columns, Delete column, Columns B-C
 set column values | Set column values, Column formula, Formula
 sort | Ascending, Sort ascending, Sort
 filter rows | Filter, Filter by column C, Filter column C
@@ -49,7 +49,7 @@ correlation | Correlation
 pca | Principal component analysis
 histogram | Histogram
 box plot | Box chart
-contour plot | Contour, Contour map, Contour map against the series, Map, Heat map, Filled contours
+contour plot | Contour, Contour map, Contour map against the series, Contour map of the series, Map, Heat map, Filled contours
 3d surface | 3D surface, A 3D surface
 merge graphs | Combine graphs, A figure of panels, Figure of panels
 two y axes | Two Y axes
@@ -60,13 +60,13 @@ convert units | Convert X units
 mask points | Mask points on the graph, Mask points
 outliers | Outliers
 interpolate | Interpolate
-report | Report
+report | Report, Report (.html)
 dark mode | Dark
 shortcuts | Keyboard shortcuts
 raman shift | Wavelength to Raman shift
 cosmic rays | Remove cosmic-ray spikes, Remove spikes
-calibrate | Calibrate X on reference peaks, Energy calibration, Calibrate on reference peaks
-fit all curves | Fit every column
+calibrate | Calibrate X on reference peaks, Calibrate X, Energy calibration, Calibrate on reference peaks
+fit all curves | Fit every column, Fit all columns
 graph template | Save this graph as a template, Save graph as template, Save as template
 pivot table | Pivot table
 transpose | Transpose
@@ -79,7 +79,7 @@ rename project | Rename the project, Rename project
 residuals | Show residuals, Residuals
 confidence band | 95% confidence band, Confidence band
 multiple regression | Multiple regression
-divide by reference | Subtract or divide by another column, Another column
+divide by reference | Subtract or divide by another column, Column arithmetic
 average curves | Average with other columns, Average columns
 heat map | Heat map, Map
 `, S = `
@@ -95,7 +95,7 @@ measure | Measure
 set scale | Set scale
 scale bar | Scale bar
 analyze particles | Analyze particles
-line profile | Plot profile, Profile
+line profile | Plot profile, Profile, Profile with errors
 plot profile | Plot profile, Profile
 roi manager | ROI Manager
 crop | Crop
@@ -114,13 +114,13 @@ montage | Make montage
 reslice | Reslice
 images to stack | Images to stack
 psf | Objective test
-fwhm | Objective test, Profile across a width
+fwhm | Objective test, Profile across a width, Profile with errors
 resolution of the objective | Objective test
 fit spots | Spots, Fit spots
 trackmate | Spots of a size, Detect spots
 drift | Shift between scans, Scan shift
 saturation power | Objective test
-shot noise | Measure a region, Profile across a width, Spots, Objective test, Fit spots
+shot noise | Measure with errors, Profile with errors, Measure a region, Profile across a width, Spots, Objective test, Fit spots
 invert | Invert, Inverted, Invert table
 colour bar | Colour bar, Calibration bar
 axes | Axes
@@ -192,10 +192,10 @@ rename | Rename
 const lines = t => t.trim().split("\n").map(l => { const [q, a] = l.split(" | "); return { q: q.trim(), want: a.split(",").map(s => s.trim().toLowerCase()) }; });
 // a comma belongs to a label in one case
 const fix = L => L.map(l => { const i = l.want.indexOf("distinct"); if (i >= 0) l.want.splice(i, 2, "distinct, then dashed"); return l; });
-const bare = s => s.replace(/…$/, "").replace(/\s*\((drag|click)[^)]*\)$/, "").trim().toLowerCase();
+const bare = s => s.replace("Columns B, C", "Columns B-C").replace(/…$/, "").replace(/\s*\((drag|click)[^)]*\)$/, "").trim().toLowerCase();
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
 const all = process.argv.includes("--list"), held = process.argv.includes("--held"), out = {};
-const { page, done } = await start();
+const { page, check, done } = await start();
 for (const [name, L] of held ? [["held out: a graph in front", lines(G2)], ["held out: a scan in front", lines(S2)]] : [["a graph in front", fix(lines(G))], ["a scan in front", lines(S)]]) await page(name, async p => {
   if (/scan/.test(name)) { await pickFiles(p, [NV]); await W(p, 1300); }
   else { await pickFiles(p, [["two.csv", "Wavenumber (cm-1),Sample A,Sample B\n" + Array.from({ length: 200 }, (_, i) => { const x = 400 + i, g = c => 100 * Math.exp(-((x - c) ** 2) / 80) + 5; return [x, g(480).toFixed(3), g(520).toFixed(3)].join(","); }).join("\n")]]); await W(p, 600);
@@ -208,5 +208,6 @@ for (const [name, L] of held ? [["held out: a graph in front", lines(G2)], ["hel
     if (at === 1) first++; if (at && at <= 3) three++; if (!at) no++; else { dup += same - 1; clicks += Math.min(...hit.map(([, r]) => r[1].split(" › ").length)) + 1; }
     if (all || at !== 1) console.log(`  ${at ? String(at).padStart(2) : " –"}  ${l.q.padEnd(28)} ${at ? hit[0][1][1] + " › " + hit[0][1][0] + (same > 1 ? "  (listed " + same + " times)" : "") : "not found; first: " + (R[0] ? R[0][1] + " › " + R[0][0] : "nothing")}`); }
   const n = L.length; out[name] = { n, first, three, no }; console.log(`  = ${name}: ${n} searches; first in the list ${first} (${Math.round(100 * first / n)} %), in the first three ${three} (${Math.round(100 * three / n)} %), not found ${no}; the same command listed again ${dup} times; ${(clicks / (n - no)).toFixed(2)} clicks from the menu bar`);
+  check(`${name}: nine in ten answered first, none missing but one`, first / n >= 0.9 && no <= 1, `${first} of ${n}, ${no} not found`);
 }, { vw: { width: 1440, height: 900 } });
 await done();

@@ -113,7 +113,7 @@ async function manyFiles() { if (!(await vis("#biGroup")).length) return "no dia
     else { const b = await vis("[data-biself], #biBack"); if (b.length) await clickAt(...mid(pick(b).b)); }
     await pause(80, 250); }
   if (R() < .75 && await page.isEnabled("#formOk")) { await page.click("#formOk"); return "imported"; } await key("Escape"); return "cancelled"; }
-// A folder of files in subfolders, for Import a folder….
+// A folder of files in subfolders, for Import folder….
 const DIR = join(OUT, "run4"); for (const [d, n] of [["sampleC", "c_01"], ["sampleC", "c_02"], ["sampleD", "d_01"], ["", "top"]]) { mkdirSync(join(DIR, d), { recursive: true });
   writeFileSync(join(DIR, d, n + ".csv"), "Raman shift (cm-1),Counts\n" + Array.from({ length: 300 }, (_, i) => `${200 + i},${(100 + 900 * Math.exp(-(((i - 150) / 12) ** 2))).toFixed(1)}`).join("\n")); }
 const SIZES = [[1440, 900], [1280, 720], [1920, 1080], [1024, 768], [390, 844], [1600, 1000]];
@@ -188,14 +188,14 @@ const ACTIONS = [
     if (!tabs.length) { const b = await vis('#taskbar .tk[data-tk="ws"]'); if (!b.length) return "no worksheet"; await clickAt(...mid(b[0].b)); await pause(300, 500); tabs = await vis("#wsTabs [data-wst]"); }
     if (tabs.length < 2) { const nb = await vis("#wsTabs [data-wstnew]"); if (!nb.length) return "no tabs"; await clickAt(...mid(nb[0].b)); await pause(300, 500); tabs = await vis("#wsTabs [data-wst]"); }
     for (const t of tabs.sort(() => R() - .5)) { await clickAt(...mid(t.b), { button: "right" }); await pause(200, 400);
-      const it = page.locator(".menu .mi:not(:disabled)", { hasText: "Move to workbook" }); if (await it.count()) { await it.first().hover(); await pause(300, 450); const nw = page.locator(".menu .mi:not(:disabled)", { hasText: "A new workbook" }); if (await nw.count()) { await nw.last().click(); return "a workbook of its own"; } }
+      const it = page.locator(".menu .mi:not(:disabled)", { hasText: "Move to workbook" }); if (await it.count()) { await it.first().hover(); await pause(300, 450); const nw = page.locator(".menu .mi:not(:disabled)", { hasText: "New workbook" }); if (await nw.count()) { await nw.last().click(); return "a workbook of its own"; } }
       await key("Escape"); await pause(100, 200); }
     return "none to open"; }],
   // A matrix (SHEET_SPEC 3.6): one made from Data › Matrix (a formula or empty), its cells typed into, cleared and pasted
   // over, its Matrix button's commands, its tabs, plotted.
   [2, "a matrix", async () => { const k = R(); let cells = await vis(".mxwin .mxt td[data-r]");
-    if (!cells.length || k < .15) { const db = await vis('.menubar .mb[data-menu="data"]'); if (!db.length) return "no menu bar"; await clickAt(...mid(db[0].b)); await pause(150, 300);
-      const m = page.locator(".menu .mi", { hasText: /^Matrix$/ }); if (!(await m.count())) { await key("Escape"); return "no menu"; } await m.first().hover(); await pause(200, 300);
+    if (!cells.length || k < .15) { const db = await vis('.menubar .mb[data-menu="data"]'), fb = db.length ? db : await vis('.menubar .mb[data-menu="file"]'); if (!fb.length) return "no menu bar"; await clickAt(...mid(fb[0].b)); await pause(150, 300);   // with a scan in front, New matrix… is in File
+      if (db.length) { const m = page.locator(".menu .mi", { hasText: /^Matrix$/ }); if (!(await m.count())) { await key("Escape"); return "no menu"; } await m.first().hover(); await pause(200, 300); }
       const nw = page.locator(".menu .mi", { hasText: "New matrix…" }); if (!(await nw.count())) { await key("Escape"); return "no item"; } await nw.first().click(); await pause(200, 400);
       if (await page.isVisible("#mnV")) { await page.fill("#mnR", String(Math.round(between(1, 60)))); await page.fill("#mnC", String(Math.round(between(1, 60)))); await page.fill("#mnV", pick(["", "", "3.5", "sin(x)*cos(y)", "x*y + i", junk().slice(0, 10)])); await pause(100, 200);
         if (await page.isEnabled("#formOk")) { await page.click("#formOk"); return "made one"; } await key("Escape"); return "refused"; } return "no dialog"; }
@@ -203,7 +203,7 @@ const ACTIONS = [
     const im = await vis(".mxwin .mximg");
     if (im.length && R() < .6) { const m = pick(im), q = R(), [x, y] = [m.b.x + m.b.width * R(), m.b.y + m.b.height * R()];
       if (q < .08) { const b = await vis(".mxwin [data-mxt], .mxwin .mxroi [data-rma]:not(:disabled), .mxwin .mxbc [data-bca]:not(:disabled)"); if (b.length) { await clickAt(...mid(pick(b).b)); await pause(150, 300); if (await page.isVisible("#formOk")) { if (R() < .5 && await page.isEnabled("#formOk")) await page.click("#formOk"); else await key("Escape"); } } return "image tools"; }
-      if (q < .15) { const b = await vis(".mxwin [data-mxv], .mxwin [data-mxm]"); if (b.length) { await clickAt(...mid(pick(b).b)); await pause(100, 250); const its = await vis(".menu .mi:not(:disabled)"); if (its.length) await clickAt(...mid(pick(its).b)); } return "image bar"; }
+      if (q < .15) { const b = await vis(".mxwin [data-mxv], .titlebar .menubar .mb"); if (b.length) { await clickAt(...mid(pick(b).b)); await pause(100, 250); const its = await vis(".menu .mi:not(:disabled)"); if (its.length) await clickAt(...mid(pick(its).b)); } return "image bar"; }
       if (q < .4) { await page.mouse.move(x, y); for (let i = Math.round(between(1, 5)); i > 0; i--) { await page.mouse.wheel(0, pick([-100, 100, -30, 240])); await pause(30, 120); } return "wheel"; }
       if (q < .6) { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + between(-300, 300), y + between(-300, 300), { steps: 6 }); await page.mouse.up(); return "panned"; }
       if (q < .8) { await clickAt(x, y); await key(pick(["+", "-", "0", "ArrowUp", "ArrowLeft", "Shift+ArrowRight", "Escape", "Control+c", "F2", "m", "k", "t", "c", "Enter", "Backspace", "Control+a"])); return "image keys"; }
@@ -211,7 +211,7 @@ const ACTIONS = [
     if (!cells.length) { const b = await vis('.mxwin [data-mxv="cells"]'); if (b.length) { await clickAt(...mid(b[0].b)); return "to the cells"; } }
     if (k < .55) { const c = pick(cells); await page.mouse.dblclick(...mid(c.b)); await pause(80, 200); await type(R() < .7 ? String(Math.round((R() - .5) * 1e4) / 100) : junk().slice(0, 8)); await key(pick(["Enter", "Tab", "Escape", "ArrowDown"])); return "typed"; }
     if (k < .65) { const c = pick(cells); await clickAt(...mid(c.b)); await key("Shift+ArrowRight"); await key("Shift+ArrowDown"); await key(pick(["Delete", "Control+c", "Escape"])); return "selected"; }
-    if (k < .85) { const b = await vis(".mxwin [data-mxm]"); if (!b.length) return "no button"; await clickAt(...mid(pick(b).b)); await pause(150, 300); const its = await vis(".menu .mi:not(:disabled)"); if (!its.length) return "empty"; await clickAt(...mid(pick(its).b)); await pause(200, 400);
+    if (k < .85) { const b = await vis(".titlebar .menubar .mb"); if (!b.length) return "no button"; await clickAt(...mid(pick(b).b)); await pause(150, 300); const its = await vis(".menu .mi:not(:disabled)"); if (!its.length) return "empty"; await clickAt(...mid(pick(its).b)); await pause(200, 400);
       if (await page.isVisible("#formOk")) { if (R() < .6 && await page.isEnabled("#formOk")) await page.click("#formOk"); else await key("Escape"); } return "its menu"; }
     const tb = await vis(".mxwin .mxtabs [data-mxnew], .mxwin .mxtabs [data-mxs], .mxwin [data-mxplot]"); if (!tb.length) return "no tabs"; await clickAt(...mid(pick(tb).b)); await pause(150, 300); const its = await vis(".menu .mi:not(:disabled)"); if (its.length) await clickAt(...mid(pick(its).b)); return "tabs or plot"; }],
   // Analyze › Fit (FIT2_SPEC, wave 4): an item of its submenu (the Fit window, multiple regression, best subsets, comparing models
@@ -236,9 +236,9 @@ const ACTIONS = [
     const [fc] = await Promise.all([page.waitForEvent("filechooser", { timeout: 8000 }).catch(() => null), clickAt(...mid(ib[0].b))]); if (!fc) return "no chooser";
     await fc.setFiles(files.slice(0, 2 + Math.floor(R() * 4))); await page.waitForTimeout(1200);
     return manyFiles(); }],
-  // A folder of files in subfolders (File › Import a folder…).
+  // A folder of files in subfolders (File › Import folder…).
   [1, "import a folder", async () => { const fb = await vis('.menubar .mb[data-menu="file"]'); if (!fb.length) return "no menu bar"; await clickAt(...mid(fb[0].b)); await pause(150, 300);
-    const it = page.locator(".menu .mi", { hasText: "Import a folder" }); if (!(await it.count())) { await key("Escape"); return "no item"; }
+    const it = page.locator(".menu .mi", { hasText: "Import folder" }); if (!(await it.count())) { await key("Escape"); return "no item"; }
     const [fc] = await Promise.all([page.waitForEvent("filechooser", { timeout: 8000 }).catch(() => null), it.first().click()]); if (!fc) return "no chooser";
     await fc.setFiles(DIR); await page.waitForTimeout(1200); return manyFiles(); }],
   // One subject (SUBJECT_SPEC): a curve clicked, then a command of Data or Analyze.

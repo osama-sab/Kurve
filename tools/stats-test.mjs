@@ -320,7 +320,7 @@ check("binomial with p = 0 or 1", D.binom.cdf(0, 10, 0) === 1 && D.binom.sf(9, 1
   check("correlation refuses what it cannot measure, in words", /three pairs/.test(CT([1, 2], [3, 4]).fail) && /no spread/.test(CT([1, 1, 1], [1, 2, 3]).fail) && /every value the same/.test(KT([2, 2, 2], [1, 2, 3]).fail) && /more rows/.test(PC([[1, 2], [3, 4], [5, 7]]).fail));
 }
 
-// Counts in tables (STATS_SPEC 2.10): χ²'s size under independence, Fisher's and McNemar's exact tests at or below
+// Contingency tables (STATS_SPEC 2.10): χ²'s size under independence, Fisher's and McNemar's exact tests at or below
 // their level, a table turned round giving the same, Freeman–Halton of two by two being fisher22, refusals in words.
 {
   const mb = get("mulberry32")(2010), CH = get("chi2Indep"), FR = get("fisherRC"), MC = get("mcnemarTest"), F22 = get("fisher22");

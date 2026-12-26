@@ -29,7 +29,7 @@ async function toFront(p, bid) { const b = p.locator(`.tk[data-tk="mx-${bid}"]`)
 // A menu item by its label alone (an item's text has its shortcut too)
 const item = (p, words) => p.locator(".menu:visible [role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: new RegExp("^\\s*" + words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$") }) }).last();
 // The window's Process › Binary submenu open; the item by its words returned
-async function binMenu(p, bid) { await toFront(p, bid); await win(p, bid).locator("[data-mxproc]").click(); await W(p, 250); await item(p, "Binary").hover(); await W(p, 350); }
+async function binMenu(p, bid) { await toFront(p, bid); await p.locator('.titlebar .mb[data-menu="process"]').click(); await W(p, 250); await item(p, "Binary").hover(); await W(p, 350); }
 async function bin(p, bid, words) { await binMenu(p, bid); await item(p, words).click(); await W(p, 1000); }
 const rowsOf = rows => Object.fromEntries(rows.map(e => [e[0], e[1]]));
 const matOfA = a => ({ nx: a.nx, ny: a.ny, xs: Array.from({ length: a.nx }, (_, i) => a.xs.a + (a.xs.b - a.xs.a) * i / (a.nx - 1)), ys: Array.from({ length: a.ny }, (_, i) => a.ys.a + (a.ys.b - a.ys.a) * i / (a.ny - 1)), z: a.z });
@@ -56,7 +56,7 @@ await page("A scan's emitters as a mask: thresholded, made binary, cut apart, fi
   await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(p, 200);
 
   // A threshold set on the scan: Image › Adjust › Threshold…, a dark background
-  await win(p, S0.bid).locator('[data-mxm="image"]').click(); await W(p, 250);
+  await p.locator('.titlebar .mb[data-menu="image"]').click(); await W(p, 250);
   await item(p, "Adjust").hover(); await W(p, 350); await item(p, "Threshold…").click(); await W(p, 600);
   await win(p, S0.bid).locator("[data-thd]").check(); await W(p, 600);
   const thr = await read(p, () => P().mats[0].sheets[0].thr);
@@ -141,10 +141,9 @@ await page("A scan's emitters as a mask: thresholded, made binary, cut apart, fi
   check("the project's rules hold", (await read(p, () => projCheck(P()))).length === 0);
 });
 
-await page("Analyze › Image › Process › Binary, a mask from Convert to mask…, Black background off", async p => {
+await page("Process › Binary, a mask from Convert to mask…, Black background off", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
-  await p.click('.titlebar .mb[data-menu="analyze"]'); await W(p, 250);
-  for (const w of ["Image", "Process", "Binary"]) { await item(p, w).hover(); await W(p, 350); }
+  await p.click('.titlebar .mb[data-menu="process"]'); await W(p, 250); await item(p, "Binary").hover(); await W(p, 350);
   await item(p, "Convert to mask…").click(); await W(p, 600);
   await p.locator("#aIPdk").check(); await W(p, 150); await p.click("#formOk"); await W(p, 1200);
   const Mk = await last(p, "ijproc", "mask");

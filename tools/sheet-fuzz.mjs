@@ -171,7 +171,7 @@ const actions=[
       if(k==="clear"){ setFilter(curSheet(),null,null); return; } const nums=(q.col.data||[]).filter(v=>v!=null).sort((a,b)=>a-b);
       if(k==="gt"){ if(nums.length) setFilter(curSheet(),q.id,{c1:{op:"gt",a:nums[Math.floor(w*nums.length)]}}); }
       else setFilter(curSheet(),q.id,{vals:nums.length?[nums[Math.floor(w*nums.length)]]:[null]}); },[k,u,w]); await wait(150); }],
-  ["addcol",3,async()=>{ const w=pick(["A column at the end","Row above","Row below","Column to the left","Column to the right","A column at the end"]); log(`insert: ${w}`);
+  ["addcol",3,async()=>{ const w=pick(["Column at the end","Row above","Row below","Column to the left","Column to the right","Column at the end"]); log(`insert: ${w}`);
       await page.click("#addColBtn").catch(()=>{}); await wait(80);
       await page.evaluate(w=>{ const it=[...document.querySelectorAll(".menu .mi")].find(e=>(e.querySelector(".mlab")||{}).textContent===w||((e.querySelector(".mlab")||{}).textContent||"").replace(/^\d+ /,"").replace(/s (above|below|to)/," $1")===w); if(it&&!it.disabled) it.click(); else if(typeof closeMenu==="function") closeMenu(false); },w).catch(()=>{}); await wait(100); await closeDialogs(); }],
   ["delrows",1,async()=>{ log("delete rows (Ctrl+-)"); await page.evaluate(()=>{ const b=$("#ws"); if(b) b.focus({preventScroll:true}); }); await page.keyboard.press("Control+Minus"); await wait(100); await closeDialogs(); }],

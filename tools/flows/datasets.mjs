@@ -1,7 +1,7 @@
 /* Each graph draws its own curves (the user's report of 08.12: "when running multiple projects, the app gets confused and
    repeats the same plot of a different processed graph, so it simply duplicates a different graph of a different dataset within
    the project"). A person has two samples in one project, each processed on a graph of its own; imports a third file; clicks a
-   column in each sheet; opens another project and comes back; exports the graph in front; uses the graph's own menu and presses on
+   column in each sheet; opens another project and comes back; exports the graph in front; uses a tool with the graph in front and presses on
    it. Every graph window draws the curves of its own graph and nothing else (it drew the column chosen in the sheet, or the file
    just imported, over its own); the column chosen stays the one worked on until the graph is pressed, which makes the graph's
    curve the one. Usage: node tools/flows/datasets.mjs [kurve.html] */
@@ -17,9 +17,9 @@ async function plotSheet(p) {
   await p.click("#ws th.ch >> nth=0"); await p.click("#ws th.ch >> nth=1", { modifiers: ["Shift"] }); await W(p, 300);
   await p.click("#wsPlotBtn"); await W(p, 400); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Line$/ }).first().click(); await W(p, 1300);
 }
-// A tool from the graph in front's own Data menu.
+// A tool from the Data menu, with the graph in front.
 async function graphTool(p, kind, item) {
-  await p.click('#gRibbon [data-rmenu="data"]'); await W(p, 300);
+  await p.click('.titlebar .mb[data-menu="data"]'); await W(p, 300);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: new RegExp("^" + kind) }).last().hover(); await W(p, 400);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: item }).last().click(); await W(p, 900);
 }
@@ -61,7 +61,7 @@ await page("Two samples, each processed on its own graph; a file imported, a col
   d = await allOwn(p, "…beta's graph in front draws beta alone, not alpha's original over it (it repeated the other sample)");
   check("…and beta's graph is still the one in front", d.find(w => w.live).name === gB.name, JSON.stringify(d.map(w => [w.name, w.live])));
   // The graph in front exported: what it draws, not the column chosen in the sheet.
-  const dl = p.waitForEvent("download"); await menu(p, "publish", "Graph as SVG"); const svg = readFileSync(await (await dl).path(), "utf8");
+  const dl = p.waitForEvent("download"); await menu(p, "publish", "Graph (.svg)"); const svg = readFileSync(await (await dl).path(), "utf8");
   const ser = [...new Set([...svg.matchAll(/data-ser="([^"]+)"/g)].map(m => m[1]))];
   check("Publish › Graph as SVG: beta's curve alone in the file", ser.length === 1 && ser[0] === gB.own[0], JSON.stringify(ser));
   await clickSheetY(p, "beta");
@@ -75,10 +75,11 @@ await page("Two samples, each processed on its own graph; a file imported, a col
   check("back in alpha's project, beta's sheet column still the one worked on", (await active(p) || {}).sheet === "beta", JSON.stringify(await active(p)));
   await allOwn(p, "…and each graph draws its own curve, none the column chosen in the sheet");
 
-  // The graph's own menu works on what the graph draws.
+  // With the graph brought to the front, the Data menu works on what the graph draws.
+  await p.locator("section.gwin.haslive .win-h .win-t").click(); await W(p, 400);
   await graphTool(p, "Transform", /Normalize/);
   const pd = await read(p, () => { const c = colById(S.pending && S.pending.col); return c ? { id: c.id, own: c.gown || null } : null; });
-  check("a tool from the graph's own Data menu is set up on the graph's curve, not the column chosen in the sheet", pd && pd.own && pd.id === (await desk(p)).find(w => w.live).own[0], JSON.stringify(pd));
+  check("a tool from the Data menu with the graph in front is set up on the graph's curve, not the column chosen in the sheet", pd && pd.own && pd.id === (await desk(p)).find(w => w.live).own[0], JSON.stringify(pd));
   await p.click("#tlCancel"); await W(p, 600);
   // A press on the graph makes its curve the one worked on.
   await clickSheetY(p, "Sheet 1");

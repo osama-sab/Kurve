@@ -196,8 +196,8 @@ DOCS0 = src.find("const DOCS=")
 DOCIDS = [(m.start(), m.group(1)) for m in re.finditer(r'\{id:"([a-z0-9-]+)", g:"', src)]
 OPS0, OPS1 = src.find("const PIPE_OPS="), src.find("==PIPE:END==")
 OPKEYS = [(m.start(), m.group(1)) for m in re.finditer(r"\n  ([a-z0-9]+):\{group:", src)]
-SYN0 = src.find("const CMDK_SYN=")
-SYN1 = src.find("];", SYN0) if SYN0 >= 0 else -1
+SYN0 = src.find("const CMDK_SAY=")   # what people type (CMDK_SAY, CMDK_SYN) is not what Kurve says
+SYN1 = src.find("];", src.find("const CMDK_SYN=")) if SYN0 >= 0 else -1
 
 
 def context(pos):

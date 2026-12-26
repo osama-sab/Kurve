@@ -41,6 +41,8 @@ SETUP = r"""async () => {
   await tryit("a folder", () => { const t = treeOf(); t.folders.push({ id: "dcrawl", name: "Folder A", parent: null }); saveTree(t, null, { noUndo: true }); });
   await wait(300);
   await tryit("figure", () => makeFigure(graphIds().slice(0, 2), {}));
+  await tryit("a scan", () => { const mk = (n, s) => matSheetNew(matNew({ nx: 16, ny: 12, x: { a: 0, b: 15 }, y: { a: 0, b: 11 }, fn: (x, y) => 100 + s * Math.exp(-((x - 7) ** 2 + (y - 5) ** 2) / 8) }), n, { xname: "x position", xunit: "µm", yname: "y position", yunit: "µm", zname: "Counts", zunit: "c/s" });
+    const b = matBookNew(mk("Scan", 900), "A scan"); b.sheets.push(mk("Scan2", 500)); matSaveNew([b], { undo: "adding a scan", log: null }); });
   await wait(400);
   return log;
 }"""
@@ -63,8 +65,10 @@ CRAWL = r"""() => {
     return res;
   };
   const grab = (name, fn) => { try { out[name] = walk(fn(), [], 0); } catch (e) { out[name] = [{ error: String(e) }]; } };
-  // Menu bar (the graph window's own bar opens the same lists by name).
-  [...document.querySelectorAll(".menubar .mb")].map(b => b.dataset.menu).forEach(m => grab("menubar:" + m, () => menuItems(m)));
+  // Both sets of menus: a graph or a sheet in front, and a scan in front (FRAME_SPEC).
+  const scan = Object.keys(WINS).find(w => /^mx-/.test(w)) || null;
+  const bar = (set, tag, as) => { MB_AS = as; try { set.forEach(([m, l]) => grab("menubar:" + tag + ":" + l, () => menuItems(m))); } finally { MB_AS = undefined; } };
+  bar(MB_DOC, "doc", null); bar(MB_SCAN, "scan", scan);
   const act = activeYCol(), gid = GID(), cfg = plotCfg();
   // Graph right-click: on empty plot, on a spectrum, on the fit curve, with a point under the pointer.
   const pt = S.geo ? toData(300, 200) : null; if (pt) pt.inside = true;

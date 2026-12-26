@@ -166,8 +166,8 @@ await page(async p => {
   r = await p.evaluate(() => { const n = sheetCols().length; setColFormula(n, "fit(A)"); return { n2: sheetCols().length - n, toast: $("#toastMsg").textContent }; });
   check("fit(A) of an X column is refused in words", r.n2 === 0 && /not a Y column/.test(r.toast), JSON.stringify(r));
   // The menus have it.
-  r = await p.evaluate(() => { const fit = (menuItems("analyze").find(i => i && i.label === "Fit") || {}).sub, items = typeof fit === "function" ? fit() : fit || []; return items.filter(Boolean).map(i => i.label).filter(Boolean); });
-  check("Analyze › Fit has Put the fit in the worksheet", r.includes("Put the fit in the worksheet"), JSON.stringify(r));
+  r = await p.evaluate(() => { const fit = (menuItems("analyze").find(i => i && i.label === "Fit tools") || {}).sub, items = typeof fit === "function" ? fit() : fit || []; return items.filter(Boolean).map(i => i.label).filter(Boolean); });
+  check("Analyze › Fit tools has Fit to worksheet", r.includes("Fit to worksheet"), JSON.stringify(r));
   // Removing the fit empties them, and says why.
   await p.evaluate(() => removeFit()); await p.waitForTimeout(300);
   r = await p.evaluate(() => P().cols.filter(c => c.fx && c.fx.fit).map(c => [c.data.length, FX_ERR.get(c.id) || ""]));
@@ -332,8 +332,8 @@ await page(async p => {
   await p.evaluate(() => undo()); await p.waitForTimeout(150);
   check("saving in the project is one undo step", await p.evaluate(() => projFitSets().length === 0));
   // Analyze › Fit has them.
-  r = await p.evaluate(() => { const fit = (menuItems("analyze").find(i => i && i.label === "Fit") || {}).sub, items = typeof fit === "function" ? fit() : fit || []; const s = items.find(i => i && i.label === "Saved fit settings"); return !!s && (typeof s.sub === "function" ? s.sub() : s.sub).some(i => i && i.label === "Decay, level held"); });
-  check("Analyze › Fit › Saved fit settings lists them", r);
+  r = await p.evaluate(() => { const fit = (menuItems("analyze").find(i => i && i.label === "Fit tools") || {}).sub, items = typeof fit === "function" ? fit() : fit || []; const s = items.find(i => i && i.label === "Fit settings"); return !!s && (typeof s.sub === "function" ? s.sub() : s.sub).some(i => i && i.label === "Decay, level held"); });
+  check("Analyze › Fit tools › Fit settings lists them", r);
   // Deleted, with Undo in the toast.
   await p.evaluate(() => deleteFitSet(fitSetLib()[0], "lib")); await p.waitForTimeout(100);
   r = await p.evaluate(() => fitSetLib().length);

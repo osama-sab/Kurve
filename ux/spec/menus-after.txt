@@ -1,74 +1,39 @@
-# Kurve's menu bar after the rework: every item.
+# Kurve's menus: every item, in both sets.
 #
-# Two spaces per level. "  [Ctrl+O]" after a label is its shortcut. After " ## " a note:
-#   ~ "old"     renamed from "old"
-#   ← where     moved here from there
-#   + what      another entry merged into this one
-#   ↓ when      hidden by default: shown only when it can apply, or under More
-#   new route   an existing command reached from here too (it was in a context menu)
-# Lines starting "(…)" stand for a list the app fills in (graphs, fonts, sizes).
-# tools/ux/menudiff.py checks that every item of today's menu bar is here or has a fate.
-#
-# Since the design system's slice 2 (ux/spec/DS_SPEC.md) the menus follow the stage of work, as
-# the system's menu bar does: File, Edit, Data (the worksheet and preparing it), Plot (making and
-# looking at graphs), Analyze (measuring them), Figure (the graph's look), Publish (what leaves
-# Kurve), Window, Help. No menu is named after a kind of mathematics. "DS2" in a note is that slice.
+# One bar at the top of the window. Its menus are those of the document in front (ux/spec/FRAME_SPEC.md):
+# a graph or a worksheet, or a scan. Two spaces a level; "  [Ctrl+O]" after a label is its shortcut.
+# "(…)" is a list the app fills in (graphs, fonts, styles, templates); words in brackets name what an item
+# acts on ("column (its letter)"). After "  ## " a note: "↓ when" is shown only when it can apply.
+# tools/ux/menucheck.py compares this file with the app's menus, and writes it afresh with --write.
+# The names that changed on 26 December 2026, old and new, are in FRAME_SPEC §4.
+
+= A graph or a worksheet in front
 
 File
   New project
-  New workbook  ## new (QUALITY_SPEC S.3, BOOK_SPEC): a workbook in a window of its own, filed in the folder selected
-  Import data…  [Ctrl+O]
-  Import a folder…  ## new (QUALITY_SPEC S.4, IMPORT_SPEC): every file of a folder and its subfolders, as folders of the project
-  Open a project file…  ## new (PARITY 1.1): a .kurve file opened as a new project; a backup offers its projects
-  Save to a file…  [Ctrl+S]  ## new (PARITY 1.1): the project as a .kurve file, written again to the same file for the rest of the session
-  Save a copy to a file…  [Ctrl+Shift+S]  ## new (PARITY 1.1): always asks where
-  Back up every project…  ## new (PARITY 1.1): every project of this browser in one file
-  Copy from another project…  ## ~ "Bring in from another project…"; + Window's copy (R: six routes become File and the Explorer)
-  Replace the data…  ## new (DS8): the import dialog's "Replace everything in this project", behind a confirmation; ↓ until the project holds data
-  Examples
-    Infrared: overlapping bands
-    Raman: raw polystyrene (background, spikes)
-    Exponential decay (fluorescence)  ## ~ "Fluorescence decay"
-  Rename the project…  ## ~ "Rename project"
-  Delete the project…  ## ~ "Delete project…"
-  Preferences…  [Ctrl+,]  ## new (after slice 5): the history switch, theme, style, animations, errors
+  New workbook
+  Import…  [Ctrl+O]
+  Import folder…
+  Import from project…
+  Replace data…
+  Open project…
+  Save project…  [Ctrl+S]
+  Save a copy…  [Ctrl+Shift+S]
+  Back up all projects…
+  Rename project…
+  Delete project…
+  Preferences…  [Ctrl+,]
 
 Edit
-  Undo (what it undoes)  [Ctrl+Z]
-  Redo (what it redoes)  [Ctrl+Y]
-  Undo list…  ## new (roadmap 6, slice 1): every change that can be undone or redone; one undoes it and the changes after it
-  Copy  [Ctrl+C]  ## new route: the worksheet's Copy
-  Paste  [Ctrl+V]  ## new route: the worksheet's Paste
-  Clear  [Delete]  ## new route: the worksheet's Clear
-  Insert  ## new (the user: "where is insert new row and column?"): where the worksheet's selection is
-    Row above  [Ctrl+Shift+=]
-    Row below
-    Column to the left
-    Column to the right
-    A column at the end
-    A sheet
-  Delete
-    Row  [Ctrl+-]
-    Columns
-  Find…  [Ctrl+F]  ## new route: the worksheet's Find
-  Preferences…  [Ctrl+,]  ## new route: File's, where Office keeps its options
-
-Data
-  Worksheet
-  Sheets  ## new (after slice 1 of the curve fit): the worksheet's sheets, as a workbook's; their tabs are under the grid
-    (each sheet under its workbook, the one shown ticked)
-    New sheet
-    New workbook  ## new (BOOK_SPEC)
-    Move to workbook  ## new (BOOK_SPEC): the sheet shown into another workbook
-      (each other workbook)
-      A new workbook
-    Rename this sheet…
-    Delete this sheet…
-  Add a column  ## + Edit's "Add a Y column"
-  Constants…  ## new (SHEET_SPEC 3.1): the project's named constants, read by column formulas by their names
+  Undo (what it takes back)  [Ctrl+Z]
+  Redo (what it takes back)  [Ctrl+Y]
+  Undo list…
+  Copy  [Ctrl+C]
+  Paste  [Ctrl+V]
+  Clear  [Delete]
   Fill
-    Down  [Ctrl+D]  ## new route: the cell menu's Fill › Down
-    Right  [Ctrl+R]  ## new route: the cell menu's Fill › Right
+    Down  [Ctrl+D]
+    Right  [Ctrl+R]
     Series…
     Growth series…
     Evenly between two values…
@@ -76,626 +41,755 @@ Data
     Repeat a list…
     Random numbers…
     Continue the trend…
-  Sort the view  ## new route: the cell and column menus' "Sort the sheet by …"
+  Insert
+    Row above  [Ctrl+Shift+=]
+    Row below
+    Column to the left
+    Column to the right
+    Column at the end
+    Sheet
+  Delete
+    Rows (selected)  [Ctrl+-]
+    Columns (selected)
+  Find…  [Ctrl+F]
+
+Data
+  Sheets
+    Sheet 1
+    New sheet
+    New workbook
+    Move to workbook
+      (…)
+    Rename sheet…
+    Delete sheet…
+  Columns
+    Add column
+    Set column values…
+    Constants…
+    New from processed data
+    Duplicate with steps
+    Apply steps to all columns
+    Rename column…
+    Show processed values
+  Sort
     Ascending
     Descending
-    Original order  ## ~ "As recorded (unsort)"
-  Hide and show  ## new (after slice 5): Excel's Hide and Unhide; also in the column and cell menus
-    Hide the selected column  ## "Hide the n selected columns" with several
-    Hide the selected row  ## "Hide the n selected rows" with several
-    Show every hidden column
-    Show every hidden row
-  Filter  ## new (SHEET_SPEC 3.3): rows kept in view by a column's values or conditions; also the column menu's Filter and the funnel in a filtered column's header
-    Filter by column (the active column)…
-    Apply the filter again  ## ↓ until the data changed since it was set
-    Clear every filter of this sheet
-  Conditional formatting  ## new (SHEET_SPEC 3.4): cells filled by their values; also the column menu's
+    Recorded order
+  Filter
+    Filter column (its letter)…
+    Reapply filter
+    Clear all filters
+  Hide
+    Hide column
+    Hide row
+    Show hidden columns
+    Show hidden rows
+  Conditional formatting
     Colour scale…
     Highlight cells…
-    Manage the rules…  ## ↓ until the column has a rule
-    Clear the rules of column (the active column)  ## ↓ until the column has a rule
-    Clear the rules of this sheet  ## ↓ until the sheet has a rule
-  Reshape  ## new (SHEET_SPEC 3.5): each an analysis with a result sheet that follows its data
+    Manage rules…
+    Clear rules of column (its letter)
+    Clear rules of the sheet
+  Masks
+    Mask points
+    Restore all points
+  Subtract baseline…
+  Clean
+    Crop…
+    Exclude range…
+    Sort by X
+    Average duplicate X
+    Resample…
+  Transform
+    Scale and offset Y…
+    Scale and offset X…
+    Normalize…
+    Logarithm…
+    Linear detrend…
+    Column arithmetic…
+    Average columns…
+    Fourier self-deconvolution…
+  Calibrate
+    Calibrate X…
+    Align to a column…
+    Energy calibration…
+    Response correction…
+  Reshape
     Stack columns…
     Unstack…
     Split by groups…
     Pivot table…
     Reduce rows…
-    Duplicate rows…
-    A sorted copy…
+    Remove duplicates…
+    Sorted copy…
     Transpose…
-    Join two sheets…
+    Join sheets…
     Append sheets…
-  Matrix  ## new (SHEET_SPEC 3.6): matrix books, each in a window of its own, whose Matrix button has the same items for its matrix
+  Matrix
     New matrix…
     From columns…
-    From a picture…
-    From scattered X, Y, Z…  ## + (SIGNAL_SPEC 5.7): an analysis writing a matrix of its own
-    Open  ## ↓ until there is a matrix
-    Set values…  ## ↓ this and what follows until there is a matrix: the one in front's
-    Keep the values only  ## ↓ while it has a formula
-    Dimensions and labels…  ## ↓
-    Transpose  ## ↓
-    Flip  ## ↓
-      Left to right
-      Up and down
-      Left to right, with the X values
-      Up and down, with the Y values
-    Turn  ## ↓
-      A quarter anticlockwise
-      A quarter clockwise
-      Half a turn
-    Crop…  ## ↓
-    Resample…  ## ↓
-    Arithmetic…  ## ↓
-    Duplicate…  ## ↓; new (FIJI_SPEC F.4): a copy as a matrix of its own, or of the selection's rectangle (also the window's Image › Duplicate…)
-    Rotate, translate, bin  ## ↓; new (FIJI_SPEC F.4): ImageJ's, each a new matrix that follows this one (also the window's Image › Transform and Image › Adjust)
-      Rotate…
-      Translate…
-      Bin…
-      Canvas size…
-    To columns  ## ↓
-      X, Y and Z columns
-      Z as a block, a column for each X
-    Plot  ## ↓
-      (the kinds: Image, Filled contours, Contour lines, Image with lines, A 3D surface)  ## + A 3D surface (D3_SPEC 7.8a)
-    Lookup table  ## ↓; new (IMAGE_SPEC I.3): the colours its image is shown in
-      (the tables: ImageJ's Grays, Fire, Ice, Spectrum, 3-3-2 RGB, Red, Green, Blue, Cyan, Magenta, Yellow, Red/Green, HiLo; Kurve's Viridis, Magma, Cool to warm, Grey; Inverted)
-    Brightness and contrast  ## ↓; new (IMAGE_SPEC I.3): the panel beside the image, as ImageJ's B&C
-    Enhance contrast…  ## ↓; new (IMAGE_SPEC I.3): ImageJ's Process › Enhance Contrast, a share of the values saturated
-    Tools  ## ↓; new (FIJI_SPEC F.7): Fiji's Analyze › Tools (also the window's Analyze menu); the scale bar's place since
-      Save XY coordinates…  ## new (FIJI_SPEC F.7): the selection's points as a text file
-      Fractal box count…  ## new (F.7): on a mask
-      Analyze line graph…  ## new (F.7): the curves of a picture of a graph as X and Y
-      Curve fitting…  ## new (F.7): the Fit window
-      ROI Manager
-      Scale bar…  ## new (IMAGE_SPEC I.7): ImageJ's Scale Bar on the image and its picture
-      Calibration bar…  ## new (F.7)
-      Synchronize windows  ## new (F.7)
-      Grid…  ## new (F.7)
-      Remove the scale bar  ## while the matrix has one; as are Remove the calibration bar, the grid, the texts
-    Gels  ## ↓; new (FIJI_SPEC F.7): Fiji's Analyze › Gels
-      Select first lane
-      Select next lane
-      Plot lanes
-      Reset
-      Label peaks…
-      Gel analyzer options…
-    Channels  ## ↓; new (IMAGE_SPEC I.7): the book's matrices of one size as ImageJ's composite (also the window's Image › Color: FIJI_SPEC F.1)
-      (Composite; Added, The brightest of them, The darkest of them; each channel; Colours: red, green, blue…)
-    Stacks  ## ↓; new (FIJI_SPEC F.5): the book's matrices of one size as the slices of a stack (also the window's Image › Stacks)
-      (Add slice, Delete slice…, Next slice, Previous slice, Set slice…, Images to stack…, Stack to images, Make montage…, Reslice…, Z project…, Plot Z-axis profile, Animation, Slice positions…)
-    Axes, colour bar and grid  ## ↓; new (IMAGE_SPEC I.8): shown with the image, titled from the file (also the window's Image menu and the image's right-click)
-      (Axes, Colour bar, Grid lines)
-    Save the image as PNG  ## ↓; new (IMAGE_SPEC I.3): the image as shown, each cell a block of pixels, with its scale bar and calibration bar
-    Process  ## ↓; new (IMAGE_SPEC I.5): ImageJ's Process menu, each a new matrix that follows this one (also the window's Process menu, in Fiji's order: FIJI_SPEC F.1)
-      Smooth  ## ImageJ's Process › Smooth, at once
-      Sharpen  ## at once
-      Find edges  ## at once, Sobel's gradient
-      Find maxima…  ## new route (FIJI_SPEC F.1): where Fiji has it; ImageJ's Process › Find Maxima, a row a maximum
-      Enhance contrast…  ## new route (FIJI_SPEC F.1): ImageJ's Process › Enhance Contrast, a share of the values saturated
-      Noise  ## new (FIJI_SPEC F.4): ImageJ's Process › Noise, in Fiji's order
-        Add noise  ## at once: standard deviation 25 from a new seed, Java's generator, so ImageJ gives the same cells after random("seed", n)
-        Add specified noise…  ## the standard deviation and the seed asked
-        Salt and pepper  ## at once, from a new seed; ↓ until the matrix is an 8-bit image (whole numbers 0 to 255, no empty cell)
-        Despeckle  ## at once: a median of radius 1
-        Remove outliers…  ## radius, threshold, bright or dark
-        Remove NaNs…  ## each empty cell the median of its circle
-      Shadows  ## new (FIJI_SPEC F.4): ImageJ's Process › Shadows, each at once
-        (North, Northeast, East, Southeast, South, Southwest, West, Northwest)
-      Binary  ## ImageJ's Process › Binary, in Fiji's order (FIJI_SPEC F.3); a mask's commands ↓ until the matrix holds 0 and 255 only
-        Make binary  ## new (FIJI_SPEC F.3): the threshold set on the matrix made a mask, else Convert to mask's dialog
-        Convert to mask…  ## 255 in a threshold's range, 0 elsewhere
-        Erode  ## new (FIJI_SPEC F.3): at once, with Binary Options' iterations and count; a new matrix that follows the mask
-        Dilate  ## new (FIJI_SPEC F.3)
-        Open  ## new (FIJI_SPEC F.3)
-        Close  ## new (FIJI_SPEC F.3): ImageJ's Close-
-        Median…  ## new (FIJI_SPEC F.3): asks the radius, as ImageJ's
-        Outline  ## new (FIJI_SPEC F.3)
-        Fill holes  ## new (FIJI_SPEC F.3)
-        Skeletonize  ## new (FIJI_SPEC F.3)
-        Distance map  ## new (FIJI_SPEC F.3): ImageJ's EDM, its output as Binary Options says
-        Ultimate points  ## new (FIJI_SPEC F.3)
-        Watershed  ## new (FIJI_SPEC F.3)
-        Voronoi  ## new (FIJI_SPEC F.3)
-        Options…  ## new (FIJI_SPEC F.3): iterations, count, black background, pad edges, EDM output, kept in this browser; Do runs one
-      Math  ## ImageJ's Process › Math, in Fiji's order (FIJI_SPEC F.4)
-        Add…
-        Subtract…
-        Multiply…
-        Divide…
-        AND…  ## new (FIJI_SPEC F.4): a binary number; ↓ until the values are whole numbers 0 to 65535 (an 8- or 16-bit image)
-        OR…  ## new (FIJI_SPEC F.4)
-        XOR…  ## new (FIJI_SPEC F.4)
-        Min…
-        Max…
-        Gamma…
-        Set…  ## new (FIJI_SPEC F.4): every cell one value, the empty ones too
-        Log  ## at once
-        Exp
-        Square
-        Square root
-        Reciprocal
-        NaN background…  ## the values kept, the rest empty
-        Abs
-        Macro…  ## new route (FIJI_SPEC F.1): Kurve's Set values, a formula of each cell
-        Keep the values only  ## new route (FIJI_SPEC F.1); ↓ while the matrix is a formula's
-      FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
-        FFT  ## the power spectrum as ImageJ's FFT window, numbered in cycles per unit
-        Inverse FFT  ## on a spectrum: the regions drawn on it kept or taken away
-        FFT options…  ## raw power spectrum, Hartley transform, real and imaginary parts
-        Bandpass filter…
-        FD Math…  ## correlate, convolve, deconvolve two matrices
-        Swap quadrants
-      Filters  ## ImageJ's Process › Filters, in Fiji's order (FIJI_SPEC F.1)
-        Convolve…  ## new (FIJI_SPEC F.4): a kernel typed, normalised or not
-        Gaussian blur…  ## ← Process (FIJI_SPEC F.1): sigma in cells or (Scaled units) in X and Y's unit
-        Median…
-        Mean…
-        Minimum…
-        Maximum…
-        Unsharp mask…  ## ← Process (FIJI_SPEC F.1)
-        Variance…
-        Top hat…  ## new (FIJI_SPEC F.4): the image less its opening (or its closing, a light background)
-      Image calculator…  ## (FIJI_SPEC F.4) ImageJ's own, thirteen operations on two matrices (Kurve's formulas: Data › Matrix › Arithmetic…)
-      Subtract background…  ## the rolling ball or the sliding paraboloid
-    Threshold  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Threshold panel beside the image (also the window's Image › Adjust › Threshold…)
-    Analyze particles…  ## ↓; new (IMAGE_SPEC I.6): ImageJ's Analyze Particles, a row a particle, outlines on the image
-    Spots…  ## ↓; new (QUDI_SPEC Q.5): Kurve's own, each spot fitted with its errors
-    Spots of a size…  ## ↓; new (FIJI_SPEC F.8a): bright places by their size on a glow, as Fiji's TrackMate
-    Shift between scans…  ## ↓; new (QUDI_SPEC Q.8): two scans of one size registered to a hundredth of a cell, with an error
-    ImageJ  ## ↓; new (QUDI_SPEC Q.2 to Q.4): ImageJ's measurements of this matrix, and the matrix as a TIFF
-      Measure…  ## Q.3: the cells selected as its rectangle to begin with
-      Find maxima…  ## Q.4: a tenth of the values' range as the prominence to begin with
-      Profile…  ## Q.4: the cells selected corner to corner, else across the middle row
-      Histogram…  ## new (IMAGE_SPEC I.7): ImageJ's Analyze › Histogram of the selection or the whole (H on the image)
-      Summarize  ## new (FIJI_SPEC F.7)
-      Distribution…  ## new (FIJI_SPEC F.7)
-      Label  ## new (FIJI_SPEC F.7)
-      Clear results  ## new (FIJI_SPEC F.7)
-      Set measurements…  ## new (FIJI_SPEC F.7)
-      Set scale…  ## new (FIJI_SPEC F.7)
-      Calibrate…  ## new (FIJI_SPEC F.7)
-      Save as a TIFF (.tif)  ## Q.2: a 32-bit TIFF with ImageJ's calibration
-    Delete this matrix…  ## ↓
-  Columns  ## ~ "Spectra"
-    New column from the processed data  ## ~ "New spectrum from the processed data"
-    Copy with the same processing  ## ~ "Copy with the same steps"
-    Apply this processing to every column  ## ~ "Give every spectrum these steps"
-    Rename the column…  ## ~ "Rename the spectrum…"
-  Masks
-    Mask points on the graph  ## + the Graph menu's "Mask points" (DS2)
-    Restore every masked point  ## ~ "Restore all masked points"
-  Processed values  ## new (25.11, the user's report): the worksheet's Original / Processed switch off its bar; a column's processed values when asked for
-  Lock the original data  ## ~ "Lock the raw data"
-  Clean
-    Crop…  ## + "Crop to the visible range": Crop… opens on the range in view
-    Leave out an X range…  ## ~ "Remove a region…"
-    Sort by X (as a step)  ## ~ "Sort by X"
-    Average duplicate X
-    Resample to even spacing…
-  Baseline  ## new (DS2): preparing the data, before it is analysed
-    Subtract baseline…  ## ~ "Subtract background…"; ← Spectroscopy (DS2): a baseline is any data's, not only a spectrum's
-    Linear detrend…  ## new route (DS2): Subtract baseline… with its straight line chosen
-  Transform  ## ← Analysis › Mathematics (DS2): what changes the data's values or units
-    Scale and offset Y…
-    Normalize…
-    Logarithm…
-    Scale and offset X…
-    Subtract or divide by another column…  ## ~ "Subtract or divide by another spectrum…"
-    Average with other columns…  ## ~ "Average with other spectra…"
-    Fourier self-deconvolution…  ## new (FIT2_SPEC 4.7)
-  Calibrate  ## new (11.11, the user's request): calibrating where the data are prepared
-    Calibrate X on reference peaks…  ## new route: also Analyze › Spectroscopy › X axis
-    Line up with another column…  ## new (25.11, the user's request): Calibrate X on another column's peaks, every shared peak
-    Energy calibration…  ## new route: also Analyze › Spectroscopy › X axis
-    Scale and offset X…  ## new route: also Transform
-    Y by a reference's response…  ## new route: Subtract or divide by another column…, dividing
+    From XYZ points…
+    From picture…
+    Open
+      A scan
+  Lock original data
 
 Plot
   Plot setup…
-  New plot…  ## new (10.12, the user's request: DESKTOP_SPEC D.11): Plot setup empty, into a new graph
-  What this graph plots…  ## new (PLOT_SPEC slice 3); off without a graph
-  Plot the selected columns
+  New plot…
+  Graph contents…
+  Plot selected
     Plot setup…
-    Plot like the last time  ## new (PLOT_SPEC slice 6); off until Plot setup has plotted from the sheet
-    (heading: "Or select the columns to plot first" / "Plot <column> in a new graph as")
+    Plot like last time
     Line
     Symbols
     Line + symbols
-    Drop lines  ## ~ "Sticks"
+    Drop lines
     Columns
     Area
     Steps
-    Histogram
-    Box chart
-    Violin plot
-    Dot plot  ## new (PLOT2_SPEC 7.1)
-    Means with intervals  ## new (PLOT2_SPEC 7.1)
-    Columns by category  ## new (PLOT2_SPEC 7.1)
-    Pie chart  ## new (PLOT2_SPEC 7.1)
-    Polar  ## new (PLOT2_SPEC 7.3): X the angle, Y the radius
-    Ternary  ## new (PLOT2_SPEC 7.4): each three columns the parts of a whole
-    Radar  ## new (PLOT2_SPEC 7.5): each row a spoke, each column a polygon
-    Vectors: angle and length  ## new (PLOT2_SPEC 7.5): arrows from a curve's points
-    Vectors to a point  ## new (PLOT2_SPEC 7.5)
-    3D points  ## new (D3_SPEC 7.8b): each two columns a curve and its height
-    Add to a graph
-      (each graph)
-    Into a template  ## new (PLOT2_SPEC 7.7); ↓ until there is a template
-      (the project's templates; this browser's; Save this graph as a template…; Rename, copy or delete a template)
-  Plot a matrix  ## new (SHEET_SPEC 3.6): a matrix drawn as a map on a graph of its own
-    (each matrix, then how it is drawn, a 3D surface among them; "No matrix yet" until there is one)
-  Templates  ## new (PLOT2_SPEC 7.7): the selected columns plotted into a graph saved with its look and what it plots
-    (the project's templates; this browser's; "No template yet" until there is one)
-    Save this graph as a template…
-    Rename, copy or delete a template  ## ↓ until there is a template
-      (each template: Rename…; The default for its kind of graphs; Keep it in this browser too or Put it in this project; Delete)
-  New graph  ## ← Window
+    Statistical
+      Histogram
+      Box chart
+      Violin plot
+      Dot plot
+      Means with intervals
+      Columns by category
+    Special
+      Pie chart
+      Polar
+      Ternary
+      Radar
+      Vectors by angle
+      Vectors to a point
+    3D points
+    Add to graph
+      (…)
+  New graph
     With (the active column)
-    With every column  ## ~ "With every spectrum"
-    One for each column  ## ~ "One for each spectrum"
-    A figure, a panel for each column  ## ~ "A figure, a panel for each spectrum"
-    A figure of panels…
-    A trend of the series  ## ↓ until there is a series (several columns)
-  Plot type  ## + the toolbar's plot-type list
-    Automatic  ## + slice 5: a line for many evenly spaced points, symbols otherwise (UX_SPEC 3.7)
+    With all columns
+    One per column
+    Figure, panel per column
+    Figure of panels…
+  Templates
+    (…)
+  Plot type
+    Automatic
     Line
     Symbols
     Line + symbols
-    Drop lines  ## ~ "Sticks"
+    Drop lines
     Columns
     Area
     Steps
-    Map from X, Y and its colour column  ## new (roadmap 4, slice 5); off until the curve has a colour column
-  Several curves  ## ~ "Several spectra"; + the toolbar's layout list
+    Map from XYZ
+  Layout
     Overlay
-    Offset (waterfall)
+    Waterfall
     Stacked panels
-    Two Y axes  ## ~ "Double Y"
+    Two Y axes
     Heat map
-  View  ## ← the Graph menu (DS2): looking at the graph, not changing it; greyed with no graph on the desk
+  View
     Zoom
     Pan
-    Reader  ## ~ "Data reader"
+    Reader
     X–Y lines
       Both lines
       Vertical line
       Horizontal line
-    Show all the data  [Double-click]  ## + the Graph menu's and Plot's own
+    Show all  [Double-click]
 
-Analyze  ## ~ "Analysis"; + Statistics and Spectroscopy (DS2): measuring, in one menu
-  Fit
-    Curve fit…  ## ~ "Curve fit"
-    Peak fit…  ## ~ "Peak fit"
-    New function…  ## ~ "New fit function…"
-    Your functions…  ## new (FIT_SPEC slice 10)
-    Multiple regression…  ## new (FIT2_SPEC 4.2): the linear model, a second door
-    PLS regression…  ## + (MULTI_SPEC 6.5): partial least squares, a second door to the multivariate one
-    Best subsets…  ## new (FIT2_SPEC 4.2)
-    Compare models…  ## new (FIT2_SPEC 4.3)
-    Compare data sets…  ## new (FIT2_SPEC 4.3); ↓ until there are two columns or more
-    Surface fit…  ## new (FIT2_SPEC 4.4)
-    Implicit fit…  ## new (FIT2_SPEC 4.5)
-    Fit  [Ctrl+Enter]  ## ~ "Run the fit"
-    Fit every column…  ## ~ "Fit every spectrum…"; ↓ until there are two columns or more
-    Put the fit in the worksheet  ## new (FIT_SPEC slice 6)
-    Integrate the fitted curve…  ## + (SIGNAL_SPEC 5.8): the area under the fit over a range, its error from the covariance
-    Saved fit settings  ## new (FIT_SPEC slice 9)
-      (each saved setting, the project's and this browser's; "None saved yet" while there is none)
-      Save these settings…
-    Show residuals  ## ~ "Residuals under the graph"; + the Graph menu's
-    Confidence band  ## ~ "Confidence band, shaded"; ← the Graph menu
-    Prediction band  ## ~ "Prediction band, dashed"; ← the Graph menu
-    Shade each fitted peak  ## ~ "Each fitted peak shaded"; ← the Graph menu; ↓ with a peak fit
-    Remove fit  ## ~ "Remove the fit"
-  Peaks…  ## ~ "Find peaks…"; ← Spectroscopy (DS2): any data has peaks
-  Integrate…  ## ~ "Integrate bands…"; + Statistics' copy (R: three menus become one)
-  Signal processing  ## ~ "Smooth and filter"
+Analyze
+  Curve fit…
+  Peak fit…
+  Fit tools
+    Fit now  [Ctrl+Enter]
+    Fit all columns…
+    Fit to worksheet
+    Integrate fit…
+    New function…
+    Function library…
+    Fit settings
+      (…)
+    Residuals
+    Confidence band
+    Prediction band
+    Shade fitted peaks
+    Remove fit
+  Regression
+    Multiple regression…
+    Best subsets…
+    PLS regression…
+    Surface fit…
+    Implicit fit…
+    Compare models…
+    Compare data sets…
+  Find peaks…
+  Integrate…
+  Signal processing
     Smooth…
     FFT filter…
-    Filter (designed)…  ## + (SIGNAL_SPEC 5.2): a step: Butterworth, Chebyshev I and II, elliptic, Bessel, FIR; low, high, band, band-stop; the response drawn
-    Notch…  ## + (SIGNAL_SPEC 5.2): a step: a frequency and its harmonics
-    FFT…  ## + (SIGNAL_SPEC 5.1): an analysis into a result sheet: frequency, amplitude, power, density, phase, real and imaginary parts
-    Power spectrum (Welch)…  ## + (SIGNAL_SPEC 5.1)
-    Inverse FFT…  ## + (SIGNAL_SPEC 5.1)
-    Spectrogram…  ## + (SIGNAL_SPEC 5.5): an analysis writing a matrix, drawn as a map
-    Correlation…  ## + (SIGNAL_SPEC 5.3): auto- or cross-correlation, an analysis
-    Coherence…  ## + (SIGNAL_SPEC 5.3); ↓ until there are two columns or more
-    Convolution…  ## + (SIGNAL_SPEC 5.3): a step
-    Deconvolution…  ## + (SIGNAL_SPEC 5.3): a step, Wiener's
-    Envelope…  ## + (SIGNAL_SPEC 5.4): a step: the Hilbert envelope, phase, frequency, or the curve through the extrema
-    Wavelets  ## + (SIGNAL_SPEC 5.6)
-      Decompose (DWT)…  ## an analysis: the coefficients by level, each level alone
-      Wavelet denoising…  ## a step
-      Continuous (CWT)…  ## an analysis writing a matrix
-  Calculus  ## ← Analysis › Mathematics (DS2)
-    Derivative…  ## + "Derivative, as a new spectrum…": a choice in the tool
+    Digital filter…
+    Notch filter…
+    FFT…
+    Inverse FFT…
+    Power spectrum…
+    Spectrogram…
+    Cross-correlation…
+    Coherence…
+    Convolution…
+    Deconvolution…
+    Envelope…
+    Wavelets
+      Wavelet decomposition…
+      Wavelet denoising…
+      Continuous wavelet transform…
+  Calculus
+    Derivative…
     Cumulative integral…
-    Integrate as an analysis…  ## + (SIGNAL_SPEC 5.8): trapezoids and Simpson's rule, each column's area in a result sheet
-    Area between two curves…  ## + (SIGNAL_SPEC 5.8): over the X both have, where they cross said; ↓ until there are two columns or more
-    Interpolate…  ## + (SIGNAL_SPEC 5.7): an analysis into a result sheet
-  Image  ## new (QUDI_SPEC Q.3, Q.4): ImageJ's measurements of a matrix
-    Process  ## new (IMAGE_SPEC I.5): the matrix in front's Process menu, as its window's
-      Smooth  ## ImageJ's Process › Smooth, at once
-      Sharpen  ## at once
-      Find edges  ## at once, Sobel's gradient
-      Find maxima…  ## new route (FIJI_SPEC F.1): where Fiji has it; ImageJ's Process › Find Maxima, a row a maximum
-      Enhance contrast…  ## new route (FIJI_SPEC F.1): ImageJ's Process › Enhance Contrast, a share of the values saturated
-      Noise  ## new (FIJI_SPEC F.4): ImageJ's Process › Noise, in Fiji's order
-        Add noise  ## at once: standard deviation 25 from a new seed, Java's generator, so ImageJ gives the same cells after random("seed", n)
-        Add specified noise…  ## the standard deviation and the seed asked
-        Salt and pepper  ## at once, from a new seed; ↓ until the matrix is an 8-bit image (whole numbers 0 to 255, no empty cell)
-        Despeckle  ## at once: a median of radius 1
-        Remove outliers…  ## radius, threshold, bright or dark
-        Remove NaNs…  ## each empty cell the median of its circle
-      Shadows  ## new (FIJI_SPEC F.4): ImageJ's Process › Shadows, each at once
-        (North, Northeast, East, Southeast, South, Southwest, West, Northwest)
-      Binary  ## ImageJ's Process › Binary, in Fiji's order (FIJI_SPEC F.3); a mask's commands ↓ until the matrix holds 0 and 255 only
-        Make binary  ## new (FIJI_SPEC F.3): the threshold set on the matrix made a mask, else Convert to mask's dialog
-        Convert to mask…  ## 255 in a threshold's range, 0 elsewhere
-        Erode  ## new (FIJI_SPEC F.3): at once, with Binary Options' iterations and count; a new matrix that follows the mask
-        Dilate  ## new (FIJI_SPEC F.3)
-        Open  ## new (FIJI_SPEC F.3)
-        Close  ## new (FIJI_SPEC F.3): ImageJ's Close-
-        Median…  ## new (FIJI_SPEC F.3): asks the radius, as ImageJ's
-        Outline  ## new (FIJI_SPEC F.3)
-        Fill holes  ## new (FIJI_SPEC F.3)
-        Skeletonize  ## new (FIJI_SPEC F.3)
-        Distance map  ## new (FIJI_SPEC F.3): ImageJ's EDM, its output as Binary Options says
-        Ultimate points  ## new (FIJI_SPEC F.3)
-        Watershed  ## new (FIJI_SPEC F.3)
-        Voronoi  ## new (FIJI_SPEC F.3)
-        Options…  ## new (FIJI_SPEC F.3): iterations, count, black background, pad edges, EDM output, kept in this browser; Do runs one
-      Math  ## ImageJ's Process › Math, in Fiji's order (FIJI_SPEC F.4)
-        Add…
-        Subtract…
-        Multiply…
-        Divide…
-        AND…  ## new (FIJI_SPEC F.4): a binary number; ↓ until the values are whole numbers 0 to 65535 (an 8- or 16-bit image)
-        OR…  ## new (FIJI_SPEC F.4)
-        XOR…  ## new (FIJI_SPEC F.4)
-        Min…
-        Max…
-        Gamma…
-        Set…  ## new (FIJI_SPEC F.4): every cell one value, the empty ones too
-        Log  ## at once
-        Exp
-        Square
-        Square root
-        Reciprocal
-        NaN background…  ## the values kept, the rest empty
-        Abs
-        Macro…  ## new route (FIJI_SPEC F.1): Kurve's Set values, a formula of each cell
-        Keep the values only  ## new route (FIJI_SPEC F.1); ↓ while the matrix is a formula's
-      FFT  ## new (FIJI_SPEC F.2): ImageJ's Process › FFT, each a new matrix that follows this one
-        FFT  ## the power spectrum as ImageJ's FFT window, numbered in cycles per unit
-        Inverse FFT  ## on a spectrum: the regions drawn on it kept or taken away
-        FFT options…  ## raw power spectrum, Hartley transform, real and imaginary parts
-        Bandpass filter…
-        FD Math…  ## correlate, convolve, deconvolve two matrices
-        Swap quadrants
-      Filters  ## ImageJ's Process › Filters, in Fiji's order (FIJI_SPEC F.1)
-        Convolve…  ## new (FIJI_SPEC F.4): a kernel typed, normalised or not
-        Gaussian blur…  ## ← Process (FIJI_SPEC F.1): sigma in cells or (Scaled units) in X and Y's unit
-        Median…
-        Mean…
-        Minimum…
-        Maximum…
-        Unsharp mask…  ## ← Process (FIJI_SPEC F.1)
-        Variance…
-        Top hat…  ## new (FIJI_SPEC F.4): the image less its opening (or its closing, a light background)
-      Image calculator…  ## (FIJI_SPEC F.4) ImageJ's own, thirteen operations on two matrices (Kurve's formulas: Data › Matrix › Arithmetic…)
-      Subtract background…  ## the rolling ball or the sliding paraboloid
-    FFT  ## new (FIJI_SPEC F.2): the matrix in front's Process › FFT
-      FFT
-      Inverse FFT
-      FFT options…
-      Bandpass filter…
-      FD Math…
-      Swap quadrants
-    Threshold  ## new (IMAGE_SPEC I.6): the matrix in front's Threshold panel
-    Stacks  ## new (FIJI_SPEC F.5): ImageJ's Image › Stacks on a book's matrices of one size
-      Make montage…  ## the slices side by side in a new matrix that follows the stack
-      Reslice…  ## the stack cut across its slices, new matrices that follow it
-      Z project…  ## a new matrix that follows the stack
-      Plot Z-axis profile…  ## the selection's mean in each slice, against the slice or its position
-    Measure…  ## ImageJ's Analyze › Measure over the matrix, a rectangle, an oval or a polygon, into a result sheet
-    Find maxima…  ## ImageJ's Process › Find Maxima, a row a maximum
-    Profile…  ## ImageJ's Analyze › Plot Profile of a straight line
-    Objective test…  ## OBJECTIVE_SPEC: a shape by its size on a scan, the counts along lines through it, their widths beside theory
-    Histogram…  ## new (IMAGE_SPEC I.7): ImageJ's Analyze › Histogram of the matrix in front, with its numbers
-    Tools  ## ↓; new (FIJI_SPEC F.7): as in Data › Matrix
-      Save XY coordinates…
-      Fractal box count…
-      Analyze line graph…
-      Curve fitting…
-      ROI Manager
-      Scale bar…
-      Calibration bar…
-      Synchronize windows
-      Grid…
-      Remove the scale bar
-    Gels  ## ↓; new (FIJI_SPEC F.7)
-      Select first lane
-      Select next lane
-      Plot lanes
-      Reset
-      Label peaks…
-      Gel analyzer options…
-    Analyze particles…  ## new (IMAGE_SPEC I.6): ImageJ's Analyze Particles
-    Results  ## ↓; new (FIJI_SPEC F.7): what is done with the ImageJ results, as the window's Analyze menu
-      Summarize
-      Distribution…
-      Label
-      Clear results
-      Set measurements…
-    Set scale…  ## ↓; new (FIJI_SPEC F.7): ImageJ's Analyze › Set Scale
-    Calibrate…  ## ↓; new (FIJI_SPEC F.7): ImageJ's Analyze › Calibrate
-    Spots…  ## new (QUDI_SPEC Q.5): beyond ImageJ, each spot a fitted Gaussian with its errors
-    Spots of a size…  ## new (FIJI_SPEC F.8a): bright places by their size on a glow, as Fiji's TrackMate
-    Shift between scans…  ## new (QUDI_SPEC Q.8): beyond ImageJ, the drift or a back scan's lag with its error
-  Statistics  ## ← the Statistics menu (DS2)
-    Quick statistics…  ## ~ "Descriptive statistics…" (STATS_SPEC 2.1: the name went to the analyses); + "Integrate the visible range", "Noise and signal to noise": sections of the one window
-    Descriptive  ## + (STATS_SPEC 2.1): the analyses that make result sheets, as Origin's Descriptive Statistics
-      Statistics on columns…  ## + (FOUNDATION_SPEC 1.3a): an analysis into a result sheet of its own, worked out again; 2.1 every statistic, the quartiles' method, rows, listwise
-      Frequency counts…  ## + (STATS_SPEC 2.1): bins or each value and text counted
-      Graphical summary  ## + (STATS_SPEC 2.1): a figure of the histogram with a normal curve and the box chart
-      Normality tests…  ## + (STATS_SPEC 2.2): Shapiro–Wilk and four more, a Q–Q plot from the result
-      Outliers…  ## + (STATS_SPEC 2.2): Grubbs or Dixon's Q, the outliers masked or marked
-    ANOVA  ## + (STATS_SPEC 2.4): Origin's ANOVA
-      One-way ANOVA…  ## + the table, η² and ω², Welch's F, eight comparisons of means, a means plot
-      Two- and three-way ANOVA…  ## + (STATS_SPEC 2.6) types I–III, partial η², estimated means, comparisons, simple effects, interaction and main effects plots
-      Repeated measures ANOVA…  ## + (STATS_SPEC 2.7) wide or long, Mauchly's test, Greenhouse–Geisser and Huynh–Feldt, paired comparisons, a profile plot
-      Linear model…  ## + (STATS_SPEC 2.5) numbers and factors, interactions, powers, types I–III, contrasts
-    Nonparametric  ## + (STATS_SPEC 2.8): Origin's Nonparametric Tests
-      Mann–Whitney…  ## + U, p exact while small, the Hodges–Lehmann shift
-      Wilcoxon signed-rank…  ## + one sample or paired, Wilcoxon's or Pratt's zeros
-      Sign test…  ## + the exact binomial, the median's interval
-      Kruskal–Wallis…  ## + H, ε², Dunn's comparisons
-      Friedman…  ## + Q, Kendall's W
-      Mood's median test…  ## + the table about the grand median, χ²
-      Two-sample Kolmogorov–Smirnov…  ## + D, p exact on the lattice
-    Hypothesis tests  ## + (STATS_SPEC 2.3): Origin's Hypothesis Testing
-      t tests…  ## + one sample, two (Welch's by default), paired; d and g with their intervals
-      Comparing spreads…  ## + Levene (means, medians), Bartlett, F
-      Proportions…  ## + counts typed: exact binomial, two proportions
-      Fisher's exact test…  ## + a two-by-two table typed
-      Counts in tables…  ## + (STATS_SPEC 2.10) χ², G, Fisher r × c, McNemar, Cramér's V
-    Correlation…  ## ~ "Correlation between columns"; an analysis (STATS_SPEC 2.9): r, ρ, τ-b, partial r, matrices
-    Multivariate  ## + (MULTI_SPEC, wave 6): many variables at once, columns as variables or curves as observations
-      Principal component analysis…  ## + (MULTI_SPEC 6.2): eigenvalues, loadings, scores, Hotelling's T² and Q with their limits; scree, scores, loadings, T²–Q plots and the biplot
-      k-means clustering…  ## + (MULTI_SPEC 6.3): k-means++ starts from a seed, restarts, silhouettes, k compared; the clusters into the data
-      Hierarchical clustering…  ## + (MULTI_SPEC 6.3): Ward's, average, complete, single; Euclidean or 1 − r; the dendrogram; (PLOT2_SPEC 7.2) a heat map with both dendrograms from the report
-      Discriminant analysis…  ## + (MULTI_SPEC 6.4): canonical functions, Wilks' Λ, coefficients and structure, Fisher's classification, the classification table also left one out
-      PLS regression…  ## + (MULTI_SPEC 6.5): responses from many variables or curves, NIPALS or SIMPLS, the number of components by cross-validation, coefficients, VIP, predictions
-    ROC curve…  ## + (STATS_SPEC 2.12) the area with DeLong's interval, Youden's cut-off, scores compared, the curve
-    Statistical charts  ## + (PLOT2_SPEC 7.2): Origin's statistical graphs, each an analysis with its result sheet that draws
-      Q–Q plot…  ## + normal, log-normal, exponential, Weibull or gamma fitted, five plotting positions, the line and a band
-      Pareto chart…  ## + counted or summed by category from the largest, the running share on a right axis
-      Control chart…  ## + X̄–R, X̄–S, I–MR, p, np, c, u; limits from the data or typed; Western Electric's or Nelson's rules marked
-      Bland–Altman plot…  ## + differences, ratios or percentages against the means; the bias and limits with their intervals
-      Forest plot…  ## + fixed and DerSimonian–Laird effects, Q, I², τ²; ratios on a log scale
-    Power and sample size…  ## + (STATS_SPEC 2.11) t tests, one-way ANOVA, proportions, variances, χ²: power at sizes, the size for a power, a power curve
-    Histogram…  ## ~ "Histogram of the values"; now takes the selected columns
-  Spectroscopy  ## ← the Spectroscopy menu (DS2): the toolkit, gathered from Data, Math, Analysis, Statistics and Plot
-    Overview of the spectrum…  ## ← Analysis "Overview…" + Statistics "Overview of the spectrum"
-    Remove cosmic-ray spikes…  ## ← Data › Clean
-    Name the peaks from known lines…  ## ← Analysis
-    X axis
-      Energy calibration…  ## ← Analysis › Spectroscopy
-      Wavelength to Raman shift…  ## ← Analysis › Spectroscopy
-      Convert X units…  ## ← Analysis › Spectroscopy
-      Calibrate X on reference peaks…  ## ← Analysis › Spectroscopy
-    Corrections
-      Transmittance to absorbance…  ## ← Analysis › Spectroscopy; + Math › Transforms' copy
-      Kubelka–Munk…  ## ← Analysis › Spectroscopy; + Math › Transforms' copy
-      Bose–Einstein correction…  ## ← Analysis › Spectroscopy
-    Detector  ## + roadmap 3, slice 3: the detector's curves against energy
-      Efficiency against energy…
-      Resolution against energy…
+    Definite integral…
+    Area between curves…
+    Interpolate…
+  Statistics
+    Quick statistics…
+    Descriptive
+      Column statistics…
+      Frequency counts…
+      Histogram
+      Graphical summary
+      Normality tests…
+      Outliers…
+    Hypothesis tests
+      t tests…
+      Variance tests…
+      Proportion tests…
+      Fisher's exact test…
+      Contingency tables…
+    Nonparametric tests
+      Mann–Whitney…
+      Wilcoxon signed-rank…
+      Sign test…
+      Kruskal–Wallis…
+      Friedman…
+      Mood's median test…
+      Two-sample Kolmogorov–Smirnov…
+    ANOVA
+      One-way ANOVA…
+      Two- and three-way ANOVA…
+      Repeated measures ANOVA…
+      Linear model…
+    Correlation…
+    Multivariate
+      Principal component analysis…
+      k-means clustering…
+      Hierarchical clustering…
+      Discriminant analysis…
+    ROC curve…
+    Statistical charts
+      Q–Q plot…
+      Pareto chart…
+      Control chart…
+      Bland–Altman plot…
+      Forest plot…
+    Power and sample size…
+  Spectroscopy
+    Spectrum overview…
+    Remove spikes…
+    Identify peaks…
+    Wavelength to Raman shift…
+    Convert X units…
+    Transmittance to absorbance…
+    Kubelka–Munk…
+    Bose–Einstein correction…
+    Efficiency curve…
+    Resolution curve…
   Results
-  Batch results  ## ← Analysis › Fit (DS2); ↓ until there is a batch
 
-Figure  ## new (DS2): the graph's look, from Plot and the Graph menu; greyed with no graph on the desk
-  Format graph…  [Double-click]  ## ← Plot
-  Format a part  ## ~ "Format" (R4 kept: renamed so it does not read as "Formats"); ← Plot
+Figure
+  Format graph…
+  Curve style…
+  Axes
     X axis…
     Y axis…
-    Second X axis…  ## ↓ while there is none
-    Second Y axis…  ## ↓ while there is none
     Frame and grid…
-    Text and fonts…  ## + "More fonts, and each element's own…" (Plot › Font)
-    Legend…
-    Lines and symbols…
-  Templates  ## new (PLOT2_SPEC 7.7)
-    Save this graph as a template…
-    Rename, copy or delete a template  ## ↓ until there is a template
-      (each template, as in Plot › Templates)
-    Plot the selected columns into one  ## ↓ until there is a template
-      (each template)
-  Saved styles  ## ~ "Formats"; ← Plot
-    (Kurve's own; Journal; Classic; Slides; Minimal; the project's; this browser's)
-    Save this style…  ## ~ "Save this format…"
-    Give every graph a style  ## ~ "Give every graph a format"
-      (each style)
-  Axes  ## ~ "Axis options"; ← Plot
-    Reverse X  ## ~ "Reverse X axis"; + the Graph menu's
-    Log Y  ## ← the Graph menu (DS2)
-    X scale  ## ~ "X axis scale"
-      (Linear; Logarithmic (log₁₀); Natural log (ln); Log₂; Reciprocal (1/x); Offset reciprocal, 1/(x + c); Square root; Probability (%))
-    Y scale  ## ~ "Y axis scale"; + "Logarithmic Y axis", which set the same thing
-      (the same eight)
-    Grid lines  ## + the Graph menu's
-  Font  ## ← Plot
-    (Kurve's; Source Sans 3; Source Serif 4; Inter; STIX Two Text; Arial; Helvetica; Times New Roman; Calibri; Courier New)
-    Text and fonts…  ## ~ "More fonts, and each element's own…"
-    (heading: "Size of all the text") Small; Normal; Large; Larger; Largest
-  Colours  ## new (07.12): a profile for every curve of the graph; also the graph's Curves › Colour every curve
-    (Each column's own colour; Distinct, then dashed; Okabe–Ito, then dashed; A hue for each file; Viridis along the curves; Black and greys, dashed)
-  Legend  ## ← Plot
-    Place
-      (Emptiest corner; Top right; Top left; Bottom right; Bottom left; Outside, right; Below the graph; No legend)
-    Text in each curve's colour  ## ~ "Text in each spectrum's colour"
-    Add a legend title…  ## ~ "Legend title…"
-  Annotate  ## ← Plot; + the Graph menu's Label, Arrow, Shape and Comment
+    Reverse X
+    Log Y
+    X scale
+      Linear
+      Logarithmic (log₁₀)
+      Natural log (ln)
+      Log₂
+      Reciprocal (1/x)
+      Offset reciprocal, 1/(x + c)
+      Square root
+      Probability (%)
+    Y scale
+      Linear
+      Logarithmic (log₁₀)
+      Natural log (ln)
+      Log₂
+      Reciprocal (1/x)
+      Offset reciprocal, 1/(x + c)
+      Square root
+      Probability (%)
+    Grid lines
+  Legend
+    Legend style…
+    Position
+      Emptiest corner
+      Top right
+      Top left
+      Bottom right
+      Bottom left
+      Outside, right
+      Below the graph
+      No legend
+    In curve colours
+    Add legend title…
+  Text
+    Kurve
+    Source Sans 3
+    Source Serif 4
+    Inter
+    STIX Two Text
+    Arial
+    Helvetica
+    Times New Roman
+    Calibri
+    Courier New
+    Text and fonts…
+    Small
+    Normal
+    Large
+    Larger
+    Largest
+  Colours
+    By column
+    Distinct
+    Okabe–Ito
+    By file
+    Viridis
+    Greys
+  Layout…
+  Styles
+    (…)
+  Annotate
+    Text
+    Arrow
+    Box
+    Ellipse
+    Shaded range
     Vertical line…
     Horizontal line…
-    Text (click the graph)  ## ~ "Label peaks with the Label tool": it picks the Label tool, which writes text or a peak's label
-    Arrow (drag on the graph)
-    Box (drag on the graph)
-    Ellipse (drag on the graph)
-    Shade an X range (drag on the graph)
-    Inset of the zoomed region  ## ↓ until the graph is zoomed
-    Comment (click the graph)  ## ← the Graph menu; ↓ in a shared project
-    Labels and lines…  ## ~ "Lines, labels and legend…"
-    Remove every annotation
-  Layout and colours…  ## ← Plot
+    Inset
+    All annotations…
+    Remove annotations
 
-Publish  ## new (DS2): what leaves Kurve, ← File › Export, + Edit's two copies
-  Graph for a paper or slides…  ## ~ "Figure for a paper or slides…"
-  Graph as SVG  ## ~ "Figure as SVG (vector, for papers)"
-  Graph as PDF  ## ~ "PDF (vector, standard fonts)"; ← out of the "Figure as PDF or EPS" submenu
-  Graph as EPS  ## ~ "EPS (vector, standard fonts)"; ← out of the "Figure as PDF or EPS" submenu
-  Graph as PNG  ## ~ "Figure as PNG (image, for slides)"
-  Processed data and fit as CSV  ## ~ "Final data and fit as CSV"
-  Original data as CSV  ## ~ "Raw data as CSV, with its fingerprint"
-  Data as Excel (.xlsx)  ## new (SHEET_SPEC 3.7): every sheet as a sheet of a workbook
-  Matrix for ImageJ (.tif)  ## new (QUDI_SPEC Q.2): the matrix in front, with ImageJ's calibration
-  Report…  ## ~ "Report as HTML"
-  Copy the graph as a picture  ## ← Edit; + "Copy the figure as a picture" (File › Export), "Copy as a picture" (the graph's menus)
-  Copy the results table  ## ~ "Copy results table"; ← Edit
+Export
+  Export figure…
+  Graph (.svg)
+  Graph (.pdf)
+  Graph (.eps)
+  Graph (.png)
+  All graphs
+    All graphs (.svg)
+    All graphs (.pdf)
+    All graphs (.eps)
+    All graphs (.png)
+  Data and fit (.csv)
+  Original data (.csv)
+  All sheets (.xlsx)
+  Processing steps (.json)
+  Report (.html)
+  Copy graph
+  Copy results
 
 Window
-  (heading: Windows in use) (each window in use, the front one ticked)
-  Tool windows  ## ~ "Panels"
-    (History; Overview; Peaks; Integrate; Fit; Results; Batch; Statistics; Discussion; Help)
+  Figure 1
+  Worksheet
+  A scan
+  Fit
+  Results
+  Tool windows
+    History
+    Overview
+    Peaks
+    Integrate
+    Fit
+    Results
+    Format
+    Batch
+    Statistics
+    Discussion
+    Help
   Project Explorer  [Alt+1]
-  New workbook  ## ~ "New worksheet window" (SHEET_SPEC 3.2): a sheet in a window of its own is a workbook of its own (BOOK_SPEC)
-  Tile  ## + "Tile the graphs", which ran the same tiling
+  Tile
   Cascade
-  Move to new window  [Ctrl+Shift+D]  ## new (DS10): the window in front into a browser window of its own
-  Open on display  ## new (DS10); ↓ where the browser can list the screens
-  Return all to desk  ## new (DS10)
-  Minimise the others
-  Close the tool windows  ## ~ "Close the panels"
-  Restore the default arrangement
-  Graphs  ## ~ "Open a graph"; + Plot's copy
-    (each graph, the front one ticked)
-    Combine graphs…  ## + Window's own "Combine graphs…"
-    A figure of panels…  ## new route (slice 4): Plot › New graph's, beside Combine graphs…, where T9 looked first
-    Link the X zoom of the graphs  ## + "Link the X zoom"
-  Theme
+  Move to new window  [Ctrl+Shift+D]
+  Open on display
+    Find the displays…
+  Return all windows
+  Minimise others
+  Close tool windows
+  Reset layout
+  Graphs
+    Figure 1 · 2 panels
+    Combine graphs…
+    Figure of panels…
+    Link X zoom
+  Appearance
     Light
     Dark
-    Match the system
+    System
+    Bench
+    Graphite
 
 Help
   Kurve help  [F1]
   Search help…
-  Find a command…  [Ctrl+K]  ## new (DS3): every command of the menu bar, by its name, its menu or a word for it
+  Find a command…  [Ctrl+K]
   Getting started
+  Examples
+    Exponential decay (fluorescence)
+    Infrared: overlapping bands
+    Raman: raw polystyrene (background, spikes)
+    Raman: one band
   Keyboard shortcuts  [?]
-  About processing  ## ~ "Processing steps"
+  Processing steps
+  How Kurve computes
+  About Kurve
+
+= A scan in front
+
+File
+  New project
+  New matrix…
+  Open picture…
+  Import…  [Ctrl+O]
+  Import folder…
+  Open project…
+  Save project…  [Ctrl+S]
+  Save a copy…  [Ctrl+Shift+S]
+  Save image as
+    TIFF (.tif)
+    PNG (.png)
+  Delete matrix…
+  Preferences…  [Ctrl+,]
+
+Edit
+  Undo (what it takes back)  [Ctrl+Z]
+  Redo (what it takes back)  [Ctrl+Y]
+  Undo list…
+  Copy  [Ctrl+C]
+  Selection
+    Select all  [Ctrl+A]
+    Select none  [Shift+A]
+    Restore selection  [Shift+E]
+    Fit spline
+    Fit circle
+    Fit ellipse
+    Fit rectangle
+    Interpolate…
+    Convex hull
+    Make inverse
+    Create selection
+    Create mask
+    Properties…  [Y]
+    Scale…
+    Rotate…
+    Translate…
+    Enlarge…
+    Make band…
+    Specify…
+    Straighten…
+    To bounding box
+    Line to area…
+    Area to line
+    Add to manager  [T]
+  Wand settings…
+
+Image
+  Adjust
+    Brightness/Contrast…  [Shift+C]
+    Threshold…  [Shift+T]
+    Size…
+    Canvas size…
+  Properties…  [Shift+P]
+  Color
+    Composite
+    Sum
+    Brightest
+    Darkest
+    Scan
+    Scan2
+    Assign colours
+  Stacks
+    Add slice
+    Delete slice…
+    Next slice  [>]
+    Previous slice  [<]
+    Set slice…
+    Images to stack…
+    Stack to images
+    Make montage…
+    Reslice…
+    Z project…
+    Plot Z-axis profile
+    Animation
+      Start animation  [\]
+      Animation options…
+    Slice positions…
+  Crop…  [Shift+X]
+  Duplicate…
+  Rename…
+  Transform
+    Flip horizontally
+    Flip vertically
+    Rotate 90 degrees right
+    Rotate 90 degrees left
+    Rotate…
+    Translate…
+    Bin…
+    Image to results
+      X, Y and Z columns
+      Z as a block
+    Rotate 180 degrees
+    Flip X with values
+    Flip Y with values
+    Transpose
+  Zoom
+    In  [+]
+    Out  [−]
+    View 100 %
+    To fit  [0]
+    Set
+      3200 %
+      2400 %
+      1600 %
+      1200 %
+      800 %
+      600 %
+      400 %
+      300 %
+      200 %
+      150 %
+      100 %
+      75 %
+      50 %
+      33.3 %
+      25 %
+      16.7 %
+      12.5 %
+      8.3 %
+      6.3 %
+      4.2 %
+      3.1 %
+      2.1 %
+      1.4 %
+  Lookup tables
+    Grays
+    Fire
+    Ice
+    Spectrum
+    3-3-2 RGB
+    Red
+    Green
+    Blue
+    Cyan
+    Magenta
+    Yellow
+    Red/Green
+    HiLo
+    Viridis
+    Magma
+    Cool to warm
+    Grey
+    Inverted
+  Plot as graph
+    Image
+    Filled contours
+    Contour lines
+    Image with lines
+    3D surface
+  Axes and colour bar
+    Axes
+    Colour bar
+    Grid lines
+  Show results
+
+Process
+  Smooth
+  Sharpen
+  Find edges
+  Find maxima…
+  Enhance contrast…
+  Noise
+    Add noise
+    Add specified noise…
+    Salt and pepper
+    Despeckle
+    Remove outliers…
+    Remove NaNs…
+  Shadows
+    North
+    Northeast
+    East
+    Southeast
+    South
+    Southwest
+    West
+    Northwest
+  Binary
+    Make binary
+    Convert to mask…
+    Erode
+    Dilate
+    Open
+    Close
+    Median…
+    Outline
+    Fill holes
+    Skeletonize
+    Distance map
+    Ultimate points
+    Watershed
+    Voronoi
+    Options…
+  Math
+    Add…
+    Subtract…
+    Multiply…
+    Divide…
+    AND…
+    OR…
+    XOR…
+    Min…
+    Max…
+    Gamma…
+    Set…
+    Log
+    Exp
+    Square
+    Square root
+    Reciprocal
+    NaN background…
+    Abs
+    Macro…
+    Arithmetic…
+  FFT
+    FFT
+    Inverse FFT
+    FFT options…
+    Bandpass filter…
+    FD Math…
+    Swap quadrants
+  Filters
+    Convolve…
+    Gaussian blur…
+    Median…
+    Mean…
+    Minimum…
+    Maximum…
+    Unsharp mask…
+    Variance…
+    Top hat…
+  Image calculator…
+  Subtract background…
+
+Analyze
+  Measure  [M]
+  Analyze particles…
+  Summarize
+  Distribution…
+  Label
+  Clear results
+  Set measurements…
+  Set scale…
+  Calibrate…
+  Histogram  [H]
+  Plot profile  [K]
+  Surface plot
+  Gels
+    Select first lane
+    Select next lane
+    Plot lanes
+    Reset
+    Label peaks…
+    Gel analyzer options…
+  Tools
+    Save XY coordinates…
+    Fractal box count…
+    Analyze line graph…
+    Curve fitting…
+    ROI Manager
+    Scale bar…
+    Calibration bar…
+    Synchronize windows
+    Grid…
+
+Plugins
+  Tracking
+    Detect spots…
+
+Confocal
+  Objective test…
+  Fit spots…
+  Detect spots…
+  Measure with errors…
+  Profile with errors…
+  Scan shift…
+
+Window
+  Figure 1
+  Worksheet
+  A scan
+  Fit
+  Results
+  Tool windows
+    History
+    Overview
+    Peaks
+    Integrate
+    Fit
+    Results
+    Format
+    Batch
+    Statistics
+    Discussion
+    Help
+  Project Explorer  [Alt+1]
+  Tile
+  Cascade
+  Move to new window  [Ctrl+Shift+D]
+  Open on display
+    Find the displays…
+  Return all windows
+  Minimise others
+  Close tool windows
+  Reset layout
+  Graphs
+    Figure 1 · 2 panels
+    Combine graphs…
+    Figure of panels…
+    Link X zoom
+  Appearance
+    Light
+    Dark
+    System
+    Bench
+    Graphite
+
+Help
+  Kurve help  [F1]
+  Search help…
+  Find a command…  [Ctrl+K]
+  Getting started
+  Examples
+    Exponential decay (fluorescence)
+    Infrared: overlapping bands
+    Raman: raw polystyrene (background, spikes)
+    Raman: one band
+  Keyboard shortcuts  [?]
+  Processing steps
   How Kurve computes
   About Kurve

@@ -2,7 +2,7 @@
    original data, which I can see to be unaffected, then doing transformation on a graph and not the original data, then
    deleting that graph and plotting a new graph with the data in the sheet, that should be unaffected and look to be so, the
    graph doesn't represent what I was meant to see"). A person imports a spectrum with a spike, plots it, leaves an X range out
-   and normalises it from the graph's own Data menu, deletes the graph and plots the column again from the sheet: the new graph
+   and normalises it from the Data menu with the graph in front, deletes the graph and plots the column again from the sheet: the new graph
    draws the sheet's values. Undo brings the deleted graph back with its processing. Two curves processed on a graph together
    keep their colours; a duplicated graph's processing is its own; a step put on the column on purpose is on every graph of it;
    a tool opened from the worksheet puts it on the column. Usage: node tools/flows/graphsteps.mjs [kurve.html] */
@@ -23,9 +23,9 @@ async function plotLetters(p, n) {
   await p.click("#wsPlotBtn"); await W(p, 400);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Line$/ }).first().click(); await W(p, 1300);
 }
-// A tool from the graph's own Data menu.
+// A tool from the Data menu, with the graph in front.
 async function graphTool(p, kind, item) {
-  await p.click('#gRibbon [data-rmenu="data"]'); await W(p, 300);
+  await p.click('.titlebar .mb[data-menu="data"]'); await W(p, 300);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: new RegExp("^" + kind) }).last().hover(); await W(p, 400);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: item }).last().click(); await W(p, 800);
 }
@@ -44,8 +44,8 @@ await page("The report: a clean-up and a transform on a graph, the graph deleted
   await plotLetters(p, 2);
   const g1 = await front(p);
   check("the column plotted: 200 points, the spike's 5000 among them", JSON.stringify((await drawn(p, g1)).map(d => [d.n, d.max])) === "[[200,5000]]", JSON.stringify(await drawn(p, g1)));
-  // A clean-up from the graph's own Data menu.
-  await graphTool(p, "Clean", /Leave out an X range/);
+  // A clean-up from the Data menu, the graph just plotted in front.
+  await graphTool(p, "Clean", /Exclude range/);
   check("the Tool window asks where the step goes, This graph chosen when it was set up on the graph", await putOn(p) === "This graph*|A new graph|The column", await putOn(p));
   await field(p, "x0", "455"); await field(p, "x1", "470");
   await p.click("#tlOk"); await W(p, 900);
@@ -104,7 +104,7 @@ await page("Two curves processed on a graph together keep their colours; a dupli
   cs = await cols(p);
   check("a duplicated graph has its own copies, so a step on one does not change the other", g2 !== g1 && cs.filter(c => c.own === g2).length === 2 && cs.filter(c => c.own === g1).length === 2, JSON.stringify(cs));
   // A step put on the column on purpose: every graph of it shows it.
-  await graphTool(p, "Clean", /Leave out an X range/);
+  await graphTool(p, "Clean", /Exclude range/);
   const tl = p.locator('#w-tool [data-tlall="col"]'); if (await tl.count()) { await tl.click(); await W(p, 300); }
   // On a copy, the column itself is not offered: the step is that graph's.
   check("on a graph's own copy: This graph and A new graph", await putOn(p) === "This graph*|A new graph", await putOn(p));
@@ -113,7 +113,7 @@ await page("Two curves processed on a graph together keep their colours; a dupli
   await p.click("#ws th.ch >> nth=1"); await W(p, 600);
   await p.click('.titlebar .mb[data-menu="data"]'); await W(p, 300);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Clean/ }).last().hover(); await W(p, 400);
-  await p.locator(".menu:visible [role^=menuitem]", { hasText: /Leave out an X range/ }).last().click(); await W(p, 900);
+  await p.locator(".menu:visible [role^=menuitem]", { hasText: /Exclude range/ }).last().click(); await W(p, 900);
   check("set up from the worksheet, it goes on the column", /The column\*$/.test(await putOn(p)), await putOn(p));
   await field(p, "x0", "455"); await field(p, "x1", "470");
   await p.click("#tlOk"); await W(p, 900);

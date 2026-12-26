@@ -26,7 +26,7 @@ async function toFront(p, bid) {
 }
 // The window's Process menu, then FFT's submenu and one of its items by its words exactly.
 async function fftItem(p, bid, words) {
-  await win(p, bid).locator("[data-mxproc]").click(); await W(p, 250);
+  await p.locator('.titlebar .mb[data-menu="process"]').click(); await W(p, 250);
   await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*FFT\s*$/ }).last().hover(); await W(p, 350);
   await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$") }).last().click(); await W(p, 900);
 }
@@ -129,18 +129,17 @@ await page("The FFT of a confocal scan: its spectrum read, inverted, filtered by
   check("after a reload the FFT, two inverses, the bandpass and the correlation are there, each with its matrix", back.ana === 5 && back.mats === 6, JSON.stringify(back));
 });
 
-await page("From Analyze › Image › FFT, and a matrix that is not a power of two", async p => {
+await page("FFT options…, and a matrix that is not a power of two", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
-  await p.click('.titlebar .mb[data-menu="analyze"]'); await W(p, 250);
-  for (const w of ["Image", "FFT"]) { await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + w + "\\s*$") }).last().hover(); await W(p, 350); }
+  await p.click('.titlebar .mb[data-menu="process"]'); await W(p, 250);
+  for (const w of ["FFT"]) { await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + w + "\\s*$") }).last().hover(); await W(p, 350); }
   await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*FFT options…\s*$/ }).last().click(); await W(p, 600);
   check("FFT options… opens the dialog on the raw power spectrum", await p.locator("#aFTo").inputValue() === "raw");
   await p.selectOption("#aFTo", "fht"); await W(p, 200); await p.click("#formOk"); await W(p, 1300);
   const H = (await anas(p, "ijfft")).pop();
   check("the Hartley transform as a matrix of its own", H && H.op === "fht" && H.nx === 64 && /_FHT$/.test(H.name), JSON.stringify(H));
   // a matrix of 40 × 30 by New matrix…: padded with its mean to 64
-  await p.click('.titlebar .mb[data-menu="data"]'); await W(p, 250);
-  await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*Matrix\s*$/ }).last().hover(); await W(p, 350);
+  await p.click('.titlebar .mb[data-menu="file"]'); await W(p, 250);
   await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*New matrix…\s*$/ }).last().click(); await W(p, 500);
   await p.fill("#mnR", "30"); await p.fill("#mnC", "40"); await p.fill("#mnX1", "40"); await p.fill("#mnY1", "30"); await p.fill("#mnV", "sin(x/3)+cos(y/5)"); await p.click("#formOk"); await W(p, 1000);
   const bid = await read(p, () => P().mats[P().mats.length - 1].id);
@@ -148,7 +147,7 @@ await page("From Analyze › Image › FFT, and a matrix that is not a power of 
   const F = (await anas(p, "ijfft")).pop();
   check("a 30 × 40 matrix's FFT is 64 × 64, as ImageJ pads it", F && F.nx === 64 && F.ny === 64 && /the matrix at its top left on its mean/.test(rowsOf(F.rows)["Transformed"]), JSON.stringify(F && F.rows));
   await toFront(p, bid);
-  await win(p, bid).locator("[data-mxproc]").click(); await W(p, 250);
+  await p.locator('.titlebar .mb[data-menu="process"]').click(); await W(p, 250);
   await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*FFT\s*$/ }).last().hover(); await W(p, 350);
   const sw = p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*Swap quadrants\s*$/ }).last();
   check("Swap quadrants is not offered for a matrix that is not square, and says why", await sw.isDisabled() && /square/.test(await sw.getAttribute("title")));

@@ -1,7 +1,7 @@
 /* Colours of a combined graph, and zooming while panning: the user's reports of 07.12, the story. Four runs of a three-detector
    logger, each a file, each plotted as a graph of its own; the four graphs combined into one graph of twelve curves, which came out
    with the same colours twice over (each column's colour is its place in the table among eight hues): the message says so. The
-   graph's Curves › Colour every curve › Distinct, then dashed gives every curve a look of its own (eight hues, then the same dashed),
+   graph's Curves › Colour every curve › Distinct gives every curve a look of its own (eight hues, then the same dashed),
    undone with Ctrl+Z; Figure › Colours › A hue for each file gives each run a hue and its detectors line styles; the Format pane says
    how the colours are counted; a reload keeps it. Then the Pan tool held and the wheel turned at once: the zoom is kept by the next
    move, as with the middle button; a zoom box keeps its first corner on the data it was pressed on through a wheel; a polygon's
@@ -45,14 +45,14 @@ await page("Four runs combined: twelve curves, each drawn its own way", async p 
   check("…as reported: some drawn alike (each column's place in the table, eight hues)", looks(d) < 12, looks(d) + " looks");
   check("…and the message says how many, and where to tell them apart", /of its 12 curves are drawn like another/.test(msg) && /Colour every curve/.test(msg), msg);
 
-  // The graph's Curves button: Colour every curve › Distinct, then dashed.
+  // The graph's Curves button: Colour every curve › Distinct.
   await p.click('#gRibbon [data-rmenu="curves"]'); await W(p, 300);
   await p.locator(".menu:visible [role^=menuitem]", { hasText: "Colour every curve" }).last().hover(); await W(p, 400);
   const items = await read(p, () => [...document.querySelectorAll(".menu [role^=menuitem]")].filter(e => e.getClientRects().length).map(e => e.textContent.trim()));
-  check("Curves › Colour every curve lists the profiles", ["Each column's own colour", "Distinct, then dashed", "Okabe–Ito, then dashed", "A hue for each file", "Viridis along the curves", "Black and greys, dashed"].every(w => items.some(t => t.includes(w))), JSON.stringify(items));
-  await ctxItem(p, "Distinct, then dashed"); await W(p, 500);
+  check("Curves › Colour every curve lists the profiles", ["By column", "Distinct", "Okabe–Ito", "By file", "Viridis", "Greys"].every(w => items.some(t => t.includes(w))), JSON.stringify(items));
+  await ctxItem(p, "Distinct"); await W(p, 500);
   d = await drawn(p);
-  check("Distinct, then dashed: twelve curves, twelve looks", looks(d) === 12, looks(d));
+  check("Distinct: twelve curves, twelve looks", looks(d) === 12, looks(d));
   check("…eight hues solid along the graph, then the first four again dashed", new Set(d.slice(0, 8).map(q => q.col)).size === 8 && d.slice(0, 8).every(q => !q.dash) && d.slice(8).every((q, i) => q.dash && q.col === d[i].col), JSON.stringify(d.map(q => q.col + q.dash)));
   const lg = await legend(p);
   check("…the legend's samples drawn the same way", new Set(lg).size === 12, lg.length + " samples, " + new Set(lg).size + " looks");
@@ -60,14 +60,14 @@ await page("Four runs combined: twelve curves, each drawn its own way", async p 
   await p.locator("#plot").click({ position: { x: 5, y: 5 } }); await p.keyboard.press("Control+z"); await W(p, 600);
   check("Ctrl+Z takes the profile back: drawn alike again", looks(await drawn(p)) < 12);
 
-  await menu(p, "figure", /^\s*Colours/, "A hue for each file"); await W(p, 500);
+  await menu(p, "figure", /^\s*Colours/, "By file"); await W(p, 500);
   d = await drawn(p);
   const bySheet = {}; d.forEach(q => (bySheet[q.sheet] = bySheet[q.sheet] || []).push(q));
   const runs = Object.values(bySheet);
   check("Figure › Colours › A hue for each file: four hues, one a run", runs.length === 4 && runs.every(r => new Set(r.map(q => q.col)).size === 1) && new Set(runs.map(r => r[0].col)).size === 4, JSON.stringify(Object.entries(bySheet).map(([k, r]) => k + ":" + r.map(q => q.col + q.dash).join(" "))));
   check("…a run's detectors told apart by line style", runs.every(r => new Set(r.map(q => q.dash)).size === 3) && looks(d) === 12);
 
-  await menu(p, "figure", "Layout and colours…"); await W(p, 700);
+  await menu(p, "figure", "Layout…"); await W(p, 700);
   check("the Format pane says how the colours are counted", (await read(p, () => { const s = document.getElementById("pdCb"); return s ? s.value : null; })) === "file");
   await p.reload(); await W(p, 1500); await p.waitForFunction(() => typeof S !== "undefined" && S.proj && S.geo, null, { timeout: 20000 }); await W(p, 600);
   d = await drawn(p);

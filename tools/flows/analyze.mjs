@@ -21,7 +21,7 @@ const at = (p, bid, r, c) => read(p, ([bid, r, c]) => { const box = document.que
 const drag = async (p, bid, a, b) => { const q = await at(p, bid, ...a), t = await at(p, bid, ...b); await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move((q[0] + t[0]) / 2, (q[1] + t[1]) / 2, { steps: 3 }); await p.mouse.move(...t, { steps: 3 }); await p.mouse.up(); await W(p, 200); };
 const item = (p, name) => p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last();
 const front = async (p, bid) => { if ((await read(p, () => frontWinId())) !== "mx-" + bid) { await p.locator(`.tk[data-tk="mx-${bid}"], .taskbar [data-win="mx-${bid}"]`).first().click().catch(() => {}); await W(p, 300); } };
-const open = async (p, bid) => { await win(p, bid).locator('[data-mxm="analyze"]').click(); await W(p, 250); };
+const open = async (p, bid) => { await p.locator('.titlebar .mb[data-menu="mxanalyze"]').click(); await W(p, 250); };
 const cmd = async (p, bid, name) => { await open(p, bid); await item(p, name).click(); await W(p, 500); };
 // An analysis's table by its columns' keys.
 const table = (p, kind, k) => read(p, ([kind, k]) => { const l = P().ana.filter(a => a.kind === kind), a = l[k || 0]; if (!a) return null; const o = { id: a.id, name: a.name, err: a.res && a.res.err, p: a.p, sheet: a.out.sheet, method: a.res && a.res.report && a.res.report.method, notes: a.res && a.res.report && a.res.report.notes, keys: [], names: [] };
@@ -97,7 +97,7 @@ await page("Emitters measured, summarized, distributed, labelled, cleared and pu
 await page("Only inside the threshold, and read from another matrix", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); let s = await sheet(p); const b = s.bid, w = win(p, b), img = w.locator(".mximg"), sp = brightest(s, 1)[0];
   // a second matrix of the same size in the book: the scan smoothed
-  await w.locator('[data-mxm="image"]').click(); await W(p, 250); await item(p, "Duplicate…").click(); await W(p, 300); await p.fill("#dpN", "other"); await p.click("#formOk"); await W(p, 700);
+  await p.locator('.titlebar .mb[data-menu="image"]').click(); await W(p, 250); await item(p, "Duplicate…").click(); await W(p, 300); await p.fill("#dpN", "other"); await p.click("#formOk"); await W(p, 700);
   const o = await read(p, () => { const l = P().mats.flatMap(b => b.sheets.map(s => ({ b: b.id, s: s.id, n: s.name, z: s.z }))); return l.find(q => q.n === "other"); }); check("a duplicate to measure in", !!o);
   const cw = win(p, o.b); await cw.locator('[data-mxv="cells"]').click(); await W(p, 300); await read(p, () => 0); await cw.locator(".mxval").click(); await cw.locator(".mxval").fill("123456"); await cw.locator(".mxval").press("Enter"); await W(p, 700); await cw.locator('[data-mxv="img"]').click(); await W(p, 300);
   const same = o.b === b; if (same) { await cw.locator("[data-mxs], .mxtab, [role=tab]").first().click().catch(() => {}); await W(p, 400); } else await front(p, b);
@@ -128,7 +128,7 @@ await page("A rectangle's profile, the scale from a line, a calibration", async 
   let r = await table(p, "ijprofile"), want = K("ijRectProfile")(M(s), Object.assign({}, q, r.p));
   check("K on a rectangle: the mean of each of its 13 columns, ImageJ's, with its error, plotted", r.v.length === 13 && r.v.every((v, i) => near(v, want.v[i])) && r.sv.every((v, i) => near(v, want.e[i])) && (await read(p, id => P().graphs.some(g => g.cols.some(c => { const q = colById(c); return q && q.ana === id && q.ak === "v"; })), r.id)), J([r.err, r.v, want.v]));
   await front(p, b); await img.press("Alt+k"); await W(p, 900); const r2 = await table(p, "ijprofile", 1), w2 = K("ijRectProfile")(M(s), Object.assign({}, q, { vert: true })); check("Alt+K: of each of its 9 rows, from the top", r2.v.length === 9 && r2.v.every((v, i) => near(v, w2.v[i])) && r2.pos[0] > r2.pos[8], J([r2.err, r2.v, r2.pos]));
-  await read(p, id => 0, r2.id); await front(p, b); await cmd(p, b, "Profile across a width…"); await p.selectOption("#aPLk", "rectv"); await W(p, 200); check("the dialog has a rectangle's columns and rows, without a width or a fit", !(await p.locator("#aPLw").isVisible()) && !(await p.locator("#aPLf").isVisible()) && /^9 samples: in ImageJ, makeRectangle/.test(await p.locator("#aPLmsg").innerText()), await p.locator("#aPLmsg").innerText());
+  await read(p, id => 0, r2.id); await front(p, b); await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await item(p, "Profile with errors…").click(); await W(p, 500); await p.selectOption("#aPLk", "rectv"); await W(p, 200); check("the dialog has a rectangle's columns and rows, without a width or a fit", !(await p.locator("#aPLw").isVisible()) && !(await p.locator("#aPLf").isVisible()) && /^9 samples: in ImageJ, makeRectangle/.test(await p.locator("#aPLmsg").innerText()), await p.locator("#aPLmsg").innerText());
   await p.fill("#aPLx0", ""); await W(p, 100); check("a corner missing is said", (await p.locator("#formOk").isDisabled()) && /corners/.test(await p.locator("#aPLmsg").innerText())); await p.keyboard.press("Escape"); await W(p, 250);
 
   // a selection kept and measured, then the scale set from a line: both stay on their cells
@@ -151,14 +151,14 @@ await page("A rectangle's profile, the scale from a line, a calibration", async 
   await p.click("#formOk"); await W(p, 1100); const c = await read(p, () => { const l = P().mats.flatMap(b => b.sheets), s = l.find(q => /_calibrated$/.test(q.name)); return s && { z: s.z, u: s.zunit, n: s.zname }; });
   check("a new matrix, every value taken through the line, in its unit", c && c.u === "per spot" && c.n === "Emitters" && c.z.every((v, i) => s.z[i] == null ? v == null : near(v, F.p[0] + F.p[1] * s.z[i], 1e-9)), J(c && [c.u, c.n, c.z.slice(0, 3)]));
   check("the scan itself is unchanged", J((await sheet(p)).z) === J(s.z));
-  await menu(p, "analyze", "Image", "Calibrate…"); await p.selectOption("#aCLf", "od"); await W(p, 200); check("Uncalibrated OD is refused on counts, in words", (await p.locator("#formOk").isDisabled()) && /8-bit/.test(await p.locator("#aCLmsg").innerText())); await p.keyboard.press("Escape"); await W(p, 200);
+  await menu(p, "mxanalyze", "Calibrate…"); await p.selectOption("#aCLf", "od"); await W(p, 200); check("Uncalibrated OD is refused on counts, in words", (await p.locator("#formOk").isDisabled()) && /8-bit/.test(await p.locator("#aCLmsg").innerText())); await p.keyboard.press("Escape"); await W(p, 200);
   await p.reload(); await ready(p); await W(p, 900); const rr = await table(p, "ijcal"); check("after a reload the calibration is there", rr && !rr.err && rr.rr2 && rr.rr2[0] > 0.99, J(rr && [rr.err, rr.keys]));
 });
 
 for (const [vw, vh] of [[1024, 768], [390, 844]]) await page(`The dialogs at ${vw} px`, async p => {
   await pickFiles(p, [NV]); await W(p, 1500); const s = await sheet(p), b = s.bid, img = win(p, b).locator(".mximg");
   await img.scrollIntoViewIfNeeded(); await tool(p, b, "oval"); await drag(p, b, [20, 20], [34, 36]); await img.press("m"); await W(p, 700); await front(p, b); await img.scrollIntoViewIfNeeded(); await drag(p, b, [40, 20], [50, 30]); await img.press("m"); await W(p, 700);
-  for (const name of ["Distribution…", "Set measurements…", "Set scale…", "Calibrate…"]) { await front(p, b); await win(p, b).locator('[data-mxm="analyze"]').scrollIntoViewIfNeeded(); await cmd(p, b, name);
+  for (const name of ["Distribution…", "Set measurements…", "Set scale…", "Calibrate…"]) { await front(p, b); await p.locator('.titlebar .mb[data-menu="mxanalyze"]').scrollIntoViewIfNeeded(); await cmd(p, b, name);
     const g = await read(p, () => { const e = document.querySelector("#formModal .sheet"), r = e.getBoundingClientRect(), wide = [...e.querySelectorAll("input,select,textarea,label,p,button")].filter(x => x.offsetWidth && x.getBoundingClientRect().right > r.right + 1).length; return { in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, wide }; });
     check(`${name} is whole on the screen, nothing cut`, g.in && g.wide === 0, J(g)); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${vw}-${name.replace(/\W/g, "")}.png` }); await p.keyboard.press("Escape"); await W(p, 250); }
 }, { vw: { width: vw, height: vh } });

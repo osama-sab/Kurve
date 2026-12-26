@@ -527,7 +527,7 @@ if (section("7.3")) {
     const ids = await polarData(p), TH = [...Array(72).keys()].map(i => i * 5);
     const vals = await p.evaluate(ids => ids.map(id => colById(id).data.slice()), ids);
     // From the worksheet's Plot menu: Polar.
-    const item = await p.evaluate(ids => { const it = plotItems(ids.slice(0, 2)).find(q => q && q.label === "Polar"); if (it) it.run(); return !!it; }, ids);
+    const item = await p.evaluate(ids => { const it = plotItems(ids.slice(0, 2)).flatMap(q => q && q.sub ? [q].concat(q.sub()) : [q]).find(q => q && q.label === "Polar"); if (it) it.run(); return !!it; }, ids);
     await p.waitForTimeout(600);
     let r = await p.evaluate(() => ({ lay: plotCfg().layout, n: document.querySelectorAll("#plot g[data-polser]").length, grid: !!document.querySelector("#plot [data-polgrid]"), frame: !!document.querySelector("#plot [data-polframe]"), ang: [...document.querySelectorAll("#plot [data-polang]")].map(e => e.textContent).join(" "), rad: [...document.querySelectorAll("#plot [data-polr]")].map(e => e.textContent) }));
     check("Plot's menu has Polar, and it draws both curves in a circle with circles, spokes and the angles round the rim", item && r.lay === "polar" && r.n === 2 && r.grid && r.frame && r.ang === "0° 30° 60° 90° 120° 150° 180° 210° 240° 270° 300° 330°" && r.rad.length >= 3, JSON.stringify(r));
@@ -681,7 +681,7 @@ if (section("7.4")) {
   await page(async p => {
     const cs = await soilData(p), rows1 = cs[0].d.map((v, i) => [v, cs[1].d[i], cs[2].d[i]]), rows2 = cs[3].d.slice(0, 20).map((v, i) => [v, cs[4].d[i], cs[5].d[i]]);
     // From Plot's menu, six columns: two curves, each with its next two columns as B and C.
-    const it = await p.evaluate(ids => { const m = plotItems(ids).find(q => q && q.label === "Ternary"); if (m) m.run(); return !!m; }, cs.map(c => c.id)); await p.waitForTimeout(600);
+    const it = await p.evaluate(ids => { const m = plotItems(ids).flatMap(q => q && q.sub ? [q].concat(q.sub()) : [q]).find(q => q && q.label === "Ternary"); if (m) m.run(); return !!m; }, cs.map(c => c.id)); await p.waitForTimeout(600);
     let r = await p.evaluate(() => ({ lay: plotCfg().layout, n: document.querySelectorAll("#plot g[data-ternser]").length, ser: plotCfg().series, toast: (document.querySelector("#toast") || {}).textContent || "", off: [...document.querySelectorAll("#ws .hoff")].length }));
     check("Plot's menu has Ternary: six columns make two curves, each with its next two columns as B and C, said in the message; no column says it is not plotted", it && r.lay === "ternary" && r.n === 2 && r.ser[cs[0].id].tB === cs[1].id && r.ser[cs[0].id].tC === cs[2].id && r.ser[cs[3].id].tB === cs[4].id && /Sand, Silt, Clay; Path sand, Path silt, Path clay/.test(r.toast) && r.off === 0, JSON.stringify(r));
     let R = await ternRead(p);
@@ -772,10 +772,10 @@ if (section("7.4")) {
     await p.click("#formOk"); await p.waitForTimeout(500);
     r = await p.evaluate(() => ({ lay: plotCfg().layout, ser: plotCfg().series, n: document.querySelectorAll("#plot g[data-ternser]").length }));
     check("OK draws it ternary, the curve's B and C kept on the graph", r.lay === "ternary" && r.n === 1 && r.ser[cs[0].id].tB === cs[1].id && r.ser[cs[0].id].tC === cs[2].id, JSON.stringify(r));
-    // What it plots… shows the curve's B and C to change.
+    // Graph contents… shows the curve's B and C to change.
     await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
     r = await p.evaluate(() => [...document.querySelectorAll('select[data-cpart="tb"], select[data-cpart="tc"]')].map(e => e.value));
-    check("What it plots… shows the curve's B and C", r.join() === `${cs[1].id},${cs[2].id}`, JSON.stringify(r));
+    check("Graph contents… shows the curve's B and C", r.join() === `${cs[1].id},${cs[2].id}`, JSON.stringify(r));
     await p.selectOption('select[data-cpart="tc"]', cs[5].id); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
     check("…and a new C chosen there is the curve's, one undo step", await p.evaluate(id => plotCfg().series[id].tC, cs[0].id) === cs[5].id);
     await p.evaluate(() => undo()); await p.waitForTimeout(200);
@@ -820,7 +820,7 @@ if (section("7.5")) {
   await page(async p => {
     const cs = await fieldData(p), [X, Yc, A, M, X2, Y2] = cs;
     // Plot's menu: Y, Angle and Speed as arrows.
-    const it = await p.evaluate(ids => { const m = plotItems(ids).find(q => q && q.label === "Vectors: angle and length"); if (m) m.run(); return !!m; }, [Yc.id, A.id, M.id]); await p.waitForTimeout(600);
+    const it = await p.evaluate(ids => { const m = plotItems(ids).flatMap(q => q && q.sub ? [q].concat(q.sub()) : [q]).find(q => q && q.label === "Vectors by angle"); if (m) m.run(); return !!m; }, [Yc.id, A.id, M.id]); await p.waitForTimeout(600);
     let r = await p.evaluate(() => ({ ser: plotCfg().series, toast: (document.querySelector("#toast") || {}).textContent || "", off: [...document.querySelectorAll("#ws .hoff")].length }));
     check("Plot's menu has Vectors: angle and length, the curve's arrows from the next two columns, said in the message", it && r.ser[Yc.id].vec.kind === "am" && r.ser[Yc.id].vec.a === A.id && r.ser[Yc.id].vec.m === M.id && /Arrows: Y by Angle and Speed/.test(r.toast) && r.off === 0, JSON.stringify(r));
     // Every arrow where the definition puts it: from the point, by its angle on the graph, its length at the graph's scale.
@@ -859,7 +859,7 @@ if (section("7.5")) {
     await p.evaluate(id => { vecMenuItems(colById(id)).find(q => q.label === "Draw as a curve again").run(); }, Yc.id); await p.waitForTimeout(200);
     check("Draw as a curve again: no arrows; undone, the arrows back", await p.evaluate(() => !document.querySelector("#plot [data-vecshaft]")) && await (async () => { await p.evaluate(() => undo()); await p.waitForTimeout(200); return p.evaluate(() => !!document.querySelector("#plot [data-vecshaft]")); })());
     // To a second point, from the menu: each arrow ends at its point.
-    await p.evaluate(ids => { plotItems(ids).find(q => q && q.label === "Vectors to a point").run(); }, [Yc.id, X2.id, Y2.id]); await p.waitForTimeout(600);
+    await p.evaluate(ids => { plotItems(ids).flatMap(q => q && q.sub ? [q].concat(q.sub()) : [q]).find(q => q && q.label === "Vectors to a point").run(); }, [Yc.id, X2.id, Y2.id]); await p.waitForTimeout(600);
     V = await vecRead(p);
     const w3 = await p.evaluate(({ x, y, x2, y2 }) => { const g = S.geo, v = g.v, sx = q => g.L + (q - v.x0) / (v.x1 - v.x0) * g.pw, sy = q => g.T + g.mh - (q - v.y0) / (v.y1 - v.y0) * g.mh; return x.map((xx, i) => [sx(xx), sy(y[i]), sx(x2[i]), sy(y2[i])]); }, { x: X.d, y: Yc.d, x2: X2.d, y2: Y2.d });
     const off3 = Math.max(...w3.map(w => Math.min(...V.shafts.map(q => Math.max(Math.hypot(q[0] - w[0], q[1] - w[1]), Math.hypot(q[2] - w[2], q[3] - w[3]))))));
@@ -888,7 +888,7 @@ if (section("7.5")) {
       await createProject(Object.assign(blankProject("Cars"), { cols, activeY: cols[1].id }), "test"); await new Promise(r => setTimeout(r, 100)); renderAll(); });
     await p.waitForTimeout(400);
     const ids = await p.evaluate(() => yCols().map(c => c.id)), vals = [[8, 6, 7, 9, 4, 6], [6, 9, 5, 7, 7, 8], [5, 4, 9, 8, 9, null]];
-    await p.evaluate(ids => { plotItems(ids).find(q => q && q.label === "Radar").run(); }, ids); await p.waitForTimeout(600);
+    await p.evaluate(ids => { plotItems(ids).flatMap(q => q && q.sub ? [q].concat(q.sub()) : [q]).find(q => q && q.label === "Radar").run(); }, ids); await p.waitForTimeout(600);
     const rr = () => p.evaluate(() => { const G = S.geo.radar; return { F: G.F, K: G.K, rng: G.rng, o: G.o, left: G.left, spokes: [...document.querySelectorAll("#plot [data-radarspoke]")].map(e => e.textContent), nums: [...document.querySelectorAll("#plot [data-radarnum]")].map(e => e.textContent),
       polys: [...document.querySelectorAll("#plot [data-radarpoly]")].map(g => ({ d: (g.querySelector("[data-radarline]") || { getAttribute: () => "" }).getAttribute("d"), fill: (g.querySelector("[data-radarline]") || { getAttribute: () => "" }).getAttribute("fill"), v: [...((g.querySelector("[data-radarvert]") || { getAttribute: () => "" }).getAttribute("d") || "").matchAll(/M([-\d.]+),([-\d.]+)/g)].map(m => [+m[1], +m[2]]) })) }; });
     let R = await rr();
@@ -1027,7 +1027,7 @@ if (section("7.6")) {
     await p.evaluate(() => { plotsOf(); }); await p.waitForTimeout(400);
     await p.click(`tr[data-pcur="${cs[2].id}"]`); await p.waitForTimeout(150);
     const opts = await p.evaluate(id => [...document.querySelector(`select[data-cax="${id}"]`).options].map(o => o.textContent), cs[2].id);
-    check("What it plots… has the Axis list: Left, Right, Third, Fourth", opts.join() === "Left,Right,Third,Fourth", JSON.stringify(opts));
+    check("Graph contents… has the Axis list: Left, Right, Third, Fourth", opts.join() === "Left,Right,Third,Fourth", JSON.stringify(opts));
     await p.selectOption(`select[data-cax="${cs[2].id}"]`, "y3"); await p.waitForTimeout(150); await p.click("#formOk"); await p.waitForTimeout(400);
     check("…Third chosen there: the curve on the third axis, one undo step", await p.evaluate(id => curveUse(id).ax === "y3" && S.geo.yAxes.length === 1, cs[2].id));
     await p.evaluate(() => undo()); await p.waitForTimeout(200);

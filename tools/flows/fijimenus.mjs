@@ -6,7 +6,7 @@
    Usage: node tools/flows/fijimenus.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, here } from "./lib.mjs";
+import { start, read, W, pickFiles, here, mxMb } from "./lib.mjs";
 
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
 const { check, page, done } = await start();
@@ -23,7 +23,7 @@ const lastMenu = p => p.locator(".menu:visible").last();
 const itemOf = (p, label) => lastMenu(p).locator("[role^=menuitem]").filter({ has: p.locator(".mlab", { hasText: ex(label) }) }).first();
 // The window's menu k opened, and the submenus of path (all but the last) hovered.
 async function openPath(p, bid, k, path) {
-  await win(p, bid).locator(`[data-mxm="${k}"]`).click(); await W(p, 220);
+  await p.locator(mxMb(k)).click(); await W(p, 220);
   for (const l of path) { await itemOf(p, l).hover(); await W(p, 330); }
 }
 const labelsNow = p => lastMenu(p).locator("[role^=menuitem]").evaluateAll(bs => bs.map(b => ({ l: (b.querySelector(".mlab") || b).textContent.trim(), sub: b.getAttribute("aria-haspopup") === "menu", dis: b.disabled })));
@@ -45,8 +45,9 @@ const barRows = (p, bid) => read(p, bid => { const bar = document.querySelector(
 await page("Fiji's menus on a scan's window: where Fiji has each command, under its name", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const bid = await scanBid(p), w = win(p, bid);
-  const tops = await w.locator(".mxmenus [data-mxm]").evaluateAll(bs => bs.map(b => b.textContent.trim()));
-  check("the window's bar begins with Fiji's menus: File, Edit, Image, Process, Analyze, Plugins", tops.join() === "File,Edit,Image,Process,Analyze,Plugins", tops.join());
+  const tops = await p.locator(".titlebar .mb").evaluateAll(bs => bs.map(b => b.textContent.trim()));
+  check("with the scan in front the menu bar is Fiji's: File, Edit, Image, Process, Analyze, Plugins, then Confocal, Window and Help", tops.join() === "File,Edit,Image,Process,Analyze,Plugins,Confocal,Window,Help", tops.join());
+  check("the scan's window has no menus of its own", await w.locator(".mxmenus, .mb").count() === 0);
   const tools = await w.locator("[data-mxt]").evaluateAll(bs => bs.map(b => b.dataset.mxt));
   check("then the tools in Fiji's order: Rectangle, Oval, Polygon, Freehand, the lines, Angle, Point, Wand, Text, Magnifying glass, Hand, then the Reader and the X–Y lines", tools.join() === "rect,oval,poly,free,line,angle,point,wand,text,zoom,hand,reader,cross", tools.join());
   check("the old buttons are gone (Contrast, Threshold, Selections, the lookup table, the zoom, Axes, Channels, Matrix)", await w.locator("[data-mxbc],[data-mxth],[data-mxrm],[data-mxlut],[data-mxz],[data-mxax],[data-mxch],[data-mxmenu]").count() === 0);
@@ -57,13 +58,14 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
 
   // Each menu's own items, in Fiji's order
   const want = {
-    file: ["New matrix…", "Open a picture…", "Save as", "Delete this matrix…"],
-    edit: ["Undo", "Copy", "Selection", "Options"],
-    image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Lookup tables", "Axes, colour bar and grid", "Results on the image"],
+    file: ["New project", "New matrix…", "Open picture…", "Import…", "Import folder…", "Open project…", "Save project…", "Save a copy…", "Save image as", "Delete matrix…", "Preferences…"],
+    edit: ["Undo", "Redo", "Undo list…", "Copy", "Selection", "Wand settings…"],
+    image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Lookup tables", "Plot as graph", "Axes and colour bar", "Show results"],
     process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"],
-    analyze: ["Measure", "Analyze particles…", "Summarize", "Distribution…", "Label", "Clear results", "Set measurements…", "Set scale…", "Calibrate…", "Histogram", "Plot profile", "Surface plot", "Gels", "Tools", "Objective test…", "Measure a region…", "Profile across a width…", "Spots…", "Shift between scans…"] };
+    analyze: ["Measure", "Analyze particles…", "Summarize", "Distribution…", "Label", "Clear results", "Set measurements…", "Set scale…", "Calibrate…", "Histogram", "Plot profile", "Surface plot", "Gels", "Tools"],
+    plugins: ["Tracking"], confocal: ["Objective test…", "Fit spots…", "Detect spots…", "Measure with errors…", "Profile with errors…", "Scan shift…"] };
   for (const k of Object.keys(want)) {
-    await openPath(p, bid, k, []); const got = (await labelsNow(p)).map(x => /^Undo\b/.test(x.l) ? "Undo" : x.l); await shut(p);   // Undo names the step, as the toolbar's
+    await openPath(p, bid, k, []); const got = (await labelsNow(p)).map(x => /^(Undo|Redo)\b(?! list)/.test(x.l) ? x.l.slice(0, 4) : x.l); await shut(p);   // Undo names the step, as the toolbar's
     check(`${k[0].toUpperCase() + k.slice(1)}: ${want[k].join(", ")}`, got.join("|") === want[k].join("|"), got.join("|"));
   }
   await openPath(p, bid, "process", ["Filters"]); const flt = (await labelsNow(p)).map(x => x.l); await shut(p);
@@ -91,8 +93,8 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   const n0 = await read(p, () => anaList().length);
   await item(p, bid, "process", "FFT", "FFT");
   check("Process › FFT › FFT makes the power spectrum", await read(p, () => anaList().some(a => a.kind === "ijfft")), n0);
-  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }).catch(() => null), item(p, bid, "file", "Save as", "TIFF (.tif)")]);
-  check("File › Save as › TIFF (.tif) writes the TIFF ImageJ opens", dl && /\.tif$/.test(dl.suggestedFilename()), dl && dl.suggestedFilename());
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }).catch(() => null), item(p, bid, "file", "Save image as", "TIFF (.tif)")]);
+  check("File › Save image as › TIFF (.tif) writes the TIFF ImageJ opens", dl && /\.tif$/.test(dl.suggestedFilename()), dl && dl.suggestedFilename());
   await item(p, bid, "analyze", "Surface plot");
   check("Analyze › Surface plot: a 3D surface on a graph of its own", await read(p, () => P().graphs.some(g => g.plot && g.plot.layout === "3d" && g.plot.mat)));
 
@@ -106,12 +108,11 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   await item(p, bid, "image", "Adjust", "Threshold…");
   await img.focus(); await p.keyboard.press("Shift+T"); await W(p, 300); check("Shift+T, Threshold", await vis(p, bid, ".mxth"));
 
-  // The old places' commands are found in Data › Matrix
-  await toFront(p, bid);
+  // One home a command: Kurve's own menus make and open matrices, the scan's own hold what is done to one
+  await p.locator(".tk", { hasText: "Worksheet" }).first().click(); await W(p, 500);
   await p.click(`.titlebar .mb[data-menu="data"]`); await W(p, 250); await itemOf(p, "Matrix").hover(); await W(p, 400);
   const dm = (await labelsNow(p)).map(x => x.l); await shut(p);
-  const old = ["Lookup table", "Brightness and contrast", "Threshold", "Tools", "Gels", "Channels", "Axes, colour bar and grid", "Save the image as PNG", "Process", "Analyze particles…", "Spots…", "ImageJ"];
-  check("Data › Matrix still has what the old buttons did (Kurve's order)", old.every(l => dm.includes(l)), old.filter(l => !dm.includes(l)).join(", "));
+  check("Data › Matrix makes and opens matrices, nothing else", dm.join("|") === "New matrix…|From columns…|From XYZ points…|From picture…|Open", dm.join("|"));
 }, { timeout: 300000 });
 
 // Every item of the six menus, clicked once: dealt out over four pages side by side, each on a scan of its own
@@ -125,7 +126,9 @@ await Promise.all(Array.from({ length: PARTS }, (_, part) => page(`Every item of
     await toFront(p, bid); await openPath(p, bid, k, path); const its = await labelsNow(p); await shut(p);
     for (const it of its) { if (it.dis) continue; if (it.sub) { if (path.length < 3) await walk(k, path.concat([it.l])); } else leaves.push([k, ...path, it.l]); }
   }
-  for (const k of ["file", "edit", "image", "process", "analyze", "plugins"]) await walk(k, []);
+  for (const k of ["file", "edit", "image", "process", "analyze", "plugins", "confocal"]) await walk(k, []);
+  const ours = /^(New project|Import…|Import folder…|Open project…|Save project…|Save a copy…|Preferences…)$/;   // the project's, the same in both bars: menus.mjs, file-drive and import.mjs click them
+  for (let i = leaves.length - 1; i >= 0; i--) if (leaves[i][0] === "file" && ours.test(leaves[i][1])) leaves.splice(i, 1);
   // Clicked last: Undo, which takes the threshold away, and Add slice, which shows the new, empty slice (as ImageJ does), where the commands on whole numbers are disabled
   const late = L => L.at(-1) === "Add slice" ? 2 : /^Undo\b/.test(L.at(-1)) ? 1 : 0;
   const mine = leaves.filter((L, i) => i % PARTS === part).sort((a, b) => late(a) - late(b)), ran = [], failed = [];
@@ -154,7 +157,7 @@ await page("At 390 px the bar wraps and nothing goes past the screen", async p =
   await pickFiles(p, [NV]); await W(p, 1500);
   const bid = await scanBid(p); const r = await barRows(p, bid);
   check("nothing past the bar's edge", !r.over, JSON.stringify(r));
-  await win(p, bid).locator('[data-mxm="process"]').click(); await W(p, 300);
+  await p.locator('.titlebar .mb[data-menu="process"]').click(); await W(p, 300);
   const box = await lastMenu(p).boundingBox(); await shut(p);
   check("its Process menu fits the screen", box && box.x >= 0 && box.x + box.width <= 391, JSON.stringify(box));
 }, { vw: { width: 390, height: 800 } });
