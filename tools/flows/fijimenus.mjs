@@ -63,7 +63,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
     image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Lookup tables", "Plot as graph", "Axes and colour bar", "Show results"],
     process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"],
     analyze: ["Measure", "Analyze particles…", "Summarize", "Distribution…", "Label", "Clear results", "Set measurements…", "Set scale…", "Calibrate…", "Histogram", "Plot profile", "Surface plot", "Gels", "Tools"],
-    plugins: ["Tracking"], confocal: ["Objective test…", "Fit spots…", "Detect spots…", "Measure with errors…", "Profile with errors…", "Scan shift…"] };
+    plugins: ["Registration", "Tracking"], confocal: ["Objective test…", "Fit spots…", "Detect spots…", "Measure with errors…", "Profile with errors…", "Scan shift…"] };
   for (const k of Object.keys(want)) {
     await openPath(p, bid, k, []); const got = (await labelsNow(p)).map(x => /^(Undo|Redo)\b(?! list)/.test(x.l) ? x.l.slice(0, 4) : x.l); await shut(p);   // Undo names the step, as the toolbar's
     check(`${k[0].toUpperCase() + k.slice(1)}: ${want[k].join(", ")}`, got.join("|") === want[k].join("|"), got.join("|"));
