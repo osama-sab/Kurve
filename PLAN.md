@@ -43,9 +43,13 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Changes, newest first
 
+### 26.12
+
+- **What six real qudi scans of NV centres changed.** They were not read at all: an older qudi writes its header differently, and gives the crosshair's place where one expects the scan's. They are read now, and an image whose file does not say where it was says so. The spot detector finds the bright spot in all six; the structure moved by up to 2 µm between them, so following spots from scan to scan comes next, with a typed spot size for *Every emitter*, which fails on such scans. Also put right: an emitter far past saturation could be given up in *Power*. [Read](ux/spec/FIJI_SPEC.md#f8) · [Read (the older files)](ux/spec/QUDI_SPEC.md#q1-older) · [Read (the reasons)](DESIGN.md#2026-12-26-a-scan-whose-file-does-not-say-where-it-was-qudi_spec-an-older-qudis-files) · Diff (this commit)
+
 ### 25.12
 
-- **Spots found by their size, as Fiji's TrackMate does.** On a scan that glows by itself (a tip, a waveguide, a pillar) the bright places are found by how large they are, whatever they lie on: each one's place and its height above what lies under it, with errors, ringed on the image. Under *Plugins*, a new menu of the image window, where Fiji has it. Tried on a real qudi scan, on which Kurve's emitter table finds one emitter 6 µm wide. [Read](ux/spec/FIJI_SPEC.md#f8a-done) · [Read (the reasons)](DESIGN.md#2026-12-25-spots-of-a-size-on-a-glow-fiji_spec-f8a) · Diff (this commit)
+- **Spots found by their size, as Fiji's TrackMate does.** On a scan that glows by itself (a tip, a waveguide, a pillar) the bright places are found by how large they are, whatever they lie on: each one's place and its height above what lies under it, with errors, ringed on the image. Under *Plugins*, a new menu of the image window, where Fiji has it. Tried on a real qudi scan, on which Kurve's emitter table finds one emitter 6 µm wide. [Read](ux/spec/FIJI_SPEC.md#f8a-done) · [Read (the reasons)](DESIGN.md#2026-12-25-spots-of-a-size-on-a-glow-fiji_spec-f8a) · [Diff](https://github.com/osama-sab/Kurve/commit/fc510855d3dd48e3366d7cbd94a671f2dae1d8bc#diff-2b6ee171f6655f6ed6917ead181a8347f75cc6345839fcd05619179c5ae29a2d)
 
 - **Fiji's plugins chosen for NV scans** (your request of 25.12). Four, in this order: spots by their size on an uneven glow (TrackMate's detector), the same spots from scan to scan (its linking, with StackReg), Auto Local Threshold, Coloc 2. They are written from the published methods and not from the plugins' code, which is under the GPL. [Read](ux/spec/FIJI_SPEC.md#f8) · [Read (the decisions)](ux/spec/FIJI_SPEC.md#3-decisions) · [Diff](https://github.com/osama-sab/Kurve/commit/8d65dbc891c112d00951c33e5087b56b00853f95#diff-2b6ee171f6655f6ed6917ead181a8347f75cc6345839fcd05619179c5ae29a2d)
 

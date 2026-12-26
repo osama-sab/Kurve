@@ -707,6 +707,8 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
     }
     if (w.meta) check(`${tag}: every header field kept as written`, Object.entries(w.meta).every(([k, v]) => q.meta[k] === v), JSON.stringify(Object.entries(w.meta).filter(([k, v]) => q.meta[k] !== v).slice(0, 2).map(([k, v]) => [k, v, q.meta[k]])));
   }
+  { const old = cases.filter(c => c.want.placed === false); check("qudi: an older header (ranges and the crosshair's offset, no first and last position): the image says it is not placed, the others do not", old.length === 1 && cases.filter(c => c.gen === "classic" && c.want.kind === "matrix").every(c => (P.qudiFile(readFileSync(join(dir, c.file), "utf8"), c.file).placed === false) === (c.want.placed === false)));
+    const t = readFileSync(join(dir, old[0].file), "utf8"); check("qudi: an older image without its Y range is refused in words", /lacks the image's X or Y range/.test((P.qudiFile(t.replace(/#Y image range.*\n/, ""), "a.dat") || {}).fail || "")); }
   // refusals and what is not qudi's
   const img = readFileSync(join(dir, cases.find(c => c.gen === "classic" && c.want.kind === "matrix").file), "utf8");
   check("qudi: a classic image whose header lost its Y range is refused in words", /lacks the image's X or Y range/.test((P.qudiFile(img.replace(/#Y image min: .*\n/, ""), "a.dat") || {}).fail || ""));

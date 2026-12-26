@@ -176,8 +176,17 @@ between the pillars is dark: 84 found, 64 counted, typically 0.39 × 0.36 µm wi
 20 counts a second and these values do not, so the map was averaged or smoothed before it was published, and the errors from shot noise are too large there. The authors' own list of each pillar's brightest count rate was not made from this map (its largest is above
 anything in it), so it could not be compared.
 
-*Looked for and not had*: qudi's own files of NV centres. Zenodo's datasets about NV centres and diamond (119 found by fifteen searches, their zips read by name) hold none in qudi's format.
-The University of Warwick's qudi scans of laser-written NV arrays are on Figshare, whose files this session cannot fetch.
+**Six qudi scans of NV centres** (26.12), from [a published project on NV magnetometry](https://github.com/LeaCasse/nv-center-magnetometry); it gives no licence, so its files are
+read here and not kept. One structure, a few µm wide with glowing edges and one bright spot inside, scanned six times within an hour and a half of 27.4.2022 through different fibres and
+filters, 15 µm wide at 5 ms a cell. What they showed:
+
+- *Kurve could not read them.* An older qudi writes the header differently ([QUDI_SPEC](QUDI_SPEC.md#q1-older)). Put right the same day.
+- The detector finds the spot inside in all six, among the four highest of 4 to 26 spots, on backgrounds of 600 to 49 000 counts a second, one of them with jumps between lines.
+- The spot lies at y 20.0 µm in one scan and 21.9 in another while the scans cover the same place: the structure drifted by up to 2 µm. That is what F.8b is for, and these are its first real test.
+- *Every emitter* is no use there: it takes the spots to be 1.6 to 5 µm wide and needs up to 67 s a scan. It should be able to take a spot's size as typed and start from this detector's places
+  (to come with F.8b).
+
+*Looked for and not had*: such files with a licence. Zenodo's datasets about NV centres and diamond (119 found by fifteen searches, their zips read by name) hold none in qudi's format.
 
 ## 5. The order <a id="5-order"></a>
 

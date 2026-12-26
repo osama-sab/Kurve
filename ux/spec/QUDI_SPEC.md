@@ -311,3 +311,14 @@ itself was not run (see Q.2).
 
 **Not in it** (asked for when wanted). Analyze Particles and thresholds, filters on images (Gaussian
 blur, background subtraction), stacks (a z-series), colour images, ImageJ's ROI files.
+
+## An older qudi's files (26.12) <a id="q1-older"></a>
+
+Six scans published from 2022 were not recognised: their header has `X offset (m)` and `X image range (m)` (and Y's), and no first and last position. The offset is not the scan's middle: beside the
+positions of the data files saved with them it is 0.01 to 1.3 µm off it, and differs from scan to scan while all six cover the same place, so it is where the crosshair stood. So:
+
+- the data file gives the positions, as any other's;
+- the image file alone gives the scan's size and values: X and Y start at 0, named *x from the scan's edge*, and the message says the file does not know the place and that its `_data.dat` does;
+- imported together, the image takes the data file's first position and its own header's range (the data file rounds positions to seven digits, which leaves a grid not quite even).
+
+`tools/ref/qudi_fixtures.py` writes such a pair; `tools/flows/oldqudi.mjs` is the story. A depth scan of that age has not been seen: its header is read by the same rule with Z.

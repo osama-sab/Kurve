@@ -1214,7 +1214,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   sheets [{channel, zname, zunit, z}]}` (the grid from its own x, y, z columns, z a sheet where it varies) or `{table, why}`;
   `qudiIqo(all, name)` qudi-iqo-modules' `TextDataStorage` file: `[General]`/`[Metadata]` with Python reprs, the axes' min, max
   and resolution, a line an X turned into columns, `back` from the name, NaN pixels empty; a 1D scan `{kind:"curve", x {a, b, n},
-  y}`; `{fail}` in words: a header without its ranges, data not a matrix, axes that do not make the data, 3D). The page (before
+  y}`; `{fail}` in words: a header without its ranges, data not a matrix, axes that do not make the data, 3D). An older qudi's header (26.12: `X offset (m)`, the crosshair's place, and `X image range (m)`, no first and last) gives an image
+  `placed: false`, X and Y from 0 at the scan's edge; `qudiTake` puts it where its data file's positions are when both are imported, else its message says so. The page (before
   the matrix commands): `qudiTake(list, {plot})` (files `[{name, text, q}]` grouped by generation, stamp and scan into books, a
   sheet a channel by `matSheetNew` with `meta {File, …}` and `matRecord`, images first, a data file's channels only where no image
   gave them; `matSaveNew` one undo step and log line; the first book's window, a toast with *Plot it*, or `plotMatrix` when dropped
@@ -4784,6 +4785,7 @@ back; each fit of an area drawn by hand, the dialogs showing what they make as i
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
 `sizespots.mjs` spots of a size (FIJI_SPEC F.8a: a real qudi scan that glows, Plugins › Tracking, the size and the pixel time read, a size and a word refused, a height asked for, the rings, the positions plotted, a cell typed over
 followed and undone, a reload; the simulated NV scan's emitters where they were put; the dialog and the bar at 1024 and 390 px).
+`oldqudi.mjs` an older qudi's image opened alone and with its data file.
 `compare.mjs` two objectives compared (OBJECTIVE_SPEC §9: the NV scan beside a sharper, brighter one of the same place moved, the differences and their intervals, the same emitters one by one, each scan's own NA typed, an emitter left out in
 the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
 `asymmetry.mjs` the asymmetry along the axis (OBJECTIVE_SPEC §11: a depth scan with 0.6 radians of spherical aberration, five emitters each found once, the averages, the list, the averaged spot against what the scan was made with, one emitter's line, the copies, undo, a
@@ -6132,6 +6134,7 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   the gap, and it needed 245. The limit is 1000 rounds, and a fit that reaches it says it did not settle. A limit on rounds is
   set from the slowest case measured, not from the typical one.
 - **A disagreement is replayed before it is explained.** The random check crashed on a case where Kurve said there is no curve; a likely story (heights flat at every power) was true of other cases and not of this one. The same draw run again showed emitters far past saturation given up; measured on the app's own path a first repair cured one of three; the rounds looked at one by one showed the cause (a spot flat on top found as two, its second half taken off as a neighbour's light).
+- **A reader tested on files one writes oneself reads one's own files.** qudi's files were written for the tests from qudi's source as it is now; the first files of its users, four years old, had another header and none was read.
 - **A method tested on made scans is tested on what was thought of.** Every emitter's finder was right on hundreds of simulated scans, all of them dark between the spots; the first real scan glowed. A real file is tried before a method is called done, and the simulations then take what it showed.
 - **Two implementations agreeing is not a reference.** The fixture's "Gander, Golub and Strebel's ellipse" had two of its eight
   points transposed; Kurve, SciPy's least squares and its ODR all agreed on the ellipse through the wrong points, and only the
@@ -7171,7 +7174,7 @@ before building found that heights fitted plainly put the saturation power 47 % 
 
 Then, 25.12, the user's request: *Fiji plugins, take example files for qudi scans that involve nv centers to compare them*. Four chosen for such scans (FIJI_SPEC F.8, its decisions 6, 8 and 9): spots by their size (TrackMate's detector), the same spots
 from scan to scan, Auto Local Threshold, Coloc 2; written from the published methods, as the plugins are GPL. The first real scan found (Apache-2.0, kept in `tools/ref/qudi/real/`) glows by itself: the emitter table, tested only on dark fields, finds one emitter
-6 µm wide there. On published nanopillars with NV centres (CC BY 4.0, a piece kept) both find the array. F.8a done the same day; reading its peak by a parabola, as is usual, was up to 0.07 of a cell off, so it is read between the cells. `tools/flows/sizespots.mjs` the story.
+6 µm wide there. On published nanopillars with NV centres (CC BY 4.0, a piece kept) both find the array. Six qudi scans of one NV structure (published with no licence, so not kept) then showed that an older qudi's files were not read at all (put right 26.12) and that the structure drifts by 2 µm between scans, F.8b's case. F.8a done the same day; reading its peak by a parabola, as is usual, was up to 0.07 of a cell off, so it is read between the cells. `tools/flows/sizespots.mjs` the story.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -7691,7 +7694,7 @@ user's choice; the objective test after FIJI_SPEC.
   neighbours, no sums over a row); a matrix's graph draws it alone (no curves beside it, no readers, no cuts of it as a
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
 - Spots of a size (F.8a): one size at a time, places and heights only (no width: a fit's flat background is wrong on a glow); TrackMate itself was never run beside it; the objective test's *Every emitter* and Spots still take the
-  background as flat and dark, and on a glowing scan the first finds the glow (one emitter 6 µm wide on the real scan)
+  background as flat and dark, and on a glowing scan the first finds the glow (one emitter 6 µm wide on the real scan) and can take a minute
 - Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
   Image no Type, Show Info or Overlay (nor Flatten: texts, bars and grids stay over the values);
   Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's eleven and Kurve's two

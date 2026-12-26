@@ -3073,6 +3073,11 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-26: a scan whose file does not say where it was (QUDI_SPEC, an older qudi's files)
+
+- **A size without a place is shown as that.** The header's offset looks like the scan's place and is not. Numbering X from it would have put every emitter up to 1.3 µm off with nothing on the screen to say so. X and Y start
+  at the scan's edge, their names say *from the scan's edge*, and the message names the file that knows.
+
 ### 2026-12-25: spots of a size, on a glow (FIJI_SPEC F.8a)
 
 - **A Plugins menu with one thing in it.** People who know Fiji look for TrackMate under Plugins › Tracking. The command is there, and also
