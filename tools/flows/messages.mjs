@@ -10,7 +10,7 @@ const NVN = "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", NV = [NVN, readFi
 const { page, check, done } = await start(), J = JSON.stringify;
 const bar = p => read(p, () => { const seen = [...document.querySelectorAll("#sbSubj, #sbMsg, #hint, #readout, #sbPts, #sbFit, #status")].filter(e => e.getClientRects().length && e.innerText.trim()); return seen.map(e => [e.id, e.innerText.replace(/\s+/g, " ").trim()]); });
 const got = (b, id) => (b.find(e => e[0] === id) || [])[1] || "";
-const toast = p => read(p, () => { const t = document.querySelector("#toast"), k = document.querySelector("#taskbar"); if (!t || t.hidden) return null; const r = t.getBoundingClientRect(), q = k.getBoundingClientRect(); return { text: document.querySelector("#toastMsg").textContent, over: r.bottom > q.top, lines: Math.round(document.querySelector("#toastMsg").getBoundingClientRect().height / 20) }; });
+const toast = p => read(p, () => { const t = document.querySelector("#toast"), k = document.querySelector(".statusbar"); if (!t || t.hidden) return null; const r = t.getBoundingClientRect(), q = k.getBoundingClientRect(); return { text: document.querySelector("#toastMsg").textContent, over: r.bottom > q.top, lines: Math.round(document.querySelector("#toastMsg").getBoundingClientRect().height / 20) }; });
 const settle = async p => { await p.mouse.move(700, 8); await W(p, 200); };
 
 await page("A fit, a hidden column, a locked value: what is said, and where", async p => {
@@ -18,7 +18,7 @@ await page("A fit, a hidden column, a locked value: what is said, and where", as
   let b = await bar(p); check("a file opened: said in the status bar, in one line", /^lived-in\.kurve: /.test(got(b, "sbMsg")) && got(b, "sbMsg").length <= 60, J(b));
   check("the status bar's places: what is worked on, the message, the reading, saved", b.map(e => e[0]).join() === "sbSubj,sbMsg,sbPts,status" && got(b, "status") === "Saved", J(b));
   // the pointer over a graph, and away
-  await p.locator(".tk", { hasText: "Graphs" }).first().click(); await W(p, 300); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await W(p, 700);
+  await p.locator("#tabs .tk[data-tk]:not([hidden])", { hasText: "Graph 1" }).first().click(); await W(p, 700);
   const g = await p.locator("#plot").boundingBox(); await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await W(p, 250); b = await bar(p);
   check("over the graph the reading is the pointer's place, alone", /^x .* y /.test(got(b, "readout")) && !got(b, "sbPts"), J(b)); await settle(p); b = await bar(p); check("away from it, how many points", /points/.test(got(b, "sbPts")) && !got(b, "readout"), J(b));
   // a fit
@@ -32,12 +32,12 @@ await page("A fit, a hidden column, a locked value: what is said, and where", as
   const empty = (await p.locator("#w-disc .nothing").innerText()).trim(); check(`the Discussion with nothing in it: one line (“${empty}”)`, empty.length <= 80 && !/\n/.test(empty), empty);
 });
 
-await page("Refused, and why: one line above the taskbar", async p => {
+await page("Refused, and why: one line above the status bar", async p => {
   const cell = async (r, c) => { const q = await p.locator(`#ws td[data-r="${r}"][data-ci="${c}"]`).first().boundingBox(); await p.mouse.click(q.x + q.width / 2, q.y + q.height / 2); await W(p, 80); };
   await cell(0, 0); for (const v of ["1", "2", "3"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); } await cell(0, 1); for (const v of ["4", "5", "6"]) { await p.keyboard.type(v); await p.keyboard.press("Enter"); } await W(p, 900);
   await p.locator("#wsLockBtn").click(); await W(p, 300); let b = await bar(p); check("the lock: Original data locked", got(b, "sbMsg").replace(/ Undo$/, "") === "Original data locked", J(b));
   await cell(0, 1); await p.keyboard.press("Shift+ArrowDown"); await p.keyboard.press("Delete"); await W(p, 300); let t = await toast(p);
-  check("Delete on locked values: why, and the ways round, in 100 characters", t && /^Original data is locked\. /.test(t.text) && t.text.length <= 100, J(t)); check("…clear of the taskbar", t && !t.over, J(t));
+  check("Delete on locked values: why, and the ways round, in 100 characters", t && /^Original data is locked\. /.test(t.text) && t.text.length <= 100, J(t)); check("…clear of the status bar", t && !t.over, J(t));
   b = await bar(p); check("the cells selected are the reading", /^B1:B2/.test(got(b, "readout")) && !got(b, "sbPts"), J(b));
   // the message still up, a scan opened: what is said next takes its place whole, and the reading is the scan's
   check("the message is still up", !!(await toast(p))); await pickFiles(p, [NV]); await W(p, 1300); b = await bar(p);
@@ -45,9 +45,9 @@ await page("Refused, and why: one line above the taskbar", async p => {
   check("with the scan in front the reading is its cells, not the sheet's", !got(b, "readout") && got(b, "sbPts") === "64 × 64 cells", J(b));
 });
 
-await page("Two graphs in a narrow window keep their names", async p => {
+await page("The tabs show whole names", async p => {
   await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900);
-  const cut = await read(p, () => [...document.querySelectorAll(".win.gwin")].filter(w => w.getClientRects().length && !w.hidden).map(w => { const t = w.querySelector(".win-t"); return [w.getBoundingClientRect().width | 0, t.textContent, t.scrollWidth - t.clientWidth]; }));
-  check("every graph window on the desk shows its whole name", cut.length > 1 && cut.every(c => c[2] <= 1), J(cut));
+  const cut = await read(p, () => [...document.querySelectorAll("#tabs .tk[data-tk]:not([hidden])")].filter(t => t.getClientRects().length).map(t => { const n = t.querySelector(".tkn"); return [t.getBoundingClientRect().width | 0, n.textContent, n.scrollWidth - n.clientWidth]; }));
+  check("every tab shows its document's whole name", cut.length > 4 && cut.every(c => c[2] <= 1), J(cut));
 }, { vw: { width: 1440, height: 900 } });
 await done();

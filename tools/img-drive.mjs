@@ -26,6 +26,7 @@ async function page(fn, opt = {}) {
   // the image's own geometry is measured here with the axes and colour bar switched off, as ImageJ shows an image (they are on
   // by default since 17.12, and tools/flows/scan.mjs and review-drive's 08.12 check them)
   await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); localStorage.setItem("kurve.pref.anim", "false"); localStorage.setItem("kurve.mxaxes", JSON.stringify({ ax: false, bar: false, grid: false })); } catch (e) {} });
+  await p.addInitScript(() => { try { if (!localStorage.getItem("kurve.layout")) localStorage.setItem("kurve.layout", JSON.stringify({ v: 3, mode: "float", wins: {}, z: 10, dockOrder: [] })); } catch (e) {} });   // the floating desk (Window › Layout): these checks size their windows themselves
   await p.goto(URL); await ready(p); await p.evaluate(() => { prefSet("anim", false); applyAnim(); });
   try { await Promise.race([fn(p, ctx), new Promise((_, rej) => setTimeout(() => rej(new Error("timed out: the page hung")), 240000))]); }
   catch (e) { check(opt.name + ": ran", false, e.message); }

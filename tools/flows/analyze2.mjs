@@ -93,7 +93,7 @@ await page("Boxes counted, a graph read off a picture, coordinates saved, two im
 
   // two images in step
   const o = await read(p, () => P().mats.length); await front(p, b); await cmd(p, b, "process", "Smooth"); await W(p, 700); const sm = (await all(p)).filter(q => q.ana).pop(); check("a second image in the same units", (await read(p, () => P().mats.length)) === o + 1);
-  await front(p, b); await cmd(p, b, "analyze", "Tools", "Synchronize windows"); await W(p, 300); const st = bid => read(p, bid => { const t = S.mxs[S.pid + ":" + bid]; return [t.mag, t.cx, t.cy, t.synPt]; }, bid);
+  await front(p, b); await menu(p, "window", "Layout", "Side by side"); await front(p, b); await cmd(p, b, "analyze", "Tools", "Synchronize windows"); await W(p, 300); const st = bid => read(p, bid => { const t = S.mxs[S.pid + ":" + bid]; return [t.mag, t.cx, t.cy, t.synPt]; }, bid);
   await img.press("+"); await img.press("+"); await W(p, 300); const A = await st(b), B = await st(sm.bid); check("zoomed on one, the other shows the same part at the same size", near(A[0], B[0], 1e-9) && near(A[1], B[1], 1e-6) && near(A[2], B[2], 1e-6), J([A, B]));
   { const q = await at(p, b, 30, 30); await p.mouse.move(q[0], q[1]); await W(p, 250); } const C = await st(sm.bid); check("the place under the pointer is marked and read on the other", C[3] && near(C[3][0], X[30], 1e-2) && /row 31, column 31/.test(await win(p, sm.bid).locator(".mxread").innerText()), J([C[3], await win(p, sm.bid).locator(".mxread").innerText()]));
   await front(p, b); await cmd(p, b, "analyze", "Tools", "Synchronize windows"); await img.press("+"); await W(p, 200); check("switched off, each goes its own way", (await st(b))[0] !== (await st(sm.bid))[0]);

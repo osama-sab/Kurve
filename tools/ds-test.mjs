@@ -34,6 +34,7 @@ async function page(fn, opt = {}) {
   p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await p.route(/fonts\.(googleapis|gstatic)\.com|jsdelivr/, r => r.abort());
   await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); localStorage.setItem("kurve.pref.anim", "false"); } catch (e) {} });
+  if (opt.float) await p.addInitScript(() => { try { if (!localStorage.getItem("kurve.layout")) localStorage.setItem("kurve.layout", JSON.stringify({ v: 3, mode: "float", wins: {}, z: 10, dockOrder: [] })); } catch (e) {} });   // the floating desk (Window › Layout)
   await p.goto(URL); await ready(p);
   await p.evaluate(() => { prefSet("anim", false); applyAnim(); });
   const T = opt.timeout || 60000;
@@ -105,7 +106,19 @@ await page(async p => {
   // The formatted editor keeps the browser's own superscript, which its x² button reads.
   const va = await p.evaluate(() => { const d = document.createElement("div"); d.className = "ned"; d.innerHTML = "a<sup>2</sup>"; document.body.appendChild(d); const v = getComputedStyle(d.querySelector("sup")).verticalAlign; d.remove(); return v; });
   check("the formatted editor's superscripts keep vertical-align: super", va === "super", va);
-}, { name: "frame" });
+}, { float: true, name: "frame" });
+// The frame with the documents as tabs (FRAME_SPEC §6): one row over each pane, no taskbar, no title bars.
+await page(async p => {
+  await raman(p); await p.evaluate(() => openWin("sheet")); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const st = document.querySelector("#tabs .tabstrip"), fr = document.querySelector("#tabs .tk.front"), cs = getComputedStyle, w = document.querySelector(".win.tabbed:not([hidden])");
+    return { h: st && st.offsetHeight, bar: $("#taskbar").offsetHeight, frontBg: fr && cs(fr).backgroundColor, panel: cs($(".win.tabbed")).backgroundColor, chrome: cs(st).backgroundColor, tips: [...document.querySelectorAll("#tabs .tk[data-tk]")].map(b => b.title), names: [...document.querySelectorAll("#tabs .tkn")].map(b => b.textContent), radius: cs(w).borderTopLeftRadius,
+      btn: [...document.querySelectorAll(".win.tabbed:not([hidden]) > .win-h .tb")].filter(b => b.offsetParent).map(b => b.title), x: [...document.querySelectorAll("#tabs .tkx")].map(b => b.getAttribute("aria-label")) }; });
+  check("a row of tabs 36 px high, and no taskbar", r.h === 36 && r.bar === 0, JSON.stringify([r.h, r.bar]));
+  check("the tab worked on is a key in the panel's colour on the chrome, not filled with the accent", r.frontBg === r.panel && r.frontBg !== r.chrome, JSON.stringify([r.frontBg, r.panel, r.chrome]));
+  check("tabs are named by their tooltip: the name, and where it is", r.tips.length === 2 && r.tips.every((t, i) => t.startsWith(r.names[i]) && !/click|:/.test(t)), r.tips);
+  check("the buttons at the row's end are named, each × says what it closes", r.btn.every(t => /^(Combine|Graph options|Move to new window \(Ctrl\+Shift\+D\)|Help \(F1\)|The whole area)$/.test(t)) && r.x.every(t => /^Close ./.test(t)), JSON.stringify([r.btn, r.x]));
+  check("a pane has straight corners", r.radius === "0px", r.radius);
+}, { name: "tabs" });
 await page(async p => {
   await raman(p);
   const g = await p.evaluate(() => getComputedStyle(document.querySelector(".win")).borderTopLeftRadius);
@@ -113,7 +126,7 @@ await page(async p => {
   await p.evaluate(() => applyStyle("graphite")); await p.waitForTimeout(200);
   const gg = await p.evaluate(() => getComputedStyle(document.querySelector(".win")).borderTopLeftRadius);
   check("and to 9 px in Graphite", gg === "9px", gg);
-}, { name: "windows" });
+}, { name: "windows", float: true });
 
 console.log("Slice 2: menus in the order of the work");
 await page(async p => {

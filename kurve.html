@@ -2451,6 +2451,7 @@ select:not([multiple]):not([size]){width:auto;max-width:100%}
 .taskbar .tkacts{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--rule-2);border-radius:var(--r);background:color-mix(in srgb,var(--panel) 50%,transparent);flex:0 0 auto}
 /* Documents as tabs (FRAME_SPEC §6): a pane's row is its tabs over the left of its document's title bar, whose buttons are its right end. */
 body.tabdesk .taskbar{display:none}
+body.tabdesk .toast{bottom:36px}
 .win.tabbed{border:0;border-radius:0;box-shadow:none}
 .win.tabbed>.win-rz{display:none}
 .win.tabbed>.win-h,.win.tabbed.active>.win-h{height:36px;background:var(--chrome);color:var(--ink);border-bottom:1px solid var(--rule);padding:0 var(--sp-2)}
@@ -31653,8 +31654,8 @@ function mxLutItems(sid){ const s=matOf(sid); if(!s) return []; const d=matDispO
 const mxFocusEl=id=>{ const el=$("#w-"+id); return el?el.querySelector(mxSt(mxBid(id)).view==="cells"?".mxgrid":".mximg"):null; };
 function syncMatWins(){ const books=matBooks(), want=new Set(books.map(b=>mxWinId(b.id)));
   Object.keys(WINS).forEach(k=>{ if(WINS[k].mx&&!want.has(k)){ const el=$("#w-"+k); if(WINS[k].pan) Object.values(WINS[k].pan).forEach(q=>q.remove()); if(el) el.remove(); delete WINS[k]; } });
-  let made=false;
-  books.forEach((b,i)=>{ const id=mxWinId(b.id);
+  let made=false; const fresh=books.filter(b=>!WINS[mxWinId(b.id)]).length;
+  books.forEach((b,i)=>{ const id=mxWinId(b.id), had=!!(LAYOUT.wins&&LAYOUT.wins[id]);
     if(!WINS[id]){ WINS[id]={title:b.name,icon:"grid",def:[0.03+(i%6)*0.03,0.03+(i%6)*0.03,0.68,0.88],open:false,mx:b.id};
       const prev=[...document.querySelectorAll(".win.mxwin,.win.wswin")].pop()||$("#w-sheet");
       prev.insertAdjacentHTML("afterend",`<section class="win mxwin" id="w-${id}" data-win="${id}" aria-label="${esc(b.name)}"><header class="win-h">${ICON("grid","sm")}<h2 class="win-t">${esc(b.name)}</h2><span class="win-sub"></span><span class="mxmagt" title="The magnification, as ImageJ gives it in an image's title (Image › Zoom; + and −, 0 to fit)"></span><span class="sp"></span></header><div class="win-b mx-b">
@@ -31665,7 +31666,9 @@ function syncMatWins(){ const books=matBooks(), want=new Set(books.map(b=>mxWinI
         <div class="mxgrid" tabindex="0" role="grid" aria-label="The matrix's values"><div class="mxview"></div><div class="mxsp"></div></div>
         <div class="mxtabw"><div class="wstabs mxtabs" role="tablist" aria-label="Matrix sheets"></div><div class="seg mini mxview-sw" role="group" aria-label="View"><button data-mxv="img" aria-pressed="true" title="As an image: each cell at its true shape">Image</button><button data-mxv="cells" aria-pressed="false" title="As cells: read and type values">Cells</button></div></div>
         <div class="mxfoot"><span class="mxsize"></span><span class="mxstate"></span><span class="mxsel"></span></div></div></section>`);
-      const el=$("#w-"+id); WINS[id].pan={}; MX_PANES.forEach(k=>{ WINS[id].pan[k]=el.querySelector("."+k); }); wireWin(el); wireMx(el,id); winState(id); made=true; }
+      const el=$("#w-"+id); WINS[id].pan={}; MX_PANES.forEach(k=>{ WINS[id].pan[k]=el.querySelector("."+k); }); wireWin(el); wireMx(el,id); const st=winState(id); made=true;
+      // One that a command made beside its result has its tab, behind the others, until it is opened.
+      if(!had&&tabMode()&&TAB.pid===S.pid&&fresh<=TAB_MANY){ st.open=true; st.z=1; } }
     if(WINS[id].title!==b.name){ WINS[id].title=b.name; const el=$("#w-"+id); if(el){ el.querySelector(".win-t").textContent=b.name; el.setAttribute("aria-label",b.name); } } });
   if(made) applyWins(); if(books.length) matFpEnsure(); }
 /* The one side panel (FRAME_SPEC U.2): a scan's panels (the objective test, the reader, brightness and contrast, the selections, the
@@ -33743,11 +33746,11 @@ function mxXYText(st,s){ const G=ijGeom(s.x,s.y,s.nx,s.ny); if(G.fail) return G;
 async function mxSaveXY(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s) return; const q=mxXYText(st,s); if(q.fail){ toast(q.fail); return; } const ok=await saveFile(safeName(`${s.name} XY`,".txt"),q.text+"\n","text/plain;charset=utf-8"); if(ok===false) return; toast(`Saved ${q.n} point${q.n===1?"":"s"}: X and Y${s.xunit?` in ${s.xunit}`:""}, a point a line.`); }
 /* Synchronize Windows: the images of the same units show the same part at the same size, and the place under the pointer is marked, and
    read, on every one. */
-function mxSyncOthers(id){ const s=matOf(mxSt(mxBid(id)).sid); return s?matWinIds().filter(w=>{ if(w===id||!winShown(w)) return false; const t=mxSt(mxBid(w)), o=matOf(t.sid), el=$("#w-"+w); return !!o&&t.view==="img"&&!!el&&!!el.querySelector(".mximg")._g&&(o.xunit||"")===(s.xunit||"")&&(o.yunit||"")===(s.yunit||""); }):[]; }
+function mxSyncOthers(id,all){ const s=matOf(mxSt(mxBid(id)).sid); return s?matWinIds().filter(w=>{ if(w===id||!(all?winOpen(w)&&!winAway(w):winShown(w))) return false; const t=mxSt(mxBid(w)), o=matOf(t.sid), el=$("#w-"+w); return !!o&&t.view==="img"&&!!el&&!!el.querySelector(".mximg")._g&&(o.xunit||"")===(s.xunit||"")&&(o.yunit||"")===(s.yunit||""); }):[]; }
 function mxSyncView(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||st.mag==null) return; const key=[st.sid,st.mag,st.cx,st.cy].join(); if(st.synK===key) return; st.synK=key; const e=matExtent(s), x=e.x0+st.cx/s.nx*(e.x1-e.x0), y=e.y1-st.cy/s.ny*(e.y1-e.y0), px=Math.abs(e.x1-e.x0)/s.nx/st.mag; S.mxSyncing=true;
-  try{ mxSyncOthers(id).forEach(w=>{ const t=mxSt(mxBid(w)), o=matOf(t.sid), f=matExtent(o); t.mag=Math.max(IJ_ZOOM[0],Math.min(256,Math.abs(f.x1-f.x0)/o.nx/px)); t.cx=(x-f.x0)/(f.x1-f.x0)*o.nx; t.cy=(f.y1-y)/(f.y1-f.y0)*o.ny; mxImgDraw(w); mxImgBar(w); t.synK=[t.sid,t.mag,t.cx,t.cy].join(); }); } finally{ S.mxSyncing=false; } }
+  try{ mxSyncOthers(id,true).forEach(w=>{ const t=mxSt(mxBid(w)), o=matOf(t.sid), f=matExtent(o); t.mag=Math.max(IJ_ZOOM[0],Math.min(256,Math.abs(f.x1-f.x0)/o.nx/px)); t.cx=(x-f.x0)/(f.x1-f.x0)*o.nx; t.cy=(f.y1-y)/(f.y1-f.y0)*o.ny; if(winShown(w)){ mxImgDraw(w); mxImgBar(w); } t.synK=[t.sid,t.mag,t.cx,t.cy].join(); }); } finally{ S.mxSyncing=false; } }
 function mxSyncPt(id,p){ const box=$(`#w-${id} .mximg`), g=box&&box._g; if(!g) return; const q=p?mxS2D(g,p.x,p.y):null; S.mxSyncing=true; try{ mxSyncOthers(id).forEach(w=>{ const t=mxSt(mxBid(w)), b=$(`#w-${w} .mximg`); t.synPt=q; mxImgDraw(w); mxRead(w,q?mxD2S(b._g,q[0],q[1]):null); }); } finally{ S.mxSyncing=false; } }
-function mxSyncToggle(id){ S.mxSync=!S.mxSync; if(!S.mxSync){ matWinIds().forEach(w=>{ mxSt(mxBid(w)).synPt=null; if($("#w-"+w)) mxImgDraw(w); }); toast("The windows are no longer synchronized."); return; } const n=mxSyncOthers(id).length; mxSt(mxBid(id)).synK=null; mxSyncView(id); toast(n?`In step with ${n} other image${n===1?"":"s"}`:"In step with the next image opened in the same units"); }
+function mxSyncToggle(id){ S.mxSync=!S.mxSync; if(!S.mxSync){ matWinIds().forEach(w=>{ mxSt(mxBid(w)).synPt=null; if($("#w-"+w)) mxImgDraw(w); }); toast("The windows are no longer synchronized."); return; } const n=mxSyncOthers(id,true).length; mxSt(mxBid(id)).synK=null; mxSyncView(id); toast(n?`In step with ${n} other image${n===1?"":"s"}`:"In step with the next image opened in the same units"); }
 // Curve Fitting: ImageJ's window fits values typed into it; here the Fit window on the column in hand, or a sheet to type them into.
 function ijCurveFit(){ const c=activeYCol(); if(c&&colHas(c)&&(P().graphs||[]).length){ showTab("fit"); return; } if(c&&colHas(c)){ openPlotDlg([c.id]); toast("Plot the column first: Analyze › Curve fit… then fits it."); return; } showSheet(curSheet()); toast("Plot X and Y from a sheet, then Analyze › Curve fit…"); }
 
@@ -42555,7 +42558,7 @@ const DOCS=[
  body:`<p>A new project opens with the worksheet alone. Nothing is plotted until you choose to: select columns and press <em>Plot</em> on the worksheet's bar (${DA("plotting","Plotting columns")}), and the graph opens beside the worksheet.</p>
 <h2 id="tabs">Tabs and panes</h2>
 <p>Every open document (a workbook, a graph, a figure, a trend graph, a matrix book) has a tab. A new one opens beside its own kind: graphs with graphs, tables with tables. The tab of the document you work on has a coloured bar under it; a document in sight in another pane has a grey one.</p>
-${DL([["Beside each other","Drag a tab onto an edge of a pane: the half it would take is shown, and it opens in a pane of its own there. Onto the middle, it joins that pane's tabs; onto a row of tabs, it goes where the line shows; out of the browser's window, it gets a window of its own. "+K("Esc")+" lets go. "+MP("Window › Layout › Side by side")+" gives every graph a pane."],["Size","Drag the line between two panes, or focus it and press the arrow keys; double-click it to make them even. The square button at the right of a row gives that pane the whole area, and back."],["Close","The × on the tab, the middle mouse button, or "+K("Delete")+" on it. Closing deletes nothing: the document stays in the "+DA("explorer","Project Explorer")+", and the + at the end of a row lists what is closed. A right-click has <em>Close others</em>, <em>Split right</em>, <em>Rename…</em>."],["Take it back",MP("Window › Layout › Undo layout")+" takes back the last tab closed or moved and the last pane split or sized, one after another. "+MP("Window › Layout › Reset layout")+": tables to the left, graphs to the right."],["Too many","Tabs that do not fit in their row are under <em>n more</em>. A file imported into a workbook each opens the first few; the others are in the Project Explorer."]])}
+${DL([["Beside each other","Drag a tab onto an edge of a pane: the half it would take is shown, and it opens in a pane of its own there. Onto the middle, it joins that pane's tabs; onto a row of tabs, it goes where the line shows; out of the browser's window, it gets a window of its own. "+K("Esc")+" lets go. "+MP("Window › Layout › Side by side")+" gives every graph and scan a pane."],["Size","Drag the line between two panes, or focus it and press the arrow keys; double-click it to make them even. The square button at the right of a row gives that pane the whole area, and back."],["Close","The × on the tab, the middle mouse button, or "+K("Delete")+" on it. Closing deletes nothing: the document stays in the "+DA("explorer","Project Explorer")+", and the + at the end of a row lists what is closed. A right-click has <em>Close others</em>, <em>Split right</em>, <em>Rename…</em>."],["Take it back",MP("Window › Layout › Undo layout")+" takes back the last tab closed or moved and the last pane split or sized, one after another. "+MP("Window › Layout › Reset layout")+": tables to the left, graphs to the right."],["Too many","Tabs that do not fit in their row are under <em>n more</em>. A file imported into a workbook each opens the first few; the others are in the Project Explorer."]])}
 <p>Any graph in sight answers: its values are read under the pointer, the wheel zooms it, and a press works on it. The tabs, the panes and their sizes are kept with the project in this browser, and in its file when it is saved.</p>
 <h2 id="dock">The dock</h2>
 <p>The tool windows (Fit, Results, Peaks, Integrate, History, Statistics, the Overview, Help, Discussion and the processing tools) open in the <strong>dock</strong>, a column at the right of the desk. Its strip, headed <em>Tools</em>, has a tab for each: the window shown has its name and an ×, the others their icon (hover for the name). One shows at a time: click a tab to bring its window forward. At the strip's right, <strong>?</strong> opens the shown window's help, <em>Undock</em> floats it, and <em>Hide</em> puts the dock away: a strip of icons at the right edge holds its windows, and one pressed brings it back. The documents share what is left of the desk, and get it back when the dock is empty.</p>
@@ -44464,9 +44467,9 @@ function tabRestore(){ const p=P(), pid=S.pid; if(!p) return; const o=(LAYOUT.ta
     // The graph worked on is the one last in sight there, not whichever shows the active column.
     const w=panes(tree).map(paneOn).filter(id=>id&&graphOfWin(id)).sort((a,b)=>tabZ(b)-tabZ(a))[0], g0=w&&graphOfWin(w), g1=g0&&isFigId(g0)?(figOrder(graphOf(g0).fig)[0]||{}).gid:g0;
     if(g1&&g1!==S.gid&&winOfGraph(S.gid)!==w){ S.gid=g1; S.view=S.gv[g1]||null; S.pickQuiet=p.activeY; moveLive(); } }
-  else { const kept=(LAYOUT.proj||{})[pid]||{}; docs.forEach(id=>{ const st=winState(id); if(kept[id]&&typeof kept[id]==="object") st.open=kept[id].open!==false; if(id==="sheet"&&!docs.some(k=>winState(k).open)) st.open=true; });
+  else { const kept=(LAYOUT.proj||{})[pid]||{}; docs.forEach(id=>{ const st=winState(id); if(kept[id]&&typeof kept[id]==="object") st.open=kept[id].open!==false; else if(tabKind(id)==="m") st.open=true; if(id==="sheet"&&!docs.some(k=>winState(k).open)) st.open=true; });
     let on=docs.filter(id=>winState(id).open); if(on.length>10){ const first=[wsLiveWin(),S.gid?winOfGraph(S.gid):null,"sheet"].filter(id=>id&&on.includes(id)); const keep=new Set([...new Set(first.concat(on))].slice(0,10)); on.forEach(id=>{ if(!keep.has(id)) winState(id).open=false; }); on=on.filter(id=>keep.has(id)); }
-    TAB.tree=tabArrange(on); TAB.narrow=isNarrow(); if(on.includes(wsLiveWin())) winState(wsLiveWin()).z=++LAYOUT.z; }
+    TAB.tree=tabArrange(on); TAB.narrow=isNarrow(); const scan=on.find(id=>tabKind(id)==="m"); if(scan&&!(p.cols||[]).some(colHas)) winState(scan).z=++LAYOUT.z; else if(on.includes(wsLiveWin())) winState(wsLiveWin()).z=++LAYOUT.z; }
   // The graph the project opens on is the one in sight in its pane (over those of its pane alone: the pane worked on last stays so).
   const g=S.gid?winOfGraph(S.gid):null, q=g&&paneOf(g); if(q&&paneOn(q)!==g) winState(g).z=++LAYOUT.z; }
 // After every render's windows are made: the panes brought back once a project, and laid out again when a document came or went.
@@ -44522,7 +44525,7 @@ function tabMenuItems(id){ const g=paneOf(id); if(!g) return []; const i=g.t.ind
     "-",{label:"Rename…",enabled:!S.readOnly,run:()=>tabRename(id)},{label:"Show in Project Explorer",run:()=>tabReveal(id)}]; }
 // Every document that has no tab, a closed graph too, as a list that opens them.
 function tabClosed(){ const on=new Set(tabOpen()), out=[]; if(!P()) return out;
-  bookList().forEach((b,i)=>{ const id=i?"wb-"+b.id:"sheet"; if(!on.has(id)) out.push({id,label:i||bookList().length>1?b.name:"Worksheet",icon:"table",run:()=>showSheet(bookShown(b.id))}); });
+  bookList().forEach((b,i)=>{ const id=i?"wb-"+b.id:"sheet"; if(!on.has(id)) out.push({id,label:i||bookList().length>1?b.name:"Worksheet",icon:"table",run:()=>{ showSheet(bookShown(b.id)); tabGo(id); }}); });
   deskGraphIds().forEach(id=>{ if(!on.has(id)) out.push({id,label:graphName(id),icon:isFigId(id)?"tile":"chart",run:()=>{ showGraph(id); tabGo(id); }}); });
   matBooks().forEach(b=>{ const id=mxWinId(b.id); if(!on.has(id)) out.push({id,label:b.name,icon:"grid",run:()=>matOpen(b.id)}); });
   trendList().forEach(t=>{ if(!on.has(t.id)) out.push({id:t.id,label:t.name,icon:"chart",run:()=>tabGo(t.id)}); }); return out; }
@@ -44533,13 +44536,13 @@ function tabNewItems(g){ const ro=S.readOnly||!P(), here=fn=>()=>{ TAB.into=g; f
 // Window › Layout.
 function layoutItems(){ const t=tabMode(), n=panes(TAB.tree).length, ph=isNarrow();
   return [{label:"Tabs",radio:true,checked:t,title:"The documents as tabs, side by side in panes",run:()=>setLayoutMode("tabs")},{label:"Floating windows",radio:true,checked:!t,title:"Each document in a window that is moved and sized by itself",run:()=>setLayoutMode("float")},
-    "-",{label:"Side by side",enabled:!ph,title:t?"Each graph in a pane of its own":"The graphs in a grid, the other windows beside them",run:tileWins},{label:"One pane",enabled:t&&n>1&&!ph,title:"Every tab in one row",run:tabOne},{label:"Cascade",enabled:!t&&!ph,title:"Floating windows, each a step from the last",run:cascadeWins},
+    "-",{label:"Side by side",enabled:!ph,title:t?"Each graph and scan in a pane of its own":"The graphs in a grid, the other windows beside them",run:tileWins},{label:"One pane",enabled:t&&n>1&&!ph,title:"Every tab in one row",run:tabOne},{label:"Cascade",enabled:!t&&!ph,title:"Floating windows, each a step from the last",run:cascadeWins},
     "-",{label:"Undo layout",enabled:t&&TAB.undo.length>0,title:"Take back the last tab closed or moved, pane split or sized",run:layUndo},{label:"Reset layout",title:t?"The tables to the left, the graphs to the right, the tool windows in their places":"Every window back where it starts",run:resetWins}]; }
 function tabOne(){ if(!tabLive()) return; layPush("one pane"); const f=frontDoc(); TAB.tree={t:tabOpen()}; TAB.max=null; if(f) winState(f).z=++LAYOUT.z; applyWins(); saveLayout(); }
-/* Side by side: every graph in a pane of its own, in a grid as near square as the desk allows, the tables and scans in one to their
-   left; with one graph or none, each document in its own. What there is no room for stays a tab of the last pane. */
+/* Side by side: every graph and scan in a pane of its own, in a grid as near square as the desk allows, the tables in one to their
+   left; with one of them or none, each document in its own. What there is no room for stays a tab of the last pane. */
 function tabTile(){ if(!tabLive()) return; const all=tabOpen().filter(id=>!winAway(id)&&WINS[id]); if(all.length<2) return; const {W,H}=deskSize(), f=frontDoc();
-  const gs=all.filter(id=>tabKind(id)==="g"), rest=all.filter(id=>tabKind(id)!=="g"), away=tabOpen().filter(id=>!all.includes(id));
+  const gs=all.filter(id=>tabKind(id)!=="t"), rest=all.filter(id=>tabKind(id)==="t"), away=tabOpen().filter(id=>!all.includes(id));
   const shape=(n,w,h)=>{ let b=null; for(let c=1;c<=n;c++){ const r=Math.ceil(n/c), cw=w/c, ch=h/r; if(cw<PANE_MINW+10||ch<PANE_MINH+40) continue; const s=Math.min(cw/1.3,ch); if(!b||s>b.s+0.5) b={c,r,s}; } return b; };
   const grid=(L,w,h)=>{ let n=L.length, sh=null; while(n>1&&!(sh=shape(n,w,h))) n--; if(!sh) return {t:L.slice()}; const cells=L.slice(0,n).map(id=>({t:[id]})); cells[n-1].t.push(...L.slice(n));
     const rows=[]; for(let i=0;i<n;i+=sh.c){ const k=cells.slice(i,i+sh.c); rows.push(k.length===1?k[0]:{d:"r",k,s:k.map(()=>1/k.length)}); } return rows.length===1?rows[0]:{d:"c",k:rows,s:rows.map(()=>1/rows.length)}; };

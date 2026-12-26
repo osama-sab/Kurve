@@ -30,7 +30,6 @@ async function typeIn(p, sel, v) { const f = p.locator(".mxrd:visible").locator(
 await page("A confocal scan read: its axes from the file, an emitter found by its position and climbed to", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const win = mxWin(p); await win.waitFor();
-  await win.locator(".win-t").dblclick(); await W(p, 500);   // maximised, as a person makes room for a scan
   // the user's report of 17.12: the axes and the colour bar are there as soon as the scan opens, no menu to find first
   let say = await imgSays(p);
   check("the scan opens as an image with its axes and its colour bar, no grid until asked", /an image of 64 × 64 cells/.test(say) && /axes: x position/.test(say) && /colour bar: /.test(say) && !/grid lines/.test(say), say);

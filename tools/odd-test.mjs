@@ -47,6 +47,7 @@ async function page(fn, opt = {}) {
   p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await p.route(/fonts\.(googleapis|gstatic)\.com|jsdelivr/, r => r.abort());
   await p.addInitScript(() => { try { localStorage.setItem("kurve.ovAuto", "0"); } catch (e) {} });
+  if (opt.float) await p.addInitScript(() => { try { if (!localStorage.getItem("kurve.layout")) localStorage.setItem("kurve.layout", JSON.stringify({ v: 3, mode: "float", wins: {}, z: 10, dockOrder: [] })); } catch (e) {} });   // the floating desk (Window › Layout)
   // A browser with no IndexedDB: projects go to localStorage, as they did before.
   if (opt.noIdb) await p.addInitScript(() => { Object.defineProperty(window, "indexedDB", { get() { return undefined; } }); });
   await p.goto(URL); await ready(p); await p.evaluate(HELP);
@@ -307,7 +308,13 @@ await page(async p => {
   await p.waitForTimeout(500);
   const r = await p.evaluate(() => [...document.querySelectorAll(".win.gwin")].map(w => { const h = w.querySelector(".win-h"), m = w.querySelector("[data-wmin]"); return h.scrollWidth <= h.clientWidth + 2 && m.getBoundingClientRect().right <= w.getBoundingClientRect().right + 1; }));
   check("a long graph name leaves the title bar's buttons in reach", r.every(Boolean), r.join(","));
-}, { name: "long names" });
+}, { name: "long names", float: true });
+await page(async p => {
+  await p.evaluate(async () => { const g = gauss(100, 50, 5, 10, 0, 1, 0); await mkSpec("s", g.x, g.y); const c = activeYCol(); newGraphFrom([c.id]); save({ graphs: P().graphs.map(q => Object.assign({}, q, { name: "N".repeat(400) })) }, null); renderAll(); });
+  await p.waitForTimeout(500);
+  const r = await p.evaluate(() => [...document.querySelectorAll("#tabs .tabstrip")].map(st => { const q = st.getBoundingClientRect(), last = [...st.children].filter(e => !e.hidden).pop().getBoundingClientRect(), on = st.querySelector(".tk.on"), bs = [...document.querySelectorAll(`#w-${on.dataset.tk} > .win-h .tb`)].filter(e => e.offsetParent); return last.right <= q.right + 1 && on.getBoundingClientRect().width <= 221 && bs.every(e => e.getBoundingClientRect().left >= q.right - 2); }));
+  check("a long graph name leaves its row's + and the buttons at its end in reach", r.length > 0 && r.every(Boolean), r.join(","));
+}, { name: "long names, tabs" });
 
 console.log("Numbers");
 await page(async p => {
@@ -573,7 +580,7 @@ await page(async p => {
   // Scroll so that a cell is cut by 8 px at the bottom and 42 px at the right (its centre 8 px in, clear of
   // the window's resize edge): a first
   // press scrolls it into view, which puts the second press on its fill handle.
-  const c = await p.evaluate(async () => { const box=$("#ws"), rowH=S.ws.rowH, frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const c = await p.evaluate(async () => { const box=$("#ws"), rowH=box.querySelector("td[data-r='1']").getBoundingClientRect().height, frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const edges=()=>{ const b=box.getBoundingClientRect(); return {right:b.left+box.clientWidth, bottom:b.top+box.clientHeight}; };
     const cut=()=>{ const e=edges(); return [...box.querySelectorAll("td[data-ci][data-r]")].filter(td=>+td.dataset.r>=0).map(td=>({td,r:td.getBoundingClientRect()})).find(o=>o.r.bottom>e.bottom&&o.r.top<e.bottom&&o.r.right>e.right&&o.r.left<e.right); };
     box.scrollTop=40*rowH; box.scrollLeft=300; await frame();
@@ -590,11 +597,11 @@ await page(async p => {
   check("and fills nothing down", r.data === c.data);
   await p.keyboard.press("Control+A"); await p.keyboard.type("-1"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
   check("what is typed goes into it", (await p.evaluate(([r, c]) => sheetCols()[c].data[r], [c.r, c.c])) === -1);
-  // Minimised and restored from its taskbar button, the worksheet takes the keys.
-  await p.evaluate(() => { wsSelect(2, 1, false); minimiseWin("sheet"); }); await p.waitForTimeout(300);
-  await p.click('#taskbar .tk[data-tk="sheet"]'); await p.waitForTimeout(30);
+  // Closed by its tab's × and opened again from a + or the empty area, the worksheet takes the keys.
+  await p.evaluate(() => wsSelect(2, 1, false)); await p.click('#tabs [data-tkx="sheet"]'); await p.waitForTimeout(300);
+  if (await p.locator('#tabs [data-topen="sheet"]').count()) await p.click('#tabs [data-topen="sheet"]'); else { await p.locator("#tabs [data-tabnew]").first().click(); await p.waitForTimeout(200); await p.locator(".menu .mi", { hasText: "Worksheet" }).click(); } await p.waitForTimeout(60);
   await p.keyboard.type("4242"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
-  check("restored from the taskbar, typing at once goes into the active cell", (await p.evaluate(() => sheetCols()[1].data[2])) === 4242, await p.evaluate(() => [sheetCols()[1].data[2], document.activeElement && (document.activeElement.id || document.activeElement.tagName)]));
+  check("opened again, typing at once goes into the active cell", (await p.evaluate(() => sheetCols()[1].data[2])) === 4242, await p.evaluate(() => [sheetCols()[1].data[2], document.activeElement && (document.activeElement.id || document.activeElement.tagName)]));
 }, { name: "worksheet clicks" });
 
 console.log("A sheet of 600 columns (roadmap 9, slice 2): only the columns in view are drawn");

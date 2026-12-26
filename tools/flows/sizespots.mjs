@@ -58,6 +58,7 @@ await page("A scan that glows: its bright places found by their size, as Fiji's 
   check("each is ringed on the image, in cyan", cyan > 100, cyan);
 
   // The positions plotted from the report, one step to undo
+  await p.locator('#tabs .tk[data-tk="sheet"]').click(); await W(p, 400);   // the sheets are a tab beside the scan
   await p.locator(`.wstab.ana`).last().click({ button: "right" }).catch(() => {}); await W(p, 300);
   if (!await p.locator(".menu:visible").count()) { check("the result sheet's tab is there to right-click", false); return; }
   await item(p, "Plot the positions").click(); await W(p, 1200);

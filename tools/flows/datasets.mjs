@@ -76,7 +76,7 @@ await page("Two samples, each processed on its own graph; a file imported, a col
   await allOwn(p, "…and each graph draws its own curve, none the column chosen in the sheet");
 
   // With the graph brought to the front, the Data menu works on what the graph draws.
-  await p.locator("section.gwin.haslive .win-h .win-t").click(); await W(p, 400);
+  await p.locator(`#tabs .tk[data-tk="${await read(p, () => document.querySelector("section.gwin.haslive").dataset.win)}"]`).click(); await W(p, 400);
   await graphTool(p, "Transform", /Normalize/);
   const pd = await read(p, () => { const c = colById(S.pending && S.pending.col); return c ? { id: c.id, own: c.gown || null } : null; });
   check("a tool from the Data menu with the graph in front is set up on the graph's curve, not the column chosen in the sheet", pd && pd.own && pd.id === (await desk(p)).find(w => w.live).own[0], JSON.stringify(pd));

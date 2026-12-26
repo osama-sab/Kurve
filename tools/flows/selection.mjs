@@ -62,7 +62,7 @@ await page("Areas added and cut, circles of an exact size, a band, masks and sel
   await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await item(p, "Measure with errors…").click(); await W(p, 500);
   check(`the dialog's own count is the ring's ${mm.n} cells, not both outlines run together`, (await p.locator("#aQmsg").innerText()).startsWith(`${mm.n} cells: `) && /\n\n/.test(await p.inputValue("#aQp")), await p.locator("#aQmsg").innerText());
   const typed = (await p.inputValue("#aQp")).replace(/\n\n[^]*$/, ""); await p.fill("#aQp", typed); await W(p, 200); check("its second outline deleted, the hole is filled", (await p.locator("#aQmsg").innerText()).startsWith(`${cells(s, q)} cells: `), await p.locator("#aQmsg").innerText());
-  await p.keyboard.press("Control+z"); await p.locator("#formModal").getByRole("button", { name: "Cancel" }).click(); await W(p, 250); await win(p, b).locator(".win-h").click(); await W(p, 200);
+  await p.keyboard.press("Control+z"); await p.locator("#formModal").getByRole("button", { name: "Cancel" }).click(); await W(p, 250); await p.locator(`#tabs .tk[data-tk="mx-${b}"]`).click(); await W(p, 200);
   await img.press("Shift+E"); check("Shift+E goes back to the area before the cut", same(now(s, await state(p, b)), q)); await img.press("Shift+E"); check("and again to the ring", same(now(s, await state(p, b)), ring));
   // a polygon added corner by corner, given up with Escape; one that cuts everything away
   await tool(p, b, "poly"); await p.keyboard.down("Shift"); await click(p, b, 3, 3); await p.keyboard.up("Shift"); await click(p, b, 3, 8); await img.press("Escape"); await W(p, 150);
@@ -127,13 +127,13 @@ await page("Fitted, turned, scaled and moved; lines and areas; a threshold's cel
   await expect(p, s, "Area to line", "toline", {}); await img.press("k"); await W(p, 700); const prof = await read(p, () => { const a = P().ana.find(a => a.kind === "ijprofile"); return a && a.res && !a.res.err; }); check("K profiles the outline", prof === true);
 
   // a threshold's cells: every emitter an outline; kept, named, reloaded
-  await win(p, b).locator(".win-h").click(); await W(p, 200); await img.press("Shift+T"); await W(p, 500); const t = await read(p, () => { const t = P().mats[0].sheets[0].thr; return t && { lo: t.lo, hi: t.hi }; });
+  await p.locator(`#tabs .tk[data-tk="mx-${b}"]`).click(); await W(p, 200); await img.press("Shift+T"); await W(p, 500); const t = await read(p, () => { const t = P().mats[0].sheets[0].thr; return t && { lo: t.lo, hi: t.hi }; });
   await cmd(p, b, "Create selection"); const thr = now(s, await state(p, b)), wt = K("ijSelFrom")(M(s), t); check(`Create selection of the threshold: ${wt.roi.br ? wt.roi.br.length + 1 : 1} outlines, its ${s.z.filter(v => v >= t.lo && v <= t.hi).length} cells`, same(thr, wt.roi) && thr.sub === "comp" && cells(s, thr) === s.z.filter(v => Math.fround(v) >= Math.fround(t.lo) && Math.fround(v) <= Math.fround(t.hi)).length, `${cells(s, thr)} cells`);
   await img.press("t"); await W(p, 400); await img.press("y"); await W(p, 300); await p.fill("#spN", "Emitters"); await p.click("#formOk"); await W(p, 400);
   s = await sheet(p); check("kept by T and named by its properties", s.rois.length === 1 && s.rois[0].name === "Emitters" && same(s.rois[0], thr), J(s.rois.map(r => r.name)));
   await img.press("Shift+A"); await W(p, 700); await p.reload(); await ready(p); await W(p, 900); s = await sheet(p);
   check("after a reload the selection is there, every outline of it", s.rois.length === 1 && same(s.rois[0], thr));
-  await win(p, b).locator(".win-h").click(); await p.locator('.titlebar .mb[data-menu="mxanalyze"]').click(); await W(p, 250); await item(p, "Tools").hover(); await W(p, 350); await item(p, "ROI Manager").click(); await W(p, 400);
+  await p.locator(`#tabs .tk[data-tk="mx-${b}"]`).click(); await p.locator('.titlebar .mb[data-menu="mxanalyze"]').click(); await W(p, 250); await item(p, "Tools").hover(); await W(p, 350); await item(p, "ROI Manager").click(); await W(p, 400);
   await p.locator(".roirow").first().click(); await W(p, 300); check("a click in the manager shows it", same(now(s, await state(p, b)), thr) && /^Composite · N /.test(await foot(p, b)), await foot(p, b));
 });
 
