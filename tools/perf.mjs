@@ -292,7 +292,8 @@ await withPage(async (p) => {
 await withPage(async (p) => {
   const mk = (name, cols, act) => p.evaluate(async ({ name, cols, act }) => { const cs = cols.map(([r, n, d]) => Object.assign(makeCol(r, n, "", d), r === "y" ? { pipe: [], mask: [] } : {}));
     await createProject(Object.assign(blankProject(name), { cols: cs, activeY: cs[act].id }), "perf"); await new Promise((r) => setTimeout(r, 300)); renderAll(); }, { name, cols, act });
-  const draw = () => best(() => p.evaluate(() => { const a = performance.now(); renderPlot(); return performance.now() - a; }));
+  // The least of eight: the first three or four draws of a new kind take up to twice as long, while the browser makes the code quick.
+  const draw = async () => { let m = Infinity; for (let i = 0; i < Math.max(8, RUNS); i++) m = Math.min(m, await p.evaluate(() => { const a = performance.now(); renderPlot(); return performance.now() - a; })); return m; };
   await mk("Pie", [["x", "Part", Array.from({ length: 200 }, (_, i) => i + 1)], ["y", "Share", Array.from({ length: 200 }, (_, i) => 1 + ((i * 37) % 23))]], 1);
   await p.evaluate(() => { plotCols(yCols().map((c) => c.id), { layout: "pie", quiet: true }); }); await p.waitForTimeout(400);
   got["Pie: 200 slices"] = await draw();
