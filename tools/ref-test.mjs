@@ -466,6 +466,14 @@ if (fixtures.emitters) {
     note("emitterFit.truth", e, `${c.name}, ${at}`); const a = c.want.map((w) => w.wx), n = a.length, mn = a.reduce((s, v) => s + v, 0) / n, st = ES(c.want, "wx"); note("emitterStats", Math.max(Math.abs(st.mean / mn - 1), Math.abs(st.sd / Math.sqrt(a.reduce((s, v) => s + (v - mn) ** 2, 0) / (n - 1)) - 1), Math.abs(st.med / ((a.sort((x, y) => x - y)[(n - 1) >> 1] + a[n >> 1]) / 2) - 1)), c.name); }
 }
 
+/* ---- Emitters of a size typed on a glow (FIJI_SPEC F.8b): each beside the same definition in SciPy (tools/ref/glow_fixtures.py), to rounding where they are apart, to
+   the fiftieth of an error at which the rounds stop where they are near ---- */
+if (fixtures.glow) { const EF = get("emitterFit"); for (const c of fixtures.glow.cases) { const { m, o } = c, r = EF({ nx: m.nx, ny: m.ny, xs: m.xs, ys: m.ys, z: m.z }, Object.assign({ split: false }, o)), th = c.near ? ".near" : o.pat.startsWith("conf") ? ".theory" : "";
+    if (r.fail || r.rows.length !== c.want.length) { refBad.push(`glow ${c.name}: ${r.fail || r.rows.length + " emitters"}`); continue; } let ev = 0, ee = 0, at = "", ae = "";
+    c.want.forEach((w) => { const s = r.rows.slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; if (s.n !== w.n) refBad.push(`glow ${c.name}: ${s.n} cells against ${w.n}`); if (w.limit) { if (s.why !== "fit" || Math.hypot(s.x - w.x, s.y - w.y) > 1e-6) refBad.push(`glow ${c.name}: a width at its limit is ${s.why || "counted"}`); return; }
+      for (const k of ["x", "y", "wx", "wy", "rho", "A", "B", "w1", "w2"]) { const d = Math.abs(s[k] - w[k]) / w["s" + k], e = Math.abs(s["s" + k] / w["s" + k] - 1); if (!(d <= ev)) { ev = d; at = k; } if (!(e <= ee)) { ee = e; ae = k; } } });
+    note("emitterFit.glow" + th, ev, `${c.name}, ${at} (against its standard error)`); note("emitterFit.glowErrors" + th, ee, `${c.name}, ${ae}`); } }
+
 /* ---- The averaged spot (OBJECTIVE_SPEC O.4): the penalised surface solved again with SciPy's B-splines and NumPy, its profiles, widths, the
    theory's, and the errors by leaving an emitter out (tools/ref/average_fixtures.py) ---- */
 if (fixtures.average) { const EM = get("emitterMean"), rel = (a, b) => Math.abs(a - b) / Math.abs(b);

@@ -129,6 +129,24 @@
  "emitterFit.truth": {
   "tol": 5e-5
  },
+ "emitterFit.glow": {
+  "tol": 1e-6
+ },
+ "emitterFit.glowErrors": {
+  "tol": 1e-6
+ },
+ "emitterFit.glow.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.glowErrors.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.glow.near": {
+  "tol": 0.005
+ },
+ "emitterFit.glowErrors.near": {
+  "tol": 0.001
+ },
  "emitterStats": {
   "tol": 1e-14
  },
