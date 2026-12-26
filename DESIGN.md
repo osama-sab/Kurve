@@ -3358,12 +3358,15 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A second graph is a tab, not a third column.** Splitting for each new graph made narrow columns nobody asked for. Side by side is one drag, or
   one command for all.
 - **The half that would be taken is shown** while a tab is held over an edge, and the words beside the pointer say where: *To the right*.
+- **In its own pane anywhere is the nearest edge.** Its middle means *join these tabs* in another pane and nothing in its own, so a tab dragged into the
+  page did nothing. A few pixels under the row still count as the row, for a hand that wobbles while moving a tab along it.
 - **Closing a tab is not a change.** It deletes nothing, so it is not among the project's undo steps; its own Undo is in the message, and Window ›
   Layout › Undo layout goes further back. Ctrl+Z after closing a tab takes back the last change of the data, as before it.
 - **The tab in sight is marked twice over**: raised in every pane, with the accent's bar only where one works.
 - **A graph beside answers.** Comparing two graphs meant pressing one to read it, and losing the other's place. Reading and zooming need no
   press; pressing works on it, and a drag begun on it is not lost.
 - **A narrow pane keeps the buttons that are nowhere else.** Help, the window of its own and Combine are in menus too; under 560 px they go.
-- **A scan shown whole stays whole** when its pane narrows; one magnified keeps its magnification, as ImageJ's.
+- **A scan shown whole stays whole** when its pane narrows; one magnified keeps its magnification, as ImageJ's On the floating desk a window's
+  size is the person's own doing, so there the scan keeps its size too.
 - **Floating windows stay a setting**, for who arranges by hand, and come back about where the panes were.
 - **Departure from the design system**: its taskbar and title bars are the floating desk's now.
