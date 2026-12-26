@@ -87,7 +87,8 @@ suite.
   names the scan.
 - <a name="u3"></a>**U.3 Messages, notes, empty states, status bar** by §2, with their check.
 - <a name="u4"></a>**U.4 Panels that do not scroll**: Fit, Peak fit, Peaks, Format, Objective test: the few settings most uses need, the rest folded with
-  its present value on the fold; the fitted values beside the starts.
+  its present value on the fold; the fitted values beside the starts. The Format pane done 26.12 (§5, U.4); to come: Fit, Peak fit, Peaks,
+  Objective test.
 - <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there.
 - <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands.
 
@@ -188,3 +189,39 @@ What was done in plain sight, with its Undo, is said in the status bar; a messag
 the taskbar it used to cover. The status bar has four places: the subject; the tool's hint or the last message; the reading (the pointer's
 place, else what is selected, else the points and the fit); saved. *No fit yet* is not said. An empty panel says one line. A graph window too narrow for
 all its buttons keeps its name and drops Help (F1) and *Move to new window* (Ctrl+Shift+D). The check is in the suite; `tools/flows/messages.mjs` is the story.
+
+<a name="u4-format"></a>
+### U.4, its first part: the Format pane (done 26.12)
+
+The user's report: *the format graph -> selected is a confusing menu, since it includes the data, axes and graphs, when I am working with
+multiple datasets, it becomes confusing to use, I also find it hard to change the color of the plot in that menu, I don't know what to click,
+this is an example of illogical placement of menus, you need to separate them cleverly.*
+
+One list held three kinds of thing, and never said which graph it was about. Now, from the top of the pane:
+
+- **The graph.** Its name; with several open, a list, and one chosen there comes to the front.
+- **Three parts: Curves, Axes, Graph.** Each shows only its own things.
+  - *Curves*: a row for each curve of this graph and none of another, as the legend reads: a square in its colour, its name (with where it is
+    from, when names repeat), an eye. The square opens the colours; the name opens the curve's settings under the list, Colour first.
+    *All n curves*, first in the list, sets them together: the scheme (moved here from Layout), plot type, line style, width. The fit is the last row.
+  - *Axes*: X axis, Y axis and any other, side by side; *+ Axis* adds a second X or Y. The range is the first thing on an axis's page.
+  - *Graph*: Frame, Text, Legend, Layout, Labels, and the fitted peaks' labels when there are any.
+- **What is used less is folded**, its present value on the fold (*Fill and opacity: None*, *Breaks: None*, *Position: Bottom*).
+- **What is chosen in the pane is outlined on the graph**, as a click on the graph turns the pane to what was clicked.
+- A graph of a matrix has no curves: that part is greyed, and says why.
+
+The height of each page over the room it has (1.0 or less: nothing to scroll), measured on the lived-in project:
+
+| Page | 1440 × 900 before | after | 1366 × 768 before | after |
+|---|---|---|---|---|
+| A curve | 1.19 | 1.0 | 1.50 | 1.40 |
+| X axis | 2.26 | 1.0 | 2.86 | 1.21 |
+| Y axis | 2.22 | 1.0 | 2.81 | 1.15 |
+| Frame | 2.14 | 1.02 | 2.70 | 1.34 |
+| Legend | 1.49 | 1.0 | 1.88 | 1.29 |
+
+On a laptop's 1366 × 768 a curve's page still scrolls by two fifths of its height, below the colour and the line.
+
+The same class elsewhere: the other lists with headings (Compare models' two, the scans to compare, the calibration lines) each hold one kind
+of thing. **The legend** numbered curves of one name (*Intensity (2)*, *(3)*); it says where each is from now (*Intensity (A_02)*), as every list
+does. The story is `tools/flows/format.mjs`.

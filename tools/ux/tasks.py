@@ -497,7 +497,7 @@ def t10(r):
     r.wait(500)
     b = pg.locator("#pdLw").bounding_box()
     r.drag(b["x"] + 4, b["y"] + b["height"] / 2, b["x"] + b["width"] * 0.36, b["y"] + b["height"] / 2, "Width slider")
-    pg.select_option("#fmtSel", "p:text")  # the Format pane's Selected list (DS_SPEC slice 5)
+    pg.click('#pdBody [data-pdpart="graph"]'); pg.click('#pdBody [data-pdpage="text"]')  # the Format pane: Curves, Axes, Graph (FRAME_SPEC U.4)
     r.wait(300)
     r.click(pg.locator('[data-tb$="ticks"] .tsz').first, "tick numbers size")
     r.press("Control+a", "select")

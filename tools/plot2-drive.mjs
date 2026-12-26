@@ -990,8 +990,8 @@ if (section("7.6")) {
     check("two undos: the fourth back on the left, linear", await p.evaluate(() => S.geo.yAxes.map(e => [e.k, e.side, e.log]).join(";")) === "y3,r,false;y4,l,false");
     // The Format pane's page for the third axis: its side, set off, a range typed.
     await p.evaluate(() => openPlotDetails(null, "ax:y3")); await p.waitForTimeout(300);
-    const pg = await p.evaluate(() => ({ head: ($("#pdHead") || {}).textContent, off: !!document.getElementById("pdy3off"), lg: !!document.getElementById("pdy3lg"), from: !!document.getElementById("pdy3a"), nav: [...document.querySelectorAll("#fmtSel option")].map(o => o.textContent).filter(t => /Y axis/.test(t)) }));
-    check("the Format pane has a page for the third and fourth axes: side, set off, logarithmic, its range", pg.head === "Third Y axis" && pg.off && pg.lg && pg.from && pg.nav.includes("Third Y axis") && pg.nav.includes("Fourth Y axis"), JSON.stringify(pg));
+    const pg = await p.evaluate(() => ({ head: ($("#pdHead") || {}).textContent, off: !!document.getElementById("pdy3off"), lg: !!document.getElementById("pdy3lg"), from: !!document.getElementById("pdy3a"), nav: [...document.querySelectorAll("#pdBody .fmt-it [data-pdpage]")].map(o => o.textContent) }));
+    check("the Format pane has a page for the third and fourth axes: side, set off, logarithmic, its range", pg.head === "Third Y axis" && pg.off && pg.lg && pg.from && pg.nav.includes("Third Y") && pg.nav.includes("Fourth Y"), JSON.stringify(pg));
     await p.fill("#pdy3a", "-0.05"); await p.press("#pdy3a", "Tab"); await p.fill("#pdy3b", "0.15"); await p.press("#pdy3b", "Tab"); await p.waitForTimeout(700);
     await p.evaluate(() => { pdCommit && pdCommit(); closePlotDetails(); }); await p.waitForTimeout(250);
     o3 = await axOff(p, F, "y3");

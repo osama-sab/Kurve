@@ -65,9 +65,9 @@ await page(async p => {
   check("a curve's right-click has Range…, Y axis and Labels from, the active curve's too (choosing a curve never moves it, 7.6)", r.ra && r.ra[0] && !r.ra[1] && r.rg && r.lb && r.act === true, JSON.stringify(r));
   await p.evaluate(id => { graphMenuItems(id.C).find(i => i && i.label === "Y axis").sub().find(q => q.label === "Right").run(); }, id); await p.waitForTimeout(200);
   r = await p.evaluate(id => { const svg = $("#plot").innerHTML, g = S.geo, leg = [...document.querySelectorAll("#plot text")].map(t => t.textContent);
-    return { use: curveUse(id.C).ax, right: hasRight(plotCfg()), y1: g.v.y1, leg: leg.filter(t => /\((left|right)\)/.test(t)), nav: (() => { openPlotDetails(null, "ax:y"); const s = $("#fmtSel"); const o = s ? [...s.options].map(o => o.textContent) : []; closePlotDetails(); return o; })() }; }, id);
+    return { use: curveUse(id.C).ax, right: hasRight(plotCfg()), y1: g.v.y1, leg: leg.filter(t => /\((left|right)\)/.test(t)), nav: (() => { openPlotDetails(null, "ax:y"); const o = [...document.querySelectorAll("#pdBody [data-pdpage]")].map(o => o.textContent); closePlotDetails(); return o; })() }; }, id);
   check("Right axis: the large curve on its own axis, the left axis fitted to the small ones", r.use === "r" && r.right && r.y1 < 5, JSON.stringify(r));
-  check("the legend says left and right, and the Format pane has a Right Y axis page", r.leg.some(t => /Large.*\(right\)/.test(t)) && r.leg.some(t => /Third.*\(left\)/.test(t)) && r.nav.includes("Right Y axis") && r.nav.includes("Left Y axis"), JSON.stringify(r));
+  check("the legend says left and right, and the Format pane has a page for the right Y axis", r.leg.some(t => /Large.*\(right\)/.test(t)) && r.leg.some(t => /Third.*\(left\)/.test(t)) && r.nav.includes("Right Y") && r.nav.includes("Left Y"), JSON.stringify(r));
   await p.evaluate(() => undo()); await p.waitForTimeout(200);
   check("one undo puts it back on the left", await p.evaluate(id => curveUse(id.C).ax === null && !hasRight(plotCfg()) && S.geo.v.y1 > 600, id));
   // A range of rows, and of X, drawn; the data untouched; the axes fitted to it.
@@ -799,6 +799,7 @@ await page(async p => {
   await p.evaluate(() => { openPlotDetails(null, "ax:x"); }); await p.waitForTimeout(500);
   r = await p.evaluate(() => (document.querySelector("#pdxbk0c") || {}).value);
   check("the Format pane lists the break with its place, 75 %", r === "75", JSON.stringify(r));
+  await p.locator('#pdBody details.pdcard:has(#pdxbk0c) > summary').click(); await p.waitForTimeout(300);
   await p.fill("#pdxbk0c", "30"); await p.press("#pdxbk0c", "Enter"); await p.waitForTimeout(800);
   r = await p.evaluate(() => ({ at: ((GP().ax.x.brk || [])[0] || [])[2] }));
   const m30 = await gapMid();

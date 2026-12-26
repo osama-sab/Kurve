@@ -2157,7 +2157,9 @@ graph first, with the taskbar kept at the bottom of the screen.
   `mxRdCtx(id)`), `matKeepPoint(sid, x, y, after)` (a point among the book's selections, Point n, one undo step). Shared with the map
   graph's card: `scanReadSig`, `SR_MODES`, `scanReadHtml(o)` (`.srr`, `.srfind`, `.srxy`, `.srprof`; `data-srk` step, `data-srf` find,
   `data-srgo`, `data-sra` top/keep/copy, `data-srm` mode, `data-srl` a line's position, `data-srp` a profile, `data-srx` done; values
-  `data-srv` n, x, y, z<k>, cz, cn, ph, pv, hint), `scanReadVals(root, o)`, `cutSvg(cut, at, o)`, `scanReadFind`, `scanReadLine`,
+  `data-srv` n, x, y, z<k>, cz, cn, ph, pv, hint), `scanReadVals(root, o)`, `cutSvg(cut, at, o)` (a small graph at its panel's width: `o.w`, `xt`, `yn`, `yu`; ticks, numbers and titles,
+  `g[data-axis="x|y"]`, `text[data-axt]`, `path[data-prof]`, `data-x0/x1/u0/u1/w`), `scanReadDrag(e, ctx)` (a press or a drag along a profile moves the other
+  line), `axTitled(svg, xt, yt)` (axis titles on an objective test chart), `svgSup(str)`, `scanReadFind`, `scanReadLine`,
   `scanReadTop` (`matClimb` with k = 1), `scanReadKeep`, `scanReadText`, `scanReadEvent(e, o, root)`; o is `{s, chans, tool, pre, cell,
   setCell, step, xh, setXh, stepXh, keep, hint, hintNow, done}`. Keys on the image with either tool: the arrows (a cell, Shift ten), Esc
   (the Rectangle), T (Keep it); a double click does not fit. **The map graph**: `rdCell`, `rdMatCtx`, `rdMatStep`, `rdMatIntoView`;
@@ -3686,7 +3688,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   title's own style, `ax[k].tst` (`{fam, name, size, b, i, u, color}`, in `FMT_AX`), is drawn
   through `AT(k)` in `buildPlot` (every axis title's `TS.axis` under it) and edited on its axis
   page by `txtBarHtml("axt:"+k, …)` (`pdTxtGet`/`pdTxtSet` map `axt:` onto `ax.k.tst`).
-- **Adding annotations**: the Format dialog's Labels and lines page has one Add button
+- **Adding annotations**: the Format pane's Labels page has one Add button
   (`data-pdaddmenu`, a menu of `ANNO_ADD` with icons) calling `pdAddAnno(k)`; `addLineDlg(t)`
   (Figure › Annotate › Vertical line…, Horizontal line…) is one dialog: direction and text as
   segmented radiogroups (`data-lns`), the position in the axis's units, your own text in an
@@ -4263,7 +4265,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   where the mark leaves room (`labDy`); a moved text gets a leader back to its mark. Another
   spectrum's labels are drawn only where that spectrum is drawn on these axes: overlaid, and
   not hidden.
-  `addAnno`, `updateAnno`, `deleteAnno`, `editAnno` (the Format dialog's Labels and lines page,
+  `addAnno`, `updateAnno`, `deleteAnno`, `editAnno` (the Format pane's Labels page,
   open at it), `annoMenuItems` (type its label, mark it with, turn, box, align, centre,
   pin, text position, width, and for a set's peak mark or label every peak with), `pinAnno`,
   `centreAnno`, `peakNear` (the top of the peak under a click), `addPeakLabel`,
@@ -4398,15 +4400,20 @@ graph first, with the taskbar kept at the bottom of the screen.
   dialog, and still called so in code comments): `openPlotDetails(id, page)` opens the tool
   window `format` (`#w-format`, docked, `#pdBody` and the foot `.fmtfoot`; pages `series`
   with `S.pdSel`, `ax:x|y|y2`, `frame`, `text`, `legend`, `layout`, `labels`, or
-  `anno:<id>`; the old tab names map through `PD_PAGES`), `renderPlotDetails(o)` (the
-  *Selected* list `#fmtSel` at the top, values `s:<colId>`, `s:__fit` or `p:<page>`, the page
-  named in `#pdHead`; each page in groups; focus, scroll, and a text field's value and caret
+  `anno:<id>`; the old tab names map through `PD_PAGES`; `"colours"` All curves), `renderPlotDetails(o)` (at the top the
+  graph, `#fmtG` a list when several are open, else its name, `.fmt-top`; then three parts, `PD_PARTS`, `pdPart(page)`, `[data-pdpart="curves|axes|graph"]`,
+  the page last shown in each `S.pdLast` (26.12, FRAME_SPEC U.4; the one list `#fmtSel` before). **Curves**: `.fcl` a row `.fcr` for each of `pdCurves()`, this
+  graph's alone: `button.fcs[data-pdc]` its colour (the picker), `.fcn[data-pdsel]` its name, `.fce[data-pdeye]` shown or hidden; first `data-pdsel="__all"`
+  (All n curves: the scheme, how it is counted, plot type, style, `#pdAlw`, `#pdAss`, written by `pdSet("allser.<key>")`), last the fit; under it the page: Colour
+  (`[data-pdsw]` swatches, Automatic, More…), Line, then folds. **Axes** and **Graph**: chips `.fmt-it [data-pdpage]`, `[data-pdaxadd]` a second X or Y. A fold is
+  `fold(key, title, sum, inner)` (`details.pdcard`, `sum` its present value); the page named in `#pdHead`; what is chosen is outlined on the graph; a
+  matrix's graph has no Curves; each page in groups; focus, scroll, and a text field's value and caret
   kept across redraws, and a redraw from a save, `{fromSave}` from `renderWin`, skipped while a
   field of the pane is being typed in; sizes and widths are
-  `cmb` fields, opacity the only sliders; the Text and fonts page has the graph's font and size,
+  `cmb` fields, opacity the only sliders; the Text page has the graph's font and size,
   then a folding card per kind of text, `details.grp.pdcard[data-pdcard]`, its summary saying how
   it looks, its open state in `S.pdOpen` (a capture `toggle` listener that checks
-  `isConnected`); a text bar is a row labelled Font; Labels and lines has Add in its heading,
+  `isConnected`); a text bar is a row labelled Font; Labels has Add in its heading,
   `.pd-hadd`), `pdSet(path, v)` on
   the working copy of a burst (`pdWk()` makes it from `pdBase()` and sets `S.pdT`, 400 ms;
   `pdCommit()` saves it as one undo entry, `pushUndo` with `S.pdCommitting`, then `savePlot` with
@@ -4415,7 +4422,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   top-level key) with `pdGet`, `pdTxtGet`/`pdTxtSet` (an annotation's text bar maps to its
   own keys, `ANNO_TX`), `pdPreset` (quick styles), `pdAct`, `pdAnnoEditor(a)`, and
   `closePlotDetails()` (commits, closes the pane). It follows the graph's selection
-  (`fmtFollow(c)` from `renderCtx` when `ctxKey(ctxOf())` changes, `S.fmtFollow`); *Defaults*
+  (`fmtFollow(c)` from `renderCtx` when `ctxKey(ctxOf())` changes on the same graph, `S.fmtFollow`, `S.fmtGid`); *Defaults*
   resets the page (top-level keys to null: `savePlot` merges) and commits;
   *Use on every graph* is `formatEveryGraph` (`FMT_KEYS`, `FMT_AX`: format, not data,
   ranges, titles or annotations; through `styleFrom(src, pl)`, which puts a missing key back to
@@ -4430,8 +4437,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   (`openStyleGallery(btn, apply, src)`, `.fpick.sgalpick`: the graph drawn in each,
   `styleCard(f, base)` through `withGraph`, one a frame; hovered or focused, the graph shows it;
   a click applies it to the working copy and commits; Escape or a press outside puts the graph
-  back, `fpOpen.onClose`); "saved style" is the interface's word for a format. The Layout and
-  colours page chooses the curves' scheme from a gallery too (`schemeCard(k)`: the graph's
+  back, `fpOpen.onClose`); "saved style" is the interface's word for a format. All curves (Curves)
+  chooses the curves' scheme from a gallery too, as does Figure › Colours › Colour scheme… (`schemeCard(k)`: the graph's
   curves, eight at most, in the scheme's colours; `SCHEME_SHORT` the cards' names, the scheme's
   `name` the tooltip; `[data-pdscheme]`, hovered or focused it previews, a click is `pdSet`). `txtAuto(cfg, el)` is a kind of text's automatic style.
   **Templates** (PLOT2_SPEC 7.7, Origin's graph templates; before `setupPlotDetails`): a graph's look and what it plots, without
@@ -4726,7 +4733,8 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `week.mjs` is
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `format.mjs` the Format pane's
+(FRAME_SPEC U.4: three curves' colours by their squares and together, the eye, the axes and the graph's parts, another graph, a scan's map, every page at 1440, 1024 and 390 px); `week.mjs` is
 the first (last week's project carried on); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
 the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
 duplicate's own processing; a step on the column on purpose; a copy taken off its graph); `datasets.mjs` the user's report of 08.12
@@ -7200,7 +7208,9 @@ search over both sets in the words people use; 614 commands listed where there w
 document in front. `tools/flows/menus.mjs` the story; `tools/ux/words.mjs`, `find.mjs` and `paths.mjs` measure it.
 U.2 the same day: the scan's tools in the toolbar and its panels in the dock, a scan's window the image alone (`tools/flows/sidepanel.mjs`). U.3 too: messages of one
 line (4 of 632 past the rule where 116 were), what is in plain sight said in the status bar with its Undo, four places there, no message over the taskbar
-(`tools/flows/messages.mjs`, `tools/ux/said.mjs`). Next: U.4, panels that do not scroll.
+(`tools/flows/messages.mjs`, `tools/ux/said.mjs`). U.4, panels that do not scroll, begun the same day with the user's report on the Format pane's
+*Selected* list (*it includes the data, axes and graphs … I don't know what to click*): three parts, this graph's curves alone, a colour changed by the square beside
+its name; and the X–Y lines' profiles as graphs with ticks, numbers and titles (`tools/flows/format.mjs`, `scan.mjs`). Next: U.4's Fit, Peak fit, Peaks and Objective test.
 
 ## Known gaps
 

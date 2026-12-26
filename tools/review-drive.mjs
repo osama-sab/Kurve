@@ -660,7 +660,7 @@ await page(async p => {
   const st = () => p.evaluate(ids => { const cfg = plotCfg(), pal = readPalette(); return ids.map(id => { const s = serStyle(id, false, pal, false, cfg); return s.color.toLowerCase() + "|" + s.dash; }); }, cols);
   check("ten curves in the table's colours: two drawn like others (eight hues)", (await st()).length === 10 && new Set(await st()).size === 8, JSON.stringify(await st()));
   await p.evaluate(ids => { const pl = GP(); savePlot({ series: Object.assign({}, pl.series, { [ids[0]]: { color: "#ff0000" }, [ids[1]]: { color: "#ff0000", dash: "dot" } }) }, "test colours"); renderPlot(); }, cols); await W(300);
-  await p.evaluate(() => openPlotDetails(null, "layout")); await W(600);
+  await p.evaluate(() => openPlotDetails(null, "colours")); await W(600);
   const note = await p.evaluate(() => (document.querySelector("#pdBody [data-pdcolown]") || {}).parentElement?.textContent || "");
   check("the Format pane's Colours: two curves keep colours of their own, said with a button", /2 curves keep colours of its own|2 curves keep colours/.test(note), note);
   await p.selectOption("#pdCb", "graph"); await W(700);

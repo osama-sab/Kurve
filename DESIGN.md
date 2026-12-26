@@ -359,8 +359,8 @@ take seconds: the user asked for it to be made usable. Decided:
 - **Docked and live, with no OK** (the design system's Format pane, slice 5). The Format dialog
   was a modal over the desk, its changes previewed on a working copy and kept by OK: the graph
   could not be clicked while it was open, and a change was one step from being thrown away by
-  Cancel or Escape. It is now a tool window in the dock beside the graph. *Selected*, a list at
-  its top, chooses what it sets (each curve and the fit, each axis, each part of the graph), and
+  Cancel or Escape. It is now a tool window in the dock beside the graph. Three parts at
+  its top, *Curves*, *Axes* and *Graph*, choose what it sets (one list, *Selected*, until 26.12), and
   a click on the graph chooses it too: the pane turns to what is selected, when the selection
   changes, never on a redraw. Every change shows at once and is saved; a burst of changes (400 ms
   apart at most) is one undo step, and a burst is saved before anything else changes the project
@@ -582,7 +582,7 @@ Everything with text has the same right-click menu, built by `textMenu`:
 6. **Delete**, where it can be deleted
 
 An axis title's Size, Bold, Italic and Colour change that axis's title only (`ax[k].tst`),
-as Origin does; the style of every axis title stays on the Text and fonts page.
+as Origin does; the style of every axis title stays on the Text page.
 
 ### The legend
 
@@ -594,7 +594,7 @@ for Add a title, Hide this entry, and the legend's place, columns and frame.
 
 ### Lines and annotations
 
-- The Format pane's Labels and lines page has **one Add button** with a menu (each kind with
+- The Format pane's Labels page has **one Add button** with a menu (each kind with
   its icon), not a row of eight "+ chips" that read like tags on a form.
 - **Add a line** is one dialog: direction (vertical, horizontal) as a segmented choice, the
   position in the axis's units, the text (its position, your own words with LaTeX and a
@@ -3304,3 +3304,19 @@ and took 15 s to draw, again on every save; the page's start read every project'
   the middle of the window covered it, over a dimmed image. It opens next to the outline with nothing dimmed.
 - **A narrow window keeps one row.** Four more tools made two rows at 1024 px. Below 820 px of window the tools stand closer together and
   Plot is its picture.
+
+### 2026-12-26: the Format pane in three parts, and a scan's profiles as graphs (FRAME_SPEC U.4, its first part)
+
+- **One list, one kind of thing.** *Selected* listed curves, axes and parts of the graph under one another. With one curve that is short; with
+  a dozen files the axes were below the fold of the list, and nothing said whose curves they were. The things a person means are three, so the
+  parts are three, and the graph is named above them. This departs from the design system's Format pane, which has the one list.
+- **The colour is where the curve is.** The word people look for is the curve's name, and the thing they want to change is the colour beside it:
+  the square beside each name is the button. The scheme for every curve moved from Layout to *All curves*, since it is about the curves.
+- **Settings of one curve, and of all.** Setting twelve curves' width one by one was twelve visits; *All n curves* is a row like any other, first
+  in the list, and says when the curves differ rather than showing one's value as everyone's.
+- **A fold says what it holds.** Closed, it shows its present value, so nothing set is hidden by being folded.
+- **Coming back to a graph does not turn the pane.** It follows a selection made now, not one left on a graph from before.
+- **The legend says which file.** *Intensity (2)* says only that there is another; the lists said *Intensity (A_02)* already.
+- **A profile without numbers is a picture of a profile.** The X–Y lines' two profiles had their curve and nothing to read it by. They are small
+  graphs now: ticks, numbers, titles as on the image (*x position (µm)*, *Dev1Ctr0 (10³ c/s)*), counts from zero, drawn at the panel's own
+  width so the numbers keep their size. Pressing or dragging along one moves the other line. The objective test's charts have the same axes.

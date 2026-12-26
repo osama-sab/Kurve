@@ -56,12 +56,24 @@ await page("A confocal scan read: its axes from the file, an emitter found by it
   const cz = num(await panel(p, "cz"));
   check(`the lines typed onto the brightest emitter (${e.x.toFixed(2)}, ${e.y.toFixed(2)} µm): where they cross reads its light (${cz} c/s)`, cz > 25000, cz);
   check("the row and the column they lie on drawn as profiles", await p.locator('.mxrd svg[data-srp="h"]').count() === 1 && await p.locator('.mxrd svg[data-srp="v"]').count() === 1);
+  // each a graph: its axes titled as the image's, their numbers and ticks, a tick where its number says (26.12, the user's request)
+  const prAx = await read(p, () => [...document.querySelectorAll(".mxrd svg[data-srp]")].filter(q => q.getClientRects().length).map(q => { const n = k => [...q.querySelectorAll(`g[data-axis="${k}"] text`)], u0 = +q.dataset.u0, u1 = +q.dataset.u1, x0 = +q.dataset.x0, x1 = +q.dataset.x1, xs = n("x").map(e => [parseFloat(e.textContent.replace("−", "-")), +e.getAttribute("x")]);
+    return { t: [q.querySelector('[data-axt="x"]').textContent, q.querySelector('[data-axt="y"]').textContent], x: xs.map(e => e[0]), y: n("y").map(e => parseFloat(e.textContent.replace("−", "-"))), off: Math.max(...xs.map(([v, px]) => Math.abs(px - (x0 + (v - u0) / (u1 - u0) * (x1 - x0))))), marks: [q.querySelectorAll('g[data-axis="x"] path').length, q.querySelectorAll('g[data-axis="y"] path').length] }; }));
+  check("both profiles have their axes: the position and the counts, titled with their units", JSON.stringify(prAx.map(q => q.t)) === JSON.stringify([["x position (µm)", "Dev1Ctr0 (103 c/s)"], ["y position (µm)", "Dev1Ctr0 (103 c/s)"]]), JSON.stringify(prAx.map(q => q.t)));
+  check("…numbered, each tick where its number says", prAx.every(q => q.x.length >= 4 && q.y.length >= 3 && q.y[0] === 0 && q.off < 0.06 && q.marks[0] === q.x.length && q.marks[1] === q.y.length), JSON.stringify(prAx));
   // the vertical line moved to the highest point of the row's profile by a click on it
   const hi = num((await panel(p, "ph")).match(/highest ([\d.]+)/)[1]);
   const sp = await p.locator('.mxrd svg[data-srp="h"]').boundingBox();
   const at = await read(p, () => { const s = [...document.querySelectorAll('.mxrd svg[data-srp="h"]')].find(q => q.getClientRects().length), d = s.querySelector("path").getAttribute("d"), pts = d.match(/[\d.]+,[\d.]+/g).map(q => q.split(",").map(Number)); const top = pts.reduce((a, b) => b[1] < a[1] ? b : a); return { x: top[0], w: +s.dataset.w }; });
   await p.mouse.click(sp.x + at.x / at.w * sp.width, sp.y + sp.height / 2); await W(p, 400);
   check(`a click at the top of the row's profile moves the vertical line there: the crossing reads the row's highest, ${hi} c/s`, Math.abs(num(await panel(p, "cz")) - hi) <= hi * 1e-4, await panel(p, "cz"));
+  // dragged along the column's profile, the horizontal line follows the pointer: at the axis's middle it is at the axis's middle value
+  const vp = await p.locator('.mxrd:visible svg[data-srp="v"]').boundingBox();
+  const vd = await read(p, () => { const q = [...document.querySelectorAll('.mxrd svg[data-srp="v"]')].find(e => e.getClientRects().length); return { x0: +q.dataset.x0, x1: +q.dataset.x1, u0: +q.dataset.u0, u1: +q.dataset.u1, w: +q.dataset.w }; });
+  const vx = t => vp.x + (vd.x0 + t * (vd.x1 - vd.x0)) / vd.w * vp.width;
+  const lineY = async () => parseFloat(await p.locator('.mxrd:visible [data-srl="y"]').inputValue()), y00 = await lineY();
+  await p.mouse.move(vx(0.2), vp.y + vp.height / 2); await p.mouse.down(); await p.mouse.move(vx(0.35), vp.y + vp.height / 2, { steps: 4 }); await p.mouse.move(vx(0.5), vp.y + vp.height / 2, { steps: 4 }); await W(p, 200); const yMid = await lineY(); await p.mouse.up(); await W(p, 200);
+  check("dragged along the column's profile, the horizontal line follows: at the middle of its axis, the axis's middle value", yMid !== y00 && Math.abs(yMid - (vd.u0 + vd.u1) / 2) < 0.13, `${y00} → ${yMid}, the axis ${vd.u0} to ${vd.u1}`);
   check("the lines change nothing of the project (no line in its log)", await logN() === n0, `${n0} ${await logN()}`);
 
   // The Reader: a cell near another emitter found by its position, then climbed to the emitter's top.

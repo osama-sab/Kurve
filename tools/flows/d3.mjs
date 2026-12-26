@@ -88,7 +88,7 @@ await page("A confocal scan as a 3D surface", async (p, ctx) => {
 
   // The azimuth typed in the Format pane's Layout page.
   await graphMenu(p, "Format graph…"); await W(p, 400);
-  await p.selectOption("#fmtSel", "p:layout"); await W(p, 400);
+  await p.locator('#pdBody [data-pdpart="graph"]').click(); await W(p, 150); await p.locator('#pdBody [data-pdpage="layout"]').click(); await W(p, 400);
   await p.fill("#pdD3az", "30"); await p.keyboard.press("Tab"); await W(p, 900); s = await st(p);
   check("the Format pane's Layout page: an azimuth of 30° typed, the graph turned there", s.az === 30 && s.d.az === 30, JSON.stringify(s.d));
 

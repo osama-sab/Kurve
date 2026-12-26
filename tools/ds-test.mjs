@@ -288,11 +288,11 @@ await page(async p => {
   await p.evaluate(() => { focusWin(winOfGraph(GID())); }); await p.waitForTimeout(200);
   await p.evaluate(() => { menuItems("figure").find(i => i && i.label === "Format graph…").run(); }); await p.waitForTimeout(400);
   const o = await p.evaluate(() => ({ open: winOpen("format"), docked: isDocked("format"), modals: MODALS.length, dialog: !!document.getElementById("plotModal"),
-    btns: [...document.querySelectorAll("#w-format .fmtfoot button")].filter(b => !b.hidden).map(b => b.textContent.trim()), sel: !!$("#fmtSel"), tab: (document.querySelector('#dockBar .dtab.on span') || {}).textContent }));
+    btns: [...document.querySelectorAll("#w-format .fmtfoot button")].filter(b => !b.hidden).map(b => b.textContent.trim()), parts: [...document.querySelectorAll("#pdBody [data-pdpart]")].map(b => b.textContent).join(), tab: (document.querySelector('#dockBar .dtab.on span') || {}).textContent }));
   check("Figure › Format graph… opens the Format pane in the dock, not a dialog", o.open && o.docked && !o.modals && !o.dialog && o.tab === "Format", JSON.stringify(o));
-  check("it has Selected at its top and no OK or Cancel", o.sel && o.btns.join() === "Defaults,Saved styles", JSON.stringify(o.btns));
+  check("it has Curves, Axes and Graph at its top and no OK or Cancel", o.parts === "Curves,Axes,Graph" && o.btns.join() === "Defaults,Saved styles", JSON.stringify(o.btns));
   // A change shows at once and is kept as one undo step.
-  await p.selectOption("#fmtSel", "p:frame"); await p.waitForTimeout(200);
+  await p.click('#pdBody [data-pdpart="graph"]'); await p.waitForTimeout(120); await p.click('#pdBody [data-pdpage="frame"]'); await p.waitForTimeout(200); await p.evaluate(() => { const d = document.querySelector('[data-pdcard="g-grid"]'); if (!d.open) d.querySelector("summary").click(); }); await p.waitForTimeout(80);
   const u0 = await p.evaluate(() => undoStack.length);
   await p.click("#pdGrid"); await p.waitForTimeout(80);
   const now = await p.evaluate(() => ({ cfg: !!plotCfg().grid, saved: !!GP().grid }));
@@ -309,19 +309,19 @@ await page(async p => {
   // A click on the curve turns the pane to it; a double click on an axis's numbers to the axis.
   const pt = await p.evaluate(() => { const r = $("#plot").getBoundingClientRect(), q = S.shownPts[Math.floor(S.shownPts.length * 0.3)]; return { x: r.x + S.geo.X(q.x), y: r.y + S.geo.Y(q.y) }; });
   await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(300);
-  const fc = await p.evaluate(() => ({ v: $("#fmtSel").value, id: activeYCol().id }));
+  const fc = await p.evaluate(() => ({ v: "s:" + ((document.querySelector('#pdBody .fcn[aria-checked="true"]') || { dataset: {} }).dataset.pdsel), id: activeYCol().id }));
   check("a click on a curve turns the pane to the curve", fc.v === "s:" + fc.id, JSON.stringify(fc));
   const ax = await p.evaluate(() => { const r = document.querySelector('#plot rect[data-axis="y"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await p.mouse.dblclick(ax.x, ax.y); await p.waitForTimeout(300);
-  check("a double click on an axis's numbers opens its page", await p.evaluate(() => $("#fmtSel").value === "p:ax:y"));
+  check("a double click on an axis's numbers opens its page", await p.evaluate(() => (document.querySelector('#pdBody [data-pdpage][aria-pressed="true"]') || { dataset: {} }).dataset.pdpage === "ax:y"));
   // A number being typed survives a redraw from a save, and is kept when entered.
-  await p.selectOption("#fmtSel", "s:" + fc.id); await p.waitForTimeout(200);
-  await p.fill("#pdLw", "2.5"); await p.waitForTimeout(50);
+  await p.click('#pdBody [data-pdpart="curves"]'); await p.waitForTimeout(120); await p.click(`#pdBody .fcn[data-pdsel="${fc.id}"]`); await p.waitForTimeout(200);
+  await p.fill("#pdSs", "2.5"); await p.waitForTimeout(50);
   await p.evaluate(() => { renderAll(); }); await p.waitForTimeout(100);
-  const typed = await p.evaluate(() => ({ v: $("#pdLw") && $("#pdLw").value, f: document.activeElement && document.activeElement.id }));
-  check("a number being typed survives a redraw from a save", typed.v === "2.5" && typed.f === "pdLw", JSON.stringify(typed));
+  const typed = await p.evaluate(() => ({ v: $("#pdSs") && $("#pdSs").value, f: document.activeElement && document.activeElement.id }));
+  check("a number being typed survives a redraw from a save", typed.v === "2.5" && typed.f === "pdSs", JSON.stringify(typed));
   await p.keyboard.press("Enter"); await p.waitForTimeout(600);
-  check("and is kept when entered", await p.evaluate(id => ((GP().series || {})[id] || {}).lw === 2.5, fc.id));
+  check("and is kept when entered", await p.evaluate(id => ((GP().series || {})[id] || {}).ss === 2.5, fc.id));
   // A saved style is used at once, and undone.
   const fr0 = await p.evaluate(() => GP().frame || "box");
   await p.click("#pdFormats"); await p.waitForTimeout(300);
@@ -331,7 +331,7 @@ await page(async p => {
   await p.evaluate(() => { hideToast(); undo(); }); await p.waitForTimeout(200);
   check("and undone in one step", await p.evaluate(f => (GP().frame || "box") === f, fr0));
   // A colour picker over the pane keeps Escape for itself.
-  await p.selectOption("#fmtSel", "p:frame"); await p.waitForTimeout(200);
+  await p.click('#pdBody [data-pdpart="graph"]'); await p.waitForTimeout(120); await p.click('#pdBody [data-pdpage="frame"]'); await p.waitForTimeout(200); await p.evaluate(() => { const d = document.querySelector('[data-pdcard="g-grid"]'); if (!d.open) d.querySelector("summary").click(); }); await p.waitForTimeout(80);
   const cb = await p.evaluate(() => { const e = document.querySelector("#pdBody [data-pdc]"); return e ? true : false; });
   if (cb) { await p.click("#pdBody [data-pdc] >> nth=0"); await p.waitForTimeout(200); }
   const cp = await p.evaluate(() => !!(cpOpen && cpOpen.el));
@@ -507,7 +507,7 @@ await page(async p => {
   check("hovering a card shows it in the sketch, leaving shows the chosen one again", sk1 !== sk0 && sk2 === sk0);
   await p.evaluate(() => $("#formCancel").click()); await p.waitForTimeout(200);
   // The colour schemes: a card each, drawn with the graph's curves; hovering previews on the graph, a click chooses.
-  await p.evaluate(() => openPlotDetails(null, "layout")); await p.waitForTimeout(400);
+  await p.evaluate(() => openPlotDetails(null, "colours")); await p.waitForTimeout(400);
   r = await p.evaluate(() => [...document.querySelectorAll("#pdBody [data-pdscheme]")].map(b => b.dataset.pdscheme + (b.getAttribute("aria-checked") === "true" ? "+" : "") + (b.querySelector("path") ? "" : "?")));
   check("the colour schemes are a gallery drawn with the graph's curves", JSON.stringify(r) === JSON.stringify(["kurve+", "okabe", "viridis", "mono"]), JSON.stringify(r));
   await p.hover('#pdBody [data-pdscheme="okabe"]'); await p.waitForTimeout(150);

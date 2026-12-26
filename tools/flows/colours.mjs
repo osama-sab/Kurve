@@ -42,6 +42,8 @@ await page("Four runs combined: twelve curves, each drawn its own way", async p 
   let d = await drawn(p);
   const msg = await toastText(p);
   check("combined into a new graph of twelve curves", d.length === 12 && (await read(p, () => drawGraphIds().length)) === 1, d.length);
+  const words = await read(p, () => [...document.querySelectorAll("#plot .legend [data-leg]")].map(e => e.textContent.trim()));
+  check("the legend says which run each curve is of, none only numbered (26.12)", words.length === 12 && new Set(words).size === 12 && words.every((t, i) => t.startsWith(d[i].name)) && words.slice(3).every(t => /run[2-4]/.test(t)), JSON.stringify(words));
   check("…as reported: some drawn alike (each column's place in the table, eight hues)", looks(d) < 12, looks(d) + " looks");
   check("…and the message says how many, and where to tell them apart", /of its 12 curves are drawn like another/.test(msg) && /Colour every curve/.test(msg), msg);
 
@@ -67,8 +69,8 @@ await page("Four runs combined: twelve curves, each drawn its own way", async p 
   check("Figure › Colours › A hue for each file: four hues, one a run", runs.length === 4 && runs.every(r => new Set(r.map(q => q.col)).size === 1) && new Set(runs.map(r => r[0].col)).size === 4, JSON.stringify(Object.entries(bySheet).map(([k, r]) => k + ":" + r.map(q => q.col + q.dash).join(" "))));
   check("…a run's detectors told apart by line style", runs.every(r => new Set(r.map(q => q.dash)).size === 3) && looks(d) === 12);
 
-  await menu(p, "figure", "Layout…"); await W(p, 700);
-  check("the Format pane says how the colours are counted", (await read(p, () => { const s = document.getElementById("pdCb"); return s ? s.value : null; })) === "file");
+  await menu(p, "figure", "Colours", "Colour scheme…"); await W(p, 700);
+  check("Figure › Colours › Colour scheme… opens the Format pane on every curve, and it says how they are counted", (await read(p, () => { const s = document.getElementById("pdCb"); return s ? s.value : null; })) === "file");
   await p.reload(); await W(p, 1500); await p.waitForFunction(() => typeof S !== "undefined" && S.proj && S.geo, null, { timeout: 20000 }); await W(p, 600);
   d = await drawn(p);
   check("after a reload: still a hue for each run, twelve looks", looks(d) === 12 && new Set(d.map(q => q.col)).size === 4, looks(d));

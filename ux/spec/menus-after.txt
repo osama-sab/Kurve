@@ -370,6 +370,7 @@ Figure
     By file
     Viridis
     Greys
+    Colour scheme…
   Layout…
   Styles
     (…)
