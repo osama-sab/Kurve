@@ -91,8 +91,8 @@ await page("The simulated scan of NV centres: the emitters where they were put",
 
 for (const [w, h] of [[1024, 768], [390, 844]]) await page(`The dialog and the window's bar at ${w} px`, async p => {
   await p.setViewportSize({ width: w, height: h }); await pickFiles(p, [REAL]); await W(p, 1500); const S0 = await scan(p);
-  if (w === 1024) { const bar = await read(p, bid => { const b = document.querySelector(`#w-mx-${bid} .mxbar`), t = []; [...b.children].filter(e => e.offsetParent !== null && e.getBoundingClientRect().width > 0).forEach(e => { const r = e.getBoundingClientRect(), m = r.top + r.height / 2; if (!t.some(q => Math.abs(q - m) < 10)) t.push(m); }); return { rows: t.length, over: b.scrollWidth > b.clientWidth + 1 }; }, S0.bid);
-    check("the bar is still one row with six menus", bar.rows === 1 && !bar.over, JSON.stringify(bar)); }
+  if (w === 1024) { const bar = await read(p, bid => { const b = document.querySelector(".toolbar"), t = []; [...b.children].filter(e => e.offsetParent !== null && e.getBoundingClientRect().width > 0).forEach(e => { const r = e.getBoundingClientRect(), m = r.top + r.height / 2; if (!t.some(q => Math.abs(q - m) < 10)) t.push(m); }); return { rows: t.length, over: b.scrollWidth > b.clientWidth + 1 }; }, S0.bid);
+    check("the tool row is one row", bar.rows === 1 && !bar.over, JSON.stringify(bar)); }
   await plugin(p, S0.bid);
   const f = await read(p, () => { const m = [...document.querySelectorAll(".modal")].find(m => !m.hidden), s = m.querySelector(".sheet") || m, r = s.getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth, over: document.documentElement.scrollWidth > innerWidth + 1, cut: [...s.querySelectorAll("label,button,.note")].filter(e => e.offsetParent && e.getBoundingClientRect().right > r.right + 1).map(e => e.textContent.trim()) }; });
   check("the dialog fits the screen, nothing cut", f.l >= 0 && f.r <= f.w + 1 && !f.over && !f.cut.length, JSON.stringify(f));

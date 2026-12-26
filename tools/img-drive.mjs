@@ -133,7 +133,7 @@ await page(async p => {
   const rd = await p.evaluate(() => { const s = matOf(matFront()), { X, Y } = matXYOf(s); return { xn: s.xname, yn: s.yname, x: fmt(X[40], 6), y: fmt(Y[28], 6), v: fmt(s.z[28 * 64 + 40], 6) }; });
   check(`the readout under the pointer (“${w.read}”): X, Y, the value and its unit, row and column`, w.read.includes(`${rd.xn} ${rd.x} µm`) && w.read.includes(`${rd.yn} ${rd.y} µm`) && w.read.includes(`${rd.v} c/s`) && w.read.includes("row 29, column 41"), w.read);
   // a drag pans; the image kept in reach
-  await p.click(`#w-${w.id} [data-mxt="hand"]`); await p.mouse.move(b.x, b.y);   // the Hand tool (Rectangle is ImageJ's first, I.4)
+  await p.click(`#mxTools [data-mxt="hand"]`); await p.mouse.move(b.x, b.y);   // the Hand tool (Rectangle is ImageJ's first, I.4)
   const cx0 = w.cx; await p.mouse.down(); await p.mouse.move(b.x + 120, b.y + 40, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(100); w = await mxw(p);
   check(`a drag pans the image (${(cx0 - w.cx).toFixed(2)} cells for 120 px at ${w.mag} px a cell), selecting nothing`, Math.abs((cx0 - w.cx) - 120 / w.mag) < 0.02 && !(await p.evaluate(() => mxSt(mxBid(matWinIds()[0])).isel)), JSON.stringify([cx0, w.cx]));
   b = await cellAt(p, 32, 32); await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.mouse.move(b.x + 3000, b.y + 3000, { steps: 10 }); await p.mouse.up(); w = await mxw(p);
@@ -142,7 +142,7 @@ await page(async p => {
   await mxMenu(p, w.id, "image", "Zoom", "To fit"); w = await mxw(p); const fitm = w.mag;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 24)); await p.focus(`#w-${w.id} .mximg`); await p.keyboard.press("0"); const k0 = (await mxw(p)).mag;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 24)); b = await cellAt(p, 32, 32); await p.mouse.dblclick(b.x, b.y); await p.waitForTimeout(100); const kd = (await mxw(p)).mag;
-  await p.click(`#w-${w.id} [data-mxt="rect"]`);
+  await p.click(`#mxTools [data-mxt="rect"]`);
   check(`Fit, 0 and a double click each show the whole image again (${fitm}, ${k0}, ${kd} px a cell)`, fitm === k0 && k0 === kd && 64 * fitm <= w.W, JSON.stringify([fitm, k0, kd]));
   // a click selects a cell, Shift a rectangle; the arrows move it with Y up; Measure starts from it
   a = await cellAt(p, 10, 12); b = await cellAt(p, 14, 20); await p.mouse.click(a.x, a.y); await p.keyboard.down("Shift"); await p.mouse.click(b.x, b.y); await p.keyboard.up("Shift"); await p.waitForTimeout(100); w = await mxw(p);
@@ -201,27 +201,27 @@ await page(async p => {
   check(`each change of table one undo step (undone: ${und.join(", ")}), and redone`, und[0] === "ij:fire" && und[1] === false && und[2] !== "ij:fire", JSON.stringify(und));
   // the panel: C, its histogram and ends; Auto pressed three times as ImageJ's
   await p.focus(`#w-${id} .mximg`); await p.keyboard.press("c"); await p.waitForTimeout(150);
-  const pan = await p.evaluate(() => { const b = $("#w-" + matWinIds()[0] + " .mxbc"); return { open: !b.hidden, ends: [...b.querySelectorAll(".bcends span")].map(e => e.textContent), bars: (b.querySelector(".bcbars").getAttribute("d").match(/M/g) || []).length }; });
+  const pan = await p.evaluate(() => { const b = mxPan(matWinIds()[0], "mxbc"); return { open: !b.hidden, ends: [...b.querySelectorAll(".bcends span")].map(e => e.textContent), bars: (b.querySelector(".bcbars").getAttribute("d").match(/M/g) || []).length }; });
   const H = await p.evaluate(() => { const H = ijHistOf(matOf(matFront())); return { min: H.min, max: H.max, nz: [...H.counts].filter(c => c > 0).length }; });
   check(`C opens Brightness and contrast beside the image: the histogram's ${pan.bars} bars (of ${H.nz} bins holding values), the range's ends (${pan.ends.join(" and ")})`, pan.open && pan.bars === H.nz && pan.ends.length === 2, JSON.stringify([pan, H]));
-  const autos = []; for (let k = 0; k < 3; k++) { await p.click(`#w-${id} [data-bca="auto"]`); await p.waitForTimeout(120); autos.push(await p.evaluate(() => { const s = matOf(matFront()); return [s.disp.lo, s.disp.hi]; })); }
+  const autos = []; for (let k = 0; k < 3; k++) { await p.click('.mxbc:visible [data-bca="auto"]'); await p.waitForTimeout(120); autos.push(await p.evaluate(() => { const s = matOf(matFront()); return [s.disp.lo, s.disp.hi]; })); }
   const wantA = await p.evaluate(() => { const H = ijHistOf(matOf(matFront())); let a = 0; return [0, 1, 2].map(() => { a = ijAutoStep(a); const r = ijAuto(H, a); return r && [r.min, r.max]; }); });
   check(`Auto pressed three times saturates more each time, as ImageJ's (${autos.map(r => r.map(v => v.toFixed(1)).join("–")).join(", ")})`, JSON.stringify(autos) === JSON.stringify(wantA) && autos[2][1] < autos[0][1], JSON.stringify([autos, wantA]));
   d = await drawn(); check(`the image drawn at the range Auto set (${d.lo.toFixed(1)} to ${d.hi.toFixed(1)}), each cell at its index`, !d.bad && d.lo === autos[2][0] && d.hi === autos[2][1], JSON.stringify(d));
   // a slider moves the image as it goes and is one undo step when let go
   const before = await p.evaluate(() => JSON.stringify(matOf(matFront()).disp)), nu = await p.evaluate(() => undoStack.length);
-  const sv = await p.evaluate(() => { const r = $("#w-" + matWinIds()[0] + " .mxbc [data-bck=max]"); r.value = String(Math.round(+r.max * 0.3)); r.dispatchEvent(new Event("input", { bubbles: true })); return +r.value; });
+  const sv = await p.evaluate(() => { const r = mxPan(matWinIds()[0], "mxbc").querySelector("[data-bck=max]"); r.value = String(Math.round(+r.max * 0.3)); r.dispatchEvent(new Event("input", { bubbles: true })); return +r.value; });
   const mid = await p.evaluate(() => ({ saved: JSON.stringify(matOf(matFront()).disp), pv: S.dispPv && S.dispPv.d.hi, drawn: matDispOf(matOf(matFront())).hi }));
-  await p.evaluate(() => { const r = $("#w-" + matWinIds()[0] + " .mxbc [data-bck=max]"); r.dispatchEvent(new Event("change", { bubbles: true })); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { const r = mxPan(matWinIds()[0], "mxbc").querySelector("[data-bck=max]"); r.dispatchEvent(new Event("change", { bubbles: true })); }); await p.waitForTimeout(150);
   const aft = await p.evaluate(([v]) => { const s = matOf(matFront()), H = ijHistOf(s), dmax = H.max, sr = ijBCRange(H.min, dmax, ...JSON.parse(localStorage.getItem("x") || "null") || [0, 0]); return { disp: s.disp, n: undoStack.length }; }, [sv]);
   const want = await p.evaluate(([v, b]) => { const s = matOf(matFront()), H = ijHistOf(s), d = JSON.parse(b), sr = ijBCRange(H.min, H.max, d.lo, d.hi); return ijBCSet("max", v, H.min, H.max, d.lo, d.hi, sr); }, [sv, before]);
   check(`Maximum moved: the image follows at once (${mid.drawn.toFixed(1)}) with nothing saved, and when let go one undo step saves ImageJ's adjustMax (${aft.disp.hi.toFixed(2)})`, mid.saved === before && mid.pv === mid.drawn && aft.disp.hi === want.max && aft.disp.lo === want.min && aft.n === nu + 1, JSON.stringify([mid, aft, want]));
   // Set… refuses a minimum above the maximum, and sets
-  await p.click(`#w-${id} [data-bca="set"]`); await p.waitForTimeout(150); await p.fill("#bsLo", "9000"); await p.fill("#bsHi", "500"); await p.waitForTimeout(80); const dis = await p.isDisabled("#formOk"), bsMsg = await p.textContent("#bsMsg");
+  await p.click(`.mxbc:visible [data-bca="set"]`); await p.waitForTimeout(150); await p.fill("#bsLo", "9000"); await p.fill("#bsHi", "500"); await p.waitForTimeout(80); const dis = await p.isDisabled("#formOk"), bsMsg = await p.textContent("#bsMsg");
   await p.fill("#bsLo", "1000"); await p.fill("#bsHi", "20000"); await p.click("#formOk"); await p.waitForTimeout(150); d = await drawn();
   check(`Set… refuses a minimum above the maximum (“${bsMsg}”) and sets 1000 to 20000`, dis && /not above/.test(bsMsg) && d.lo === 1000 && d.hi === 20000 && !d.bad, JSON.stringify([dis, d]));
   // Enhance contrast 0.35 % as ImageJ's
-  await p.click(`#w-${id} [data-bca="enh"]`); await p.waitForTimeout(150); await p.fill("#beSat", "0.35"); await p.click("#formOk"); await p.waitForTimeout(150); d = await drawn();
+  await p.click(`.mxbc:visible [data-bca="enh"]`); await p.waitForTimeout(150); await p.fill("#beSat", "0.35"); await p.click("#formOk"); await p.waitForTimeout(150); d = await drawn();
   const we = await p.evaluate(() => ijEnhance(ijHistOf(matOf(matFront())), 0.35));
   check(`Enhance contrast at 0.35 % saturated sets ImageJ's range (${d.lo.toFixed(2)} to ${d.hi.toFixed(2)})`, d.lo === we.min && d.hi === we.max && !d.bad, JSON.stringify([d, we]));
   // the check code untouched; the graph follows; a graph with its own colour map does not
@@ -257,7 +257,7 @@ await page(async p => {
   const sid = await nv(p); await p.evaluate(() => { const id = matWinIds()[0], st = winState(id); st.g = [0.03, 0.03, 0.8, 0.9]; st.max = false; applyWins(); }); await p.waitForTimeout(300);
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   await p.evaluate(() => mxZoomTo(matWinIds()[0], 8)); await p.waitForTimeout(100);
-  const tools = await p.evaluate(s => [...document.querySelectorAll(s + " [data-mxt]")].map(b => [b.dataset.mxt, b.getAttribute("aria-checked")]), W);
+  const tools = await p.evaluate(s => [...document.querySelectorAll("#mxTools [data-mxt]")].map(b => [b.dataset.mxt, b.getAttribute("aria-checked")]), W);
   check(`ImageJ's tools on the image's bar in Fiji's order (FIJI_SPEC F.1, F.6), then the Reader and the X–Y lines (I.8), Rectangle chosen (${tools.map(t => t[0]).join(", ")})`, tools.map(t => t[0]).join() === "rect,oval,poly,free,line,angle,point,wand,text,zoom,hand,reader,cross" && tools.find(t => t[0] === "rect")[1] === "true", JSON.stringify(tools));
   const st = () => p.evaluate(() => { const s = mxSt(mxBid(matWinIds()[0])); return { r: s.r, c: s.c, er: s.er, ec: s.ec, roi: s.roi, draft: s.draft, roiId: s.roiId, tool: s.tool }; });
   const drag = async (a, b, steps = 8) => { await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps }); await p.mouse.up(); await p.waitForTimeout(80); };
@@ -280,17 +280,17 @@ await page(async p => {
     const col = k => P().cols.find(c => c.ana === (a && a.id) && c.ak === k); return { rois: (b.rois || []).map(r => r.name), a: a && a.name, mean: col("mean") && col("mean").data[0], n: col("n") && col("n").data[0], want: [want.mean, want.n], u: undoStack.length }; });
   check(`M keeps the rectangle (${m1.rois.join(", ")}) and measures it into ${m1.a}, ImageJ's Measure (mean ${m1.mean && m1.mean.toFixed(3)} of ${m1.n} cells), one undo step`, m1.rois.length === 1 && m1.mean === m1.want[0] && m1.n === m1.want[1] && m1.u === n0 + 1, JSON.stringify(m1));
   // an oval, then the dialog of Measure starting from it
-  await p.click(`${W} [data-mxt="oval"]`); a = await cellAt(p, 20, 40); b = await cellAt(p, 12, 50); await drag(a, b);
+  await p.click(`#mxTools [data-mxt="oval"]`); a = await cellAt(p, 20, 40); b = await cellAt(p, 12, 50); await drag(a, b);
   const om = await p.evaluate(() => ijmStart(matFront()));
   check(`Oval: a drag selects an oval, and Measure's dialog starts from it (${om.region}, X ${om.x0}–${om.x1})`, om.region === "oval" && om.x0 < om.x1 && om.y0 < om.y1, JSON.stringify(om));
   // a polygon clicked corner by corner, finished by Enter
-  await p.click(`${W} [data-mxt="poly"]`); const corners = [[30, 10], [30, 20], [22, 22], [20, 12]]; for (const [r, c] of corners) { const t = await cellAt(p, r, c); await p.mouse.click(t.x, t.y); await p.waitForTimeout(60); }
+  await p.click(`#mxTools [data-mxt="poly"]`); const corners = [[30, 10], [30, 20], [22, 22], [20, 12]]; for (const [r, c] of corners) { const t = await cellAt(p, r, c); await p.mouse.click(t.x, t.y); await p.waitForTimeout(60); }
   await p.keyboard.press("Enter"); q = await st(); const pm = await p.evaluate(() => ijmStart(matFront()));
   const pv = await p.evaluate((pts) => { const s = matOf(matFront()), { X, Y } = matXYOf(s); const r = ijMeasure({ nx: s.nx, ny: s.ny, xs: X, ys: Y, z: s.z }, { kind: "poly", pts }, {}); return [r.n, r.mean]; }, pm.pts || []);
   check(`Polygon: four corners clicked and Enter (${q.roi && q.roi.pts.length} corners), Measure's dialog starts from them (${pv[0]} cells inside)`, q.roi && q.roi.kind === "poly" && q.roi.pts.length === 4 && pm.region === "poly" && pm.pts.length === 4 && pv[0] > 20, JSON.stringify([q.roi, pm, pv]));
   await p.keyboard.press("t"); await p.waitForTimeout(200);
   // a straight line and K: the profile worked out and plotted at once
-  await p.click(`${W} [data-mxt="line"]`); a = await cellAt(p, 50, 5); b = await cellAt(p, 50, 58); await drag(a, b); q = await st();
+  await p.click(`#mxTools [data-mxt="line"]`); a = await cellAt(p, 50, 5); b = await cellAt(p, 50, 58); await drag(a, b); q = await st();
   await p.focus(`${W} .mximg`); const g0 = await p.evaluate(() => (P().graphs || []).length); await p.keyboard.press("k"); await p.waitForTimeout(500);
   const pk = await p.evaluate(() => { const a = anaList().filter(x => x.kind === "ijprofile").pop(), s = matOf(matFront()), r = mxSt(mxBid(matWinIds()[0])).roi, { X, Y } = matXYOf(s);
     const want = ijProfile({ nx: s.nx, ny: s.ny, xs: X, ys: Y, z: s.z }, { x0: a.p.x0, y0: a.p.y0, x1: a.p.x1, y1: a.p.y1 }), v = P().cols.find(c => c.ana === a.id && c.ak === "v");
@@ -298,20 +298,20 @@ await page(async p => {
   check(`Straight line and K: the line's profile worked out (${pk.n} samples, Plot Profile's) and plotted at once`, pk.same && pk.graphs === g0 + 1 && Math.abs(pk.ends[0] - pk.ends[2]) < 1e-9 && Math.abs(pk.ends[1] - pk.ends[3]) < 1e-9, JSON.stringify(pk));
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(200);
   // points, kept and measured
-  await p.click(`${W} [data-mxt="point"]`); for (const [r, c] of [[5, 5], [10, 40], [60, 60]]) { const t = await cellAt(p, r, c); await p.mouse.click(t.x, t.y); await p.waitForTimeout(50); }
+  await p.click(`#mxTools [data-mxt="point"]`); for (const [r, c] of [[5, 5], [10, 40], [60, 60]]) { const t = await cellAt(p, r, c); await p.mouse.click(t.x, t.y); await p.waitForTimeout(50); }
   q = await st(); await p.focus(`${W} .mximg`); await p.keyboard.press("m"); await p.waitForTimeout(400);
   const pm2 = await p.evaluate(() => { const a = anaList().find(x => x.kind === "ijrois"), s = matOf(matFront()), cc = k => P().cols.find(c => c.ana === a.id && c.ak === k), nmc = cc("nm"), mean = cc("mean").data;
     const rows = mean.map((v, i) => [cellTxt(nmc, i), v]).filter(r => /^Points/.test(r[0] || "")); return { rows, want: [[5, 5], [10, 40], [60, 60]].map(([r, c]) => s.z[r * s.nx + c]), rois: matBooks()[0].rois.map(r => r.name) }; });
   check(`Points: three clicked, M measures each point's value (${pm2.rows.map(r => r[1]).join(", ")}) beside the selections kept (${pm2.rois.join(", ")})`, q.roi && q.roi.pts.length === 3 && JSON.stringify(pm2.rows.map(r => r[1])) === JSON.stringify(pm2.want) && pm2.rois.length === 3, JSON.stringify(pm2));
   // the ROI Manager: its list, a row shown, renamed, deleted and undone, Show all
-  if (!await p.evaluate(() => mxSt(mxBid(matWinIds()[0])).rm)) await mxMenu(p, id, "analyze", "Tools", "ROI Manager"); await p.waitForTimeout(150); const rows = await p.evaluate(s => [...document.querySelectorAll(s + " .roirow .rl")].map(e => e.textContent), W);
-  await p.click(`${W} .roirow >> nth=0`); await p.waitForTimeout(150); q = await st();
+  if (!await p.evaluate(() => mxSt(mxBid(matWinIds()[0])).rm)) await mxMenu(p, id, "analyze", "Tools", "ROI Manager"); await p.waitForTimeout(150); const rows = await p.evaluate(s => [...document.querySelectorAll(".mxroi .roirow .rl")].map(e => e.textContent), W);
+  await p.click(`.roirow >> nth=0`); await p.waitForTimeout(150); q = await st();
   check(`the ROI Manager lists the selections kept (${rows.join(", ")}); a click shows the first on the image`, rows.length === 3 && q.roi && q.roi.kind === "rect" && Math.min(q.c, q.ec) === 21, JSON.stringify([rows, q]));
-  await p.dblclick(`${W} .roirow >> nth=1`); await p.waitForTimeout(200); await p.fill("#rnN", "Background"); await p.click("#formOk"); await p.waitForTimeout(200);
+  await p.dblclick(`.roirow >> nth=1`); await p.waitForTimeout(200); await p.fill("#rnN", "Background"); await p.click("#formOk"); await p.waitForTimeout(200);
   const rn = await p.evaluate(() => matBooks()[0].rois.map(r => r.name));
-  await p.click(`${W} .roirow >> nth=2`); await p.click(`${W} [data-rma="del"]`); await p.waitForTimeout(200); const dl = await p.evaluate(() => matBooks()[0].rois.length); await p.evaluate(() => undo()); await p.waitForTimeout(200); const ud = await p.evaluate(() => matBooks()[0].rois.length);
+  await p.click(`.roirow >> nth=2`); await p.click(`[data-rma="del"]`); await p.waitForTimeout(200); const dl = await p.evaluate(() => matBooks()[0].rois.length); await p.evaluate(() => undo()); await p.waitForTimeout(200); const ud = await p.evaluate(() => matBooks()[0].rois.length);
   check(`a double click renames one (${rn[1]}); Delete takes one away (${dl} left) and undo brings it back (${ud})`, rn[1] === "Background" && dl === 2 && ud === 3, JSON.stringify([rn, dl, ud]));
-  await p.click(`${W} [data-rmall]`); await p.waitForTimeout(150);
+  await p.click(`[data-rmall]`); await p.waitForTimeout(150);
   const cy = await p.evaluate(() => { const id = matWinIds()[0], box = $("#w-" + id + " .mximg"), g = box._g, r = matBooks()[0].rois[1], ctx = box.querySelector("canvas").getContext("2d"); let n = 0;
     for (const q of r.pts) { const t = mxD2S(g, q[0], q[1]); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const a = ctx.getImageData(Math.round((t.x + dx) * g.dpr), Math.round((t.y + dy) * g.dpr), 1, 1).data; if (a[0] < 40 && a[1] > 200 && a[2] > 200) { n++; dx = dy = 2; } } } return n; });
   check(`Show all draws the other selections in ImageJ's cyan (the polygon's corners: ${cy} of 4)`, cy >= 3, cy);
@@ -436,20 +436,20 @@ await page(async p => {
   // every method, light and dark
   let bad = [];
   for (const m of ["Default", "Huang", "Intermodes", "IsoData", "Li", "MaxEntropy", "Mean", "MinError", "Minimum", "Moments", "Otsu", "Percentile", "RenyiEntropy", "Shanbhag", "Triangle", "Yen"]) {
-    await p.selectOption(`${W} [data-thm]`, m); await p.waitForTimeout(60);
-    for (const dark of [true, false]) { if (await p.isChecked(`${W} [data-thd]`) !== dark) { await p.click(`${W} [data-thd]`); await p.waitForTimeout(60); }
+    await p.selectOption(`[data-thm]`, m); await p.waitForTimeout(60);
+    for (const dark of [true, false]) { if (await p.isChecked(`[data-thd]`) !== dark) { await p.click(`[data-thd]`); await p.waitForTimeout(60); }
       t = await thr(); w = await want({ method: m, dark }); if (!(t.method === m && !!t.dark === dark && t.lo === w.lo && t.hi === w.hi)) bad.push([m, dark, t, w]); } }
   check("each of ImageJ's sixteen methods, dark background or not, chosen in the panel gives setAutoThreshold's range", !bad.length, JSON.stringify(bad.slice(0, 3)));
-  await p.selectOption(`${W} [data-thm]`, "Otsu"); await p.waitForTimeout(60); if (!await p.isChecked(`${W} [data-thd]`)) await p.click(`${W} [data-thd]`); await p.waitForTimeout(150);
-  t = await thr(); const note = await p.textContent(`${W} .thn`), n = await p.evaluate(sid => { const s = matOf(sid), t = s.thr; return s.z.filter(v => v != null && Math.fround(v) >= t.lo && Math.fround(v) <= t.hi).length; }, sid);
+  await p.selectOption(`[data-thm]`, "Otsu"); await p.waitForTimeout(60); if (!await p.isChecked(`[data-thd]`)) await p.click(`[data-thd]`); await p.waitForTimeout(150);
+  t = await thr(); const note = await p.textContent(`.thn`), n = await p.evaluate(sid => { const s = matOf(sid), t = s.thr; return s.z.filter(v => v != null && Math.fround(v) >= t.lo && Math.fround(v) <= t.hi).length; }, sid);
   check(`Otsu, dark background: the note counts the cells (${note.trim()})`, note.includes(`${n} of 4,096 cells`) && note.includes(`level ${(await want({ method: "Otsu", dark: true })).t} of 255`), note);
   // by hand, then shown or not
-  await p.fill(`${W} [data-thl]`, "20000"); await p.fill(`${W} [data-thh]`, ""); await p.press(`${W} [data-thh]`, "Tab"); await p.waitForTimeout(200); t = await thr();
+  await p.fill(`[data-thl]`, "20000"); await p.fill(`[data-thh]`, ""); await p.press(`[data-thh]`, "Tab"); await p.waitForTimeout(200); t = await thr();
   check(`a range typed is a threshold by hand (from 20 000, no upper end: ${t.hi})`, t.method === "manual" && t.lo === 20000 && t.hi === 1e30, JSON.stringify(t));
-  await p.click(`${W} [data-ths]`); await p.waitForTimeout(150); rd = await red(); await p.click(`${W} [data-ths]`); await p.waitForTimeout(150); const rd2 = await red();
+  await p.click(`[data-ths]`); await p.waitForTimeout(150); rd = await red(); await p.click(`[data-ths]`); await p.waitForTimeout(150); const rd2 = await red();
   check("Show in red off draws no red; on again draws it", rd.inR === 0 && rd2.inR === rd2.inN && rd2.inN > 0, JSON.stringify([rd, rd2]));
   // Mask and NaN background from the panel; Convert to mask… from Process › Binary
-  await p.click(`${W} [data-tha="mask"]`); await p.waitForTimeout(500);
+  await p.click(`[data-tha="mask"]`); await p.waitForTimeout(500);
   let mk = await p.evaluate(() => { const a = anaList().filter(x => x.kind === "ijproc").pop(), m = anaMatSheet(a), s = matOf(a.in.mat); return { ok: m.z.every((v, i) => v === (s.z[i] != null && Math.fround(s.z[i]) >= 20000 ? 255 : 0)), name: m.zname, meth: a.res.report.method.slice(-90) }; });
   check(`Mask: a new matrix of 255 in the range and 0 elsewhere (${mk.name}), its method ImageJ's commands`, mk.ok && /setThreshold\(20000, 1e\+30\); setOption\("BlackBackground", true\); run\("Convert to Mask"\);/.test(mk.meth), JSON.stringify(mk));
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
@@ -460,11 +460,11 @@ await page(async p => {
   check(`Process › Binary › Convert to mask… starts from the threshold set (${dm}); Triangle, dark: ImageJ's level said ("${dmsg}") and the mask its range`, dm === "manual" && mk && new RegExp(`level ${w.t} of 255`).test(dmsg), JSON.stringify([dm, dmsg]));
   // undo, Reset, a reload, junk
   await p.evaluate(() => focusWin(matWinIds()[0])); await p.waitForTimeout(150);
-  const t1 = await thr(); await p.click(`${W} [data-tha="reset"]`); await p.waitForTimeout(200); const t2 = await thr(); await p.evaluate(() => undo()); await p.waitForTimeout(250); const t3 = await thr();
+  const t1 = await thr(); await p.click(`[data-tha="reset"]`); await p.waitForTimeout(200); const t2 = await thr(); await p.evaluate(() => undo()); await p.waitForTimeout(250); const t3 = await thr();
   check("Reset takes the threshold off; undo puts it back", t1 && !t2 && t3 && t3.lo === t1.lo, JSON.stringify([t1, t2, t3]));
   // empty cells: counted in the lowest bin as ImageJ, or left out
   await p.evaluate(() => { const st = mxSt(matBooks()[0].id), cells = []; for (let r = 0; r < 20; r++) for (let c = 0; c < 64; c++) cells.push([r, c, null]); mxWrite(st.sid, cells, "cleared rows"); }); await p.waitForTimeout(400);
-  await p.selectOption(`${W} [data-thm]`, "Li"); await p.waitForTimeout(150); const ta = await thr(), na = await p.textContent(`${W} .thn`); await p.click(`${W} [data-thk]`); await p.waitForTimeout(150); const tb = await thr();
+  await p.selectOption(`[data-thm]`, "Li"); await p.waitForTimeout(150); const ta = await thr(), na = await p.textContent(`.thn`); await p.click(`[data-thk]`); await p.waitForTimeout(150); const tb = await thr();
   const wa = await want({ method: "Li", dark: true }), wb = await want({ method: "Li", dark: true, skip: true });
   check(`with 1 280 empty cells, Li counts them in the lowest bin as ImageJ does (said: "${na.trim()}"), Leave the empty cells out does not (${ta.lo} → ${tb.lo})`, ta.lo === wa.lo && tb.lo === wb.lo && tb.skip && ta.lo !== tb.lo && /1280 empty counted/.test(na), JSON.stringify([ta, tb, wa, wb]));
   await p.evaluate(() => flushEdits()); await p.waitForTimeout(800); await p.reload(); await ready(p); await p.waitForTimeout(600);
@@ -477,8 +477,8 @@ await page(async p => {
   const sid = await nv(p); await p.evaluate(() => { const id = matWinIds()[0], st = winState(id); st.g = [0.03, 0.03, 0.8, 0.9]; st.max = false; applyWins(); }); await p.waitForTimeout(300);
   const id = await p.evaluate(() => matWinIds()[0]), W = `#w-${id}`;
   // the threshold panel's Particles… starts from its threshold
-  await mxMenu(p, id, "image", "Adjust", "Threshold…"); await p.waitForTimeout(300); await p.selectOption(`${W} [data-thm]`, "Otsu"); if (!await p.isChecked(`${W} [data-thd]`)) await p.click(`${W} [data-thd]`); await p.waitForTimeout(200);
-  await p.click(`${W} [data-tha="pa"]`); await p.waitForTimeout(300);
+  await mxMenu(p, id, "image", "Adjust", "Threshold…"); await p.waitForTimeout(300); await p.selectOption(`[data-thm]`, "Otsu"); if (!await p.isChecked(`[data-thd]`)) await p.click(`[data-thd]`); await p.waitForTimeout(200);
+  await p.click(`[data-tha="pa"]`); await p.waitForTimeout(300);
   const d0 = await p.evaluate(() => ({ t: $("#aPAt").value, d: $("#aPAd").checked, msg: $("#aPAmsg").textContent, title: $("#formTitle").textContent }));
   const want = (o) => p.evaluate(([o, sid]) => { const s = matOf(sid), T = ijThreshold(ijOfSheet(s), { method: o.method, dark: o.dark }); const r = ijParticles(ijOfSheet(s), Object.assign({ lo: T.lower, hi: T.upper }, o)); return r.rows.map(q => [q.cells, q.area, q.mean, q.x, q.y, q.perim, q.circ, q.feret, q.solidity]); }, [o, sid]);
   let w = await want({ method: "Otsu", dark: true });

@@ -29,7 +29,7 @@ await page("A scan that does not know its place: opened alone, then with the fil
   check("with its data file: one matrix, the channel once", m.length === 1 && m[0].z.every((v, i) => v === z[i]), JSON.stringify(m.map(q => [q.book, q.name])));
   check("its X and Y are the scan's positions from the data file (1.218 to 8.718 µm, 13.574 to 19.574 µm)", near(m[0].x.a, 1.218341, 1e-6) && near(m[0].x.b, 8.718341, 1e-5) && near(m[0].y.a, 13.57357, 1e-5) && near(m[0].y.b, 19.57357, 1e-5) && m[0].xname === "x position", JSON.stringify([m[0].x, m[0].y, m[0].xname]));
   const t2 = await said(p);
-  check("the message says positions, with nothing to add", /the scan's positions/.test(t2) && !/does not say/.test(t2), t2);
+  check("the message says what was opened, with nothing to add", /^Opened /.test(t2) && !/does not say/.test(t2), t2);
   await W(p, 900); await p.reload(); await ready(p); await W(p, 800); const n = await mats(p);
   check("after a reload it is there, in its place", n.length === 1 && n[0].x.a === m[0].x.a && n[0].x.b === m[0].x.b);
 });

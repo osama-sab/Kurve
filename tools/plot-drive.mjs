@@ -595,7 +595,7 @@ await page(async p => {
     await createProject(Object.assign(blankProject("Many"), { cols: [X, Y], activeY: Y.id }), "test"); await new Promise(r => setTimeout(r, 80)); renderAll(); plotCols([Y.id], {}); });
   await p.waitForTimeout(500);
   r = await p.evaluate(() => { catNamesDlg(); return { open: !document.querySelector("#formModal").hidden, toast: document.querySelector("#toast").textContent }; });
-  check("…and a graph of 200 X values is not given names, said in words", !r.open && /200 different X values/.test(r.toast), JSON.stringify(r));
+  check("…and a graph of 200 X values is not given names, said in words", !r.open && /Too many X values to name: 200/.test(r.toast), JSON.stringify(r));
 }, { name: "stacked columns and names along X" });
 
 console.log("Roadmap 4, slice 4: axes shared per column or per row in a figure");
@@ -1176,7 +1176,7 @@ await page(async p => {
   await p.evaluate(() => { const b = document.querySelector("#bStop"); if (b) b.click(); });
   for (let i = 0; i < 50 && await p.evaluate(() => !!S.batchRun); i++) await p.waitForTimeout(100);
   r = await p.evaluate(() => ({ run: !!S.batchRun, glob: !!(P().batch && P().batch.glob), rows: P().batch ? P().batch.rows.filter(z => z.fit).length : 0, toast: document.querySelector("#toast").textContent, w: CWK }));
-  check("Stop ends it: each column keeps its own fit, and it says so", !r.run && !r.glob && r.rows === 80 && /Stopped before they were fitted together/.test(r.toast) && r.w === null, JSON.stringify(r));
+  check("Stop ends it: each column keeps its own fit, and it says so", !r.run && !r.glob && r.rows === 80 && /^Stopped\. Each column keeps its own fit/.test(r.toast) && r.w === null, JSON.stringify(r));
 }, { name: "global fits in a worker" });
 
 console.log("Parity wave 0.3: the compute worker");

@@ -35,10 +35,10 @@ async function shut(p) {
 }
 async function item(p, bid, k, ...path) { await toFront(p, bid); await openPath(p, bid, k, path.slice(0, -1)); await itemOf(p, path[path.length - 1]).click(); await W(p, 600); }
 const magTxt = (p, bid) => win(p, bid).locator(".mxmagt").textContent();
-const vis = (p, bid, sel) => read(p, ([bid, sel]) => { const e = document.querySelector(`#w-mx-${bid} ${sel}`); return !!e && !e.hidden && e.offsetParent !== null; }, [bid, sel]);
+const vis = (p, bid, sel) => read(p, ([bid, sel]) => { return [...document.querySelectorAll(sel)].some(e => !e.hidden && e.offsetParent !== null); }, [bid, sel]);
 const modalTitle = p => read(p, () => { const m = [...document.querySelectorAll(".modal")].find(m => !m.hidden); return m ? (m.querySelector("h2,h3,[id$=Title]") || m).textContent.trim().slice(0, 80) : null; });
-// The bar's rows: how many distinct lines its items sit on.
-const barRows = (p, bid) => read(p, bid => { const bar = document.querySelector(`#w-mx-${bid} .mxbar`), tops = [];
+// The tool row's rows: how many distinct lines its items sit on.
+const barRows = (p, bid) => read(p, bid => { const bar = document.querySelector(".toolbar"), tops = [];
   [...bar.children].filter(e => e.offsetParent !== null && e.getBoundingClientRect().width > 0).forEach(e => { const r = e.getBoundingClientRect(), m = r.top + r.height / 2; if (!tops.some(t => Math.abs(t - m) < 10)) tops.push(m); });
   return { rows: tops.length, over: bar.scrollWidth > bar.clientWidth + 1 }; }, bid);
 
@@ -48,9 +48,9 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   const tops = await p.locator(".titlebar .mb").evaluateAll(bs => bs.map(b => b.textContent.trim()));
   check("with the scan in front the menu bar is Fiji's: File, Edit, Image, Process, Analyze, Plugins, then Confocal, Window and Help", tops.join() === "File,Edit,Image,Process,Analyze,Plugins,Confocal,Window,Help", tops.join());
   check("the scan's window has no menus of its own", await w.locator(".mxmenus, .mb").count() === 0);
-  const tools = await w.locator("[data-mxt]").evaluateAll(bs => bs.map(b => b.dataset.mxt));
+  const tools = await p.locator("#mxTools [data-mxt]").evaluateAll(bs => bs.map(b => b.dataset.mxt));
   check("then the tools in Fiji's order: Rectangle, Oval, Polygon, Freehand, the lines, Angle, Point, Wand, Text, Magnifying glass, Hand, then the Reader and the X–Y lines", tools.join() === "rect,oval,poly,free,line,angle,point,wand,text,zoom,hand,reader,cross", tools.join());
-  check("the old buttons are gone (Contrast, Threshold, Selections, the lookup table, the zoom, Axes, Channels, Matrix)", await w.locator("[data-mxbc],[data-mxth],[data-mxrm],[data-mxlut],[data-mxz],[data-mxax],[data-mxch],[data-mxmenu]").count() === 0);
+  check("the old buttons are gone (Contrast, Threshold, Selections, the lookup table, the zoom, Axes, Channels, Matrix)", await w.locator("[data-mxbc],[data-mxth],[data-mxrm],[data-mxlut],[data-mxax],[data-mxch],[data-mxmenu],[data-mxt],[data-mxplot]").count() === 0);
   let m0 = await magTxt(p, bid);
   check("the magnification is in the window's title, as Fiji's", /^\(\d[\d.,]*\s?%\)$/.test(m0.trim()), m0);
   const r = await barRows(p, bid);

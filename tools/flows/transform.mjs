@@ -113,7 +113,7 @@ await page("A confocal scan turned, moved, binned, put on a canvas and duplicate
 
   // Duplicate…: a rectangle drawn on the image, then the whole scan
   await toFront(p, S0.bid);
-  await win(p, S0.bid).locator('[data-mxt="rect"]').click(); await W(p, 200);
+  await p.locator('#mxTools [data-mxt="rect"]').click(); await W(p, 200);
   const box = await win(p, S0.bid).locator(".mximg canvas").boundingBox();
   await p.mouse.move(box.x + box.width * 0.30, box.y + box.height * 0.30); await p.mouse.down();
   await p.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.50, { steps: 6 }); await p.mouse.up(); await W(p, 300);

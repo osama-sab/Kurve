@@ -22,7 +22,7 @@ const DEPTH = (() => { let k = 12345; const rnd = () => (k = (k * 16807) % 21474
   return ["20261222-1100-05_confocal_depth_image_Dev1Ctr1.dat", head.concat(rows).join("\n") + "\n"]; })();
 
 const { check, page, done } = await start();
-const win = p => p.locator(".win.mxwin:visible").last(), ob = p => win(p).locator(".mxob");
+const win = p => p.locator(".win.mxwin:visible").last(), ob = p => p.locator(".mxob:visible");
 const num = t => parseFloat(String(t).replace(/−/g, "-"));
 const say = p => read(p, () => [...document.querySelectorAll(".mxwin .mximg")].filter(q => q.getClientRects().length).pop().getAttribute("aria-label"));
 const place = async p => { const m = /(?:circle|square|rectangle|ellipse|polygon)[^;]* at (-?[\d.]+), (-?[\d.]+)/.exec(await say(p)); return m ? { x: +m[1], y: +m[2] } : null; };
@@ -101,22 +101,22 @@ await page("Shapes of other kinds, kept and measured, and the next scan", async 
   await p.mouse.move(...h); await p.mouse.down(); await p.keyboard.down("Shift"); await p.mouse.move(...to, { steps: 6 }); await p.mouse.up(); await p.keyboard.up("Shift"); await W(p, 300);
   check("its handle turns it, with Shift to the nearest 15°", await ob(p).locator('[data-obn="turn"]').inputValue() === "60" && /turned 60°/.test(await say(p)), await say(p));
   await ob(p).locator('[data-oba="keep"]').click(); await W(p, 500);
-  check("Keep the shape: among the book's selections by its size, the Selections beside", await win(p).locator(".mxroi .roirow", { hasText: "Rectangle 2.4 × 1.2 µm, 1" }).count() === 1);
+  check("Keep the shape: among the book's selections by its size, the Selections beside", await p.locator(".mxroi .roirow", { hasText: "Rectangle 2.4 × 1.2 µm, 1" }).count() === 1);
   await ob(p).locator('[data-obs="k"]').selectOption("poly"); await W(p, 300); const tx = await ob(p).locator("[data-obp]").inputValue();
   check("a polygon: a hexagon to begin with, its corners from the centre to type over", tx.trim().split("\n").length === 6 && !/e-/.test(tx), tx);
   await ob(p).locator("[data-obp]").fill("-1 -0.8\n1 -0.8\n0 1.1"); await W(p, 300); const good = await say(p); await ob(p).locator("[data-obp]").fill("-1 -0.8\n1 x"); await W(p, 200); const marked = await ob(p).locator("[data-obp].bad").count(); await ob(p).locator('[data-obs="k"]').focus(); await W(p, 300);
   check("three corners typed make a triangle; what does not read is marked and put back", /a polygon of 3 corners/.test(good) && marked === 1 && /a polygon of 3 corners/.test(await say(p)) && (await ob(p).locator("[data-obp]").inputValue()).trim().split("\n").length === 3, good);
   // one drawn on the image with the Polygon tool
-  await win(p).locator('[data-mxt="poly"]').click(); await W(p, 200); for (const [x, y] of [[13, 2.8], [13.9, 2.9], [13.8, 1.8], [12.9, 1.9]]) { await p.mouse.click(...await at(p, x, y)); await W(p, 60); } await p.keyboard.press("Enter"); await W(p, 300);
+  await p.locator('#mxTools [data-mxt="poly"]').click(); await W(p, 200); for (const [x, y] of [[13, 2.8], [13.9, 2.9], [13.8, 1.8], [12.9, 1.9]]) { await p.mouse.click(...await at(p, x, y)); await W(p, 60); } await p.keyboard.press("Enter"); await W(p, 300);
   check("with another tool chosen, a click no longer moves the shape", await ob(p).locator('[data-oba="place"]').getAttribute("aria-pressed") === "false" && /a polygon of 3 corners/.test(await say(p)));
   await ob(p).locator('[data-oba="drawn"]').click(); await W(p, 400); const c = await place(p); check("Take the one drawn: its corners and its place", /a polygon of 4 corners/.test(await say(p)) && Math.abs(c.x - 13.4) < 0.05 && Math.abs(c.y - 2.35) < 0.05, await say(p));
   await ob(p).locator('[data-obs="k"]').selectOption("circle"); await type(p, "w", 1.5);
   await ob(p).locator('[data-obr="all"]').click(); await W(p, 400); const xs = await ob(p).locator(".obchart svg").innerHTML(); check("Whole scan: the lines run from edge to edge, the widths still the shape's", /−1<|>6</.test(xs) && Object.keys(await table(p)).length === 2, xs.slice(0, 300)); await ob(p).locator('[data-obr="in"]').click();
-  await p.keyboard.press("Escape"); await W(p, 150); await ob(p).locator('[data-oba="help"]').click(); await W(p, 500); check("Help opens on the objective test", /Testing an objective/.test(await p.locator("#w-help").innerText()));
+  await p.keyboard.press("Escape"); await W(p, 150); await p.locator("#dockBar [data-dhelp]").click(); await W(p, 500); check("Help opens on the objective test", /Testing an objective/.test(await p.locator("#w-help").innerText()));
   // the next scan gets the same shape at once
   await pickFiles(p, [["20261121-0900-00_confocal_xy_image_Dev1Ctr0.dat", NV[1].replace(/2026-11-20|20\.11\.2026/g, m => m)]]); await W(p, 1500); await openTest(p);
   check("on the next scan the test opens with the same shape and size, to be placed", await ob(p).locator('[data-obn="w"]').inputValue() === "1.5" && /Click the scan to place it/.test(await ob(p).innerText()), await ob(p).innerText());
-  await ob(p).locator('[data-oba="close"]').click(); await W(p, 300); check("closed: the image alone, the Rectangle tool back", !await ob(p).isVisible() && await win(p).locator('[data-mxt="rect"]').getAttribute("aria-checked") === "true" && !/circle/.test(await say(p)));
+  await p.locator('#dockBar [data-dclose="mxob"]').click(); await W(p, 300); check("closed: the image alone, the Rectangle tool back", !await ob(p).isVisible() && await p.locator('#mxTools [data-mxt="rect"]').getAttribute("aria-checked") === "true" && !/circle/.test(await say(p)));
 });
 
 await page("A depth scan: the width along z beside the axial theory", async p => {
@@ -129,7 +129,7 @@ await page("A depth scan: the width along z beside the axial theory", async p =>
 await page("On a phone", async p => {
   await pickFiles(p, [NV]); await W(p, 1500); await openTest(p); await p.locator(".mximg:visible").last().scrollIntoViewIfNeeded(); await W(p, 300); await clickAt(p, E.x, E.y); const T = await table(p);
   check("the test opens under the image, a tap places the shape, the widths beside", T["Along x"] && Math.abs(T["Along x"].w - E.w1) < 0.06, JSON.stringify(T));
-  check("nothing reaches past the screen", await read(p, () => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll(".mxwin .mxob *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > w + 1).length; }) === 0);
+  check("nothing reaches past the screen", await read(p, () => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll(".mxob *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > w + 1).length; }) === 0);
 }, { vw: { width: 390, height: 844 } });
 
 for (const vw of [{ width: 1024, height: 768 }, { width: 1600, height: 950 }]) await page(`The image keeps still under the pointer, ${vw.width} px wide`, async p => {

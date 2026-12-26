@@ -35,7 +35,7 @@ await page("A confocal scan as a 3D surface", async (p, ctx) => {
   check("the scan imported into last week's project as a matrix of 64 × 64", books.includes("64x64"), JSON.stringify(books));
 
   // The matrix window's Plot button › 3D surface.
-  await p.locator("[data-mxplot]:visible").first().click(); await W(p, 300);
+  await p.locator(".toolbar [data-mxplot]").first().click(); await W(p, 300);
   await ctxItem(p, "3D surface"); await W(p, 1000);
   let s = await st(p);
   check("Plot › 3D surface: a new graph of the matrix, laid out in 3D, at the first view", s.lay === "3d" && s.mat && s.az === -60 && s.el === 30 && (await read(p, () => P().graphs.length)) === graphs0 + 1, JSON.stringify(s));
@@ -219,7 +219,7 @@ await page("Points and traces in depth", async p => {
 await page("At 390 px the 3D graph keeps its numbers on the screen", async p => {
   const fc = p.waitForEvent("filechooser"); await p.click("#importBtn");
   await (await fc).setFiles([{ name: "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", mimeType: "text/plain", buffer: readFileSync(NV) }]); await W(p, 1200);
-  await p.locator("[data-mxplot]:visible").first().click(); await W(p, 300); await ctxItem(p, "3D surface"); await W(p, 900);
+  await p.locator(".toolbar [data-mxplot]").first().click(); await W(p, 300); await ctxItem(p, "3D surface"); await W(p, 900);
   await p.setViewportSize({ width: 390, height: 800 }); await W(p, 900);
   const r = await read(p, () => { const sv = document.getElementById("plot").getBoundingClientRect(); let out = 0;
     document.querySelectorAll("#plot [data-d3num]").forEach(e => { const b = e.getBoundingClientRect(); if (b.left < sv.left - 1 || b.right > sv.right + 1 || b.top < sv.top - 1 || b.bottom > sv.bottom + 1) out++; });

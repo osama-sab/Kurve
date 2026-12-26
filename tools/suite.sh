@@ -75,6 +75,7 @@ for f in tools/flows/*.mjs; do b=$(basename "$f" .mjs); case "$b" in lib|lint|ma
 run menuwords 300 node tools/ux/words.mjs "$html"
 run menupaths 300 node tools/ux/paths.mjs "$html"
 run menufind 600 node tools/ux/find.mjs "$html"
+run messages-words 60 node tools/ux/said.mjs "$html" --max 4
 if command -v python3.13 > /dev/null; then
   run menus 900 bash -c "PYTHONPATH=${PYREF:-} PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3.13 tools/ux/crawl.py '$html' > '$logs/crawl.json' 2>/dev/null && python3.13 tools/ux/menucheck.py '$logs/crawl.json'"
   if [ -n "${PYREF:-}" ]; then run diff-fuzz 900 python3.13 -I tools/ref/diff-fuzz.py 1 1000

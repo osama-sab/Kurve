@@ -21,7 +21,7 @@ const DEPTH = (() => { const nx = 91, nz = 41, L4 = 4 * Math.log(2), E3 = [[-1.4
 const EMPTY = ["20261224-1200-00_confocal_xy_image_Dev1Ctr0.dat", NV[1].split(/\r?\n/).map(l => !l || l.startsWith("#") ? l : l.split("\t").map(() => (pois(15) * 100).toFixed(6)).join("\t")).join("\n")];
 
 const { check, page, done } = await start();
-const win = p => p.locator(".win.mxwin:visible").last(), ob = p => win(p).locator(".mxob"), num = t => parseFloat(String(t).replace(/−/g, "-")), toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
+const win = p => p.locator(".win.mxwin:visible").last(), ob = p => p.locator(".mxob:visible"), num = t => parseFloat(String(t).replace(/−/g, "-")), toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
 const say = p => read(p, () => [...document.querySelectorAll(".mxwin .mximg")].filter(q => q.getClientRects().length).pop().getAttribute("aria-label"));
 const at = (p, x, y) => read(p, ([x, y]) => { const b = [...document.querySelectorAll(".mxwin .mximg")].filter(q => q.getClientRects().length).pop(), r = b.getBoundingClientRect(), g = b._g, e = g.e; return [r.left + g.tx + (x - e.x0) / (e.x1 - e.x0) * g.nx * g.mx, r.top + g.ty + (e.y1 - y) / (e.y1 - e.y0) * g.ny * g.my]; }, [x, y]);
 async function every(p) { await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Objective test" }).click(); await W(p, 400); if (await ob(p).locator('[data-obm="all"]').getAttribute("aria-pressed") !== "true") await ob(p).locator('[data-obm="all"]').click(); await settle(p); }
@@ -78,7 +78,7 @@ await page("The NV scan's emitters in one table, their averages beside the theor
   check(`three bright cells typed into a corner: the table fits again (${c5.n} rows), what they make not counted`, c5.on === on.length && L5.some(q => /at edge|a cell|no fit|faint/.test(q.why)), J(L5.map(q => q.why))); const r2 = await got(); check("the copy keeps what it was", J(r2.x) === J(r.x) && J(r2.mean) === J(r.mean));
   for (let k = 0; k < 3; k++) { await p.keyboard.press("Control+z"); await W(p, 350); } c = await count(p); check("Ctrl+Z three times: the cells back, the table as before", c.n === L.length && c.on === on.length, J(c)); await p.keyboard.press("Control+z"); await W(p, 600); check("once more: the copy gone, its sheet and its graph in one step", await read(p, () => P().graphs.length) === g0 && !await read(p, () => sheetList().some(s => / emitters$/.test(s.name)))); await p.keyboard.press("Control+y"); await W(p, 600); check("Ctrl+Y brings it back", await read(p, () => P().graphs.length) === g0 + 1);
   await ob(p).locator('[data-oba="copy"]').click(); await W(p, 300); check("Copy: said", /emitters and their averages/i.test(await toast(p)), await toast(p));
-  await ob(p).locator('[data-oba="help"]').click(); await W(p, 500); check("Help tells of the table", /Every emitter at once/.test(await p.locator("#w-help").innerText()));
+  await p.locator("#dockBar [data-dhelp]").click(); await W(p, 500); check("Help tells of the table", /Every emitter at once/.test(await p.locator("#w-help").innerText()));
   await p.reload(); await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj); await W(p, 1200); check("a reload: the copy kept", await read(p, () => P().graphs.length) === g0 + 1); await p.locator(".tk", { hasText: "Confocal xy" }).first().click(); await W(p, 500); await every(p); c = await count(p); check("and the test opens on every emitter, with the fit chosen", c.n === L.length && await ob(p).locator('[data-obs="ft"]').inputValue() === "peak", J(c));
 });
 
@@ -113,7 +113,7 @@ await page("A depth scan's emitters: across and along z, each beside its theory;
 
 for (const vw of [{ width: 1024, height: 768 }, { width: 390, height: 844 }]) await page(`In a window ${vw.width} px wide`, async p => {
   await pickFiles(p, [NV]); await W(p, 1500); await every(p); const c = await count(p); check("the table under or beside the image, every emitter in it", c.n === 13, J(c));
-  check("nothing reaches past the screen, no number of the list cut", await read(p, () => { const w = document.documentElement.clientWidth, B = [...document.querySelectorAll(".mxwin .mxob")].filter(e => e.getClientRects().length).pop(), l = B.querySelector(".emlist"); return [...B.querySelectorAll("*")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > w + 1).length + (l.scrollWidth > l.clientWidth + 1 ? 1 : 0); }) === 0);
+  check("nothing reaches past the screen, no number of the list cut", await read(p, () => { const w = document.documentElement.clientWidth, B = [...document.querySelectorAll(".mxob")].filter(e => e.getClientRects().length).pop(), l = B.querySelector(".emlist"); return [...B.querySelectorAll("*")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > w + 1).length + (l.scrollWidth > l.clientWidth + 1 ? 1 : 0); }) === 0);
 }, { vw });
 
 await done();

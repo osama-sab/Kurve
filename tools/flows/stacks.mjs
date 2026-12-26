@@ -136,7 +136,7 @@ await page("A z series of confocal scans made a stack, stepped through, projecte
   check("the other projections followed the cleared cell", same(ZP[0].z, proj(sh2, { method: "max" })) && same(ZP[1].z, proj(sh2, { method: "avg" })));
 
   // Plot Z-axis profile of a rectangle round an emitter
-  await toFront(p, bid); await win(p, bid).locator('[data-mxt="rect"]').click(); await W(p, 200);
+  await toFront(p, bid); await p.locator('#mxTools [data-mxt="rect"]').click(); await W(p, 200);
   const box = await win(p, bid).locator(".mximg canvas").boundingBox();
   await p.mouse.move(box.x + box.width * 0.30, box.y + box.height * 0.30); await p.mouse.down(); await p.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.42, { steps: 6 }); await p.mouse.up(); await W(p, 400);
   await mx(p, bid, "image", "Stacks", "Plot Z-axis profile"); await W(p, 800);
@@ -167,8 +167,8 @@ await page("A z series of confocal scans made a stack, stepped through, projecte
 
   // Brightness/Contrast's All slices
   await win(p, bid).locator(".mximg").focus(); await p.keyboard.press("c"); await W(p, 400);
-  await win(p, bid).locator('[data-bca="auto"]').click(); await W(p, 500);
-  await win(p, bid).locator('[data-bca="all"]').click(); await W(p, 700);
+  await p.locator('[data-bca="auto"]').click(); await W(p, 500);
+  await p.locator('[data-bca="all"]').click(); await W(p, 700);
   const ds = (await books(p)).find(b => b.id === bid).sheets.map(s => JSON.stringify(s.disp));
   check("All slices: every slice in the range Auto set", ds.every(d => d === ds[0]) && /"lo":/.test(ds[0]), ds[0]);
 
@@ -197,7 +197,7 @@ const insU = (sheets, zn, zu, zv) => insOf(sheets, zn, zu, zv).map(q => Object.a
 const scaled = (s, Wd, Hd, interp) => { const I = K("ijImage")({ nx: s.nx, ny: s.ny, xs: MA(s.xs, s.nx), ys: MA(s.ys, s.ny), z: s.z }, true), r = K("ijResize")(I.v, s.nx, s.ny, Wd, Hd, interp);
   const xI = px => I.xs[I.G.col(px)], yI = py => I.ys[I.G.row(py)], sp = (a, b, k, n) => n > 1 ? a + (b - a) * k / (n - 1) : a;
   return K("ijOut")(I.G, r, Wd, Hd, px => sp(xI(0), xI(s.nx - 1), px, Wd), py => sp(yI(0), yI(s.ny - 1), py, Hd)).z; };
-const drag = async (p, bid, tool, a, b) => { await toFront(p, bid); await win(p, bid).locator(`[data-mxt="${tool}"]`).click(); await W(p, 200);
+const drag = async (p, bid, tool, a, b) => { await toFront(p, bid); await p.locator(`#mxTools [data-mxt="${tool}"]`).click(); await W(p, 200);
   const box = await win(p, bid).locator(".mximg canvas").boundingBox();
   await p.mouse.move(box.x + box.width * a[0], box.y + box.height * a[1]); await p.mouse.down(); await p.mouse.move(box.x + box.width * b[0], box.y + box.height * b[1], { steps: 8 }); await p.mouse.up(); await W(p, 400); };
 

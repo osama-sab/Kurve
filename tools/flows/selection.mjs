@@ -15,7 +15,7 @@ const K = loadKurve(FILE), { check, page, done, ready } = await start();
 const near = (a, b, t = 1e-9) => a === b || Math.abs(a - b) <= t * Math.max(Math.abs(a), Math.abs(b), 1e-300), J = JSON.stringify;
 const sheet = (p, i = 0) => read(p, i => { const b = P().mats[i], s = b.sheets[0]; return { bid: b.id, sid: s.id, name: s.name, nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z, rois: b.rois || [], n: P().mats.length }; }, i);
 const win = (p, bid) => p.locator(`#w-mx-${bid}`);
-const tool = async (p, bid, k) => { const b = win(p, bid).locator(`[data-mxt="${k}"]`); if ((await b.getAttribute("aria-checked")) !== "true") { await b.click(); await W(p, 200); } };
+const tool = async (p, bid, k) => { const b = p.locator(`#mxTools [data-mxt="${k}"]`); if ((await b.getAttribute("aria-checked")) !== "true") { await b.click(); await W(p, 200); } };
 const foot = async (p, bid) => (await win(p, bid).locator(".mxsel").innerText()).trim();
 const state = (p, bid) => read(p, bid => { const st = S.mxs[S.pid + ":" + bid]; return JSON.parse(JSON.stringify({ roi: st.roi, r: Math.min(st.r, st.er), er: Math.max(st.r, st.er), c: Math.min(st.c, st.ec), ec: Math.max(st.c, st.ec) })); }, bid);
 const at = (p, bid, r, c) => read(p, ([bid, r, c]) => { const box = document.querySelector(`#w-mx-${bid} .mximg`), g = box._g, b = box.getBoundingClientRect(), i = g.fx ? g.nx - 1 - c : c, j = g.fy ? g.ny - 1 - r : r; return [b.left + g.tx + (i + 0.5) * g.mx, b.top + g.ty + (j + 0.5) * g.my]; }, [bid, r, c]);
@@ -134,7 +134,7 @@ await page("Fitted, turned, scaled and moved; lines and areas; a threshold's cel
   await img.press("Shift+A"); await W(p, 700); await p.reload(); await ready(p); await W(p, 900); s = await sheet(p);
   check("after a reload the selection is there, every outline of it", s.rois.length === 1 && same(s.rois[0], thr));
   await win(p, b).locator(".win-h").click(); await p.locator('.titlebar .mb[data-menu="mxanalyze"]').click(); await W(p, 250); await item(p, "Tools").hover(); await W(p, 350); await item(p, "ROI Manager").click(); await W(p, 400);
-  await win(p, b).locator(".roirow").first().click(); await W(p, 300); check("a click in the manager shows it", same(now(s, await state(p, b)), thr) && /^Composite · N /.test(await foot(p, b)), await foot(p, b));
+  await p.locator(".roirow").first().click(); await W(p, 300); check("a click in the manager shows it", same(now(s, await state(p, b)), thr) && /^Composite · N /.test(await foot(p, b)), await foot(p, b));
 });
 
 for (const [vw, vh] of [[1024, 768], [390, 844]]) await page(`The dialogs at ${vw} px`, async p => {

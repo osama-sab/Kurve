@@ -58,7 +58,7 @@ await page("A scan's emitters as a mask: thresholded, made binary, cut apart, fi
   // A threshold set on the scan: Image › Adjust › Threshold…, a dark background
   await p.locator('.titlebar .mb[data-menu="image"]').click(); await W(p, 250);
   await item(p, "Adjust").hover(); await W(p, 350); await item(p, "Threshold…").click(); await W(p, 600);
-  await win(p, S0.bid).locator("[data-thd]").check(); await W(p, 600);
+  await p.locator("[data-thd]").check(); await W(p, 600);
   const thr = await read(p, () => P().mats[0].sheets[0].thr);
   check("the Threshold panel thresholds the scan by Default with a dark background", thr && thr.method === "Default" && thr.dark === true, JSON.stringify(thr));
 

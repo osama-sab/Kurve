@@ -22,15 +22,16 @@ hover, and a tool opening its dialog) and the project name, a field (click to re
 beside it switches, creates and deletes projects); a **toolbar** (the Project Explorer's switch, Import, Export, undo/redo,
 the pointer tools Zoom / Pan / Mask / Label / Arrow / Shape (a box or an ellipse, chosen from its menu) / Comment (in a
 shared project only) / Reader / X–Y lines, show-all, and the Reverse X / Log Y / Grid toggles, off until there is data, the
-graph's group (`.tg`) only while a graph is on the desk; it keeps to one row, dropping labels
+graph's group (`.tg`) only while a graph is on the desk; with a scan in front its group (`.tm`) stands there instead: the scan's
+thirteen tools, Fit to window, the switches Contrast, Threshold, Selections and Objective, and Plot; it keeps to one row, dropping labels
 in stages while it would wrap and last the Explorer's switch (not on a phone), `fitToolbar`); the **Project Explorer** docked at the desk's left
 (the project as a tree, as Origin's: folders and subfolders of your own, the workbooks with their sheets
 (not the files' columns again: the worksheet shows them), every graph, closed ones marked hidden,
 and the trend graphs; Alt+1 or the toolbar's first button shows it, its edge drags; 220 px wide, and below 1600 px a
 drawer over the desk);
 the **desk**; and a **status bar**
-(what the commands act on, *Working on …*; tool hint, live cursor readout, or off the graph the numbers of what is selected, point
-counts, fit state, save state). A gear at the title bar's right
+(four places: what the commands act on, *Working on …*; the tool's hint, or the last message for a few seconds; the reading: the
+pointer's place, else the numbers of what is selected, else the points and the fit; the save state). A gear at the title bar's right
 opens **Preferences** (File › Preferences…, Ctrl+,): whether a history of
 changes is kept (off, nothing but errors is logged), the theme, the style, animations, how text
 is typed (formatted or LaTeX), what opens after an import, and the errors met, all kept per browser. Window › Appearance picks
@@ -2016,8 +2017,14 @@ graph first, with the taskbar kept at the bottom of the screen.
   `mxThOpen`, Size…, Canvas size…), Properties… (`matDimsDlg`), Color (`mxChanItems`), Stacks, Crop…, Duplicate…, Rename…, Transform, Zoom
   (`mxMagItems`' levels), Lookup tables (`mxLutItems`), then under *Kurve* Plot as graph (`plotMatrix`), Axes and colour bar
   (`mxAxItems`), Show results; `process` `ijProcItems`; `analyze` (the bar's key `mxanalyze`); `plugins`; `confocal`: Objective test…, Fit spots…, Detect spots…, Measure with
-  errors…, Profile with errors…, Scan shift…; `file` and `edit` the scan's part of those two); the window's bar `.mxbar` holds the tools, the
-  cell's address and value (the Cells view), Plot, then Image and Cells; `mxSelectAll`, `mxSelectNone` (`mxSelDrawn`); the
+  errors…, Profile with errors…, Scan shift…; `file` and `edit` the scan's part of those two); the window holds no tools and no buttons (FRAME_SPEC U.2): its bar `.mxbar`
+  is the cell's address and value, in the Cells view only, and Image and Cells stand beside its sheets' tabs (`.mxtabw`). **The scan's tools
+  and panels in the frame**: `#mxTools` (`[data-mxt]`), `#mxFit`, `[data-mxpn="mxbc|mxth|mxroi|mxob"]`, `[data-mxplot]` in the toolbar
+  (`syncScanTools`, `wireScanTools`, for `scanWin()`'s scan); its five panels are dock windows (`w-mxob`, `w-mxrd`, `w-mxbc`, `w-mxroi`, `w-mxth`,
+  `WINS[k].pane`, `MX_PANES`): each scan's own elements (`mxPan(id, k)`), moved by `mxHouse()` (from `applyWins`) into the dock while their
+  scan is in front, or a graph is and it was the last (`mxPaneScan`), and back into the scan's window (`.mxside`) where the dock would lie over the
+  image (`dockFits()` false); `mxPaneUp(id, k)` brings the one asked for forward, one that opens of itself goes behind the one in use,
+  `mxPaneClose(k)` (the tab's ×) switches it off for its scan. A test looks for a panel in the page (`.mxob:visible`), not in the scan's window. On a phone a tool chosen brings the image into view; `mxSelectAll`, `mxSelectNone` (`mxSelDrawn`); the
   magnification in the title (`.mxmagt`, the fit's while fitted, written by `mxImgBar`); Fiji's keys with Shift on the image (`Shift+A`
   Select none, `Shift+T` Threshold, `Shift+X` Crop, `Shift+P` Properties; C, M, K, T, H kept; the Reader's keep is t alone),
   **the image view** (IMAGE_SPEC I.2; `mxSt`'s `view` "img"|"cells", decided at the first drawing: an image unless the sheet
@@ -3358,7 +3365,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   `logError` (that, and a project log entry `{err:true}`), and the window's `error` and
   `unhandledrejection` listeners. **Messages** (27.11, `notify`, off): `toastKind(msg, opt)` (`opt.kind` "done" or "say", else
   `TOAST_SAY`, a warning or refusal's words, then `TOAST_DONE`, a report's), and a "done" message with Messages off goes to
-  `sbSay(msg, opt)` (`#sbMsg` in place of the status bar's hint, six seconds, ten with its button; `#toastMsg` keeps the text)
+  `sbSay(msg, opt)` (a message whose action is Undo is "done" unless it warns, 26.12; `tools/ux/said.mjs` measures every message against
+  FRAME_SPEC §2; `#sbMsg` in place of the status bar's hint, six seconds, ten with its button; `#toastMsg` keeps the text)
   instead of the toast. **Animations**: `animOn()` (the preference and not the
   system's reduced motion), `applyAnim()` sets `data-noanim` on the root, which every CSS
   animation is guarded by. *Open the Overview* is `kurve.ovAuto`.
@@ -6219,6 +6227,8 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   found it.
 - **A count is not a limit on memory.** Forty undo steps are nothing for text and 1.3 GB for a large matrix. A list that keeps values is
   held to their size.
+- **A tab in front hides the one behind.** Two panels that stood under each other became two tabs of the dock, and keeping a shape, which opens
+  the selections, took away the panel being worked in. What opens of itself goes behind; only what was asked for comes to the front.
 - **Bash reads a script as it runs it.** `tools/suite.sh` was edited while a run of it was under way, and the run read the new
   lines from the old offsets and ended in a syntax error, its summary lost. Run the suite on a snapshot (`--snap`) when its
   files may change meanwhile, or leave them alone until it ends.
@@ -7188,8 +7198,14 @@ important … everything has to be placed logically and written in a professiona
 one menu bar for the document in front (Fiji's over a scan, with *Confocal*), one home a command, names of two or three words, Export for Publish, the
 search over both sets in the words people use; 614 commands listed where there were 891, 48 of 50 words kept aside answered first where 29 were. A step goes on the
 document in front. `tools/flows/menus.mjs` the story; `tools/ux/words.mjs`, `find.mjs` and `paths.mjs` measure it.
+U.2 the same day: the scan's tools in the toolbar and its panels in the dock, a scan's window the image alone (`tools/flows/sidepanel.mjs`). U.3 too: messages of one
+line (4 of 632 past the rule where 116 were), what is in plain sight said in the status bar with its Undo, four places there, no message over the taskbar
+(`tools/flows/messages.mjs`, `tools/ux/said.mjs`). Next: U.4, panels that do not scroll.
 
 ## Known gaps
+
+- The frame (FRAME_SPEC U.2): of a scan's panels one is shown at a time (tabs), but in its own window at 1100 px and narrower; on a phone the scan's tools are at the top
+  of the page, not over the image; each scan keeps its own panels, so a panel does not follow from scan to scan as ImageJ's one Threshold window does
 
 - Memory: the open project is in memory whole, so one project larger than the browser gives a page (about 4 GB in Chrome, less on a
   small computer) cannot be opened, and two tabs each hold their own; a matrix's values take 8 bytes a cell, or about 16 once one cell is

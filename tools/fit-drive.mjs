@@ -142,7 +142,7 @@ await page(async p => {
   check("their F(x)= rows say fit(B) and resid(B)", JSON.stringify(r.shown) === JSON.stringify(["fit(B)", "resid(B)"]), JSON.stringify(r.shown));
   check("their values are the fit's at each point, and y less it", r.ok);
   check("computed, not recorded: the check code and the record are as they were", r.fp === before.fp && r.rec === before.rec && !r.raw, JSON.stringify(r));
-  check("the worksheet comes forward with the two selected, a toast says what they are", r.ws && r.sel && r.sel[0] === r.idx[0] && r.sel[1] === r.idx[1] && /written again by each new fit/.test(r.toast), JSON.stringify(r));
+  check("the worksheet comes forward with the two selected, a toast says what they are", r.ws && r.sel && r.sel[0] === r.idx[0] && r.sel[1] === r.idx[1] && /^Fitted values and residuals of .* in columns D and E$/.test(r.toast), JSON.stringify(r));
   // Asked again: no second pair.
   await p.evaluate(() => fitToSheet(activeFit())); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({ n: P().cols.filter(c => c.fx && c.fx.fit).length, toast: $("#toastMsg").textContent }));
@@ -684,11 +684,11 @@ await page(async p => {
   await p.evaluate(() => openTool("bg", { p: { method: "shirley" } })); await p.waitForTimeout(250);
   r = await p.evaluate(() => ({ m: S.pending && S.pending.step.p.method, ends: !!document.querySelector('#pane-tool [data-pk="ends"], #pane-tool input[aria-label*="End"]') || /Ends/.test($("#pane-tool").textContent) }));
   check("Subtract background's Shirley method, with its ends", r.m === "shirley" && r.ends, JSON.stringify(r));
-  await p.evaluate(() => { toolDest("here"); applyTool(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { toolDest("here"); S.pending.dest = "data"; applyTool(); }); await p.waitForTimeout(300);
   await p.evaluate(() => openTool("fsd")); await p.waitForTimeout(250);
   r = await p.evaluate(() => ({ w: S.pending && S.pending.step.p.fwhm, txt: $("#pane-tool").textContent }));
   check("the self-deconvolution's width suggested from the bands", r.w > 0.4 && r.w < 3, JSON.stringify({ w: r.w }));
-  await p.evaluate(() => { toolDest("here"); applyTool(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { toolDest("here"); S.pending.dest = "data"; applyTool(); }); await p.waitForTimeout(300);
   r = await p.evaluate(() => { const c = activeYCol(); openWin("flow", { render: true }); focusWin("flow"); return { ops: c.pipe.map(s => s.op + (s.p.method ? ":" + s.p.method : "")), boxes: [...document.querySelectorAll("#w-flow .fnode")].map(b => b.textContent.replace(/\s+/g, " ").trim()).join(" | "), y: finalOf(c).y.length }; });
   check("both steps in the History, the data deconvolved", r.ops.join() === "bg:shirley,fsd" && /Baseline\s*Shirley/.test(r.boxes) && /Self-deconvolution/.test(r.boxes) && r.y === 300, JSON.stringify(r).slice(0, 500));
   r = await p.evaluate(() => { const c = activeYCol(), st = runPipe(rawSeries(c), c.pipe, pipeCtx); return st.stages.map(x => x.note || "").join(" | "); });

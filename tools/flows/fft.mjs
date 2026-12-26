@@ -74,7 +74,7 @@ await page("The FFT of a confocal scan: its spectrum read, inverted, filtered by
 
   // An oval round the spectrum's middle, kept: a low pass
   await toFront(p, F.bid);
-  await win(p, F.bid).locator('[data-mxt="oval"]').click(); await W(p, 250);
+  await p.locator('#mxTools [data-mxt="oval"]').click(); await W(p, 250);
   const a0 = await cellAt(p, F.bid, N / 2 - 1 - 6, N / 2 - 6), a1 = await cellAt(p, F.bid, N / 2 - 1 + 6, N / 2 + 6);
   await p.mouse.move(a0.x, a0.y); await p.mouse.down(); await p.mouse.move((a0.x + a1.x) / 2, (a0.y + a1.y) / 2, { steps: 4 }); await p.mouse.move(a1.x, a1.y, { steps: 4 }); await p.mouse.up(); await W(p, 400);
   await fftItem(p, F.bid, "Inverse FFT");

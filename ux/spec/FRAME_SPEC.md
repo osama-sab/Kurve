@@ -159,3 +159,32 @@ tooltip names (655). `tools/flows/menus.mjs` is the story.
 
 Not kept from §2: 16 lists are longer than 14 or so entries (Fiji's Selection, Math and Zoom levels, the lookup tables and the fonts among them, which are
 lists of values or Fiji's own).
+
+**U.2, 26 December 2026.** <a name="u2-done"></a> One tool row and one side panel. The toolbar has the pointer tools of the document in front: a graph's, or a
+scan's thirteen with *Fit to window*, then four switches (Contrast, Threshold, Selections, Objective) and Plot. Their panels, and the Reader's, are tabs of the
+dock, each scan with its own: another scan in front shows its own or none, a graph in front leaves them on the scan they were on. A scan's window
+holds the image, its line of numbers and its sheets, nothing else. The status bar names the scan and says what the tool does.
+
+| Measured at 1440 × 900 | before | now |
+| --- | --- | --- |
+| above a scan's image | 190 px | 159 px |
+| the image's share of the screen, axes included | 40 % | 42 % |
+| … with the objective test open | 27 % | 31 % |
+| rows of buttons for a scan | 4 (menu bar, toolbar, Fiji's menus, tools) | 2 |
+
+Where the dock would lie over the image (1100 px and narrower), the panels are in the scan's window as before, beside the image or under it. A panel that
+opens of itself (a shape kept: the selections) goes behind the one being worked in. On a phone choosing a tool brings the image into view.
+`tools/flows/sidepanel.mjs` is the story.
+
+**U.3, 26 December 2026.** <a name="u3-done"></a> Messages, notes, empty states, the status bar.
+
+| Measured (`tools/ux/said.mjs`, one rule for both) | before | now |
+| --- | --- | --- |
+| messages past the rule (60 characters, a refusal 100) | 116 of 629 | 4 of 632 |
+| longer than 90 characters | 60 | 14 |
+| half of them longer than | 48 characters | 42 |
+
+What was done in plain sight, with its Undo, is said in the status bar; a message over the desk is for what was refused or cannot be seen, and stands clear of
+the taskbar it used to cover. The status bar has four places: the subject; the tool's hint or the last message; the reading (the pointer's
+place, else what is selected, else the points and the fit); saved. *No fit yet* is not said. An empty panel says one line. A graph window too narrow for
+all its buttons keeps its name and drops Help (F1) and *Move to new window* (Ctrl+Shift+D). The check is in the suite; `tools/flows/messages.mjs` is the story.

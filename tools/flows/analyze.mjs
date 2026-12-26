@@ -16,7 +16,7 @@ const near = (a, b, t = 1e-9) => a === b || Math.abs(a - b) <= t * Math.max(Math
 const sheet = (p, i = 0, k = 0) => read(p, ([i, k]) => { const b = P().mats[i], s = b.sheets[k]; return { bid: b.id, sid: s.id, name: s.name, nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z, xunit: s.xunit, zunit: s.zunit, zname: s.zname, thr: s.thr, rois: b.rois || [], n: P().mats.length }; }, [i, k]);
 const win = (p, bid) => p.locator(`#w-mx-${bid}`);
 const M = s => ({ nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z });
-const tool = async (p, bid, k) => { const b = win(p, bid).locator(`[data-mxt="${k}"]`); if ((await b.getAttribute("aria-checked")) !== "true") { await b.click(); await W(p, 200); } };
+const tool = async (p, bid, k) => { const b = p.locator(`#mxTools [data-mxt="${k}"]`); if ((await b.getAttribute("aria-checked")) !== "true") { await b.click(); await W(p, 200); } };
 const at = (p, bid, r, c) => read(p, ([bid, r, c]) => { const box = document.querySelector(`#w-mx-${bid} .mximg`), g = box._g, b = box.getBoundingClientRect(), i = g.fx ? g.nx - 1 - c : c, j = g.fy ? g.ny - 1 - r : r; return [b.left + g.tx + (i + 0.5) * g.mx, b.top + g.ty + (j + 0.5) * g.my]; }, [bid, r, c]);
 const drag = async (p, bid, a, b) => { const q = await at(p, bid, ...a), t = await at(p, bid, ...b); await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move((q[0] + t[0]) / 2, (q[1] + t[1]) / 2, { steps: 3 }); await p.mouse.move(...t, { steps: 3 }); await p.mouse.up(); await W(p, 200); };
 const item = (p, name) => p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last();
@@ -101,7 +101,7 @@ await page("Only inside the threshold, and read from another matrix", async p =>
   const o = await read(p, () => { const l = P().mats.flatMap(b => b.sheets.map(s => ({ b: b.id, s: s.id, n: s.name, z: s.z }))); return l.find(q => q.n === "other"); }); check("a duplicate to measure in", !!o);
   const cw = win(p, o.b); await cw.locator('[data-mxv="cells"]').click(); await W(p, 300); await read(p, () => 0); await cw.locator(".mxval").click(); await cw.locator(".mxval").fill("123456"); await cw.locator(".mxval").press("Enter"); await W(p, 700); await cw.locator('[data-mxv="img"]').click(); await W(p, 300);
   const same = o.b === b; if (same) { await cw.locator("[data-mxs], .mxtab, [role=tab]").first().click().catch(() => {}); await W(p, 400); } else await front(p, b);
-  await img.press("Shift+T"); await W(p, 500); await w.locator("[data-thd]").check(); await W(p, 400); s = await sheet(p); const thr = await read(p, () => { const t = P().mats[0].sheets[0].thr; return t && { lo: t.lo, hi: t.hi }; });
+  await img.press("Shift+T"); await W(p, 500); await p.locator("[data-thd]").check(); await W(p, 400); s = await sheet(p); const thr = await read(p, () => { const t = P().mats[0].sheets[0].thr; return t && { lo: t.lo, hi: t.hi }; });
   check("a threshold is set on the scan", !!thr, J(thr));
   await cmd(p, b, "Set measurements…"); await p.click("#smLim"); await p.selectOption("#smRed", o.s); await W(p, 150);
   check("the dialog says the threshold", /threshold/i.test(await p.locator("#smMsg").innerText())); await p.click("#smLim"); await p.click('[data-sm="all"]'); await p.click("#formOk"); await W(p, 500);

@@ -16,7 +16,7 @@ const num = t => parseFloat(String(t).replace(/−/g, "-").replace(/,/g, "").rep
 
 const scan = p => read(p, () => { const b = P().mats[0], s = b.sheets[0]; return { bid: b.id, sid: s.id, nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z, xunit: s.xunit }; });
 const win = (p, bid) => p.locator(`#w-mx-${bid}`);
-const tool = async (p, bid, k) => { await win(p, bid).locator(`[data-mxt="${k}"]`).click(); await W(p, 200); };
+const tool = async (p, bid, k) => { await p.locator(`#mxTools [data-mxt="${k}"]`).click(); await W(p, 200); };
 const foot = async (p, bid) => (await win(p, bid).locator(".mxsel").innerText()).trim();
 const roi = (p, bid) => read(p, bid => { const st = S.mxs[S.pid + ":" + bid]; return JSON.parse(JSON.stringify({ roi: st.roi, draft: st.draft, tool: st.tool, mag: st.mag })); }, bid);
 // Where a place (cells from the first, fractions too) of a window's image is on the screen.
@@ -27,7 +27,7 @@ const mxMenu = async (p, bid, k, ...items) => { await p.locator(mxMb(k)).click()
   for (let i = 0; i < items.length; i++) { const it = p.locator(".menu:visible [role^=menuitem]").filter({ hasText: new RegExp("^\\s*" + items[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last(); if (i < items.length - 1) { await it.hover(); await W(p, 350); } else { await it.click(); await W(p, 400); } } };
 const results = p => read(p, () => { const a = (P().ana || []).find(a => a.kind === "ijrois"); if (!a) return null; const c = k => { const q = P().cols.find(q => q.ana === a.id && q.ak === k); return q ? Array.from({ length: Math.max((q.data || []).length, q.txt ? Math.max(...Object.keys(q.txt).map(Number)) + 1 : 0) }, (_, i) => q.txt && q.txt[i] != null ? q.txt[i] : q.data[i]) : []; };
   return { sheet: a.out.sheet, nm: c("nm"), kind: c("kind"), n: c("n"), mean: c("mean"), max: c("max"), area: c("area"), len: c("len"), ang: c("ang"), raw: c("raw") }; });
-const bar = (p, bid) => read(p, bid => { const e = document.querySelector("#w-mx-" + bid), t = [...e.querySelectorAll(".mxbar > *")].filter(c => c.offsetWidth && c.offsetHeight).map(c => c.getBoundingClientRect()), a = [...e.querySelectorAll("[data-mxt]")].map(c => c.getBoundingClientRect()), b = e.getBoundingClientRect();
+const bar = (p, bid) => read(p, bid => { const e = document.querySelector(".toolbar"), t = [...e.children].filter(c => c.offsetWidth && c.offsetHeight).map(c => c.getBoundingClientRect()), a = [...e.querySelectorAll("[data-mxt]")].map(c => c.getBoundingClientRect()), b = e.getBoundingClientRect();
   return { row: Math.max(...t.map(r => r.top)) < Math.min(...t.map(r => r.bottom)), out: Math.max(...a.map(r => r.right)) - b.right, wide: document.documentElement.scrollWidth - innerWidth }; }, bid);
 const M = s => ({ nx: s.nx, ny: s.ny, x: s.x, y: s.y, z: s.z });
 const reg = (s, r) => K("ijMeasure")(M(s), { kind: r.kind, sub: r.sub, pts: r.pts }, {});
@@ -35,14 +35,14 @@ const reg = (s, r) => K("ijMeasure")(M(s), { kind: r.kind, sub: r.sub, pts: r.pt
 await page("An emitter outlined by the wand and by hand, lines and an angle drawn, measured and kept", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const s = await scan(p), b = s.bid, w = win(p, b);
-  check("the tools stand in Fiji's order, then Kurve's two", (await w.locator("[data-mxt]").evaluateAll(q => q.map(x => x.dataset.mxt))).join(" ") === "rect oval poly free line angle point wand text zoom hand reader cross");
+  check("the tools stand in Fiji's order, then Kurve's two", (await p.locator("#mxTools [data-mxt]").evaluateAll(q => q.map(x => x.dataset.mxt))).join(" ") === "rect oval poly free line angle point wand text zoom hand reader cross");
   check("the bar is one row", (await bar(p, b)).row, JSON.stringify(await bar(p, b)));
   // the brightest cell, away from the edge
   let best = 0; s.z.forEach((v, i) => { const r = Math.floor(i / s.nx), c = i % s.nx; if (r > 6 && c > 6 && r < s.ny - 7 && c < s.nx - 7 && v > s.z[best]) best = i; }); const br = Math.floor(best / s.nx), bc = best % s.nx, top = s.z[best];
 
   // The Wand: one cell at no tolerance, said, with the way to a tolerance
   await tool(p, b, "wand"); await click(p, b, br, bc);
-  check("the wand with no tolerance outlines the one cell and says why", /^Traced · N 1 /.test(await foot(p, b)) && /One cell: none beside it has exactly its value/.test(await p.locator("#toast").innerText()), await foot(p, b));
+  check("the wand with no tolerance outlines the one cell and says why", /^Traced · N 1 /.test(await foot(p, b)) && /One cell selected: none beside it has exactly its value/.test(await p.locator("#toast").innerText()), await foot(p, b));
   await p.locator("#toast button", { hasText: "Tolerance" }).click(); await W(p, 300);
   check("Tolerance… opens the wand's settings, its unit the scan's, the values' scatter said", /Tolerance \(c\/s\)/.test(await p.locator("#formBody").innerText()) && /scatter by about/.test(await p.locator("#wdMsg").innerText()), await p.locator("#formBody").innerText());
   const over = await read(p, bid => { const g = document.querySelector(`#w-mx-${bid} .mximg`), b = g.getBoundingClientRect(), st = S.mxs[S.pid + ":" + bid], G = g._g, d = document.querySelector("#formModal .sheet").getBoundingClientRect();
@@ -68,7 +68,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
   await click(p, b, br, bc); q = (await roi(p, b)).roi; want = K("ijWandSel")(M(s), { r: br, c: bc, mode: "legacy", tol, thr });
   check("with a threshold shown the wand outlines the cells in its range", JSON.stringify(q.pts) === JSON.stringify(want.pts.map(a => a.map(v => +v.toPrecision(12)))), JSON.stringify(thr));
   await mxMenu(p, b, "edit", "Wand settings…"); check("Edit › Options › Wand tool… says the threshold decides", /A threshold is set/.test(await p.locator("#wdMsg").innerText())); await p.keyboard.press("Escape"); await W(p, 300);
-  await p.keyboard.press("Control+z"); await W(p, 500); await w.locator(".mxth [aria-label=Close], .mxth [title=Close]").first().click().catch(() => {}); await W(p, 300);
+  await p.keyboard.press("Control+z"); await W(p, 500); await p.locator('.toolbar [data-mxpn="mxth"]').click(); await W(p, 300);
 
   // Freehand: round the emitter
   await tool(p, b, "free"); const ring = []; for (let k = 0; k <= 24; k++) ring.push([br + 4.3 * Math.sin(k / 24 * 6.2), bc + 4.3 * Math.cos(k / 24 * 6.2)]);
@@ -82,7 +82,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
   await tool(p, b, "line"); await tool(p, b, "line");
   check("a second press on the line tool lists Straight, Segmented and Freehand line", (await p.locator(".menu:visible [role=menuitemradio]").allInnerTexts()).map(t => t.trim()).join("|") === "Straight line|Segmented line|Freehand line", (await p.locator(".menu:visible").allInnerTexts()).join("|"));
   await p.locator(".menu:visible [role=menuitemradio]", { hasText: "Segmented line" }).click(); await W(p, 300);
-  check("the button takes the segmented line's picture and words", /^Segmented line/.test(await w.locator('[data-mxt="line"]').getAttribute("title")) && (await w.locator('[data-mxt="line"]').getAttribute("aria-checked")) === "true");
+  check("the button takes the segmented line's picture and words", /^Segmented line/.test(await p.locator('#mxTools [data-mxt="line"]').getAttribute("title")) && (await p.locator('#mxTools [data-mxt="line"]').getAttribute("aria-checked")) === "true");
   const P0 = [[br - 6.2, bc - 5.4], [br + 0.3, bc + 0.2], [br + 1.4, bc + 6.1]];
   await click(p, b, ...P0[0]); await click(p, b, ...P0[1]); { const a = await at(p, b, br + 1, bc + 3); await p.mouse.move(...a); await W(p, 200); }
   check("its length is said while it is drawn", /^Segmented line · length [\d.]+ µm · 3 points/.test(await foot(p, b)), await foot(p, b));
@@ -102,7 +102,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
   await p.locator(`.tk[data-tk="mx-${b}"]`).click(); await W(p, 500);
 
   // A freehand line, an angle, both measured
-  await tool(p, b, "line"); await p.keyboard.press("Escape"); await W(p, 150); await w.locator('[data-mxt="line"]').click({ button: "right" }); await W(p, 250); await p.locator(".menu:visible [role=menuitemradio]", { hasText: "Freehand line" }).click(); await W(p, 250);
+  await tool(p, b, "line"); await p.keyboard.press("Escape"); await W(p, 150); await p.locator('#mxTools [data-mxt="line"]').click({ button: "right" }); await W(p, 250); await p.locator(".menu:visible [role=menuitemradio]", { hasText: "Freehand line" }).click(); await W(p, 250);
   await path(p, b, Array.from({ length: 20 }, (_, k) => [30 + 5 * Math.sin(k / 3), 8 + k * 1.7])); q = (await roi(p, b)).roi;
   check("a freehand line's length is of its points' running mean of three, as ImageJ smooths it", q.kind === "pline" && q.sub === "free" && near(num((await foot(p, b)).split("length ")[1]), K("ijLineLen")(G, q.pts, true), 1e-3), await foot(p, b));
   await w.locator(".mximg").press("m"); await W(p, 700);
@@ -111,7 +111,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
   await w.locator(".mximg").press("m"); await W(p, 700); R = await results(p);
   check("both measured: the freehand line's length, the angle's degrees and nothing else for it", R.nm[2] === "Freehand line 3" && R.len[2] > 1 && R.nm[3] === "Angle 4" && near(R.ang[3], K("ijAngleAt")(G, q.pts), 1e-9) && R.mean[3] == null, JSON.stringify([R.nm, R.len, R.ang]));
   await mxMenu(p, b, "analyze", "Tools", "ROI Manager"); if (process.env.SHOT) { await p.locator(".roirow").first().click(); await W(p, 300); await p.screenshot({ path: process.env.SHOT + "/tools-roi.png" }); await p.locator(".roirow").nth(2).click(); await W(p, 300); await p.screenshot({ path: process.env.SHOT + "/tools-line.png" }); }
-  check("the manager lists them by name and kind", (await w.locator(".roirow").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim()).join("|") === "1 Traced 1 Traced|2 Freehand 2 Freehand|3 Freehand line 3 Freehand line|4 Angle 4 Angle", (await w.locator(".roirow").allInnerTexts()).join("|"));
+  check("the manager lists them by name and kind", (await p.locator(".roirow").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim()).join("|") === "1 Traced 1 Traced|2 Freehand 2 Freehand|3 Freehand line 3 Freehand line|4 Angle 4 Angle", (await p.locator(".roirow").allInnerTexts()).join("|"));
 
   // The magnifying glass
   await tool(p, b, "zoom"); const m0 = (await roi(p, b)).mag; await click(p, b, br, bc); const m1 = (await roi(p, b)).mag; { const c = await at(p, b, br, bc); await p.keyboard.down("Alt"); await p.mouse.click(...c); await p.keyboard.up("Alt"); await W(p, 200); } const m2 = (await roi(p, b)).mag;

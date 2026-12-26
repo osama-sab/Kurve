@@ -333,8 +333,8 @@ if (want("3.3")) {
     check("B > 15: the view keeps those rows, in their order", JSON.stringify(r.rows) === JSON.stringify(wantGt) && r.n === wantGt.length, JSON.stringify(r.rows));
     check("…B's letter carries the funnel, its tooltip the condition", r.funnels.length === 1 && /Filtered: B > 15/.test(r.funnels[0].title) && !r.funnels[0].old, JSON.stringify(r.funnels));
     check("…and the foot says how many rows are shown, filtered by B", new RegExp(`${wantGt.length} of 40 rows shown, filtered by B`).test(r.foot) && /Clear/.test(r.foot), r.foot);
-    r = await p.evaluate(() => ({ t: $("#toast").textContent, log: P().log.slice(-1)[0].text, data: sheetCols()[1].data.length, fp: P().raw.fp }));
-    check("a toast with Undo and a log line; the data are untouched", /^Filtered by B > 15: \d+ of 40 rows shown\.Undo$/.test(r.t) && /filtered by B > 15/.test(r.log) && r.data === 40, JSON.stringify(r));
+    r = await p.evaluate(() => ({ t: ($("#sbMsg").hidden ? $("#toast") : $("#sbMsg")).textContent, log: P().log.slice(-1)[0].text, data: sheetCols()[1].data.length, fp: P().raw.fp }));
+    check("a toast with Undo and a log line; the data are untouched", /^Filtered by B > 15: \d+ of 40 rows shown\.?Undo$/.test(r.t) && /filtered by B > 15/.test(r.log) && r.data === 40, JSON.stringify(r));
     // Values ticked on the text column, searched; two columns combine by and.
     await p.evaluate(() => { filtDlg(sheetCols()[2].id); }); await p.waitForTimeout(150);
     r = await p.evaluate(() => ({ vals: $("#fdMv").checked, list: [...document.querySelectorAll(".fdv")].map(e => e.querySelector("label").textContent.trim() + " " + e.querySelector(".num").textContent) }));
@@ -365,7 +365,7 @@ if (want("3.3")) {
     await p.locator('#ws td[data-r="0"][data-ci="1"]').click(); await p.keyboard.type("10"); await p.keyboard.press("Enter"); await p.waitForTimeout(400);
     r = await view(p); const t = await toastText(p);
     check("a value typed that fails the filter (10 in a row of B < 3) stays in view, the funnels and foot saying the filter is older", r.rows.includes(first) && r.funnels.every(f => f.old) && /Apply again/.test(r.foot), JSON.stringify([r.rows.slice(0, 3), r.funnels, r.foot]));
-    check("…said once, with Apply it again", /stay as they were in view until the filter is applied again\.Apply it again$/.test(t), t);
+    check("…said once, with Apply it again", /The filter's rows are out of dateApply it again$/.test(t), t);
     await p.click("#wsFiltRe"); await p.waitForTimeout(250); r = await view(p);
     check("Apply again: the row leaves the view, the funnels are themselves again", !r.rows.includes(first) && r.funnels.every(f => !f.old) && !/Apply again/.test(r.foot), JSON.stringify([r.rows.slice(0, 3), r.foot]));
     await p.evaluate(() => undo()); await p.waitForTimeout(250);
@@ -438,8 +438,8 @@ if (want("3.4")) {
     const cells = (ci) => p.evaluate(ci => [...document.querySelectorAll(`#ws tbody td[data-ci="${ci}"]`)].slice(0, 8).map(t => (t.className.match(/cf-(\S+)/) || [])[1] || null), ci);
     r = await cells(1);
     check("a colour scale on B fills its cells by their place (0 → s0, 6 → s6)", JSON.stringify(r) === JSON.stringify(["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s0"]), JSON.stringify(r));
-    r = await p.evaluate(() => ({ t: $("#toast").textContent, log: P().log.slice(-1)[0].text }));
-    check("one toast with Undo and a log line", /^Put a colour scale on column B\.Undo$/.test(r.t) && r.log === "put a colour scale on column B", JSON.stringify(r));
+    r = await p.evaluate(() => ({ t: ($("#sbMsg").hidden ? $("#toast") : $("#sbMsg")).textContent, log: P().log.slice(-1)[0].text }));
+    check("one toast with Undo and a log line", /^Put a colour scale on column B\.?Undo$/.test(r.t) && r.log === "put a colour scale on column B", JSON.stringify(r));
     await p.evaluate(() => { cfHiDlg(sheetCols()[1].id); }); await p.waitForTimeout(150);
     await p.selectOption("#cfOp", "ge"); await p.fill("#cfA", "5"); await p.click('label[title="red"]'); await p.waitForTimeout(80);
     r = await p.textContent("#cfN");

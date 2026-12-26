@@ -296,7 +296,7 @@ await page(async p => {
   await p.evaluate(() => { const ys = yCols().filter(c => !/err/.test(c.name)).slice(0, 2).map(c => c.id); plotCols(ys); }); await p.waitForTimeout(500);
   check("the graph has no Original / Processed / Both switch", await p.evaluate(() => !document.getElementById("viewSeg") && !menuItems("plot").some(i => i && /Show on the graph/.test(i.label || ""))));
   await p.evaluate(() => { openTool("smooth"); }); await p.waitForTimeout(400);
-  await p.evaluate(() => { toolDest("here"); applyTool(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { toolDest("here"); S.pending.dest = "data"; applyTool(); }); await p.waitForTimeout(500);
   const st = await p.evaluate(() => [S.stage, S.cmp, activeYCol().pipe.length, finalOf(activeYCol()).y.length]);
   check("a step applied: the graph shows the processed data", st[0] == null && !st[1] && st[2] === 1 && st[3] === 60, JSON.stringify(st));
   await p.evaluate(() => { setStage(0); renderStages(); }); await p.waitForTimeout(200);
@@ -351,7 +351,7 @@ await page(async p => {
   check("the fitted scale is said in the step", sn[0] === "ref" && /scaled by .*fitted over 60 points/.test(sn[1]), JSON.stringify(sn));
   // Data › Calibrate.
   const cal = await p.evaluate(() => { const it = menuItems("data").find(i => i && i.label === "Calibrate"); return it ? (typeof it.sub === "function" ? it.sub() : it.sub).map(i => i.label) : null; });
-  check("Data › Calibrate: X on reference peaks, lined up with another column (25.11), energy, scale X, Y by a reference", cal && cal.length === 5 && /^Response/.test(cal[4]) && cal[1] === "Align to a column…", JSON.stringify(cal));
+  check("Data › Calibrate: X on reference peaks, lined up with another column (25.11), energy, Y by a reference", cal && cal.length === 4 && /^Response/.test(cal[3]) && cal[1] === "Align to a column…", JSON.stringify(cal));
   // Results: three columns, no time, no cramped second lines, no red rows.
   await p.evaluate(async () => { await loadExample("decay"); }); await p.waitForTimeout(800);
   await p.evaluate(() => { S.fitMode = "curve"; showTab("fit"); chooseModel("expdec"); }); await p.waitForTimeout(250);
@@ -491,7 +491,7 @@ await page(async p => {
   await viaDialog(p, "three.csv", csv);
   await p.evaluate(() => { plotCols(yCols().map(c => c.id)); }); await p.waitForTimeout(500);
   // A step on the graph's curves at once.
-  await p.evaluate(() => { toolScope("graph"); toolDest("here"); setActiveCol(yCols()[0].id); openTool("norm"); }); await p.waitForTimeout(350);
+  await p.evaluate(() => { toolScope("graph"); toolDest("here"); setActiveCol(yCols()[0].id); openTool("norm"); S.pending.dest = "data"; renderTool(); }); await p.waitForTimeout(350);
   const seg = await p.evaluate(() => [...document.querySelectorAll("[data-tlall]")].map(b => b.textContent + (b.getAttribute("aria-checked") === "true" ? "*" : "")));
   check("the Tool window's Apply to: this column, this graph's curves, every column", seg.join("|") === "This column|This graph's 3 curves*|Every column (3)", seg.join("|"));
   await p.click("#tlOk"); await p.waitForTimeout(400);
@@ -503,7 +503,7 @@ await page(async p => {
   check("on a new graph: a new column from each curve, together on one graph, the curves untouched", ng.length === 2 && ng[1] === "A, smooth,B, smooth,C, smooth" && await p.evaluate(() => yCols().filter(c => !c.src).every(c => !(c.pipe || []).length)), JSON.stringify(ng));
   await p.evaluate(() => undo()); await p.waitForTimeout(300); await p.evaluate(() => toolScope("col"));
   // Lined up with another column on every shared peak, from Data › Calibrate.
-  await p.evaluate(() => { toolDest("here"); setActiveCol(yCols()[1].id); const it = menuItems("data").find(i => i && i.label === "Calibrate").sub().find(i => i && i.label === "Align to a column…"); it.run(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { toolDest("here"); setActiveCol(yCols()[1].id); const it = menuItems("data").find(i => i && i.label === "Calibrate").sub().find(i => i && i.label === "Align to a column…"); it.run(); S.pending.dest = "data"; }); await p.waitForTimeout(400);
   const pr = await p.evaluate(() => ({ mode: S.pending.step.p.mode, col: specName(colById(S.pending.step.p.col)), rows: [...document.querySelectorAll("#pane-tool table.ptab tbody tr")].length }));
   check("Align to a column… opens on a column of the same graph, its shared peaks listed", pr.mode === "col" && pr.col === "A" && pr.rows === 8, JSON.stringify(pr));
   await p.click("#tlOk"); await p.waitForTimeout(400);
@@ -701,9 +701,9 @@ await page(async p => {
   const book = await p.evaluate(id => matBookOf(mxSt(mxBid(id)).sid).sheets.map(s => s.name), id);
   await p.locator(`.titlebar .mb[data-menu="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Color/ }).last().hover(); await W(400);   // Image › Color, as Fiji's (FIJI_SPEC F.1)
   await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Composite/ }).last().click(); await W(500);
-  await p.locator(`#w-${id} [data-mxt="reader"]`).click(); await W(300);
+  await p.locator(`#mxTools [data-mxt="reader"]`).click(); await W(300);
   const bb = await p.locator(`#w-${id} .mximg`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await W(400);
-  const two = await p.evaluate(id => { const el = document.querySelector(`#w-${id} .mxrd`), st = mxSt(mxBid(id)), b = matBookOf(st.sid), r = st.rd;
+  const two = await p.evaluate(id => { const el = mxPan(id, "mxrd"), st = mxSt(mxBid(id)), b = matBookOf(st.sid), r = st.rd;
     return { rows: [...el.querySelectorAll(".srr .srl")].map(q => q.textContent), vals: [0, 1].map(k => (el.querySelector(`[data-srv="z${k}"]`) || {}).textContent), want: b.sheets.map(s => s.z[r.r * s.nx + r.c]) }; }, id);
   check(`a composite of ${book.join(" and ")}: the Reader gives each channel's value at the cell`, two.vals.length === 2 && two.want.every((w, k) => two.vals[k] && Math.abs(parseFloat(two.vals[k].replace(/−/g, "-")) - w) <= Math.abs(w) * 1e-5), JSON.stringify(two));
   await p.locator(`.titlebar .mb[data-menu="image"]`).click(); await W(250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Axes and colour bar" }).last().hover(); await W(400);
@@ -711,7 +711,7 @@ await page(async p => {
   await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await W(200);
   check("…and the colour bar is not offered while they are a composite (each channel has its own range)", barOff === true, barOff);
   // the X–Y lines dragged by the vertical line: it follows, each place a cell's centre
-  await p.locator(`#w-${id} [data-mxt="cross"]`).click(); await W(300);
+  await p.locator(`#mxTools [data-mxt="cross"]`).click(); await W(300);
   const xh0 = await p.evaluate(id => { const st = mxSt(mxBid(id)), s = matOf(st.sid), g = document.querySelector(`#w-${id} .mximg`)._g, xh = mxXh(st, s, g), q = mxD2S(g, xh.x, xh.y), r = document.querySelector(`#w-${id} .mximg`).getBoundingClientRect(); return { x: xh.x, y: xh.y, sx: r.left + q.x, sy: r.top + q.y, mx: g.mx }; }, id);
   await p.mouse.move(xh0.sx + 1, xh0.sy + 40); await p.mouse.down(); await p.mouse.move(xh0.sx + 1 + 2.2 * xh0.mx, xh0.sy + 40, { steps: 5 }); await p.mouse.up(); await W(300);
   const xh1 = await p.evaluate(id => { const st = mxSt(mxBid(id)), s = matOf(st.sid), { X } = matXYOf(s); return { x: st.xh.x, y: st.xh.y, onCell: X.includes(st.xh.x) }; }, id);

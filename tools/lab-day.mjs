@@ -202,7 +202,7 @@ const ACTIONS = [
     // the image view (IMAGE_SPEC I.2): its switch, the zoom's buttons and list, the wheel, a drag, a click, the keys
     const im = await vis(".mxwin .mximg");
     if (im.length && R() < .6) { const m = pick(im), q = R(), [x, y] = [m.b.x + m.b.width * R(), m.b.y + m.b.height * R()];
-      if (q < .08) { const b = await vis(".mxwin [data-mxt], .mxwin .mxroi [data-rma]:not(:disabled), .mxwin .mxbc [data-bca]:not(:disabled)"); if (b.length) { await clickAt(...mid(pick(b).b)); await pause(150, 300); if (await page.isVisible("#formOk")) { if (R() < .5 && await page.isEnabled("#formOk")) await page.click("#formOk"); else await key("Escape"); } } return "image tools"; }
+      if (q < .08) { const b = await vis("#mxTools [data-mxt], .mxroi [data-rma]:not(:disabled), .mxbc [data-bca]:not(:disabled), .toolbar [data-mxpn]"); if (b.length) { await clickAt(...mid(pick(b).b)); await pause(150, 300); if (await page.isVisible("#formOk")) { if (R() < .5 && await page.isEnabled("#formOk")) await page.click("#formOk"); else await key("Escape"); } } return "image tools"; }
       if (q < .15) { const b = await vis(".mxwin [data-mxv], .titlebar .menubar .mb"); if (b.length) { await clickAt(...mid(pick(b).b)); await pause(100, 250); const its = await vis(".menu .mi:not(:disabled)"); if (its.length) await clickAt(...mid(pick(its).b)); } return "image bar"; }
       if (q < .4) { await page.mouse.move(x, y); for (let i = Math.round(between(1, 5)); i > 0; i--) { await page.mouse.wheel(0, pick([-100, 100, -30, 240])); await pause(30, 120); } return "wheel"; }
       if (q < .6) { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + between(-300, 300), y + between(-300, 300), { steps: 6 }); await page.mouse.up(); return "panned"; }
@@ -213,7 +213,7 @@ const ACTIONS = [
     if (k < .65) { const c = pick(cells); await clickAt(...mid(c.b)); await key("Shift+ArrowRight"); await key("Shift+ArrowDown"); await key(pick(["Delete", "Control+c", "Escape"])); return "selected"; }
     if (k < .85) { const b = await vis(".titlebar .menubar .mb"); if (!b.length) return "no button"; await clickAt(...mid(pick(b).b)); await pause(150, 300); const its = await vis(".menu .mi:not(:disabled)"); if (!its.length) return "empty"; await clickAt(...mid(pick(its).b)); await pause(200, 400);
       if (await page.isVisible("#formOk")) { if (R() < .6 && await page.isEnabled("#formOk")) await page.click("#formOk"); else await key("Escape"); } return "its menu"; }
-    const tb = await vis(".mxwin .mxtabs [data-mxnew], .mxwin .mxtabs [data-mxs], .mxwin [data-mxplot]"); if (!tb.length) return "no tabs"; await clickAt(...mid(pick(tb).b)); await pause(150, 300); const its = await vis(".menu .mi:not(:disabled)"); if (its.length) await clickAt(...mid(pick(its).b)); return "tabs or plot"; }],
+    const tb = await vis(".mxwin .mxtabs [data-mxnew], .mxwin .mxtabs [data-mxs], .toolbar [data-mxplot]"); if (!tb.length) return "no tabs"; await clickAt(...mid(pick(tb).b)); await pause(150, 300); const its = await vis(".menu .mi:not(:disabled)"); if (its.length) await clickAt(...mid(pick(its).b)); return "tabs or plot"; }],
   // Analyze › Fit (FIT2_SPEC, wave 4): an item of its submenu (the Fit window, multiple regression, best subsets, comparing models
   // and data sets, surface and implicit fits…); a dialog's lists and ticks changed at random, junk typed into a field now and then,
   // then run when it can be, else left by Escape.

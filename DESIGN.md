@@ -3065,6 +3065,29 @@ a class, and what is still a guess is said.
 - **A stack's results are a stack.** Reslice makes several matrices: they go into one book of their own, placed where they were cut, so
   the slider, Z Project and every stack command work on them at once, and a second reslice takes a stem of its own (*Reslice2_Stack_1*).
 
+### 2026-12-26: one tool row, one side panel, one line a message (FRAME_SPEC U.2, U.3)
+
+- **The toolbar is the front document's, as the menus are.** A graph's pointer tools, or a scan's, in the same place. A scan's panels (Contrast, Threshold,
+  Selections, Objective, the Reader) are tabs of the dock, where a graph's Fit and Format are, so there is one place for settings. Before, a scan had
+  four rows of buttons over it and a side panel of its own that took a third of its window; now it has two rows, and the image 31 % of the screen beside the
+  objective test where it had 27 %.
+- **Each scan has its own panels.** ImageJ has one Threshold window that follows the image in front; Kurve's settings are kept with each scan, so another scan
+  brings its own to the front, or none. A graph in front leaves them: a line plotted from the test is looked at beside the test.
+- **Where there is no room, they go back into the scan's window** (1100 px and narrower). A dock there is a drawer over the desk, and would
+  lie on the image it is about.
+- **What opens of itself opens behind.** Keeping a shape adds it to the selections; their tab appears, and the test stays in front.
+- **A message is one line of what happened**, with its name and number, 60 characters at most; a refusal says what is in the way and the way round, in 100.
+  Not what did not change (*the original data is unchanged*), not what a button beside it says. `tools/ux/said.mjs` reads all 632 in the source: 4 are past that,
+  116 were.
+- **Where it is said.** What the person did and can see is said in the status bar, with its Undo; a message over the desk is kept for what was refused or
+  cannot be seen from there. It stands above the taskbar now; it used to cover the buttons one goes to next.
+- **The status bar has four places**: the subject, the hint or the last message, one reading, saved. The points and the fit give way to the pointer's place
+  or the selection's numbers, which are what one is looking for at that moment. *No fit yet* is gone: nobody had asked.
+- **A narrow window keeps its name.** Three graphs side by side read *G…*; the subtitle, Help and *Move to new window* give way first (F1 and
+  Ctrl+Shift+D do the same).
+- **What it costs.** With two panels open one is behind a tab, where they stood under each other. At 390 px the scan's tools are at the top
+  of the page, above the windows that come before the scan, where they stood over the image; choosing one brings the image into view.
+
 ### 2026-12-26: one menu bar for the document in front (FRAME_SPEC U.1)
 
 - The user: *the ability to find a functionality in the most efficient way is really important … everything has to be placed logically and
@@ -3075,7 +3098,6 @@ a class, and what is still a guess is said.
   words, Export for Publish. A graph's window and a scan's window have no menus of their own, so a scan shown at the same size has one row more of image.
 - **What the names cost.** Someone who learnt *Statistics on columns* must find *Column statistics*. The old names are kept as search words and in
   FRAME_SPEC §4's table; a stored analysis keeps the name its sheet was given.
-- **What it does not do yet.** The pointer tools of a graph and of a scan are still two rows, and a scan's side panels are its window's: U.2.
 
 ### 2026-12-26: a scan whose file does not say where it was (QUDI_SPEC, files with an offset)
 

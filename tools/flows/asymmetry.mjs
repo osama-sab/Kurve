@@ -15,7 +15,7 @@ const LONG = depth("20261226-0930-00_confocal_depth_image_Dev1Ctr1.dat", { E: E5
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
 
 const { check, page, done } = await start();
-const win = p => p.locator(".win.mxwin:visible").last(), ob = p => win(p).locator(".mxob"), num = t => parseFloat(String(t).replace(/−/g, "-")), toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
+const win = p => p.locator(".win.mxwin:visible").last(), ob = p => p.locator(".mxob:visible"), num = t => parseFloat(String(t).replace(/−/g, "-")), toast = p => read(p, () => document.querySelector("#toastMsg").textContent);
 async function test(p, part) { if (await ob(p).isHidden()) { await p.locator('.titlebar .mb[data-menu="confocal"]').click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Objective test" }).click(); await W(p, 400); } if (await ob(p).locator(`[data-obm="${part}"]`).getAttribute("aria-pressed") !== "true") await ob(p).locator(`[data-obm="${part}"]`).click(); return part === "one" ? W(p, 300) : settle(p); }
 async function settle(p) { for (let k = 0; k < 200; k++) { await W(p, 150); const t = await ob(p).locator('[data-obv="count"]').innerText(); if (t && !/Fitting/.test(t)) return t; } return "still fitting"; }
 const pm = t => { const [m, e] = t.split("±").map(num); return { m, e }; }, avg = async p => { const o = {}; for (const r of await ob(p).locator(".emavg tbody tr").all()) { const c = await r.locator("td").allInnerTexts(); o[c[0].trim()] = Object.assign(pm(c[1]), { sd: num(c[2]), th: c[3], tip: await r.getAttribute("title") }); } return o; };

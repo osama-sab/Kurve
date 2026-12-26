@@ -58,7 +58,7 @@ await page(async p => {
   await p.keyboard.press("Escape");
   await p.evaluate(() => { const c = sheetCols(curSheet())[1]; setCellsHold(c.id, "num"); });
   r = await p.evaluate(() => ({ fmt: sheetCols(curSheet())[1].fmt || null, toast: document.querySelector("#toast").textContent }));
-  check("Numbers only is refused while text is there, saying where", r.fmt === null && /text cell.*row 5/.test(r.toast), JSON.stringify(r));
+  check("Numbers only is refused while text is there, saying where", r.fmt === null && /text in row 5/.test(r.toast), JSON.stringify(r));
   await p.evaluate(() => { const c = sheetCols(curSheet())[2]; setCellsHold(c.id, "text"); });
   c = await col(p, 2);
   check("Text only turns every number into its text as shown", c.fmt === "text" && c.data.every(v => v === null) && c.txt[1] === "1.5" && c.txt[9] === "9.5", JSON.stringify(c).slice(0, 200));
