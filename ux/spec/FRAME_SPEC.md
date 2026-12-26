@@ -300,8 +300,9 @@ side is dragging edges. And where a window was is forgotten with the browser.
    of a project opens beside the worksheet when there is room for both (780 px), as before. So a second graph is a tab over the first, not a
    third column; side by side is one drag, or *Window › Layout › Side by side* (each graph and each scan a pane, the tables together in one). A
    scan that a command makes gets its tab behind the others, so the one worked on stays in sight.
-5. **A tab is dragged**: along its row or into another (a line shows where), onto the middle of a pane (it joins its tabs), onto an edge of a pane (the
-   half it would take is shown; it makes a new pane there), or out of the browser's window (a window of its own). Esc lets go of it.
+5. **A tab is dragged**: along its row or into another (a line shows where), onto the middle of another pane (it joins its tabs), onto an edge of
+   a pane (the half it would take is shown; it makes a new pane there), or out of the browser's window (a window of its own). Within its own pane
+   anywhere below the row is the nearest edge, as there is nothing there to join. Esc lets go of it.
 6. **The line between panes** is dragged, or moved by the arrow keys; a double click makes the two even.
 7. **A tab's menu** (right-click, Shift+F10): Close, Close others, Close to the right · Split right, Split down · Move to new window · Rename…, Show in
    Project Explorer.

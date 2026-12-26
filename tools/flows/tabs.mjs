@@ -54,8 +54,9 @@ await page("A tab closed and had back; the project itself is not changed by it",
 
 await page("Side by side: a tab dragged to an edge, into another row, the line between sized", async p => {
   p.setDefaultTimeout(8000); await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900); if (await p.locator("#xplTree").isVisible()) { await p.keyboard.press("Alt+1"); await W(p, 400); } await tab(p, "Graph 1").click(); await W(p, 400); let L = await panes(p); const R = L[1];
-  let m = await drag(p, tab(p, "Graph 2"), R.x + R.w - 60, R.y + 400); let N = await panes(p);
-  check("held over the right edge of the graphs' pane, the half it would take is shown", m && !m.line && Math.abs(m.w - R.w / 2) < 6 && m.x > R.x + R.w / 2 - 6, J(m));
+  let m = await drag(p, tab(p, "Graph 2"), R.x + R.w * .5, R.y + 46, { esc: true }), N = await panes(p); check("a wobble just under its own row is still the row: a line, no half", m && m.line && N.length === 2, J(m));
+  m = await drag(p, tab(p, "Graph 2"), R.x + R.w * .62, R.y + R.h * .55); N = await panes(p);
+  check("dragged down into the page, not only to its very edge, the nearest half is shown", m && !m.line && Math.abs(m.w - R.w / 2) < 6 && m.x > R.x + R.w / 2 - 6, J(m));
   check("let go: Graph 2 in a pane of its own there, both graphs in sight", N.length === 3 && N[2].tabs.join() === "Graph 2" && N[1].on === "Graph 1" && Math.abs(N[1].w - N[2].w) <= 8 && N[2].front, names(N));
   m = await drag(p, tab(p, "Graph 3"), N[2].x + 200, N[2].y + N[2].h - 60); N = await panes(p); check("Graph 3 onto that pane's lower edge: below it", N.length === 4 && N[3].tabs.join() === "Graph 3" && N[3].x === N[2].x && N[3].y > N[2].y + 300, J(N.map(q => [q.x, q.y, q.on])));
   const T = await tab(p, "Graph 1").boundingBox(); m = await drag(p, tab(p, "Graph 3"), T.x + 4, T.y + 10); N = await panes(p); check("held over the row of tabs a line shows where; let go, it is before Graph 1 and its pane is gone", m && m.line && N.length === 3 && N[1].tabs[0] === "Graph 3" && N[1].on === "Graph 3", J([m, names(N)]));

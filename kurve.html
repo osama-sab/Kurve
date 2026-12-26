@@ -899,7 +899,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 #plot.mode-mask{cursor:cell}
 #plot.mode-pin{cursor:copy}
 #plot.mode-peak{cursor:crosshair}
-#plot:focus-visible{outline:none}
+#plot:focus{outline:none}   /* the browser's own frame for an SVG with the keys, whoever gave them; its .figure's edge says it */
 .figure:focus-within{border-color:var(--accent)}
 .zrect{position:absolute;border:1px dashed var(--ink);background:rgba(29,95,168,.08);pointer-events:none;display:none}
 .zrect.mask{background:rgba(194,59,34,.1);border-color:var(--fit)}
@@ -33294,7 +33294,7 @@ function wireMxImg(el,id){ const box=el.querySelector(".mximg"), bid=()=>mxBid(i
       {label:"Add to manager",kbd:"T",title:"The selection into the book's ROI Manager",enabled:!S.readOnly&&!!(st.roi||st.isel),run:()=>mxRoiAdd(id)},
       {label:"Copy cells",kbd:"Ctrl+C",run:()=>copyText(mxSelText(s,mxSel(st)),"The cells")},
       {label:"Crop to selection…",enabled:!S.readOnly&&(q.r0!==q.r1||q.c0!==q.c1),run:()=>matCropDlg(s.id)},"-"].concat(matMenuItems(s.id).filter(q=>q.label!=="Crop…")),{label:"Image"}); });
-  new ResizeObserver(()=>{ if(winShown(id)&&!box.hidden&&!box._rz) box._rz=requestAnimationFrame(()=>{ box._rz=0; const st=mxSt(mxBid(id)); if(st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null;   // shown whole, it stays whole when its pane changes; zoomed, it keeps its magnification
+  new ResizeObserver(()=>{ if(winShown(id)&&!box.hidden&&!box._rz) box._rz=requestAnimationFrame(()=>{ box._rz=0; const st=mxSt(mxBid(id)); if(tabLive()&&st.mag!=null&&st.fitM!=null&&Math.abs(st.mag-st.fitM)<1e-9) st.mag=null;   // shown whole, it stays whole when its pane changes; zoomed, or on the floating desk (as ImageJ's window), it keeps its magnification
     mxImgDraw(id); mxImgBar(id); }); }).observe(box); }
 /* Typing into a cell: a box over it; Enter, Tab and the arrows enter the value, Escape leaves it. */
 function mxEdBegin(id,init){ const bid=mxBid(id), st=mxSt(bid), s=matOf(st.sid); if(!s||S.readOnly) return;
@@ -42558,7 +42558,7 @@ const DOCS=[
  body:`<p>A new project opens with the worksheet alone. Nothing is plotted until you choose to: select columns and press <em>Plot</em> on the worksheet's bar (${DA("plotting","Plotting columns")}), and the graph opens beside the worksheet.</p>
 <h2 id="tabs">Tabs and panes</h2>
 <p>Every open document (a workbook, a graph, a figure, a trend graph, a matrix book) has a tab. A new one opens beside its own kind: graphs with graphs, tables with tables. The tab of the document you work on has a coloured bar under it; a document in sight in another pane has a grey one.</p>
-${DL([["Beside each other","Drag a tab onto an edge of a pane: the half it would take is shown, and it opens in a pane of its own there. Onto the middle, it joins that pane's tabs; onto a row of tabs, it goes where the line shows; out of the browser's window, it gets a window of its own. "+K("Esc")+" lets go. "+MP("Window › Layout › Side by side")+" gives every graph and scan a pane."],["Size","Drag the line between two panes, or focus it and press the arrow keys; double-click it to make them even. The square button at the right of a row gives that pane the whole area, and back."],["Close","The × on the tab, the middle mouse button, or "+K("Delete")+" on it. Closing deletes nothing: the document stays in the "+DA("explorer","Project Explorer")+", and the + at the end of a row lists what is closed. A right-click has <em>Close others</em>, <em>Split right</em>, <em>Rename…</em>."],["Take it back",MP("Window › Layout › Undo layout")+" takes back the last tab closed or moved and the last pane split or sized, one after another. "+MP("Window › Layout › Reset layout")+": tables to the left, graphs to the right."],["Too many","Tabs that do not fit in their row are under <em>n more</em>. A file imported into a workbook each opens the first few; the others are in the Project Explorer."]])}
+${DL([["Beside each other","Drag a tab down into the page, or onto an edge of another pane: the half it would take is shown, and it opens in a pane of its own there. Onto the middle, it joins that pane's tabs; onto a row of tabs, it goes where the line shows; out of the browser's window, it gets a window of its own. "+K("Esc")+" lets go. "+MP("Window › Layout › Side by side")+" gives every graph and scan a pane."],["Size","Drag the line between two panes, or focus it and press the arrow keys; double-click it to make them even. The square button at the right of a row gives that pane the whole area, and back."],["Close","The × on the tab, the middle mouse button, or "+K("Delete")+" on it. Closing deletes nothing: the document stays in the "+DA("explorer","Project Explorer")+", and the + at the end of a row lists what is closed. A right-click has <em>Close others</em>, <em>Split right</em>, <em>Rename…</em>."],["Take it back",MP("Window › Layout › Undo layout")+" takes back the last tab closed or moved and the last pane split or sized, one after another. "+MP("Window › Layout › Reset layout")+": tables to the left, graphs to the right."],["Too many","Tabs that do not fit in their row are under <em>n more</em>. A file imported into a workbook each opens the first few; the others are in the Project Explorer."]])}
 <p>Any graph in sight answers: its values are read under the pointer, the wheel zooms it, and a press works on it. The tabs, the panes and their sizes are kept with the project in this browser, and in its file when it is saved.</p>
 <h2 id="dock">The dock</h2>
 <p>The tool windows (Fit, Results, Peaks, Integrate, History, Statistics, the Overview, Help, Discussion and the processing tools) open in the <strong>dock</strong>, a column at the right of the desk. Its strip, headed <em>Tools</em>, has a tab for each: the window shown has its name and an ×, the others their icon (hover for the name). One shows at a time: click a tab to bring its window forward. At the strip's right, <strong>?</strong> opens the shown window's help, <em>Undock</em> floats it, and <em>Hide</em> puts the dock away: a strip of icons at the right edge holds its windows, and one pressed brings it back. The documents share what is left of the desk, and get it back when the dock is empty.</p>
@@ -44619,21 +44619,22 @@ function tabLineDrag(e,l){ const q=TAB.lines[+l.dataset.tl]; if(!q) return; e.pr
    pane there) or into it (zone in); null where it would change nothing. */
 function tabDropAt(x,y,id){ const d=$("#desk").getBoundingClientRect(), px=x-d.left, py=y-d.top, from=paneOf(id);
   for(const [g,r] of TAB.rects){ if(px<r.x||px>=r.x+r.w||py<r.y||py>=r.y+r.h) continue;
-    if(py<r.y+TAB_H){ const el=[...document.querySelectorAll("#tabs > .tabstrip")].find(q=>q._pane===g), bs=el?[...el.querySelectorAll(".tk[data-tk]:not([hidden])")]:[]; let i=g.t.length, at=null;
+    if(py<r.y+TAB_H+(g===from?14:0)){ const el=   /* a tab moved along its own row may wobble below it */[...document.querySelectorAll("#tabs > .tabstrip")].find(q=>q._pane===g), bs=el?[...el.querySelectorAll(".tk[data-tk]:not([hidden])")]:[]; let i=g.t.length, at=null;
       for(const b of bs){ const q=b.getBoundingClientRect(); if(x<q.left+q.width/2){ i=g.t.indexOf(b.dataset.tk); at=q.left-1; break; } at=q.right+1; }
       return {pane:g,zone:"row",i,at:(at==null?r.x+d.left:at)-d.left,r}; }
     const h=r.h-TAB_H, fx=(px-r.x)/r.w, fy=(py-r.y-TAB_H)/h, alone=g===from&&g.t.length===1, e=[["l",fx],["r",1-fx],["t",fy],["b",1-fy]].filter(q=>tabCanSplit(g,q[0])).sort((a,b)=>a[1]-b[1])[0];
-    if(!alone&&e&&e[1]<0.25) return {pane:g,zone:e[0],r}; return g===from?null:{pane:g,zone:"in",r}; }
+    if(alone) return null;   // within its own pane there is nothing to join, so anywhere there is the nearest edge
+    if(e&&(g===from||e[1]<0.25)) return {pane:g,zone:e[0],r}; return g===from?{none:1}:{pane:g,zone:"in",r}; }
   return null; }
 function tabMark(t){ let m=$("#tabMark"); if(!t){ if(m) m.hidden=true; return; } if(!m){ m=document.createElement("div"); m.id="tabMark"; $("#desk").appendChild(m); } m.hidden=false; const r=t.r, h=r.h-TAB_H, y=r.y+TAB_H; let b;
   if(t.zone==="row") b=[t.at-1,r.y+4,3,TAB_H-8]; else if(t.zone==="l") b=[r.x,y,r.w/2,h]; else if(t.zone==="r") b=[r.x+r.w/2,y,r.w/2,h]; else if(t.zone==="t") b=[r.x,y,r.w,h/2]; else if(t.zone==="b") b=[r.x,y+h/2,r.w,h/2]; else b=[r.x,y,r.w,h];
   m.className=t.zone==="row"?"line":""; ["left","top","width","height"].forEach((k,i)=>{ m.style[k]=Math.round(b[i])+"px"; }); }
 function tabDrag(e,id){ const x0=e.clientX, y0=e.clientY; let on=false, ghost=null, t=null, out=false;
-  const say=()=>out?"A window of its own":!t?tabName(id):t.zone==="row"||t.zone==="in"?`${tabName(id)}`:{l:"To the left",r:"To the right",t:"Above",b:"Below"}[t.zone];
+  const say=()=>out?"A window of its own":!t||t.zone==="row"?tabName(id):t.none?"No room for two here":{in:"With these tabs",l:"To the left",r:"To the right",t:"Above",b:"Below"}[t.zone];
   const mv=ev=>{ if(!on){ if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<6) return; on=true; TAB.drag=id; winMoving(true); closeMenu(false); ghost=document.createElement("div"); ghost.className="gghost"; document.body.appendChild(ghost); }
-    out=canDetach(id)&&(ev.clientX<0||ev.clientY<0||ev.clientX>innerWidth||ev.clientY>innerHeight); t=out?null:tabDropAt(ev.clientX,ev.clientY,id); tabMark(t); ghost.textContent=say(); ghost.style.left=Math.max(4,Math.min(innerWidth-160,ev.clientX+14))+"px"; ghost.style.top=Math.max(4,Math.min(innerHeight-34,ev.clientY+14))+"px"; };
+    out=canDetach(id)&&(ev.clientX<0||ev.clientY<0||ev.clientX>innerWidth||ev.clientY>innerHeight); t=out?null:tabDropAt(ev.clientX,ev.clientY,id); tabMark(t&&!t.none?t:null); ghost.textContent=say(); ghost.style.left=Math.max(4,Math.min(innerWidth-160,ev.clientX+14))+"px"; ghost.style.top=Math.max(4,Math.min(innerHeight-34,ev.clientY+14))+"px"; };
   const end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",cancel); removeEventListener("keydown",key,true); if(ghost) ghost.remove(); tabMark(null); TAB.drag=null; if(on){ winMoving(false); TAB.moved=Date.now(); } };
-  const up=()=>{ end(); if(!on) return; if(out) detachWin(id); else if(t) tabMove(id,t); else renderTabs(); }, cancel=()=>{ end(); renderTabs(); };
+  const up=()=>{ end(); if(!on) return; if(out) detachWin(id); else if(t&&!t.none) tabMove(id,t); else renderTabs(); }, cancel=()=>{ end(); renderTabs(); };
   const key=ev=>{ if(ev.key==="Escape"&&on){ ev.preventDefault(); ev.stopPropagation(); cancel(); } };
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",cancel); addEventListener("keydown",key,true); }
 /* Tile: the graph takes the left three fifths, the others share the rest in
@@ -47696,6 +47697,9 @@ function renderAll0(){
   syncGraphWins(); syncTrendWins(); syncSheetWins(); syncMatWins(); tabReady(); layoutFigs(null,{quiet:true});
   renderTop(); renderPlot(); renderStages(); renderTabMarks(); renderGraphHeads(); scheduleSnaps(0);
   ["sheet"].concat(bookWins().map(b=>"wb-"+b).filter(id=>WINS[id]),["flow","over","peaks","integ","fit","res","batch","disc","stats","tool","format"]).forEach(id=>{ if(isDoc(id)?winShown(id):winOpen(id)) renderWin(id); });
+  // Behind another tab, or minimised, the grid is not drawn, but its model is the project's as it is now: what a command reads
+  // off the selection, and no old copy of every value kept (the user's large scans: 32 MB a copy).
+  if(S.wsm&&!winShown(wsLiveWin())) wsLive();
   trendWinIds().forEach(id=>{ if(winShown(id)) renderTrendWin(id); });
   matWinIds().forEach(id=>{ if(winShown(id)) renderMatWin(id); });
   renderUndo(); renderTaskbar(); renderXpl();

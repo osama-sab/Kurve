@@ -5314,6 +5314,11 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   check `isConnected` before recording anything.
 - **A class name is global, on the body too.** `body.tabs` for the mode and `.tabs{position:absolute}` for the rows laid the whole page out as a
   row of tabs. The mode's class is `tabdesk`, the rows' `tabhost`.
+- **What is not drawn is not brought up to date.** A sheet behind a tab kept its model (`S.wsm`) as it was when it was last drawn, and with it the
+  whole project of that moment: a copy of a large scan held for nothing, and a selection read off columns of before. A thing that commands read is
+  made again with the save, in sight or not. The memory budget found it; no story had.
+- **A place that does nothing must not be where people let go.** A tab dropped in the middle of its own pane went nowhere and said nothing. It
+  had passed every story, whose drops were aimed at the edge by whoever knew. In its own pane anywhere is the nearest edge now.
 - **Keep one fact once.** A pane's tab in sight could have been stored beside the windows' order; it follows from the order, so nothing that
   brings a window forward had to learn of tabs, and the two cannot disagree.
 - **One of a thing is a limit nobody chose.** `p.fit` was one fit because the first Kurve had one column. With two samples on a graph the
