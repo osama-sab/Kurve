@@ -564,10 +564,10 @@ if (section("7.3")) {
     await p.evaluate(() => undo()); await p.waitForTimeout(200);
     check("one undo puts the whole circle back", await p.evaluate(() => polarOpts(plotCfg()).t0 === null && polarOpts(plotCfg()).r1 === null));
     // The readout: θ and r of the place under the pointer.
-    const at = await p.evaluate(() => { const F = S.geo.polar.F, q = polarFwd(F, 60, 1.2), svg = document.querySelector("#plot"), bb = svg.getBoundingClientRect(), k = bb.width / svg.viewBox.baseVal.width; return { x: bb.left + q[0] * k, y: bb.top + q[1] * k, k }; });
+    const at = await p.evaluate(() => { const F = S.geo.polar.F, q = polarFwd(F, 60, 1.2), svg = document.querySelector("#plot"), bb = svg.getBoundingClientRect(), k = bb.width / svg.viewBox.baseVal.width; return { x: bb.left + q[0] * k, y: bb.top + q[1] * k, k, px: Math.hypot(q[0] - F.cx, q[1] - F.cy) * k }; });   // px: how far from the middle, so what one pixel is there
     await p.mouse.move(at.x, at.y); await p.waitForTimeout(150);
     const ro = await p.evaluate(() => document.querySelector("#readout").textContent), m = ro.match(/θ\s*([-\d.]+)°\s+r\s*([-\d.]+)/);
-    check("the readout says θ and r under the pointer (within its pixel)", m && Math.abs(+m[1] - 60) < 0.5 && Math.abs(+m[2] - 1.2) < 0.02, ro);
+    check("the readout says θ and r under the pointer (within its pixel)", m && Math.abs(+m[1] - 60) < 1.5 / at.px * 180 / Math.PI && Math.abs(+m[2] - 1.2) < 1.5 * 1.2 / at.px, ro + " " + JSON.stringify(at));
     // The wheel zooms the radius; a double-click shows it all again.
     await p.mouse.wheel(0, 300); await p.waitForTimeout(250);
     const v1 = await p.evaluate(() => S.geo.v.y1);
