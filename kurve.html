@@ -213,13 +213,20 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 /* ---- Frame: title/menu bar, toolbar, workspace, status bar --------------- */
 .app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
 /* The Project Explorer docks at the desk's left, as Origin's; the desk takes the rest. */
-.work{display:flex;min-height:0;min-width:0}
+.work{display:flex;min-height:0;min-width:0;position:relative}
 .work>.desk{flex:1 1 auto}
 .xpl{flex:0 0 var(--xplw,220px);width:var(--xplw,220px);display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel);border-right:1px solid var(--rule)}
-.xpl[hidden],.xpl-split[hidden]{display:none}
+.xpl[hidden],.xpl-split[hidden],.xrail[hidden]{display:none}
 /* Below 1000 px the Explorer slides over the desk from the left, under dialogs and menus. */
-@media (max-width: 1599px){ .xpl{position:fixed;left:0;top:0;bottom:0;width:min(330px,88vw);z-index:39;box-shadow:var(--win-sh-act);padding-bottom:var(--sp-7)} .xpl-split{display:none} }
-.xpl-h{display:flex;align-items:center;gap:var(--sp-2);height:32px;padding:0 var(--sp-2) 0 var(--sp-4);border-bottom:1px solid var(--rule);background:var(--chrome);flex:0 0 auto;min-width:0}
+/* Over the documents (applyXpl decides): from the strip's right edge, down to the status bar. On a phone, whose page scrolls, over the screen. */
+.xpl.over{position:absolute;left:0;top:0;bottom:0;width:min(330px,88vw);z-index:39;box-shadow:var(--win-sh-act)}
+.xpl.over.railed{left:38px}
+@media (max-width: 860px){ .xpl.over{position:fixed;padding-bottom:var(--sp-7)} }
+/* The tree folded: a strip of icons, the tree's own and one for each kind of document (FRAME_SPEC 6.3). */
+.xrail{flex:0 0 38px;width:38px;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-2) 0;background:var(--chrome);border-right:1px solid var(--rule);box-sizing:border-box}
+.xrail .tb{flex:0 0 auto}
+body.treeside #xplBtn,body.treeside #xplBtn+.tsep{display:none}
+.xpl-h{display:flex;align-items:center;gap:var(--sp-1);height:32px;padding:0 var(--sp-2) 0 var(--sp-4);border-bottom:1px solid var(--rule);background:var(--chrome);flex:0 0 auto;min-width:0}
 .xpl-h>.ic{color:var(--muted);flex:0 0 auto}
 .xpl-h h2{font:600 var(--fs-tab)/1 var(--sans);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .xpl-h .sp{flex:1 1 0}
@@ -238,6 +245,16 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 .xr .xn{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .xr .xnote{margin-left:auto;padding-left:var(--sp-4);color:var(--muted);font-size:var(--fs-tab);flex:0 0 auto}
 .xr.live .xn{font-weight:600}
+.xr.off:not([aria-selected="true"]){color:var(--muted)}
+/* A document's picture beside its row, half a second after the pointer rests on it. */
+.xpeek{position:fixed;z-index:58;width:322px;box-sizing:border-box;background:var(--panel);border:1px solid var(--win-bd);border-radius:var(--r-l);box-shadow:var(--win-sh-act);overflow:hidden;pointer-events:none}
+.xpeek .xpv{display:flex;justify-content:center;align-items:center;overflow:hidden;max-height:232px;background:var(--well)}
+.xpeek .xpv.tab{display:block;flex:none;background:var(--panel);height:200px;overflow:hidden}
+.xpeek .xpv.tab>table{zoom:.8}
+.xpeek .xpv svg,.xpeek .xpv canvas{display:block;max-width:100%;height:auto}
+.xpeek .xpc{padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--rule);font-size:var(--fs-tab);line-height:1.35}
+.xpeek .xpc b{display:block;font-size:var(--fs-body);color:var(--ink);overflow-wrap:anywhere}
+.xpeek .xpc span{color:var(--muted);overflow-wrap:anywhere}
 .xr.dragging{opacity:.55}
 .xr.xdrop{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)}
 .xr.dropin{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)}
@@ -2771,12 +2788,13 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
   </div>
 
   <div class="work" id="work">
+  <div class="xrail" id="xplRail" role="toolbar" aria-orientation="vertical" aria-label="The project" hidden></div>
   <aside class="xpl" id="xpl" aria-label="Project Explorer">
-    <div class="xpl-h"><svg class="ic sm" aria-hidden="true"><use href="#i-tree"/></svg><h2>Project Explorer</h2><span class="sp"></span>
+    <div class="xpl-h"><h2>Project Explorer</h2><span class="sp"></span>
       <button class="tb sm icon" id="xplNew" title="New folder" aria-label="New folder"><svg class="ic sm"><use href="#i-folderplus"/></svg></button>
       <button class="tb sm icon" id="xplFold" title="Collapse all" aria-label="Collapse everything"><svg class="ic sm"><use href="#i-collapse"/></svg></button>
       <button class="tb sm icon" id="xplHelp" title="About" aria-label="Help: the Project Explorer"><svg class="ic sm"><use href="#i-help"/></svg></button>
-      <button class="tb sm icon" id="xplClose" title="Hide (Alt+1)" aria-label="Hide the Project Explorer"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+      <button class="tb sm icon" id="xplClose" title="Hide (Alt+1)" aria-label="Hide the Project Explorer"><svg class="ic sm"><use href="#i-min"/></svg></button></div>
     <input type="search" class="xpl-q" id="xplQ" placeholder="Filter by name" aria-label="Filter the project by name" autocomplete="off" spellcheck="false">
     <div class="xpl-tree" id="xplTree" role="tree" aria-label="The project"></div>
   </aside>
@@ -34022,7 +34040,7 @@ function booksExplicit(p){ const f0=bookList(p)[0]; return {bs:(Array.isArray(p.
 // A new workbook with one sheet (an empty X and Y, as a new project), filed in the folder given, or the one selected.
 function newBook(o){ o=o||{}; const p=P(); if(!p||S.readOnly) return null; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
   pushUndo("adding a workbook"); stampSheets(p);
-  const {bs,ss}=booksExplicit(p), folder=o.folder!==undefined?o.folder:(xplShown()?xActiveFolder():null), bid=newBookId();
+  const {bs,ss}=booksExplicit(p), folder=o.folder!==undefined?o.folder:(xplLive()?xActiveFolder():null), bid=newBookId();
   // The project's own first workbook, untouched (Book 1 at the top, one sheet of placeholders), is taken over by the first one
   // made in a folder rather than left empty at the top (FOLDER_BUGS 13): named after the folder and filed there.
   const b0=folder&&!o.name?blankFirstBook(p):null;
@@ -35623,22 +35641,89 @@ async function autoImport(files,o){
    a folder are imported and plotted into it. The folder of what is selected
    is the active folder: graphs and files made while the Explorer is open go
    into it, as Origin puts new windows in the active folder. */
-const XPL=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem("kurve.xpl")||"{}")||{}; }catch(e){} return {open:o.open!==false, w:Number.isFinite(+o.w)?Math.max(180,Math.min(520,+o.w)):220}; })();
-function xplSave(){ try{ localStorage.setItem("kurve.xpl",JSON.stringify({open:XPL.open,w:XPL.w})); }catch(e){} }
-// Below 1600 px it slides over the desk, closed until asked for: docked, it would
-// take a fifth of a laptop's screen from the worksheet and the graph (UX_SPEC 3.2).
-const xplDrawer=()=>window.innerWidth<1600;
-const xplShown=()=>xplDrawer()?!!S.xplNarrow:XPL.open;
+const XPL=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem("kurve.xpl")||"{}")||{}; }catch(e){} return {open:o.open!==false, w:Number.isFinite(+o.w)?Math.max(180,Math.min(520,+o.w)):220, over:o.over===true}; })();
+function xplSave(){ try{ localStorage.setItem("kurve.xpl",JSON.stringify({open:XPL.open,w:XPL.w,over:XPL.over})); }catch(e){} }
+/* Where the tree is (FRAME_SPEC 6.3). Beside the documents from 1100 px (with the floating desk from 1600), unless Preferences ›
+   Layout says over them. It gives way by itself: while a tool window in the dock would leave the documents less than 780 px, or two
+   side by side less than 480 each, it is folded to the strip, and comes back when there is room again. Folded by hand (XPL.open
+   false) it stays folded. The strip stands wherever documents are tabs and the tree is not beside them; its first icon, or Alt+1,
+   then opens the tree over the documents (S.xplNarrow), until something is opened from it or a press beside it. */
+const xplCan=()=>!XPL.over&&!isNarrow()&&window.innerWidth>=(tabsOn()?1100:1600);
+const xplW=()=>Math.min(XPL.w,Math.max(180,window.innerWidth-640));
+const paneCols=n=>!n?0:isPane(n)?1:n.d==="r"?n.k.reduce((a,q)=>a+paneCols(q),0):Math.max(...n.k.map(paneCols));
+const xplNeed=()=>(P()&&TAB.pid===S.pid&&paneCols(TAB.tree)>1)?960:780;
+const dockWant=()=>Math.round(Math.max(300,+LAYOUT.dockW||dockDefW()));
+const xplRoom=dock=>!tabsOn()||!dock||window.innerWidth-xplW()-1-dockWant()>=xplNeed();
+const xplBeside=()=>XPL.open&&xplCan()&&xplRoom(dockIds().length>0);
+const xplShown=()=>xplBeside()||!!S.xplNarrow;
+const xplDrawer=()=>!!S.xplNarrow&&!xplBeside();
+// Whether what is made goes into the folder selected: while the tree is in sight, and while it is folded only for want of room.
+const xplLive=()=>xplShown()||XPL.open&&xplCan();
 function applyXpl(){
-  const a=$("#xpl"), sp=$("#xplSplit"), on=xplShown(); if(!a) return;
-  a.hidden=!on; if(sp) sp.hidden=!on||xplDrawer();
-  // Over the desk, below the toolbar; on a phone, whose page scrolls, from the top.
-  a.style.top=xplDrawer()&&!isNarrow()?Math.round($("#work").getBoundingClientRect().top)+"px":"";
-  document.documentElement.style.setProperty("--xplw",XPL.w+"px");
+  const a=$("#xpl"), sp=$("#xplSplit"), rail=$("#xplRail"); if(!a) return; const side=xplBeside(), was=!a.hidden;
+  // In use when a tool window takes its room, it lies over the documents until the next press beside it.
+  if(side) S.xplNarrow=false; else if(S.xplSide&&XPL.open&&xplCan()&&a.contains(document.activeElement)) S.xplNarrow=true;
+  S.xplSide=side; const on=side||!!S.xplNarrow, strip=tabsOn()&&!side, set=(el,h)=>{ if(el&&el.hidden!==h) el.hidden=h; };
+  set(a,!on); set(sp,!side); set(rail,!strip); a.classList.toggle("over",on&&!side); a.classList.toggle("railed",strip);
+  document.documentElement.style.setProperty("--xplw",xplW()+"px");
+  if(document.body.classList.contains("treeside")!==tabsOn()){ document.body.classList.toggle("treeside",tabsOn()); if(typeof fitToolbar==="function") fitToolbar(); }
   const b=$("#xplBtn"); if(b){ b.setAttribute("aria-pressed",String(on)); b.classList.toggle("on",on); }
+  if(!on&&was) xPeekHide(); if(on&&!was&&P()) renderXpl(); else renderXRail();
 }
-function toggleXpl(on,o){ on=on==null?!xplShown():!!on; if(xplDrawer()) S.xplNarrow=on; else { XPL.open=on; xplSave(); S.animLayout=true; }
-  applyXpl(); if(on){ renderXpl(); if(o&&o.focus) xFocus(); } else if(document.activeElement&&$("#xpl").contains(document.activeElement)) $("#xplBtn").focus(); }
+function toggleXpl(on,o){ on=on==null?!xplShown():!!on; const a=$("#xpl"), had=!!a&&a.contains(document.activeElement);
+  if(on){ if(xplCan()&&xplRoom(dockIds().length>0)){ XPL.open=true; xplSave(); } else S.xplNarrow=true; } else if(xplDrawer()) S.xplNarrow=false; else { XPL.open=false; xplSave(); }
+  if(!isNarrow()) S.animLayout=true;
+  if(!on&&had) document.activeElement.blur(); applyXpl(); if(on){ renderXpl(); if(o&&o.focus) xFocus(); } else if(had){ const b=$("#xplRail [data-xrk]"); if(b&&!$("#xplRail").hidden) b.focus(); else $("#xplBtn").focus(); } }
+/* The project's documents, in the tree's order, each with its folder and whether it is in sight, has a tab, or is closed: what the
+   strip's lists show. k: "t" workbooks, "g" graphs and trend graphs, "m" scans and matrices. */
+const xWin=r=>r.kind==="book"?bkWin(r.bid):r.kind==="graph"?winOfGraph(r.gid):r.kind==="mat"?mxWinId(r.bid):r.kind==="trend"?r.tid:r.kind==="ws"?bkWin(bookOf(r.sid)):null;
+function xState(r){ const w=xWin(r); if(!w) return null; const st=!WINS[w]?"closed":winAway(w)||winShown(w)?"sight":winOpen(w)?"open":"closed"; if(st!=="sight") return st;
+  return r.kind==="ws"&&bookShown(bookOf(r.sid))!==r.sid||r.panel&&r.gid!==S.gid?"open":"sight"; }
+function xDocs(){ const p=P(); if(!p) return []; const t=treeOf(p), by=new Map(), out=[], put=(key,k,name,icon,r)=>{ const f=t.at[key]||null; if(!by.has(f)) by.set(f,[]); by.get(f).push(Object.assign({key,k,name,icon},r)); };
+  bookList(p).forEach(b=>put("wb:"+b.id,"t",b.name,"table",{kind:"book",bid:b.id})); deskGraphIds().forEach(id=>put("g:"+id,"g",graphName(id),isFigId(id)?"tile":"chart",{kind:"graph",gid:id}));
+  trendList().forEach(q=>put("t:"+q.id,"g",q.name,"sigma",{kind:"trend",tid:q.id})); matBooks(p).forEach(b=>put("mx:"+b.id,"m",b.name,"grid",{kind:"mat",bid:b.id}));
+  const seen=new Set(), walk=(f,path)=>{ (by.get(f)||[]).forEach(r=>out.push(Object.assign(r,{path}))); t.folders.filter(q=>(q.parent||null)===f&&!seen.has(q.id)).forEach(q=>{ seen.add(q.id); walk(q.id,path.concat(q.name)); }); };
+  walk(null,[]); return out; }
+/* A document selected in the tree follows the one worked on, so that what is made next goes beside it: a graph of sample A opened from
+   the tree, then sample B's sheet by its tab, and a plot was filed under A. A folder selected stays: it was chosen as the place. */
+function xFollow(){ if(!P()||!tabsOn()||TAB.pid!==S.pid) return false; const f=frontDoc(), was=S.xplFront; S.xplFront=f; if(!f||f===was||!S.xplSel||S.xplSel==="root"||S.xplSel.startsWith("d:")||xMany().size>1) return false;
+  const r=xRow(S.xplSel); if(r&&xWin(r)===f) return false; S.xplSel=tabKey(f); S.xplAnchor=S.xplSel; return true; }
+const X_KINDS=[["t","table","Workbooks"],["g","chart","Graphs"],["m","grid","Scans and matrices"]];
+function renderXRail(){ const el=$("#xplRail"); if(!el||el.hidden) return; const p=P(), has=p?new Set(xDocs().map(r=>r.k)):new Set(), on=!!S.xplNarrow, sig=[on,...X_KINDS.map(([k])=>has.has(k))].join();
+  if(el._sig===sig) return; el._sig=sig; const f=document.activeElement&&el.contains(document.activeElement)?document.activeElement.dataset.xrk:null;
+  el.innerHTML=`<button type="button" class="tb icon" data-xrk="tree" aria-pressed="${on}" aria-controls="xpl" title="Project Explorer (Alt+1)" aria-label="Project Explorer">${ICON("tree")}</button>`
+    +X_KINDS.filter(([k])=>has.has(k)).map(([k,ic,nm])=>`<button type="button" class="tb icon" data-xrk="${k}" aria-haspopup="menu" aria-expanded="false" title="${nm}" aria-label="${nm}">${ICON(ic)}</button>`).join("");
+  if(f){ const b=el.querySelector(`[data-xrk="${f}"]`); if(b) b.focus({preventScroll:true}); } }
+// A strip icon's list: the documents of its kind, those in no folder first, then each folder's under its path; those in sight ticked.
+function xKindItems(k){ const out=[]; let at="";
+  xDocs().filter(r=>r.k===k).forEach(r=>{ const path=r.path.join(" › "), st=xState(r), w=xWin(r); if(path!==at){ at=path; out.push({group:path}); }
+    out.push({label:r.name,icon:r.icon,checked:st==="sight",note:st==="closed"?"closed":"",run:()=>{ xOpen(r); if(WINS[w]) tabGo(w); }}); }); return out; }
+function wireXRail(){ const el=$("#xplRail"); if(!el) return;
+  el.addEventListener("click",e=>{ const b=e.target.closest("[data-xrk]"); if(!b) return; const k=b.dataset.xrk; if(k==="tree"){ toggleXpl(null,{focus:true}); return; }
+    if(S.xplNarrow) toggleXpl(false); const L=xKindItems(k), nm=(X_KINDS.find(q=>q[0]===k)||[])[2]; toggleMenu(b,()=>L,{label:nm,side:true,search:L.filter(q=>q.label).length>12?"Find by name":null}); });
+  el.addEventListener("keydown",e=>{ const L=[...el.querySelectorAll("[data-xrk]")], i=L.indexOf(e.target); if(i<0) return; const go=n=>{ e.preventDefault(); L[(n+L.length)%L.length].focus(); };
+    if(e.key==="ArrowDown") go(i+1); else if(e.key==="ArrowUp") go(i-1); else if(e.key==="ArrowRight"&&e.target.dataset.xrk!=="tree"){ e.preventDefault(); e.target.click(); } }); }
+/* A document's picture (FRAME_SPEC 6.3), half a second after the pointer rests on its row or the keys reach it: a graph as it is
+   drawn, a sheet's names and first rows, a scan. One in sight has none: it is there to be seen. Gone with the next press or key. */
+const XPK={t:0,key:null};
+function xPeekHide(){ clearTimeout(XPK.t); XPK.t=0; XPK.key=null; const el=$("#xPeek"); if(el) el.remove(); }
+function xPeekSoon(el){ const k=el&&el.dataset.xk; if(XPK.key===k) return; const quick=!!$("#xPeek"); xPeekHide(); if(!k) return; XPK.key=k;
+  XPK.t=setTimeout(()=>{ XPK.t=0; const row=[...document.querySelectorAll("#xplTree .xr")].find(q=>q.dataset.xk===k); if(row&&!menuOpen&&!S.ptrDown&&!S.xdrag&&!document.querySelector(".modal:not([hidden])")) xPeek(row); },quick?150:500); }
+function xPeek(row){ const r=xRow(row.dataset.xk); if(!r||!xWin(r)||xState(r)==="sight") return; const pv=xPicture(r); if(!pv) return; const el=document.createElement("div"); el.className="xpeek"; el.id="xPeek"; el.setAttribute("role","tooltip");
+  const say=r.about?r.about():""; el.innerHTML=`<div class="xpv${pv.cls?" "+pv.cls:""}"></div><div class="xpc"><b>${esc(r.name)}</b>${say?`<span>${esc(say)}</span>`:""}</div>`; const box=el.firstChild; if(pv.el) box.appendChild(pv.el); else if(pv.html) box.innerHTML=pv.html; else box.remove();
+  document.body.appendChild(el); const b=row.getBoundingClientRect(), a=$("#xpl").getBoundingClientRect(), h=el.offsetHeight; el.style.left=Math.min(innerWidth-el.offsetWidth-6,a.right+6)+"px"; el.style.top=Math.max(6,Math.min(innerHeight-h-30,b.top-8))+"px"; }
+function xPicture(r){ const W=320, H=208, own=s=>s.replace(/\bid="([^"]+)"/g,'id="pk-$1"').replace(/url\(#([^)]+)\)/g,"url(#pk-$1)");
+  try{
+    if(r.kind==="graph"){ const mg=matGraph(r.gid); let s="";
+      if(isFigId(r.gid)){ const w=640, f=inRender(()=>figSvg(r.gid,w,figH(r.gid,w))); s=f?f.svg:""; }
+      else if(!(mg&&mg.nx*mg.ny>1e6)) inRender(()=>withGraph(r.gid,()=>{ if(mg||activeYCol()&&(pointsAll().length||plotState().d.x.length)) s=buildPlot(W,H,readPalette(),false); }));
+      return {html:own(s)}; }
+    if(r.kind==="trend"){ const tp=trendOf(r.tid); return {html:tp&&tp.ys.length?trendPlotSvg(trendSeries(tp),{W,H,pal:readPalette(),idp:"pk",single:false}):""}; }
+    if(r.kind==="book"||r.kind==="ws"){ const sid=r.kind==="ws"?r.sid:bookShown(r.bid); return {cls:"tab ws wssnap",html:inRender(()=>wsSnapHtml(sid,0,7))}; }
+    if(r.kind==="mat"){ const s=matOf(mxSt(r.bid).sid)||(matBooks().find(b=>b.id===r.bid)||{sheets:[]}).sheets[0]; if(!s) return {html:""}; const bk=matBookOf(s.id), im=mxCompOn(bk,s)?mxCompImage(bk,s):mxImage(s,mxDisp(s)), ry=mxAspect(s), k=Math.min(W/s.nx,220/(s.ny*ry)), cv=document.createElement("canvas"), d=window.devicePixelRatio||1;
+      cv.width=Math.max(1,Math.round(s.nx*k*d)); cv.height=Math.max(1,Math.round(s.ny*ry*k*d)); cv.style.width=cv.width/d+"px"; cv.style.height=cv.height/d+"px"; const c=cv.getContext("2d"); c.imageSmoothingEnabled=s.nx*k*d<s.nx; c.drawImage(im.cv,0,0,cv.width,cv.height); if(s.nx*s.ny>5e5) MXIMG.delete(s.z); return {el:cv}; }
+  }catch(e){ noteError(e&&e.message||String(e),"a picture beside the tree"); }
+  return null; }
 function treeOf(p){ p=p||P(); const t=(p&&p.tree)||{};
   const folders=(Array.isArray(t.folders)?t.folders:[]).filter(f=>f&&typeof f.id==="string").map(f=>({id:f.id,name:String(f.name||"Folder").slice(0,80),parent:typeof f.parent==="string"?f.parent:null}));
   const ids=new Set(folders.map(f=>f.id)); folders.forEach(f=>{ if(f.parent&&!ids.has(f.parent)) f.parent=null; });
@@ -35670,7 +35755,7 @@ function xKeysOf(q){ const s=new Set(bookList(q).map(x=>"wb:"+x.id)); graphIds(q
 function xFile(keys,folder,o){ const t=treeOf(), v=folder&&xFolder(t,folder)?folder:null, at=Object.assign({},t.at); let ch=false;
   keys.forEach(k=>{ if((at[k]||null)!==v){ if(v) at[k]=v; else delete at[k]; ch=true; } }); if(ch) saveTree({folders:t.folders,at},null,Object.assign({noUndo:true},o)); }
 // What is made while a folder is active goes into it.
-function xNew(keys){ if(!xplShown()) return; const f=xActiveFolder(); if(f) xFile(keys,f); }
+function xNew(keys){ if(!xplLive()) return; const f=xActiveFolder(); if(f) xFile(keys,f); }
 /* The rule behind it, in one place (27.11, the user's report: a sheet made with + while a subfolder was selected went to the
    top, as only the commands that called xNew filed what they made, and an import filed the sheet it added to, so a sheet
    already in one folder moved to another). A save that makes a sheet, a graph, a trend graph or a matrix book files what
@@ -35678,7 +35763,7 @@ function xNew(keys){ if(!xplShown()) return; const f=xActiveFolder(); if(f) xFil
 function xFileRule(p,patch){ if(!p||!patch||"tree" in patch||S.readOnly) return null;
   if(!("sheets" in patch||"books" in patch||"graphs" in patch||"trends" in patch||"mats" in patch)) return null;
   // What was there before is the store's copy (S.projSrc): commands change the page's copy before they save.
-  const f=xplShown()?xActiveFolder():null, src=S.projSrc&&S.projSrc.id===S.pid?S.projSrc:null, before=f&&src?xKeysOf(src):null;
+  const f=xplLive()?xActiveFolder():null, src=S.projSrc&&S.projSrc.id===S.pid?S.projSrc:null, before=f&&src?xKeysOf(src):null;
   return ()=>{ const t=treeOf(p), have=xKeysOf(p), at={}; let ch=false;
     // What has gone takes its place in a folder with it: an id used again (a sheet made afresh as s1) must not find an old folder.
     Object.keys(t.at).forEach(k=>{ if(have.has(k)) at[k]=t.at[k]; else ch=true; });
@@ -35724,7 +35809,7 @@ function gownSplit(cols,graphs){ let ch=false; const gs=graphs.slice(), add=[], 
    unless the Project Explorer was the last place pressed and what is selected there is in another folder; then into that
    folder's first workbook, or a workbook made there. */
 function bookTarget(p){ p=p||P(); const live=winBook(wsLiveWin())||bookList(p)[0].id;
-  if(!xplShown()||!S.xplTouch||!S.xplSel||S.xplSel==="root") return {bid:live};
+  if(!xplLive()||!S.xplTouch||!S.xplSel||S.xplSel==="root") return {bid:live};
   const t=treeOf(p), f=xActiveFolder()||null; if((t.at["wb:"+live]||null)===f) return {bid:live};
   const b=bookList(p).find(x=>(t.at["wb:"+x.id]||null)===f); return b?{bid:b.id}:{bid:"new",folder:f}; }
 /* The rule in save: a sheet that is new and names no workbook goes where bookTarget says (several in one save, together); with
@@ -35798,19 +35883,21 @@ function xActiveFolder(){ const t=treeOf(), k=S.xplSel; if(!k) return null; if(k
 function xExp(){ S.xplExp=S.xplExp||{}; return S.xplExp[S.pid]=S.xplExp[S.pid]||{}; }
 // The rows shown: the tree flattened, folders open unless closed, files closed
 // unless opened; a filter shows what matches and where it is.
+const gAbout=(id,cs)=>{ const mg=matGraph(id); return mg?`The matrix ${mg.name}`:cs.length?andList(cs.slice(0,6).map(specName))+(cs.length>6?` and ${cs.length-6} more`:""):"Nothing plotted"; };
+const wsAbout=sid=>(n=>`${n} column${n===1?"":"s"} with values${n?`, ${nRows(sid).toLocaleString("en").replace(/,/g,"\u202f")} rows`:""}`)(sheetCols(sid).filter(hasVals).length);
 function xRows(){
   const p=P(); if(!p) return [];
   const t=treeOf(p), q=(S.xplQ||"").trim().toLowerCase(), exp=xExp(), rows=[], items=[];
   // The workbooks, each holding its sheets (BOOK_SPEC): a workbook is filed, its sheets are where it is.
   bookList(p).forEach(b=>{ const ss=bookSheets(b.id,p); items.push({key:"wb:"+b.id,kind:"book",bid:b.id,name:b.name,icon:"table",note:winMin(bkWin(b.id))?"minimised":"",
-    tip:`${b.name}: ${ss.length} sheet${ss.length===1?"":"s"}`,sheets:ss.map(s=>({key:"ws:"+s.id,kind:"ws",sid:s.id,name:s.name,icon:"file",tip:`${s.name}: ${(n=>`${n} column${n===1?"":"s"} with values`)(sheetCols(s.id).filter(hasVals).length)}`}))}); });
+    about:()=>ss.length===1?wsAbout(ss[0].id):`${ss.length} sheets: ${andList(ss.slice(0,6).map(s=>s.name))}${ss.length>6?` and ${ss.length-6} more`:""}`,sheets:ss.map(s=>({key:"ws:"+s.id,kind:"ws",sid:s.id,name:s.name,icon:"file",about:()=>wsAbout(s.id)}))}); });
   // A figure holds its panels. The sheets hold the columns: the worksheet shows them, so the tree
   // does not list them again (information hygiene: one place for one thing).
   deskGraphIds().forEach(id=>{ const w=winOfGraph(id), fg=graphOf(id)&&graphOf(id).fig, cs=fg?[]:graphCols(id), np=fg?fg.cells.length:0;
     items.push({key:"g:"+id,kind:"graph",gid:id,name:graphName(id),icon:fg?"tile":"chart",panels:fg?figOrder(fg).map(c=>c.gid):null,
-    note:graphShut(id)?"hidden":winMin(w)?"minimised":fg?`${np} panel${np===1?"":"s"}`:"", tip:fg?`${graphName(id)}: a figure of ${np} panel${np===1?"":"s"}`:`${graphName(id)}: ${cs.length?andList(cs.slice(0,6).map(specName))+(cs.length>6?` and ${cs.length-6} more`:""):"nothing plotted"}`}); });
+    note:!tabsOn()&&graphShut(id)?"hidden":winMin(w)?"minimised":fg?`${np} panel${np===1?"":"s"}`:"", about:()=>fg?`A figure of ${np} panel${np===1?"":"s"}`:gAbout(id,cs)}); });
   trendList().forEach(tr=>items.push({key:"t:"+tr.id,kind:"trend",tid:tr.id,name:tr.name,icon:"sigma",note:winMin(tr.id)?"minimised":""}));
-  matBooks(p).forEach(b=>items.push({key:"mx:"+b.id,kind:"mat",bid:b.id,name:b.name,icon:"grid",note:winMin(mxWinId(b.id))?"minimised":"",tip:`${b.name}: ${b.sheets.map(q=>`${q.name} (${q.ny} × ${q.nx})`).join(", ")}`}));
+  matBooks(p).forEach(b=>items.push({key:"mx:"+b.id,kind:"mat",bid:b.id,name:b.name,icon:"grid",note:winMin(mxWinId(b.id))?"minimised":"",about:()=>b.sheets.slice(0,4).map(q=>`${q.name} (${q.ny} × ${q.nx})`).join(", ")+(b.sheets.length>4?` and ${b.sheets.length-4} more`:"")}));
   const fold=k=>t.at[k]||null, seen=new Set();
   const walk=(fid,level,pk)=>{
     t.folders.filter(f=>(f.parent||null)===fid).forEach(f=>{ if(seen.has(f.id)) return; seen.add(f.id); const k="d:"+f.id, open=q?true:exp[k]!==false;
@@ -35820,7 +35907,7 @@ function xRows(){
       const kids=it.panels||null, open=!!kids&&kids.length>0&&(q?true:it.panels?exp[it.key]!==false:exp[it.key]===true);
       rows.push(Object.assign({},it,{level,parent:pk,exp:!!(kids&&kids.length),open}));
       if(open&&it.panels){ it.panels.forEach(g=>{ const cs=graphCols(g); rows.push({key:"g:"+g,kind:"graph",gid:g,panel:true,name:[figLetter(g),graphName(g)].filter(Boolean).join(" "),icon:"chart",level:level+1,parent:it.key,
-        note:g===S.gid?"in front":"", tip:`${graphTitle(g)}: ${cs.length?andList(cs.slice(0,6).map(specName)):"nothing plotted"}`}); }); return; }
+        note:!tabsOn()&&g===S.gid?"in front":"", about:()=>gAbout(g,cs)}); }); return; }
     });
   };
   rows.push({key:"root",kind:"root",name:projName(p),icon:"folder",level:0,parent:null,exp:true,open:true});
@@ -35831,16 +35918,21 @@ function xRows(){
   return rows.filter(r=>keep.has(r.key));
 }
 function renderXpl(){
-  const box=$("#xplTree"); if(!box||!xplShown()) return;
+  renderXRail(); const followed=xFollow(), box=$("#xplTree"); if(!box||!xplShown()) return;
   const p=P(), had=box.contains(document.activeElement);
-  if(!p){ box.innerHTML=`<p class="xempty">No project open.</p>`; return; }
-  const rows=S.xplRows=xRows(), front=frontWinId();
+  if(!p){ box._h=null; box.innerHTML=`<p class="xempty">No project open.</p>`; return; }
+  // What is in sight is bold, what has a tab in the ordinary colour, what is closed in the secondary one (with floating windows: the
+  // one in front bold, a closed graph marked by an eye).
+  const rows=S.xplRows=xRows(), tabs=tabsOn(), front=tabs?null:frontWinId();
   if(!rows.some(r=>r.key===S.xplSel)) S.xplSel=null;
   const sel=S.xplSel||"root", many=xMany(); box.setAttribute("aria-multiselectable","true");
-  box.innerHTML=rows.map((r,i)=>{ const live=r.kind==="graph"&&winOpen(winOfGraph(r.gid))&&front===winOfGraph(r.gid)||r.kind==="ws"&&r.sid===curSheet()&&front===wsLiveWin()||r.kind==="book"&&front===bkWin(r.bid), drag=r.kind!=="root"&&!S.readOnly;
-    return `<div class="xr${r.kind==="graph"&&graphShut(r.gid)?" shut":""}${live?" live":""}" role="treeitem" id="xr${i}" data-xk="${esc(r.key)}" aria-level="${r.level+1}"${r.exp?` aria-expanded="${r.open}"`:""} aria-selected="${many.size>1?many.has(r.key):r.key===sel}" tabindex="${r.key===sel?0:-1}"${drag?` draggable="true"`:""}${r.kind==="folder"||r.kind==="root"?` data-xfold="${r.kind==="folder"?esc(r.fid):""}"`:""}${r.kind==="book"?` data-xbook="${esc(r.bid)}"`:""} style="--lv:${r.level}" title="${esc(r.tip||r.name)}">`+
-      `<span class="xtw"${r.exp?" data-xtw":""} aria-hidden="true">${r.exp?ICON(r.open?"chev":"chevr","sm"):""}</span>${ICON(r.kind==="graph"&&graphShut(r.gid)?"eyeoff":r.icon,"sm")}<span class="xn">${esc(r.name)}</span>${r.note?`<span class="xnote">${esc(r.note)}</span>`:""}</div>`; }).join("")
+  const html=rows.map((r,i)=>{ const st=tabs?xState(r):null, live=tabs?st==="sight":r.kind==="graph"&&winOpen(winOfGraph(r.gid))&&front===winOfGraph(r.gid)||r.kind==="ws"&&r.sid===curSheet()&&front===wsLiveWin()||r.kind==="book"&&front===bkWin(r.bid), drag=r.kind!=="root"&&!S.readOnly, shut=!tabs&&r.kind==="graph"&&graphShut(r.gid);
+    return `<div class="xr${shut?" shut":""}${live?" live":""}${st==="closed"?" off":""}" role="treeitem" id="xr${i}" data-xk="${esc(r.key)}" aria-level="${r.level+1}"${r.exp?` aria-expanded="${r.open}"`:""} aria-selected="${many.size>1?many.has(r.key):r.key===sel}" tabindex="${r.key===sel?0:-1}"${drag?` draggable="true"`:""}${r.kind==="folder"||r.kind==="root"?` data-xfold="${r.kind==="folder"?esc(r.fid):""}"`:""}${r.kind==="book"?` data-xbook="${esc(r.bid)}"`:""} style="--lv:${r.level}"${st?` aria-label="${esc(r.name)}${st==="closed"?", closed":st==="sight"?", in sight":""}"`:""}>`+
+      `<span class="xtw"${r.exp?" data-xtw":""} aria-hidden="true">${r.exp?ICON(r.open?"chev":"chevr","sm"):""}</span>${ICON(shut?"eyeoff":r.icon,"sm")}<span class="xn">${esc(r.name)}</span>${r.note?`<span class="xnote">${esc(r.note)}</span>`:""}</div>`; }).join("")
     +(S.xplQ&&rows.length<2?`<p class="xempty">Nothing called “${esc(S.xplQ)}”.</p>`:"");
+  // Drawn again only when it differs: every layout asks (a line between panes dragged, a tab pressed).
+  if(box._h===html&&box.firstChild) return; const top=box.scrollTop; box._h=html; box.innerHTML=html; box.scrollTop=top;
+  if(followed){ const el=box.querySelector('.xr[aria-selected="true"]'); if(el){ const y=el.offsetTop-box.offsetTop; if(y<box.scrollTop) box.scrollTop=y-8; else if(y+el.offsetHeight>box.scrollTop+box.clientHeight) box.scrollTop=y+el.offsetHeight-box.clientHeight+8; } }
   if(had) xFocus();
 }
 function xFocus(){ const box=$("#xplTree"); if(!box) return; const el=box.querySelector('.xr[tabindex="0"]')||box.querySelector(".xr"); if(el) el.focus({preventScroll:false}); }
@@ -35856,7 +35948,7 @@ function xSelect(key,focus,how){ const rows=S.xplRows||[], prev=S.xplSel;
   else if(how==="range"&&key!=="root"){ const a=rows.findIndex(r=>r.key===(S.xplAnchor||prev)), b=rows.findIndex(r=>r.key===key);
     S.xplMany={pid:S.pid,keys:new Set(a<0||b<0?[key]:rows.slice(Math.min(a,b),Math.max(a,b)+1).filter(r=>r.kind!=="root").map(r=>r.key))}; }
   else if(how!=="keep"){ S.xplMany=null; S.xplAnchor=key; }
-  S.xplSel=key; const many=xMany(), box=$("#xplTree"); if(!box) return;
+  S.xplSel=key; const many=xMany(), box=$("#xplTree"); if(!box) return; box._h=null;
   box.querySelectorAll(".xr").forEach(el=>{ const k=el.dataset.xk, on=k===key; el.setAttribute("aria-selected",String(many.size>1?many.has(k):on)); el.tabIndex=on?0:-1; if(on&&focus) el.focus(); }); }
 // The rows selected, in the tree's order: several, or the one with the keys.
 function xSelRows(){ const m=xMany(), rows=S.xplRows||[]; return m.size>1?rows.filter(r=>m.has(r.key)):rows.filter(r=>r.key===(S.xplSel||"root")); }
@@ -35910,7 +36002,7 @@ function xToggle(key,v){ const e=xExp(), r=xRow(key); if(!r||!r.exp||r.kind==="r
 function xExpandAll(v){ const e=xExp(), t=treeOf(); t.folders.forEach(f=>{ e["d:"+f.id]=v; }); bookList().forEach(b=>{ e["wb:"+b.id]=v; }); deskGraphIds().forEach(id=>{ if(graphOf(id).fig) e["g:"+id]=v; }); renderXpl(); }
 function xOpen(r){
   if(!r) return;
-  // On a phone the drawer gives way to what was opened.
+  // Over the documents, it gives way to what was opened.
   if(xplDrawer()&&r.kind!=="folder") toggleXpl(false);
   if(r.kind==="graph") showGraph(r.gid);
   else if(r.kind==="ws") showSheet(r.sid);
@@ -35973,20 +36065,25 @@ function xDelete(r){ if(!r||S.readOnly) return; if(r.kind==="ws") deleteSheet(r.
 // What a drag from the tree carries, and where it may land.
 const xDragKind=k=>{ const r=xRow(k); return r?r.kind:null; };
 function wireXpl(){
-  const box=$("#xplTree"), a=$("#xpl"); if(!box) return;
+  const box=$("#xplTree"); if(!box) return; wireXRail();
+  // A document's picture while the pointer rests on its row; its facts as a tooltip where there is no picture.
+  box.addEventListener("pointerover",e=>{ const el=e.target.closest(".xr"); if(!el||e.pointerType==="touch") return; const r=xRow(el.dataset.xk); if(!r) return;
+    if(!el.title&&(!xWin(r)||xState(r)==="sight")) el.title=r.about?`${r.name}: ${r.about()}`:r.name; else if(xWin(r)&&xState(r)!=="sight") el.removeAttribute("title"); xPeekSoon(el); });
+  box.addEventListener("pointerleave",xPeekHide); box.addEventListener("scroll",xPeekHide,{passive:true}); box.addEventListener("focusout",()=>{ if(!box.matches(":hover")) xPeekHide(); });
+  addEventListener("pointerdown",xPeekHide,true); addEventListener("keydown",xPeekHide,true); addEventListener("wheel",xPeekHide,{capture:true,passive:true}); addEventListener("dragstart",xPeekHide,true);
   box.addEventListener("click",e=>{ const el=e.target.closest(".xr"); if(!el) return; const k=el.dataset.xk;
     if(e.target.closest("[data-xtw]")){ xSelect(k); xToggle(k); return; } const how=e.ctrlKey||e.metaKey?"toggle":e.shiftKey?"range":null; xSelect(k,true,how);
     /* One click opens what it names (27.11, the user's report: a sheet highlighted by a click was not the sheet shown, and a
        double click was needed, which no other list in Kurve asks for). A folder or the project's row only selects (a double
        click or its arrow opens and closes it); Ctrl or Shift builds a selection and opens nothing. The keys stay in the tree. */
-    const r=xRow(k); if(how||!r||r.kind==="folder"||r.kind==="root"||e.detail>1) return; xOpen(r); if(!xplDrawer()) xSelect(k,true); });
+    const r=xRow(k); if(how||!r||r.kind==="folder"||r.kind==="root"||e.detail>1) return; const over=xplDrawer(); xOpen(r); if(!over) xSelect(k,true); });
   box.addEventListener("dblclick",e=>{ const el=e.target.closest(".xr"); if(!el||e.target.closest("[data-xtw]")) return; const r=xRow(el.dataset.xk); if(r&&(r.kind==="folder"||r.kind==="root")) xOpen(r); });
   box.addEventListener("contextmenu",e=>{ const el=e.target.closest(".xr"); if(!el) return; e.preventDefault(); const k=el.dataset.xk, m=xMany();
     if(m.size>1&&m.has(k)){ S.xplSel=k; openMenu(pointerAnchor(e.clientX,e.clientY),xMultiMenu(xSelRows()),{label:"Project Explorer"}); return; }
     xSelect(k,true); openMenu(pointerAnchor(e.clientX,e.clientY),xMenu(xRow(k)),{label:"Project Explorer"}); });
   box.addEventListener("keydown",e=>{
     const rows=S.xplRows||[]; if(!rows.length) return; let i=rows.findIndex(r=>r.key===(S.xplSel||"root")); if(i<0) i=0; const r=rows[i];
-    const go=j=>{ j=Math.max(0,Math.min(rows.length-1,j)); xSelect(rows[j].key,true,e.shiftKey?"range":null); e.preventDefault(); }, many=xMany().size>1;
+    const go=j=>{ j=Math.max(0,Math.min(rows.length-1,j)); xSelect(rows[j].key,true,e.shiftKey?"range":null); xPeekSoon(document.activeElement); e.preventDefault(); }, many=xMany().size>1;
     if(e.key==="ArrowDown") go(i+1);
     else if(e.key==="ArrowUp") go(i-1);
     else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="a"){ e.preventDefault(); S.xplMany={pid:S.pid,keys:new Set(rows.filter(q=>q.kind!=="root").map(q=>q.key))}; xSelect(r.key,true,"keep"); }
@@ -36035,17 +36132,17 @@ function wireXpl(){
   qi.addEventListener("keydown",e=>{ if(e.key==="Escape"&&qi.value){ e.stopPropagation(); qi.value=""; S.xplQ=""; renderXpl(); } else if(e.key==="ArrowDown"){ e.preventDefault(); xFocus(); } });
   $("#xplBtn").onclick=()=>toggleXpl(null,{focus:true});
   // The splitter: drag to make it wider or narrower.
-  const sp=$("#xplSplit");
-  sp.addEventListener("pointerdown",e=>{ if(e.button!==0) return; e.preventDefault(); sp.setPointerCapture(e.pointerId); winMoving(true); const x0=e.clientX, w0=XPL.w;
-    const mv=ev=>{ XPL.w=Math.max(180,Math.min(520,Math.round(w0+ev.clientX-x0))); document.documentElement.style.setProperty("--xplw",XPL.w+"px"); };
+  const sp=$("#xplSplit"), xplMax=()=>Math.max(180,Math.min(520,window.innerWidth-(tabsOn()&&dockIds().length?dockWant()+1+xplNeed():640)));
+  sp.addEventListener("pointerdown",e=>{ if(e.button!==0) return; e.preventDefault(); sp.setPointerCapture(e.pointerId); winMoving(true); const x0=e.clientX, w0=xplW();
+    const mv=ev=>{ XPL.w=Math.max(180,Math.min(xplMax(),Math.round(w0+ev.clientX-x0))); document.documentElement.style.setProperty("--xplw",XPL.w+"px"); };
     const up=()=>{ sp.removeEventListener("pointermove",mv); sp.removeEventListener("pointerup",up); sp.removeEventListener("pointercancel",up); winMoving(false); xplSave(); };
     sp.addEventListener("pointermove",mv); sp.addEventListener("pointerup",up); sp.addEventListener("pointercancel",up); });
-  sp.addEventListener("keydown",e=>{ if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; e.preventDefault(); XPL.w=Math.max(180,Math.min(520,XPL.w+(e.key==="ArrowRight"?16:-16))); applyXpl(); xplSave(); });
+  sp.addEventListener("keydown",e=>{ if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return; e.preventDefault(); XPL.w=Math.max(180,Math.min(xplMax(),xplW()+(e.key==="ArrowRight"?16:-16))); applyXpl(); xplSave(); });
   // Alt+1, as in Origin.
   document.addEventListener("keydown",e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==="Digit1"&&!document.querySelector(".modal:not([hidden])")){
     const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))&&!(t.id==="xplQ")) return; e.preventDefault(); toggleXpl(null,{focus:true}); } });
-  // On a phone, a press outside the open drawer closes it.
-  document.addEventListener("pointerdown",e=>{ if(!xplDrawer()||!S.xplNarrow) return; if(e.target.closest("#xpl,#xplBtn,.menu,.modal")) return; toggleXpl(false); },true);
+  // Over the documents, it goes with a press beside it.
+  document.addEventListener("pointerdown",e=>{ if(!xplDrawer()) return; if(e.target.closest("#xpl,#xplBtn,#xplRail,.menu,.modal")) return; toggleXpl(false); },true);
   addEventListener("resize",()=>applyXpl());
   applyXpl();
 }
@@ -38576,6 +38673,8 @@ function openPrefs(){
         <div class="prow"><span>Theme</span>${seg("Theme",th,[["light","Light"],["dark","Dark"],["auto","System"]])}</div>
         <div class="prow"><span>Style</span>${seg("Style",st,[["bench","Bench"],["graphite","Graphite"]])}</div>
         ${sw("prAnim",prefGet("anim"),"Animations","Windows, menus and the worksheet's cursor move briefly. Off, everything changes at once; the system's reduced-motion setting turns it off too")}</section>
+      <section aria-labelledby="prY"><h3 class="gh" id="prY">Layout</h3>
+        <div class="prow"><span class="tipd" title="Beside: at the documents' left on a screen of 1100 px or more, folded to a strip of icons while a tool window needs the room. Over: opened over the documents from the strip, gone with a press beside it">Project Explorer</span>${seg("Explorer",XPL.over?"over":"beside",[["beside","Beside"],["over","Over"]])}</div></section>
       ${screensApi()?`<section aria-labelledby="prD"><h3 class="gh" id="prD">Displays</h3>
         ${S.screens&&S.screens.length>1?`<div class="prow"><span class="tipd" title="Where a graph made from Plot opens: on the desk, or in a window of its own on another display">New graphs</span>${seg("Displays",String(prefGet("newGraphsOn")||"here"),[["here","This display"]].concat(S.screens.filter(s=>!s.primary||S.screens.length>1).map(s=>[String(s.n),`Display ${s.n}`])))}</div>`:`<div class="actions" style="margin-left:0"><button type="button" class="btn sm" id="prScr" title="The browser asks once to see the screens">Find the displays…</button></div>`}
         ${sw("prAway",prefGet("awayReopen"),"Offer to reopen detached windows with the project","When a project is opened, the windows that were in windows of their own are offered back")}</section>`:""}
@@ -38599,6 +38698,7 @@ function openPrefs(){
     on("prLinkX",v=>setLinkX(v));
     on("prNotify",v=>prefSet("notify",v));
     $("#prefBody").querySelectorAll("[data-pref-displays]").forEach(b=>b.onclick=()=>{ prefSet("newGraphsOn",b.dataset.prefDisplays); render(); });
+    $("#prefBody").querySelectorAll("[data-pref-explorer]").forEach(b=>b.onclick=()=>{ XPL.over=b.dataset.prefExplorer==="over"; if(!XPL.over) XPL.open=true; S.xplNarrow=false; xplSave(); applyWins(); render(); });
     { const sb=$("#prScr"); if(sb) sb.onclick=async()=>{ await loadScreens(); render(); }; }
     $("#prefBody").querySelectorAll("[data-pref-theme]").forEach(b=>b.onclick=()=>{ applyTheme(b.dataset.prefTheme); render(); });
     $("#prefBody").querySelectorAll("[data-pref-style]").forEach(b=>b.onclick=()=>{ applyStyle(b.dataset.prefStyle); render(); });
@@ -41891,7 +41991,8 @@ function openMenu(trigger,items,opt){
   // Below the trigger if it fits; above if there is more room there; and a
   // long menu scrolls rather than leaving its trigger.
   const below=innerHeight-r.bottom-9, above=r.top-9;
-  if(mh>below&&above>below){ const h=Math.min(mh,above); y=r.top-h-3; el.style.maxHeight=h+"px"; el.classList.add("up"); }
+  if(opt.side){ x=Math.min(r.right+5,innerWidth-mw-6); y=Math.max(6,Math.min(r.top-5,innerHeight-mh-6)); el.style.maxHeight=(innerHeight-12)+"px"; }
+  else if(mh>below&&above>below){ const h=Math.min(mh,above); y=r.top-h-3; el.style.maxHeight=h+"px"; el.classList.add("up"); }
   else el.style.maxHeight=Math.max(140,below)+"px";
   el.style.left=x+"px"; el.style.top=y+"px";
   trigger.setAttribute("aria-expanded","true");
@@ -42173,7 +42274,7 @@ const CMDK_SAY={
   "Reset layout":["reset windows","default layout"],
   "Tile":["arrange windows","side by side"],
   "Undo list":["history of changes","undo history"],
-  "Project Explorer":["object manager","navigator","folders","tree"],
+  "Project Explorer":["object manager","navigator","folders","tree","sidebar","file list","side panel"],
   "New sheet":["add sheet","new worksheet"],
   "New workbook":["new book"],
   "Side by side":["tile","tile windows","split","split screen","next to each other","beside each other","two graphs"], "One pane":["single pane","unsplit","join panes"], "Undo layout":["reopen closed tab","reopen tab","bring back tab"], "Floating windows":["free windows","classic layout","windows"], "Tabs":["tabbed","documents as tabs"], "Close other tabs":["minimise others","close others"],
@@ -42619,17 +42720,18 @@ ${DL([["Import, Export","Bring a file in; save the graph, data or a report."],["
 <p>${K("Ctrl","Z")} undoes and ${K("Ctrl","Shift","Z")} (or ${K("Ctrl","Y")}) redoes: steps, masks, peaks, bands, fits, labels, styles, worksheet edits. The Edit menu names what will be undone. <em>Edit › Undo list…</em>, or a right-click on the Undo or Redo button, lists every change that can be undone (the last forty, or fewer when the values they replaced come to more than 256 MB), the newest first with when it was made, and below them what can be redone: choose one to undo it and every change after it (or redo it and every change before it). Undo rewinds your own changes in this session; it never takes back a colleague's work or a comment. In the worksheet this holds cell by cell: what a colleague, or this project open in another tab, changed after your change stays when yours is undone.</p>
 <h2>The log</h2>
 <p>The History window's <em>Log</em> tab lists every change with who made it and when. The report ends with it.</p>`},
-{id:"explorer", g:"Basics", t:"The Project Explorer", kw:"project explorer tree folder subfolder files workbook workbooks book sheets worksheet graphs hidden closed organise organize move drag rename delete filter origin alt+1 sidebar several many multiple select selection ctrl shift batch",
- lead:"The project as a tree beside the desk, as in Origin: folders and subfolders holding the workbooks with their sheets, the graphs (hidden ones too) and the trend graphs.",
- body:`<h2>Showing it</h2>
-<p>The tree button at the start of the toolbar, ${MP("Window › Project Explorer")} or ${K("Alt","1")} shows and hides it. Drag its right edge to make it wider. In a window narrower than 1600 pixels it slides over the desk instead, so the worksheet and the graph keep their width, and closes when you open something or press beside it.</p>
+{id:"explorer", g:"Basics", t:"The Project Explorer", kw:"project explorer sidebar strip icons preview thumbnail picture hover beside over fold tree folder subfolder files workbook workbooks book sheets worksheet graphs hidden closed organise organize move drag rename delete filter origin alt+1 sidebar several many multiple select selection ctrl shift batch",
+ lead:"The project as a tree beside the documents, as in Origin: folders and subfolders holding the workbooks with their sheets, the graphs, the trend graphs and the scans.",
+ body:`<h2>Where it is</h2>
+<p>On a screen of 1100 pixels or more it stands at the left of the documents; drag its right edge to make it wider. When a tool window opens and there is no room for both, it folds to a strip of icons, and comes back when the tool window goes. Its – button, ${MP("Window › Project Explorer")} and ${K("Alt","1")} fold it and bring it back.</p>
+<p id="strip">On the strip, the first icon opens the tree over the documents until you open something or press beside it; the others list the workbooks, the graphs, and the scans and matrices, each under its folder, those in sight ticked. ${MP("Preferences › Layout")} has <em>Over</em>, for the strip alone with the tree opened over the documents. With floating windows, the tree button at the start of the toolbar opens it.</p>
 <h2 id="items">What is in it</h2>
-${DL([["The project","The top of the tree, with the project's name. Right-click it for a new folder, to rename the project, or to switch to another."],["Folders","Yours, nested as deep as you like. They only organise: nothing is deleted with a folder, and what it held moves up a level."],["Workbooks, sheets","Each workbook, filed in its folder, with its sheets inside it; a file imported beside data has a sheet of its own, named after it. A sheet's tooltip says how many columns hold values. The columns themselves are in the worksheet, which shows them; the tree does not list them again. A sheet dragged onto another workbook moves there; dragged onto a folder, it goes into that folder's workbook (or one made there)."],["Graphs","Every graph, closed ones too, marked <em>hidden</em> with a crossed-out eye; the one in front is in bold. A tooltip lists what each shows."],["Trend graphs","From the "+DA("batch","Batch window")+"."]])}
+${DL([["The project","The top of the tree, with the project's name. Right-click it for a new folder, to rename the project, or to switch to another."],["Folders","Yours, nested as deep as you like. They only organise: nothing is deleted with a folder, and what it held moves up a level."],["Workbooks, sheets","Each workbook, filed in its folder, with its sheets inside it; a file imported beside data has a sheet of its own, named after it. The columns themselves are in the worksheet, which shows them; the tree does not list them again. A sheet dragged onto another workbook moves there; dragged onto a folder, it goes into that folder's workbook (or one made there)."],["Graphs","Every graph, closed ones too; a figure with the graphs in it."],["Trend graphs, scans","From the "+DA("batch","Batch window")+"; and each "+DA("matrices","matrix book")+"."],["What is open","In bold, what is in sight; in the ordinary colour, what has a tab; in the lighter colour, what is closed. With floating windows, the window in front is in bold and a closed graph has a crossed-out eye."],["A picture","Rest the pointer on a row for half a second, or go to it with the arrow keys: the graph as it is drawn, a sheet's names and first rows, or the scan, with what it holds."]])}
 <h2 id="use">Using it</h2>
 ${DL([["Open","One click or "+K("Enter")+": a graph comes onto the desk (a hidden one too), a workbook's window comes forward, a sheet is shown in its workbook's window, a matrix book or a trend graph opens. A folder is selected by a click and opened or closed by a double click, its arrow, "+K("→")+" or "+K("←")+"; the keys stay in the tree."],["Menu","Right-click, "+K("Shift","F10")+" or the menu key: what can be done with that item, and <em>Move to</em> any folder."],["Move","Drag an item or a folder onto a folder, or onto the project at the top."],["Plot","Drag a sheet onto a graph window: its Y columns with values are plotted there."],["Import","Drop files from your computer onto a folder: they are read, plotted and filed there. "+DA("import#drop","Dropping files")],["Rename, delete",K("F2")+" and "+K("Delete")+". Deleting a sheet takes its columns out of the project, after asking when it holds values (the original-data record notes it); Undo brings everything back."],["Filter","Type in the box above the tree to show only what is called that, and where it is."]])}
 <h2 id="many">Several at once</h2>
 <p>${K("Ctrl")}+click adds an item to the selection or takes it out, ${K("Shift")}+click (or ${K("Shift")}+${K("↑")} ${K("↓")}) selects a run, ${K("Ctrl","A")} everything, ${K("Esc")} goes back to one. Right-click the selection for one menu: open or close the graphs, show them side by side, combine them into one graph, make them the panels of a figure, export them as one picture; plot their columns together, or <em>Process their columns</em>, which opens a step set up on the first with <em>Apply to: the ones chosen</em>, so it goes on every column the sheets and graphs hold; move everything to a folder; delete everything (asked once when sheets hold values). Each is one Undo; a dragged selection moves together.</p>
-<p>The folder selected, or the folder of the item selected, is the <strong>active folder</strong>: sheets (the worksheet's <strong>+</strong> too), graphs, trend graphs, matrix books and files made while the Explorer is open go into it, as Origin puts new windows in the active folder; a folder's right-click has <em>New sheet here</em> and <em>Import files here…</em>. What is made goes there and nothing else moves: a file added to a sheet in another folder leaves that sheet where it is. ${K("↑")} ${K("↓")} move, ${K("→")} opens and ${K("←")} closes or goes up a level. Folders are kept with the project, so a colleague who opens it sees them, and every change to them is one Undo.</p>`},
+<p>The folder selected, or the folder of the item selected, is the <strong>active folder</strong>: sheets (the worksheet's <strong>+</strong> too), graphs, trend graphs, matrix books and files made while the tree is beside the documents (or folded for want of room) go into it, as Origin puts new windows in the active folder; a folder's right-click has <em>New sheet here</em> and <em>Import files here…</em>. What is made goes there and nothing else moves: a file added to a sheet in another folder leaves that sheet where it is. ${K("↑")} ${K("↓")} move, ${K("→")} opens and ${K("←")} closes or goes up a level. Folders are kept with the project, so a colleague who opens it sees them, and every change to them is one Undo.</p>`},
 {id:"import", g:"Basics", t:"Importing data", kw:"import open file csv tsv txt dat qudi confocal delimiter decimal comma header metadata paste drop wizard add replace many several files batch folder subfolders directory group by name header field arrangement columns role use as data not a spectrum leave out plot not yet worksheet only pairs excel xlsx xlsm workbook spreadsheet sheets frozen html table web page",
  lead:"Text exports from almost any instrument work. Drop a file on the window and it is read and plotted at once; use Import to see how it is read and choose what each column becomes, and nothing is plotted until you ask.",
  body:`<h2>Three ways in</h2>
@@ -44140,7 +44242,7 @@ function dockGeo(){
   return {W,H,ids,on,dw,drawer,rail,docsW:on&&!drawer?W-dw:rail?W-TAB_RAIL:W}; }
 // The part of the desk the documents and floating windows share.
 // Whether a tool window opened now would stand beside the documents (true) or lie over them.
-function dockFits(){ if(isNarrow()) return false; if(LAYOUT.dockPin) return true; const W=$("#desk")?$("#desk").clientWidth:0; let dw=Math.round(Math.max(300,Math.min(W-200,+LAYOUT.dockW||dockDefW()))); if(window.innerWidth>1100) dw=Math.min(dw,Math.max(300,W-780)); return window.innerWidth>1100&&W-dw>=780; }
+function dockFits(){ if(isNarrow()) return false; if(LAYOUT.dockPin) return true; const wk=$("#work"), W=tabsOn()&&wk?wk.clientWidth-(XPL.open&&xplCan()&&xplRoom(true)?xplW()+1:TAB_RAIL):$("#desk")?$("#desk").clientWidth:0; let dw=Math.round(Math.max(300,Math.min(W-200,+LAYOUT.dockW||dockDefW()))); if(window.innerWidth>1100) dw=Math.min(dw,Math.max(300,W-780)); return window.innerWidth>1100&&W-dw>=780; }
 function deskSize(){ const g=dockGeo(); return {W:Math.max(1,g.docsW), H:g.H}; }
 function dockRemember(id){ const o=LAYOUT.dockOrder=(LAYOUT.dockOrder||[]).filter(k=>k!==id); if(isDocked(id)) o.push(id); }
 function dockForget(id){ LAYOUT.dockOrder=(LAYOUT.dockOrder||[]).filter(k=>k!==id); }
@@ -44208,7 +44310,7 @@ function wireDock(){
 }
 function applyWins(){
   const desk=$("#desk"); if(!desk) return; const tabs=tabsOn(); document.body.classList.toggle("tabdesk",tabs);
-  if(tabMode()&&P()&&TAB.pid!==S.pid&&S.tabCan===S.pid) tabRestore();
+  applyXpl(); if(tabMode()&&P()&&TAB.pid!==S.pid&&S.tabCan===S.pid) tabRestore(); if(tabs&&P()&&TAB.pid===S.pid){ tabSync(); applyXpl(); }
   const dg=dockGeo(), H=dg.H, W=Math.max(1,dg.docsW), narrow=isNarrow(), TABH=36, mo=winMotionBegin();
   // The dock shows one tool window, the one brought forward last.
   const dfront=dg.ids.slice().sort((a,b)=>winState(b).z-winState(a).z)[0]||null;
@@ -44541,7 +44643,7 @@ function tabNewItems(g){ const ro=S.readOnly||!P(), here=fn=>()=>{ TAB.into=g; f
 function layoutItems(){ const t=tabMode(), n=panes(TAB.tree).length, ph=isNarrow();
   return [{label:"Tabs",radio:true,checked:t,title:"The documents as tabs, side by side in panes",run:()=>setLayoutMode("tabs")},{label:"Floating windows",radio:true,checked:!t,title:"Each document in a window that is moved and sized by itself",run:()=>setLayoutMode("float")},
     "-",{label:"Side by side",enabled:!ph,title:t?"Each graph and scan in a pane of its own":"The graphs in a grid, the other windows beside them",run:tileWins},{label:"One pane",enabled:t&&n>1&&!ph,title:"Every tab in one row",run:tabOne},{label:"Cascade",enabled:!t&&!ph,title:"Floating windows, each a step from the last",run:cascadeWins},
-    "-",{label:"Undo layout",enabled:t&&TAB.undo.length>0,title:"Take back the last tab closed or moved, pane split or sized",run:layUndo},{label:"Reset layout",title:t?"The tables to the left, the graphs to the right, the tool windows in their places":"Every window back where it starts",run:resetWins}]; }
+    "-",{label:"Undo layout",enabled:t&&TAB.undo.length>0,title:"Take back the last tab closed or moved, pane split or sized",run:layUndo},{label:"Reset layout",title:t?"The tables to the left, the graphs to the right, the tree and the tool windows in their places":"Every window back where it starts",run:resetWins}]; }
 function tabOne(){ if(!tabLive()) return; layPush("one pane"); const f=frontDoc(); TAB.tree={t:tabOpen()}; TAB.max=null; if(f) winState(f).z=++LAYOUT.z; applyWins(); saveLayout(); }
 /* Side by side: every graph and scan in a pane of its own, in a grid as near square as the desk allows, the tables in one to their
    left; with one of them or none, each document in its own. What there is no room for stays a tab of the last pane. */
@@ -44671,7 +44773,7 @@ function cascadeWins(){ if(tabsOn()) return;
   applyWins(); saveLayout();
 }
 function resetWins(){
-  if(tabLive()){ layPush("resetting the layout"); const f=frontDoc(), on=tabOpen(); Object.keys(WINS).forEach(id=>{ if(!isDoc(id)) delete LAYOUT.wins[id]; }); LAYOUT.dockOrder=[]; delete LAYOUT.dockW; LAYOUT.dockPin=false; TAB.max=null; TAB.tree=tabArrange(on); if(f) winState(f).z=++LAYOUT.z;
+  if(tabLive()){ layPush("resetting the layout"); const f=frontDoc(), on=tabOpen(); Object.keys(WINS).forEach(id=>{ if(!isDoc(id)) delete LAYOUT.wins[id]; }); LAYOUT.dockOrder=[]; delete LAYOUT.dockW; LAYOUT.dockPin=false; TAB.max=null; XPL.open=true; XPL.w=220; S.xplNarrow=false; xplSave(); applyXpl(); TAB.tree=tabArrange(on); if(f) winState(f).z=++LAYOUT.z;
     applyWins(); saveLayout(); renderAll(); return; }
   LAYOUT.wins={}; LAYOUT.dockOrder=[]; delete LAYOUT.dockW; LAYOUT.dockPin=false; Object.keys(WINS).forEach(id=>{ winState(id).min=false; }); applyWins(); saveLayout(); Object.keys(WINS).forEach(id=>{ if(winOpen(id)) renderWin(id); }); }
 function renderTaskbar(){

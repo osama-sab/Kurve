@@ -20,7 +20,7 @@ export const READ = ["P", "sheetList", "sheetName", "sheetOf", "sheetCols", "cur
   "deskGraphIds", "graphShut", "isFigId", "winOpen", "winMin", "frontWinId", "projCheck", "prefGet", "activeYCol", "xKeysOf", "projName",
   "anaList", "matBooks", "wsHandCol", "graphIds", "toastKind", "winOfGraph", "wsWinOf", "mainSheet",
   "bookList", "bookOf", "bookSheets", "bookName", "bkWin", "winBook", "wsLiveWin", "bookShown", "subjCol",
-  "Object", "Array", "JSON", "Math", "String", "Number", "Set", "Map", "Boolean", "isFinite", "parseFloat", "RegExp", "tplOfGraph", "projTemplates", "tplLib"];
+  "Object", "Array", "JSON", "Math", "String", "Number", "Set", "Map", "Boolean", "isFinite", "parseFloat", "RegExp", "tplOfGraph", "projTemplates", "tplLib", "getComputedStyle"];
 
 let chromium;
 try { ({ chromium } = await import(process.env.PLAYWRIGHT || "playwright")); }

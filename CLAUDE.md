@@ -19,16 +19,16 @@ over a graph or a worksheet File, Edit, Data, Plot, Analyze, Figure, Export, Win
 Plot makes and looks, Analyze measures, Figure styles, Export saves; over a scan File, Edit, Image, Process, Analyze, Plugins,
 Confocal, Window, Help: Fiji's, in Fiji's order, and Kurve's own instruments under Confocal; the tree is `ux/spec/menus-after.txt`; each short, its kinds opening side submenus on
 hover, and a tool opening its dialog) and the project name, a field (click to rename; the arrow
-beside it switches, creates and deletes projects); a **toolbar** (the Project Explorer's switch, Import, Export, undo/redo,
+beside it switches, creates and deletes projects); a **toolbar** (Import, Export, undo/redo,
 the pointer tools Zoom / Pan / Mask / Label / Arrow / Shape (a box or an ellipse, chosen from its menu) / Comment (in a
 shared project only) / Reader / X–Y lines, show-all, and the Reverse X / Log Y / Grid toggles, off until there is data, the
 graph's group (`.tg`) only while a graph is on the desk; with a scan in front its group (`.tm`) stands there instead: the scan's
 thirteen tools, Fit to window, the switches Contrast, Threshold, Selections and Objective, and Plot; it keeps to one row, dropping labels
-in stages while it would wrap and last the Explorer's switch (not on a phone), `fitToolbar`); the **Project Explorer** docked at the desk's left
+in stages while it would wrap, `fitToolbar`; the Project Explorer's switch stands first on it only on a phone and on the floating desk); the **Project Explorer** docked at the desk's left
 (the project as a tree, as Origin's: folders and subfolders of your own, the workbooks with their sheets
 (not the files' columns again: the worksheet shows them), every graph, closed ones marked hidden,
-and the trend graphs; Alt+1 or the toolbar's first button shows it, its edge drags; 220 px wide, and below 1600 px a
-drawer over the desk);
+and the trend graphs; beside the documents from 1100 px, 220 px wide, its edge drags; while a tool window needs its room, or folded
+by Alt+1, a strip of icons, FRAME_SPEC 6.3);
 the **desk**; and a **status bar**
 (four places: what the commands act on, *Working on …*; the tool's hint, or the last message for a few seconds; the reading: the
 pointer's place, else the numbers of what is selected, else the points and the fit; the save state). A gear at the title bar's right
@@ -3060,7 +3060,10 @@ graph first, with the taskbar kept at the bottom of the screen.
   a sheet is where its book is, `xActiveFolder` reads a sheet's as its book's; a sheet's tooltip the columns holding values,
   `hasVals`; a sheet dragged onto a book row, `data-xbook`, moves there, onto a folder `sheetToFolder`; the files and their
   columns are not listed since 11.11: the worksheet shows them, and the file row's count disagreed with its list),
-  `g:<id>` (graphs, closed ones marked hidden with `i-eyeoff`), `t:<id>` (trend graphs).
+  `g:<id>` (graphs), `t:<id>` (trend graphs). **What is open is seen** (`xState(r)`, tabs only): in sight `.live` (bold; of a
+  workbook's sheets the one shown, of a figure's panels the one worked on), with a tab plain, closed `.off` (the secondary colour; said
+  in its `aria-label`); on the floating desk the front one bold and a closed graph's `i-eyeoff`. A row's facts are `about()`, worked
+  out when asked for.
   `xRows()` flattens it (folders open unless closed, a figure's panels inside it, `S.xplExp` per
   project; a filter `S.xplQ` keeps matches and their ancestors), `renderXpl()` draws `.xr` rows
   (`role=treeitem`, `aria-level`, a roving tabindex, `--lv` indent, `data-xfold` on folders and
@@ -3096,9 +3099,20 @@ graph first, with the taskbar kept at the bottom of the screen.
   tree (`text/x-kurve-node`, `S.xdrag`; a drag counts only when its `dataTransfer` carries that
   type, since the row dragged can be redrawn away before its `dragend`) onto folders, and a
   sheet onto a graph window (its Y columns with values plotted there); the splitter; Alt+1.
-  `XPL` (`kurve.xpl`: shown, width 180–520, 220 by default) per browser; below 1600 px (`xplDrawer`) it is a
-  drawer over the desk (`S.xplNarrow`, under the toolbar, or from the top on a phone), closed by
-  opening an item or a press outside, so the windows keep a desk wide enough for them.
+  **Where it is** (FRAME_SPEC 6.3, U.5, 26.12): `XPL` (`kurve.xpl`: `open` false when folded by hand, `w` 180–520, 220 by default, `over`
+  Preferences › Layout's *Over*) per browser. `xplCan()` from 1100 px with tabs (1600 on the floating desk) unless `over`; `xplRoom(dock)`
+  whether the documents keep `xplNeed()` beside it and the dock (780 px, 960 with two panes across, `paneCols`); `xplBeside()` both and
+  `open`: a pure answer of the widths, so it folds and comes back by itself with nothing to remember. `applyXpl()` (first in `applyWins`,
+  before `dockGeo` reads the desk) shows it beside, the strip `#xplRail` (38 px, wherever documents are tabs and the tree is not beside:
+  `renderXRail`, `[data-xrk]` tree, t, g, m; `xDocs()` every document in the tree's order, `xKindItems(k)` a kind's list, opened to the
+  icon's side by `openMenu`'s `side`), or both with the tree over the documents (`S.xplNarrow`, `xplDrawer()`, `.xpl.over`), which
+  goes with an item opened or a press outside. In use when its room goes it stays, over them. `xplLive()` whether what is made goes into the
+  folder selected (shown, or folded for want of room only). `body.treeside` hides `#xplBtn` where the strip or the tree does its work.
+  `dockFits()` counts the desk as it will be. **The selection follows** (`xFollow`): a document selected in the tree gives way to the one
+  worked on when that changes elsewhere; a folder selected stays. **A picture on hover** (`xPeekSoon`, 500 ms, `xPeek`, `#xPeek`,
+  `xPicture(r)`): a graph by `buildPlot` at 320 × 208, a figure by `figSvg`, a sheet by `wsSnapHtml`, a scan by `mxImage`; none for what is
+  in sight, whose facts are the row's `title`; the arrow keys show it too; gone with any press, key or wheel. `renderXpl` writes only what
+  differs (`box._h`): every layout asks for it.
 - **Graphs**: `p.graphs` (in `UNDO_KEYS`) is `[{id, name, cols, plot}]`, every graph the
   project has and none until something is plotted (a new project, `blankProject`, has
   `graphs:[]`); each shows its own list `cols`, in order, so a column made later joins no graph
@@ -3406,7 +3420,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `python` op); nothing can run code.
 - **Preferences** (`openPrefs`, `#prefModal`, the gear `#prefBtn`, File and File › Preferences…
   , Ctrl+,; as the design system's: History, Appearance with Theme Light, Dark,
-  System and Style, Animations, Graphs (*Link the X zoom of graphs*, `#prLinkX`, `setLinkX`, off
+  System and Style, Animations, Layout (*Project Explorer* Beside or Over, `XPL.over`), Graphs (*Link the X zoom of graphs*, `#prLinkX`, `setLinkX`, off
   by default; 25.11), Typing text, After an import, Errors; each switch's explanation
   its tooltip, Done alone in the footer): `PREF_DEF` (`history`, `anim`, `flowAuto`, `notify`), `prefGet(k)`/`prefSet(k, v)`
   under `kurve.pref.<k>`, per browser. **History off** (`histOn()` false) keeps nothing from then
@@ -4794,7 +4808,9 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `tabs.mjs` documents as tabs (FRAME_SPEC §6: tabs pressed, closed and had back, dragged to an edge, a row and a pane, the lines
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `tree.mjs` the project tree beside them (FRAME_SPEC 6.3: what is open
+seen in it, its edge, folded for the Fit window and back, the strip's lists, over the documents, by hand, a picture of a graph, a sheet, a figure and a scan, what
+is made next filed beside what is worked on, *Over* in Preferences, 1920 to 390 px and the floating desk); `tabs.mjs` documents as tabs (FRAME_SPEC §6: tabs pressed, closed and had back, dragged to an edge, a row and a pane, the lines
 sized, graphs beside read, zoomed and dragged, what is made beside its kind, eight workbooks, the project's file, floating and back, the dock put away,
 1024 and 390 px); `fitdata.mjs` a fit as data (FIT2_SPEC 4.9: two samples fitted one after the other, both
 fits kept, read by the X–Y lines and the Reader, one differentiated, integrated, subtracted from the other sample, made a curve, its values on
@@ -7302,7 +7318,12 @@ takes one, and each column keeps its own fit (a project had kept the last one al
 
 Then, the same day, *start tabs and splits* (FRAME_SPEC U.5, DESKTOP_SPEC decision 6): the documents as tabs in panes, beside and above each
 other, in place of windows over each other and the taskbar; every graph in sight answers the pointer and the wheel; the layout kept with the
-project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the story. Next: the tree beside them (U.5's third part), then U.6.
+project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the story.
+
+Then, the same day, the user's *Yes* to the tree beside them (U.5's third part, FRAME_SPEC 6.3): the Project Explorer stays in view at the documents'
+left from 1100 px, folds to a strip of icons while a tool window needs its room, shows what is open, and a picture of what is not; a document
+selected in it follows the one worked on, found while building it (a plot of sample B went into sample A's folder). `tools/flows/tree.mjs` the story.
+Next: U.6, one box to go anywhere; colour labels, one folder at a time and the search in a folder after it.
 
 ## Known gaps
 
@@ -7698,7 +7719,8 @@ project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the
   column; a global fit takes the Y error or counting only
 - Tabs: Undo layout is this session's; a tab does not say that its document has unsaved work (a project is saved as a whole, DESKTOP_SPEC D.1); a
   second workbook in sight is a picture until pressed (one live grid); the pointer over a graph beside gives its values, not its points' tips or
-  handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane
+  handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane;
+  the tree has no colour labels, no *one folder at a time* and no search within a folder yet (FRAME_SPEC 6.3, points 6 to 8)
 - A fit's curves as columns: no confidence or prediction limits among them; a fit of every column's rows are in the lists up to a dozen (past
   that, the active column's), and not drawn all at once; a column's own fit cannot be subtracted from the column itself (*Residuals* and
   *less its baseline* are that), only on a column made from it

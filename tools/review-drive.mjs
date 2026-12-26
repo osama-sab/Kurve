@@ -290,9 +290,9 @@ await page(async p => {
   await p.evaluate(() => { toggleXpl(true); renderAll(); }); await p.waitForTimeout(400);
   const x = await p.evaluate(() => [...document.querySelectorAll("#xplTree .xr")].map(r => [r.dataset.xk, r.title || ""]));
   check("the Explorer lists the sheet, and no file of columns beside it", x.some(r => /^ws:/.test(r[0])) && !x.some(r => /^(f|c):/.test(r[0])), JSON.stringify(x));
-  const tip = await p.evaluate(() => { const s = sheetList()[0]; return xRows().find(r => r.key === "ws:" + s.id).tip; });
+  const tip = await p.evaluate(() => { const s = sheetList()[0]; return xRows().find(r => r.key === "ws:" + s.id).about(); });
   const nv = await p.evaluate(() => sheetCols(sheetList()[0].id).filter(hasVals).length);
-  check("…its count is the columns the sheet shows with values", new RegExp(`: ${nv} columns with values`).test(tip) && nv === 5, tip + " / " + nv);
+  check("…its count is the columns the sheet shows with values", new RegExp(`^${nv} columns with values`).test(tip) && nv === 5, tip + " / " + nv);
   // Plot two, then a step: the graph shows the processed data, with no Original/Processed/Both switch to get lost in.
   await p.evaluate(() => { const ys = yCols().filter(c => !/err/.test(c.name)).slice(0, 2).map(c => c.id); plotCols(ys); }); await p.waitForTimeout(500);
   check("the graph has no Original / Processed / Both switch", await p.evaluate(() => !document.getElementById("viewSeg") && !menuItems("plot").some(i => i && /Show on the graph/.test(i.label || ""))));

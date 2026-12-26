@@ -12,7 +12,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 - **The interface reworked: one frame, and every command where it is looked for** ([FRAME_SPEC](ux/spec/FRAME_SPEC.md)), your words of 26.12.
   Six slices: the menus (one bar for what is in front, sorted and renamed), one tool row and one side panel, messages and the status bar,
-  panels that do not scroll, tabs and splits with the tree beside them, one box to go anywhere. U.1 to U.4 and U.5's tabs and splits done 26.12; next U.5's tree beside the documents.
+  panels that do not scroll, tabs and splits with the tree beside them, one box to go anywhere. U.1 to U.5 done 26.12, the project tree beside the documents last; next U.6, one box to go anywhere.
 - **Images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
   and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6, tools and selections (Freehand, bent lines, Angle, the Wand; Edit › Selection's commands, Shift and Alt), done 23.12; F.7, the rest of Analyze, with words on the image, done 24.12. Now: F.8, Fiji's plugins, chosen for NV scans (25.12): spots of a size done 25.12; next the same spots from scan to scan, then Auto Local Threshold and Coloc 2. A scan's axes and colour bar shown at once (fixed 17.12).
@@ -37,8 +37,6 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
-- **The tree beside the documents** ([Read](ux/spec/FRAME_SPEC.md#tree)): eight points in the order they would be built; whether it folds by
-  itself when a tool window needs the room (proposed: yes), and whether colour labels and one folder at a time come now or later (later).
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
   (decision 8), and the order of the four chosen (decision 6).
@@ -50,6 +48,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 26.12
 
+- **The project tree beside the documents** (your *Yes*). The Project Explorer stays in view at the left from 1100 px. When a tool window needs its room it folds to a strip of icons, with a list each of workbooks, graphs and scans, and comes back by itself. What is in sight is bold in it, what is closed is grey, and resting the pointer on a row shows a picture of it. *Preferences › Layout* can have it over the documents instead. Colour labels, one folder at a time and the search in a folder come after U.6. [Read](ux/spec/FRAME_SPEC.md#tree)
 - **The tree beside the documents, worked out** (U.5's third part, proposed): beside from 1100 px, folding to a strip of icons when a tool window needs the room, what is open seen in it, a picture on hover; colour labels and one folder at a time after U.6. Two things wait for your word. [Read](ux/spec/FRAME_SPEC.md#tree) · [Diff](https://github.com/osama-sab/Kurve/commit/4f714f3)
 - **Documents as tabs, side by side** (your word: *start tabs and splits*). Workbooks, graphs, figures and scans are tabs now, in one pane or several beside and above each other, in place of windows lying over each other and the taskbar. Drag a tab to an edge to put it beside, drag the line between to size, close with ×, and the message or *Window › Layout › Undo layout* has it back. Every graph in sight can be read and zoomed without choosing it first. How a project was left is kept with it and in its file. The old floating windows are a setting: *Window › Layout › Floating windows*. Next in this slice: the project tree that stays beside the documents. [Read](ux/spec/FRAME_SPEC.md#tabs) · [Read (the reasons)](DESIGN.md#2026-12-26-documents-as-tabs-side-by-side-in-panes-frame_spec-u5-its-first-two-parts) · [Diff](https://github.com/osama-sab/Kurve/commit/5e7a4a5)
 - **A fit is data** (your question: *why can I not do analysis operations on the fits?*). A fit's curve, its residuals and, for a peak fit, the baseline and each peak can be taken by every tool that takes a column: click the line and Data's and Analyze's commands act on it, the Reader and the X–Y lines read it, the dialogs list it under *From fits*, and it can be made a curve of the graph or put on a sheet. It follows each new fit. Each column now keeps its own fit: before, fitting a second sample took the first one's away. [Read](ux/spec/FIT2_SPEC.md#fit-data) · [Read (the reasons)](DESIGN.md#2026-12-26-a-fit-is-data-fit2_spec-49) · [Diff](https://github.com/osama-sab/Kurve/commit/e939e4d)

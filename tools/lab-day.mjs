@@ -240,7 +240,11 @@ const ACTIONS = [
   // discriminant analysis and PLS, on whatever the sheet in front holds; a result sheet in front offers its own columns.
   [2, "Analyze › Statistics › Multivariate", async () => anaMenu("Statistics/Multivariate")()],
   // The Project Explorer (QUALITY_SPEC S.6): a row clicked, Ctrl- or Shift-clicked, its right-click menu, dragged onto another.
-  [3, "the Explorer", async () => { if (!(await vis("#xplTree")).length) { const xb = await vis("#xplBtn"); if (!xb.length) return "no Explorer"; await clickAt(...mid(xb[0].b)); await pause(300, 500); }
+  [3, "the Explorer", async () => { if (!(await vis("#xplTree")).length) { const kinds = await vis('#xplRail [data-xrk]:not([data-xrk="tree"])');   // folded to its strip: a kind's list, or the tree over the documents
+      if (kinds.length && R() < .5) { await clickAt(...mid(pick(kinds).b)); await pause(200, 400); return "the strip: " + await pickFromMenu(); }
+      const xb = (await vis('#xplRail [data-xrk="tree"]')).concat(await vis("#xplBtn")); if (!xb.length) return "no Explorer"; await clickAt(...mid(xb[0].b)); await pause(300, 500); }
+    if (R() < .15) { await key("Alt+1"); return "Alt+1"; }
+    if (R() < .1) { const e = await vis("#xplSplit"); if (e.length) { const m = mid(e[0].b); await drag(...m, m[0] + between(-120, 400), m[1]); return "its edge"; } }
     const rows = await vis("#xplTree .xr"); if (!rows.length) return "no rows"; const r = pick(rows), k = R();
     if (k < .4) { await clickAt(...mid(r.b)); return "a click"; }
     if (k < .55) { const m = R() < .5 ? "Control" : "Shift"; await page.keyboard.down(m); await clickAt(...mid(r.b)); await page.keyboard.up(m); return "a selection"; }

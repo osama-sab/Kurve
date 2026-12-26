@@ -146,7 +146,7 @@ show without competing with the data; the graph's grid (`--grid`) is part of the
   four.
 - **The bars are thin**: toolbar 40, the dock's strip 36, taskbar 42 (the design system's: room
   for the raised key and its bar), status bar 24 px. The Project Explorer is
-  220 px and a drawer below 1600 px, so at 1366 it no longer takes 250 px from every window.
+  220 px, folded to 38 while a tool window needs its room (26.12; a drawer below 1600 px before).
 - **New graphs keep 480 px.** A graph made beside the worksheet takes its share; otherwise it
   goes beside or below the graph in front, and when neither leaves 480 by 300 px it takes the
   old graph's place and the old one waits in the taskbar.
@@ -3370,3 +3370,22 @@ and took 15 s to draw, again on every save; the page's start read every project'
   size is the person's own doing, so there the scan keeps its size too.
 - **Floating windows stay a setting**, for who arranges by hand, and come back about where the panes were.
 - **Departure from the design system**: its taskbar and title bars are the floating desk's now.
+
+### 2026-12-26: the project tree beside the documents (FRAME_SPEC U.5, its third part)
+
+- **What a project holds is in view while one works on it.** On a laptop the tree was a drawer: opened, used once, gone. Tabs show what is open; with
+  thirty documents most are not, and the only list of them was closed.
+- **It gives way by itself.** A tree, a dock and two documents do not fit on 1440 px. Asked to choose each time, a person closes the tree for good.
+  It folds while a tool window needs the room and is back when it goes; nothing has to be put away or fetched.
+- **480 px a document, side by side.** The limit for one was 780, for two it left a graph at 470 px beside a sheet at 360. Two documents worked on together
+  are the usual case, so theirs is the limit that counts.
+- **Folded, it still answers.** The strip has a list a kind, under the folders. An empty edge with one arrow would only say that something is hidden.
+- **Nothing says twice where it is.** The toolbar's switch stood right above the strip's first icon, the same picture for the same thing. It is gone where the
+  strip or the tree stands.
+- **Open is weight, closed is colour.** An eye crossed out and the word *hidden* on every closed graph were louder than the names. Bold, plain and secondary
+  read at a glance, and a screen reader hears *closed* and *in sight*.
+- **A picture, not a longer name.** *Graph 7* says nothing; its curves do. Half a second, so that it is not in the way of a pointer passing by, and none for what
+  can be seen already.
+- **What was chosen as a place stays, what was opened does not.** New things go into the folder of the tree's selection. A document opened from it is
+  not a choice of place, so the selection moves on with the work; a folder pressed is one, so it holds.
+- **Over, for who wants the whole width**: *Preferences › Layout*.

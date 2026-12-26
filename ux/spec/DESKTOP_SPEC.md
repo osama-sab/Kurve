@@ -262,7 +262,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     side by side, all should respond.
   - *Undo layout* and *Reset layout*, as JMP's.
   - The floating desk is kept as a choice. The taskbar goes with the tabs, and stays with the floating desk.
-- <a name="d6"></a>**D.6 The Explorer that stays (M).**
+- <a name="d6"></a>**D.6 The Explorer that stays (M).** Its first two points done 26.12 ([FRAME_SPEC 6.3](FRAME_SPEC.md#tree)), the rest after U.6.
   - Docked from 1100 px, with a strip of icons when folded, or a drawer over the documents when Preferences say so
     (decision 7).
   - A thumbnail on hover over a graph, and a sheet's first rows on hover over a sheet.

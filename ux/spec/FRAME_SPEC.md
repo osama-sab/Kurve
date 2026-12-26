@@ -89,7 +89,7 @@ suite.
 - <a name="u4"></a>**U.4 Panels that do not scroll**: Fit, Peak fit, Peaks, Format, Objective test: the few settings most uses need, the rest folded with
   its present value on the fold; the fitted values beside the starts. Done 26.12 (§5, U.4): the Format pane, then Fit, Peak fit, Peaks
   and Objective test.
-- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs).
+- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there; the plan is [§6](#tabs). Done 26.12, but for §6.3's points 6 to 8.
 - <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands.
 
 <a name="menus"></a>
@@ -277,7 +277,7 @@ Found by its story (`tools/flows/panels.mjs`), all three there before, and put r
 <a name="tabs"></a>
 ## 6. Tabs and splits (U.5)
 
-6.1 and 6.2 done 26.12, as described here; 6.3 is next.
+6.1, 6.2 and 6.3's points 1 to 5 done 26.12, as described here; 6.3's 6 to 8 after U.6.
 
 **Asked**: *"how would you rework the UI"*, the plan's *documents as tabs with splits* (DESKTOP_SPEC decision 6, 10.12), then *"start tabs and
 splits"* (26.12). In three parts: tabs and splits together (a split is only a second row of tabs), every visible graph alive, the tree beside them.
@@ -322,26 +322,33 @@ Today the graph in front is live and the others are pictures. The one worked on 
 in sight reads its values in the status bar, the wheel zooms it, and a press works on it at once: the drag that begins on it is not lost.
 
 <a name="tree"></a>
-### 6.3 The tree beside them (U.5's third part): proposed, not built
+### 6.3 The tree beside them (U.5's third part): 1 to 5 done 26.12
 
-What DESKTOP_SPEC D.6 and its decision 7 ask for, worked out for the tabs as they are now. In the order it would be built:
+What DESKTOP_SPEC D.6 and its decision 7 ask for, worked out for the tabs. The user's *Yes* of 26.12 to it, folding by itself included; 6 to 8 come after U.6.
 
-1. **Beside the documents from 1100 px** (now only from 1600; below that it lies over them and goes at the first press). 220 px wide, its edge dragged.
-   *Preferences › Layout* has *Beside* or *Over*.
-2. **It gives way by itself.** At 1440 px the tree, the dock and two documents do not fit: 840 px would be left for a sheet and a graph. So when a tool
-   window opens and the documents would have less than 780 px, the tree folds to a strip, and it comes back when the dock is put away. A tree folded by
-   hand stays folded.
-3. **The strip** (38 px, as the dock's at the other side): the tree's own icon, then one for workbooks, one for graphs and one for scans, each opening a list of
-   those documents with their folders. So a document is two presses away with the tree folded.
-4. **What is open is seen in the tree**: a document in sight in bold, one with a tab in the ordinary colour, a closed one in the secondary colour.
-5. **A picture on hover**: a graph as it is drawn, a sheet's names and first rows, a scan small. After half a second, so that it is not in the way.
+1. **Beside the documents from 1100 px** (only from 1600 before; below that it lay over them and went at the first press). 220 px wide, its edge dragged
+   as far as leaves the documents their room. *Preferences › Layout* has *Beside* or *Over*. The toolbar's switch for it is gone where the tree or its
+   strip stands: its own button and the strip do it.
+2. **It gives way by itself.** At 1440 px the tree, the dock and two documents do not fit: 835 px would be left for a sheet and a graph. So while a tool
+   window stands in the dock and the documents would have less than 780 px, or two side by side less than 480 each, the tree is folded to a strip, and it
+   comes back when there is room. (Proposed as 780 for both; at 1440, the commonest laptop, that would have kept the tree and left the graph 470.) At
+   1600 px and more all of it fits. A tree folded by hand stays folded. Used while its room goes, it lies over the documents until the next press
+   beside it.
+3. **The strip** (38 px, as the dock's at the other side): the tree's own icon, which opens it over the documents until something is opened or pressed beside
+   it; then one for workbooks, one for graphs, one for scans and matrices, those the project has, each opening a list of its documents under their folders, the ones in
+   sight ticked. So any document is two presses away with the tree folded.
+4. **What is open is seen in the tree**: a document in sight in bold, one with a tab in the ordinary colour, a closed one in the secondary colour. The crossed-out eye
+   and the word *hidden* are the floating desk's.
+5. **A picture on hover**, after half a second, or by the arrow keys: a graph as it is drawn, a figure, a sheet's names and first rows, a scan, with its
+   name and what it holds. None for what is in sight.
 6. **A colour label** for a document or a folder (right-click › *Label*), a small square on its row and on its tab, kept with the project.
 7. **One folder at a time**: a folder's *Show only these* makes its documents the tabs, with a chip over the tree that says so and takes it back. A tab
    that is pinned (its menu's *Pin*) stays when the folder changes.
 8. **The search within a folder**: with a folder selected, the field searches it, and says so.
 
-**To decide** (what is proposed is said first): whether the tree folds by itself (yes: otherwise a laptop's documents are narrow whenever a tool window is
-open); and whether 6 and 7 are wanted now or after U.6 (after: they pay in a project of thirty documents, 1 to 5 in every one).
+**Found while building it**, and put right: what is made goes into the folder of what is selected in the tree. In view all day, the selection grew old: a graph
+of sample A opened from the tree, sample B's sheet gone to by its tab, and its plot was filed under A. A document selected in the tree now follows the
+one worked on; a folder selected stays, since it was chosen as the place.
 
 ### 6.4 Built on what is there
 
@@ -355,4 +362,5 @@ open); and whether 6 and 7 are wanted now or after U.6 (after: they pay in a pro
 `tools/flows/tabs.mjs`, a person's story: last week's project with its workbooks to the left and graphs to the right; a tab closed and had back, a reload;
 tabs dragged to an edge, into a row and a pane, let go with Esc; the line between panes; a graph beside read, zoomed and dragged; plotted beside the
 worksheet, a second graph a tab, a scan, eight workbooks; the project saved to a file and opened again as it was; floating and back; the dock put away;
-1440, 1024 and 390 px. Then every flow and drive, on the tabs; the drives' sections on windows run on the floating desk.
+1440, 1024 and 390 px. `tools/flows/tree.mjs`: the tree in view, what is open seen in it, its edge, folded for a tool window and back, the strip's lists, over the
+documents, folded by hand, the pictures, what is made next filed beside what is worked on, *Over*, 1920 to 390 px, the floating desk. Then every flow and drive, on the tabs; the drives' sections on windows run on the floating desk.
