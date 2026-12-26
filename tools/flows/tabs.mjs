@@ -50,6 +50,10 @@ await page("A tab closed and had back; the project itself is not changed by it",
   await menu(p, "window", "Layout", "Undo layout"); await menu(p, "window", "Layout", "Undo layout"); L = await panes(p); check("Window › Layout › Undo layout, twice: both back in their pane, as wide as it was", L.length === 2 && L[0].tabs.join() === "Sample B,Book 1", names(L));
   await tab(p, "Sample B").click(); await W(p, 400); await p.reload(); await ready(p); await W(p, 1200); const L2 = await panes(p); check("a reload: the same tabs, the same ones in sight", names(L2) === names(await panes(p)) && L2[0].tabs.join() === "Sample B,Book 1" && L2[0].on === "Sample B" && L2[1].on === "Graph 4", names(L2));
   check("the document's rules", !(await errs(p)).length, J(await errs(p)));
+  // A value typed, then a tab closed: Ctrl+Z is the value's, and the tab stays closed (the message's Undo is the tab's).
+  await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900); await tab(p, "Book 1").click(); await W(p, 300); await p.locator("#ws td[data-r='3'][data-ci='1']").click(); await p.keyboard.type("4242"); await p.keyboard.press("Enter"); await W(p, 1000); const cell = () => p.locator("#ws td[data-r='3'][data-ci='1']").innerText(); const typed = await cell();
+  await tab(p, "Graph 2").locator(".tkx").click(); await W(p, 500); await p.keyboard.press("Control+z"); await W(p, 900); L = await panes(p); check("a value typed, a graph's tab closed, Ctrl+Z: the value as it was, the tab still closed", typed === "4242" && await cell() !== "4242" && !L.some(q => q.tabs.includes("Graph 2")), J([typed, await cell(), names(L)]));
+  await p.keyboard.press("Control+y"); await W(p, 900); L = await panes(p); check("Ctrl+Y: the value again, nothing opened or closed", await cell() === "4242" && !L.some(q => q.tabs.includes("Graph 2")), names(L));
 }, { vw: { width: 1440, height: 900 } });
 
 await page("Side by side: a tab dragged to an edge, into another row, the line between sized", async p => {

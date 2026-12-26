@@ -18698,6 +18698,10 @@ function undoMergeKey(k,after,step,now){
 function applySnapshot(s){
   const p=P(), patch={}, cur=p.cols, curK={}; UNDO_KEYS.forEach(k=>{ curK[k]=p[k]; });
   UNDO_KEYS.forEach(k=>{ patch[k]=k==="cols"?cloneCols(s[k]):s.afterK?undoMergeKey(k,s.afterK[k],s[k],curK[k]):cloneKey(k,s[k]); p[k]=patch[k]; });
+  // With tabs, which graphs are open is the layout's and not a change of the project (tabCloseMany): undoing a value typed before
+  // a tab was closed does not open it again.
+  if(tabsOn()&&Array.isArray(patch.graphs)&&Array.isArray(curK.graphs)){ const was=new Map(curK.graphs.map(g=>[g.id,!!(g.plot&&g.plot.shut)]));
+    patch.graphs.forEach(g=>{ if(!was.has(g.id)||was.get(g.id)===!!(g.plot&&g.plot.shut)) return; g.plot=Object.assign({},g.plot); if(was.get(g.id)) g.plot.shut=true; else delete g.plot.shut; }); }
   if(s.after&&Array.isArray(cur)){ p.cols=patch.cols=cloneCols(mergeCols(s.after,s.cols,cur));
     // The record of the original data goes on from what is there, with this step's undoing in it.
     const own=c=>!c.src&&!c.fx, a=p.cols.filter(own), b=(s.cols||[]).filter(own);
@@ -46395,7 +46399,7 @@ const winShut=w=>{ const g=graphOfWin(w); return !!g&&(graphShut(g)||!!figOf(g))
 const graphOpen=id=>{ const f=figOf(id); return !!graphOf(id)&&!graphShut(f?f.id:id); };
 function setGraphShut(id,on,o){
   o=o||{}; const p=P(); if(!p||S.readOnly||!graphOf(id)||graphShut(id)===!!on) return false;
-  if(!o.noUndo) pushUndo((on?"closing ":"opening ")+graphName(id));
+  if(!o.noUndo&&!tabsOn()) pushUndo((on?"closing ":"opening ")+graphName(id));   // with tabs it is the layout's own Undo that knows
   const set=pl=>{ const n=Object.assign({},pl); if(on) n.shut=true; else delete n.shut; return n; };
   save({graphs:(p.graphs||[]).map(g=>g.id===id?Object.assign({},g,{plot:set(g.plot)}):g)},null);
   return true;

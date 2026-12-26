@@ -46,7 +46,7 @@ tinted (DESIGN.md; `tools/contrast-test.mjs` checks the ratios).
 several beside and above each other, each pane a row of tabs (36 px: the kind's icon, the name, a ×; *n more* past what fits; +; at the right the
 document's own buttons) over one document in sight. A new document opens beside its own kind, the first graph beside the worksheet; a tab
 dragged onto an edge of a pane splits it, along a row or into another moves it, out of the browser gets a window of its own; the lines between
-panes are dragged. Closing a tab is no change of the project (*Undo* in its message, Window › Layout › Undo layout). Every graph in sight reads
+panes are dragged. Closing a tab is no change of the project (*Undo* in its message, Window › Layout › Undo layout; Ctrl+Z leaves what is open as it is, `applySnapshot`). Every graph in sight reads
 under the pointer and zooms by the wheel. The panes are kept per project in the browser and in its `.kurve` file. No taskbar: the dock put away
 is a strip of icons at the right. **Window › Layout › Floating windows** is the desk as described from here on, kept as a setting (and, below
 860 px, the one column with the taskbar).
