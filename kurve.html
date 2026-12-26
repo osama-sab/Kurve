@@ -15458,7 +15458,10 @@ function gaussSolve(A0,b0,N){ const A=Float64Array.from(A0), b=Float64Array.from
       if(!(mv>0)) return null; perm[c]=p; if(p!==c){ const rc=c*N, rp=p*N; for(let k=0;k<N;k++){ const t=A[rc+k]; A[rc+k]=A[rp+k]; A[rp+k]=t; } }
       const piv=A[c*N+c]; for(let r=c+1;r<N;r++){ const rr=r*N, l=A[rr+c]/piv; A[rr+c]=l; if(l!==0){ const rc=c*N; for(let k=c+1;k<k1;k++) A[rr+k]-=l*A[rc+k]; } } }
     if(k1<N){ for(let i=k0;i<k1;i++){ const ri=i*N; for(let j=k0;j<i;j++){ const l=A[ri+j]; if(l===0) continue; const rj=j*N; for(let k=k1;k<N;k++) A[ri+k]-=l*A[rj+k]; } }
-      for(let r=k1;r<N;r++){ const rr=r*N; for(let j=k0;j<k1;j++){ const l=A[rr+j]; if(l===0) continue; const rj=j*N; for(let k=k1;k<N;k++) A[rr+k]-=l*A[rj+k]; } } } }
+      for(let r=k1;r<N;r++){ const rr=r*N; let j=k0;
+        // Four rows at once, taken away one after another as before: the same numbers, half the reading and writing.
+        for(;j+3<k1;j+=4){ const l0=A[rr+j], l1=A[rr+j+1], l2=A[rr+j+2], l3=A[rr+j+3], a=j*N, b1=a+N, c=b1+N, d=c+N; for(let k=k1;k<N;k++) A[rr+k]=A[rr+k]-l0*A[a+k]-l1*A[b1+k]-l2*A[c+k]-l3*A[d+k]; }
+        for(;j<k1;j++){ const l=A[rr+j]; if(l===0) continue; const rj=j*N; for(let k=k1;k<N;k++) A[rr+k]-=l*A[rj+k]; } } } }
   for(let c=0;c<N;c++){ const p=perm[c]; if(p!==c){ const t=b[c]; b[c]=b[p]; b[p]=t; } }
   for(let r=0;r<N;r++){ let s=b[r]; const rr=r*N; for(let k=0;k<r;k++) s-=A[rr+k]*b[k]; b[r]=s; }
   const x=new Float64Array(N); for(let r=N-1;r>=0;r--){ let s=b[r]; const rr=r*N; for(let k=r+1;k<N;k++) s-=A[rr+k]*x[k]; x[r]=s/A[rr+r]; } return x; }

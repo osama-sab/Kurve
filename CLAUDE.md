@@ -2475,7 +2475,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `hermiteAt(x, y, d, xq, ext)` (PPoly form; ext "none"|"method"|"line"|"end"; `how` 0 measured, 1 interpolated, 2 extrapolated),
   `INTERP_METHODS`, `interp1(x, y, xq, {method, lam, ext, d0, d1})`, `GRID_METHODS`, `TPS_MAX` (3000), `gridXYZ(X, Y, Z, {method
   "tri"|"tps"|"shepard", nx, ny, x0, x1, y0, y1, smooth, radius})` (triangles through `delaunay`, rasterised by each triangle's box;
-  the thin plate's ½·r²·ln r²; Shepard's points bucketed by R), `gaussSolve(A, b, N)` (blocked LU, 64 columns a panel); for the bench
+  the thin plate's ½·r²·ln r²; Shepard's points bucketed by R), `gaussSolve(A, b, N)` (blocked LU, 64 columns a panel, four rows of it at a time); for the bench
   `smoothCurve`. ANA: `INTERP_EXT`, kinds `interp` (`method`, `lam`, `d0`, `d1`, `grid` "n"|"step"|"col", `n`, `step`, `x0`, `x1`,
   `at`, `ext`; per column `x<t>`, `y<t>`, `h<t>` text) and `grid` (`typed`, `xs`, `mat`: `x`, `y`, `z` ids matched by row, `method`,
   `nx`, `ny`, ranges, `smooth`, `radius`; a summary sheet and `out.mat`). **An analysis's matrix** (decision 7): a kind with `mat`
