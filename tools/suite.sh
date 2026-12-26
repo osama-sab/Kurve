@@ -66,7 +66,6 @@ run mvdrive 900 node tools/mv-drive.mjs "$html"
 run qudidrive 600 node tools/qudi-drive.mjs "$html"
 run imgdrive 600 node tools/img-drive.mjs "$html"
 run sheetdrive 900 node tools/sheet-drive.mjs "$html"
-run memtest 600 node tools/mem-test.mjs "$html"
 run sheetfuzz 900 node tools/sheet-fuzz.mjs "$html" 9 150
 # The flows (QUALITY_SPEC §3.1): a person's work through the interface only; the lint first, so a flow that acts through the code fails.
 node tools/flows/lint.mjs > "$logs/flowlint.log" 2>&1; echo $? > "$logs/flowlint.code"; names+=("flowlint")
@@ -85,6 +84,8 @@ else
 fi
 wait "${pids[@]}"
 # The speed budgets alone, once nothing else shares the processor.
+# What is judged by time runs alone, after everything else: beside three other browsers one frame of a large surface took from 77 ms to over a second.
+timeout 600 node tools/mem-test.mjs "$html" > "$logs/memtest.log" 2>&1; echo $? > "$logs/memtest.code"; names+=("memtest")
 timeout 900 node tools/perf.mjs "$html" > "$logs/perf.log" 2>&1; echo $? > "$logs/perf.code"; names+=("perf")
 fail=0
 printf '\n%-12s %s\n' test result
