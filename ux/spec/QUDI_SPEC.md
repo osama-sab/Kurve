@@ -312,13 +312,17 @@ itself was not run (see Q.2).
 **Not in it** (asked for when wanted). Analyze Particles and thresholds, filters on images (Gaussian
 blur, background subtraction), stacks (a z-series), colour images, ImageJ's ROI files.
 
-## An older qudi's files (26.12) <a id="q1-older"></a>
+## Files with an offset and no first and last position (26.12) <a id="q1-offset"></a>
 
-Six scans published from 2022 were not recognised: their header has `X offset (m)` and `X image range (m)` (and Y's), and no first and last position. The offset is not the scan's middle: beside the
-positions of the data files saved with them it is 0.01 to 1.3 µm off it, and differs from scan to scan while all six cover the same place, so it is where the crosshair stood. So:
+Six scans published from 2022 were not recognised: their header has `X offset (m)` and `X image range (m)` (and Y's), and no first and last position. No version in qudi's
+own history writes that (all 178 versions of its confocal code read), so they come from somebody's own version. The offset is not the scan's middle: beside the
+positions of the data files saved with them it is 0.01 to 1.3 µm off it, and differs from scan to scan while all six cover the same place. It is
+probably where the crosshair stood (0.3 to 1 µm from the bright spot in every scan); that could not be looked up, and nothing here rests on it. So:
 
 - the data file gives the positions, as any other's;
 - the image file alone gives the scan's size and values: X and Y start at 0, named *x from the scan's edge*, and the message says the file does not know the place and that its `_data.dat` does;
 - imported together, the image takes the data file's first position and its own header's range (the data file rounds positions to seven digits, which leaves a grid not quite even).
 
-`tools/ref/qudi_fixtures.py` writes such a pair; `tools/flows/oldqudi.mjs` is the story. A depth scan of that age has not been seen: its header is read by the same rule with Z.
+`tools/ref/qudi_fixtures.py` writes such a pair; `tools/flows/unplaced.mjs` is the story. A depth scan of that kind has not been seen:
+its header is read by the same rule with Z. The same history shows that qudi's files of May 2015 to January 2017 have their ranges in micrometres, other separators and three decimals: Kurve does not read those as
+scans, and none has been found to test against.

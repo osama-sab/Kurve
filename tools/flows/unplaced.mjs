@@ -1,8 +1,8 @@
-/* An older qudi's confocal files (QUDI_SPEC Q.1, found 26.12 on scans of NV centres somebody published: none of their twelve files was recognised). Their
-   image files give the scan's size and where the crosshair stood, not where the scan was. A person opens the image alone: the scan opens, X and Y from its
+/* Scans whose image file does not say where they were (QUDI_SPEC, found 26.12 on scans of NV centres somebody published, written by another version of qudi:
+   none of their twelve files was recognised). The header gives the scan's size and an offset that is not its place. A person opens the image alone: the scan opens, X and Y from its
    edge, and the message says which file knows the place; undone, the image and its data file are chosen together: the positions are the data file's, and
    even enough for the tools that need an even grid; a reload keeps them.
-   Usage: node tools/flows/oldqudi.mjs [kurve.html] */
+   Usage: node tools/flows/unplaced.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { start, read, W, pickFiles, here } from "./lib.mjs";
@@ -14,11 +14,11 @@ const mats = p => read(p, () => (P().mats || []).flatMap(b => b.sheets.map(s => 
 const said = p => read(p, () => (document.querySelector("#toastMsg") || document.querySelector("#toast") || {}).textContent || "");
 const near = (a, b, e) => Math.abs(a - b) < e;
 
-await page("An older qudi's scan: opened alone, then with the file that knows where it was", async p => {
+await page("A scan that does not know its place: opened alone, then with the file that knows where it was", async p => {
   await pickFiles(p, [IMG]); await W(p, 1500);
   let m = await mats(p);
   check("the image opens as a matrix of 6 × 5 cells, 7.5 by 6 µm", m.length === 1 && m[0].nx === 6 && m[0].ny === 5 && m[0].xunit === "µm" && near(m[0].x.b - m[0].x.a, 7.5, 1e-9) && near(m[0].y.b - m[0].y.a, 6, 1e-9), JSON.stringify(m.map(q => [q.nx, q.ny, q.x, q.y])));
-  check("its X and Y start at the scan's edge and say so, not at the crosshair", m[0].x.a === 0 && m[0].y.a === 0 && /from the scan's edge/.test(m[0].xname) && /from the scan's edge/.test(m[0].yname), JSON.stringify([m[0].xname, m[0].yname]));
+  check("its X and Y start at the scan's edge and say so, not at the header's offset", m[0].x.a === 0 && m[0].y.a === 0 && /from the scan's edge/.test(m[0].xname) && /from the scan's edge/.test(m[0].yname), JSON.stringify([m[0].xname, m[0].yname]));
   const t = await said(p);
   check("the message says the file does not know the place and which one does", /does not say where the scan was/.test(t) && /_data\.dat/.test(t), t);
   const z = m[0].z;

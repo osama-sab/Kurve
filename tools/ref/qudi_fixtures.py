@@ -120,15 +120,15 @@ def classic_save(label, data, parameters, timestamp, fmt='%.6e', delimiter='\t',
         np.savetxt(file, arr, fmt=fmt, delimiter=delimiter, header=header, comments='#')
     return filename
 
-def classic_scan(kind, xr, vr, nx, nv, channels, at, poi='', tilt=False, older=None):
-    # older: the header of an older qudi, as files of 2022 have it (seen 26.12): the ranges alone, and an "offset" (given here as (x, y)) that is where the crosshair stood, not the scan's place
+def classic_scan(kind, xr, vr, nx, nv, channels, at, poi='', tilt=False, offset=None):
+    # offset: the header of another version of qudi, as six published files of 2022 have it (seen 26.12; not in qudi's own history): the ranges alone, and an "offset" (given here as (x, y)) that is not the scan's place
     ts = datetime.datetime(2026, 11, 18, 9, 30, int(rng.integers(0, 60)))
     p = OrderedDict()
     p['X image min (m)'] = xr[0]; p['X image max (m)'] = xr[1]; p['X image range (m)'] = xr[1] - xr[0]
     V = 'Y' if kind == 'xy' else 'Z'
     p[f'{V} image min'] = vr[0]; p[f'{V} image max'] = vr[1]; p[f'{V} image range'] = vr[1] - vr[0]
     p['XY resolution (samples per range)'] = max(nx, nv)
-    if older: p = OrderedDict([('X offset (m)', older[0]), ('X image range (m)', xr[1] - xr[0]), (f'{V} offset (m)', older[1]), (f'{V} image range (m)', vr[1] - vr[0]), ('XY resolution (samples per range)', max(nx, nv))])
+    if offset: p = OrderedDict([('X offset (m)', offset[0]), ('X image range (m)', xr[1] - xr[0]), (f'{V} offset (m)', offset[1]), (f'{V} image range (m)', vr[1] - vr[0]), ('XY resolution (samples per range)', max(nx, nv))])
     if kind == 'xy': p['XY Image at z position (m)'] = at
     else: p['Z resolution (samples per range)'] = nv; p['Depth Image at y position (m)'] = at
     p['Clock frequency of scanner (Hz)'] = 100.0; p['Return Slowness (Steps during retrace line)'] = 50
@@ -160,7 +160,7 @@ def classic_scan(kind, xr, vr, nx, nv, channels, at, poi='', tilt=False, older=N
         cases.append({"file": files[n], "gen": "classic", "want": {"kind": "matrix", "nx": nx, "ny": nv, "x": np.linspace(xr[0] * UM, xr[1] * UM, nx).tolist(),
             "y": np.linspace(vr[0] * UM, vr[1] * UM, nv).tolist(), "xunit": "µm", "yunit": "µm", "xname": "x position", "yname": vname,
             "z": r6(img[:, :, 3 + n]).tolist(), "channel": ch.replace("/", ""), "zunit": "c/s", "meta": meta}})
-        if older: cases[-1]["want"].update(x=np.linspace(0, (xr[1] - xr[0]) * UM, nx).tolist(), y=np.linspace(0, (vr[1] - vr[0]) * UM, nv).tolist(), xname="x from the scan's edge", yname=("y" if kind == 'xy' else "z") + " from the scan's edge", placed=False)
+        if offset: cases[-1]["want"].update(x=np.linspace(0, (xr[1] - xr[0]) * UM, nx).tolist(), y=np.linspace(0, (vr[1] - vr[0]) * UM, nv).tolist(), xname="x from the scan's edge", yname=("y" if kind == 'xy' else "z") + " from the scan's edge", placed=False)
     sheets = [{"channel": ch, "zunit": "c/s", "z": r6(img[:, :, 3 + n]).tolist()} for n, ch in enumerate(channels)]
     third = r6(img[:, :, 2] if kind == 'xy' else img[:, :, 1])
     if np.any(third != third[0]): sheets.append({"channel": None, "zname": "z position" if kind == 'xy' else "y position", "zunit": "µm", "z": (third * UM).tolist()})
@@ -170,7 +170,7 @@ def classic_scan(kind, xr, vr, nx, nv, channels, at, poi='', tilt=False, older=N
 classic_scan('xy', (1.0e-06, 6.0e-06), (2.0e-06, 4.5e-06), 6, 4, ['/Dev1/Ctr1', '/Dev1/Ctr2'], 3.2e-06, poi='poi_20261118')
 classic_scan('depth', (-2.0e-06, 2.0e-06), (-1.0e-06, 5.0e-06), 5, 7, ['/Dev1/Ctr1'], 0.0)
 classic_scan('xy', (0.0, 1.0e-05), (0.0, 1.0e-05), 5, 5, ['/Dev1/Ctr1'], 1.0e-06, tilt=True)
-classic_scan('xy', (1.2183411e-06, 8.7183411e-06), (1.3573573e-05, 1.9573573e-05), 6, 5, ['/Dev1/Ctr0'], 3.06e-07, older=(4.6e-06, 1.59e-05))
+classic_scan('xy', (1.2183411e-06, 8.7183411e-06), (1.3573573e-05, 1.9573573e-05), 6, 5, ['/Dev1/Ctr0'], 3.06e-07, offset=(4.6e-06, 1.59e-05))
 
 json.dump(cases, open(os.path.join(here, "fixtures", "qudi.json"), "w"), indent=0)
 print(len(cases), "cases;", len([f for f in os.listdir(OUT) if f.endswith(".dat")]), "files in", OUT)
