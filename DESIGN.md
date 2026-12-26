@@ -3366,7 +3366,7 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A graph beside answers.** Comparing two graphs meant pressing one to read it, and losing the other's place. Reading and zooming need no
   press; pressing works on it, and a drag begun on it is not lost.
 - **A narrow pane keeps the buttons that are nowhere else.** Help, the window of its own and Combine are in menus too; under 560 px they go.
-- **A scan shown whole stays whole** when its pane narrows; one magnified keeps its magnification, as ImageJ's On the floating desk a window's
+- **A scan shown whole stays whole** when its pane narrows; one magnified keeps its magnification, as ImageJ's. On the floating desk a window's
   size is the person's own doing, so there the scan keeps its size too.
 - **Floating windows stay a setting**, for who arranges by hand, and come back about where the panes were.
 - **Departure from the design system**: its taskbar and title bars are the floating desk's now.
