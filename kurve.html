@@ -47631,7 +47631,7 @@ function menuItems0(which){
     {label:"Open project…", title:"A project saved as a .kurve file, opened as a new project", run:pickProjectFile, enabled:can},
     {label:"Save project…", kbd:"Ctrl+S", title:p&&p.file?`The project as a .kurve file (last saved as ${p.file.name})`:"The project as a .kurve file, to keep, send or open on another computer", run:()=>saveProjectFile(false), enabled:!!p},
     {label:"Save a copy…", kbd:"Ctrl+Shift+S", title:"The project as another .kurve file", run:()=>saveProjectFile(true), enabled:!!p}];
-    const imp=[{label:"Import…", kbd:"Ctrl+O", title:"Text, CSV, Excel, qudi's scans and the formats instruments write", run:pickFile, enabled:can},
+    const imp=[{label:"Import…", kbd:"Ctrl+O", title:"Text, CSV, Excel, qudi's scans and the files instruments write", run:pickFile, enabled:can},
     {label:"Import folder…", title:"Every file of a folder and its subfolders, each folder of it a folder of the project with a workbook, a sheet a file", run:pickFolder, enabled:can}];
     const pref={label:"Preferences…", kbd:"Ctrl+,", title:"History, appearance, animations", run:()=>openPrefs()};
     if(sw) return [{label:"New project", run:newProject, enabled:can}].concat(mxMenuItems(sw,"file").slice(0,2),"-",imp,"-",proj,mxMenuItems(sw,"file").slice(2,3),"-",mxMenuItems(sw,"file").slice(3),pref);

@@ -93,66 +93,67 @@ def script_ranges(s):
         yield m.start(1), m.end(1)
 
 
+REGEX_AFTER = {"return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do", "instanceof", "yield", "await"}
+
+
 def literals(js, base):
-    """(start offset, text, kind) of every string and template literal, ${…} replaced by a space."""
-    out, i, n = [], 0, len(js)
-    regex_ok = True
-    while i < n:
-        c = js[i]
-        if c == "/" and js.startswith("//", i):
-            j = js.find("\n", i); i = n if j < 0 else j; continue
-        if c == "/" and js.startswith("/*", i):
-            j = js.find("*/", i + 2); i = n if j < 0 else j + 2; continue
-        if c == "/" and regex_ok:
-            j, cls = i + 1, False
-            while j < n and js[j] != "\n":
-                if js[j] == "\\": j += 2; continue
-                if js[j] == "[": cls = True
-                elif js[j] == "]": cls = False
-                elif js[j] == "/" and not cls: break
-                j += 1
-            i = j + 1; regex_ok = False; continue
-        if c in "'\"":
-            j, buf = i + 1, []
-            while j < n and js[j] != c:
-                if js[j] == "\\": buf.append(js[j + 1] if j + 1 < n else ""); j += 2; continue
-                if js[j] == "\n": break
-                buf.append(js[j]); j += 1
-            out.append((base + i, "".join(buf), "str")); i = j + 1; regex_ok = False; continue
-        if c == "`":
-            j, buf, depth = i + 1, [], 0
-            while j < n:
-                ch = js[j]
-                if ch == "\\": buf.append(js[j + 1] if j + 1 < n else ""); j += 2; continue
-                if ch == "`": break
-                if js.startswith("${", j):
-                    # skip the expression, nested braces, strings and templates inside it
-                    k, d = j + 2, 1
-                    while k < n and d:
-                        if js[k] in "'\"`":
-                            q = js[k]; k += 1
-                            while k < n and js[k] != q:
-                                if js[k] == "\\": k += 1
-                                elif q == "`" and js.startswith("${", k):
-                                    # nested template expression: crude skip to its close
-                                    e, dd = k + 2, 1
-                                    while e < n and dd:
-                                        dd += {"{": 1, "}": -1}.get(js[e], 0); e += 1
-                                    k = e - 1
-                                k += 1
-                        elif js[k] == "{": d += 1
-                        elif js[k] == "}": d -= 1
-                        k += 1
-                    # literals inside the expression are prose too: scan them
-                    out.extend(literals(js[j + 2:k - 1], base + j + 2))
-                    buf.append(" ⁣ "); j = k; continue
-                buf.append(ch); j += 1
-            out.append((base + i, "".join(buf), "tpl")); i = j + 1; regex_ok = False; continue
-        if c.isalnum() or c in "_$)]":
-            regex_ok = False
-        elif not c.isspace():
-            regex_ok = True
-        i += 1
+    """(start offset, text, kind) of every string and template literal, ${…} replaced by a mark. Read as JavaScript reads it:
+    comments and regular expressions are passed over wherever they stand, inside a template's ${…} too (until 26.12 an apostrophe
+    in a comment there made it lose its place, and it passed by some thousands of characters at a time)."""
+    out, n = [], len(js)
+
+    def string(i):
+        q, j, buf = js[i], i + 1, []
+        while j < n and js[j] != q:
+            if js[j] == "\\": buf.append(js[j + 1] if j + 1 < n else ""); j += 2; continue
+            if js[j] == "\n": break
+            buf.append(js[j]); j += 1
+        out.append((base + i, "".join(buf), "str")); return j + 1
+
+    def template(i):
+        j, buf = i + 1, []
+        while j < n and js[j] != "`":
+            if js[j] == "\\": buf.append(js[j + 1] if j + 1 < n else ""); j += 2; continue
+            if js.startswith("${", j): j = code(j + 2, True); buf.append(" \u2063 "); continue
+            buf.append(js[j]); j += 1
+        out.append((base + i, "".join(buf), "tpl")); return j + 1
+
+    def code(i, inner):
+        """From i to the end, or to the } that closes a template's ${ (inner); the place after it."""
+        regex_ok, depth, word, parens = True, 0, "", []
+        while i < n:
+            c = js[i]
+            if c == "/" and js.startswith("//", i):
+                j = js.find("\n", i); i = n if j < 0 else j; continue
+            if c == "/" and js.startswith("/*", i):
+                j = js.find("*/", i + 2); i = n if j < 0 else j + 2; continue
+            if c == "/" and regex_ok:
+                j, cls = i + 1, False
+                while j < n and js[j] != "\n":
+                    if js[j] == "\\": j += 2; continue
+                    if js[j] == "[": cls = True
+                    elif js[j] == "]": cls = False
+                    elif js[j] == "/" and not cls: break
+                    j += 1
+                i = j + 1; regex_ok = False; word = ""; continue
+            if c in "'\"": i = string(i); regex_ok = False; word = ""; continue
+            if c == "`": i = template(i); regex_ok = False; word = ""; continue
+            if c.isalnum() or c in "_$":
+                word = word + c if i and (js[i - 1].isalnum() or js[i - 1] in "_$") else c
+                regex_ok = word in REGEX_AFTER
+            elif c == "(": parens.append(word in ("if", "while", "for")); regex_ok = True
+            elif c == ")": regex_ok = parens.pop() if parens else False   # a regex may follow if (…), not f(…)
+            elif c == "]": regex_ok = False
+            elif c == "{": depth += 1; regex_ok = True
+            elif c == "}":
+                if inner and depth == 0: return i + 1
+                depth -= 1; regex_ok = True
+            elif not c.isspace(): regex_ok = True
+            if not (c.isalnum() or c in "_$" or c.isspace()): word = ""
+            i += 1
+        return i
+
+    code(0, False)
     return out
 
 

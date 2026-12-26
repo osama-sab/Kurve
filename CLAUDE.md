@@ -5758,6 +5758,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 - **A dialog's body outlives the dialog, again.** The filter's and conditional formatting's dialogs listened on
   `#formBody`, which every later dialog reuses, so their `show` ran in the next dialog and threw. Listen on the dialog's
   own content (`#formBody .fdlg`), which goes with it.
+- **A checker that lost its place passes.** `tools/ux/terms.py` read code by hand, and an apostrophe in a comment inside a template's `${…}` turned what
+  is text into code and code into text from there on: some 140 texts were never read, and the count stood at 0. A comment that happened to turn it
+  back showed one word that had been wrong for weeks. It reads JavaScript as JavaScript does now, every one of 64 585 texts where a real parser
+  finds one. A check that can pass by not looking says how much it looked at, and that number is compared once with something else's.
 - **A checker that reads code by hand can be thrown by a regex.** `/'/g` inside a template's `${…}` (the quoted sheet name
   in a formula) made `tools/ux/terms.py` lose its place between quotes, and six lines of code further on read as prose. Keep
   quote characters out of regexes inside templates (`split("'").join("''")`).
