@@ -55,7 +55,7 @@ await page("Three small scans at three places of the field, laid together", asyn
 }, { timeout: 150000 });
 
 await page("A depth scan of beads on a glass: the focus bent across the field", async p => {
-  await pickFiles(p, [BENT]); await W(p, 1500); await field(p); check("against x, the trend as a line", await ob(p).locator("path[data-fdtrend]").count() === 1 && /against x/.test(await ob(p).locator('[data-obv="ct"]').innerText()) && !Object.keys(await rows(p)).includes("y"));
+  await pickFiles(p, [BENT]); await W(p, 1500); await field(p); check("against x, the trend as a line", await ob(p).locator("path[data-fdtrend]").count() === 1 && /^x position \(µm\)$/.test(await ob(p).locator('[data-obv="chart"] text[data-axt="x"]').textContent()) && !Object.keys(await rows(p)).includes("y"));
   await pick(p, "z"); const T = await rows(p), A = place(await say(p)); check(`Place along z: ${T.r.m} ± ${T.r.e} µm higher 2.6 µm from the middle, made 0.47; lowest at ${A && A.x}`, Math.abs(T.r.m - 0.07 * 2.6 ** 2) < 4 * T.r.e + 0.01 && A && A.what === "Lowest" && Math.abs(A.x) < 0.3 && T.r.of !== T.r.of, J([T, A]));
   await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1000); const s = await sheet(p); check("Plot it: the places against x with their errors and the trend's line", s.n === 1 && col(s, "Place along z").length === 6 && s.cols.filter(c => c[0] === "Trend").some(c => c[2].length === 61), J(s.cols.map(c => c.slice(0, 2))));
 }, { timeout: 120000 });
