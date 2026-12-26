@@ -5,8 +5,8 @@ plotting and when transforming a graph with other columns. Found by driving the 
 Chromium; the session is now `tools/flows/folders.mjs`. Each entry gives the steps, what
 happens, what should happen, and the cause in the code.
 
-**Fixed the same day** (`tools/flows/folders.mjs`, review-drive's 10.12), all but 12, which DESKTOP_SPEC's tabs and splits (D.5)
-replace:
+**Fixed the same day** (`tools/flows/folders.mjs`, review-drive's 10.12), but 12, fixed 26.12 by the documents'
+tabs (FRAME_SPEC §6: the second folder's graph is a tab beside the first's, and a drag puts the two side by side):
 - 1, 3, 4, 5 and the lists of 13: one list of the other columns (`peerList`): this graph's curves, the column's folder, the
   other folders under their names; never a placeholder or another graph's copy; the column's own data last. *Every column* is
   the folder's and says so, never reaches a graph's copy, and adds its step beside one of the same kind (`scopeCols`). Subtract

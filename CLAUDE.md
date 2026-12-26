@@ -2978,7 +2978,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `winShown(id)`: open, on the desk and its tab in sight; `winOpen` stays *has a tab*: what draws or asks what is in front uses `winShown`
   (`renderAll`, `runSnaps`, `frontDoc`, `frontWinId`, `graphOnDesk`). `tabDocs(p)` every document by its window's id (a closed graph's is none).
   `tabGo(id)` brings a document into sight, worked on; `tabCloseMany(ids, what)`, `tabClose` (a graph marked `plot.shut` with no undo step),
-  `tabMove(id, {pane, zone: "row" with i | "in" | "l" "r" "t" "b"})`, `paneSplit`, `tabTile` (Side by side; `tileWins` calls it), `tabOne`,
+  `tabMove(id, {pane, zone: "row" with i | "in" | "l" "r" "t" "b"})`, `paneSplit`, `tabTile` (Side by side: a pane for each graph and each scan, the tables in one; `tileWins` calls it), `tabOne`,
   `tabArrange(ids)` (tables left, graphs right), `toggleMax` a pane over the whole area; `layPush(what)`/`layUndo()` (30 layouts, this session's);
   `tabMenuItems`, `tabNewItems` (the +: `TAB.into` keeps the pane for what is made next), `tabClosed()`, `layoutItems` (Window › Layout),
   `setLayoutMode`. `renderTabs` draws `#tabs` (`.tabstrip`, its tabs `.tk[data-tk]` as the taskbar's, `.front`, `.on` in sight, `.behind`; `[data-tkx]`,
@@ -7306,7 +7306,7 @@ project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the
   workspace every project's values are still in memory
 
 - The same work in two folders (10.12): Every column is the column's folder's (the whole project from the top; several folders
-  at once by the Explorer's selection); the second folder's graph still minimises the first (DESKTOP_SPEC D.5); files dropped on
+  at once by the Explorer's selection); the second folder's graph opens as a tab beside the first's; files dropped on
   a folder leave an untouched Book 1 where it is (the folder's menu, New workbook here and New sheet here take it over); graphs
   are not named after their folders; a graph's processing is given to another column by Replace in What it plots…, not by a
   command of its own; sheet names stay the project's, so the same file in two folders makes *sample* and *sample (Day 2)*
@@ -7405,13 +7405,12 @@ project and in its file; the floating desk a setting. `tools/flows/tabs.mjs` the
   the efficiency typed or from the project's one curve (one detector and geometry a project), its
   error carried but not the emission's; no decay correction, no coincidence summing, no
   self-absorption. The resolution curve marks wide windows; the peak finder does not use it
-- The worksheet and trend graphs minimise but never close (graphs close, and stay in the
-  project); a closed panel
+- On the floating desk the worksheet and trend graphs minimise but never close (as tabs, every document closes and stays in
+  the project); a closed panel
   shows no news in the taskbar (open threads show in Window › Tool windows and on the History's
-  boxes). A sheet can have a window of its own beside the worksheet window (Window › New worksheet
-  window); a formula reads columns of its own sheet by letter (one that has moved to another sheet
+  boxes); a formula reads columns of its own sheet by letter (one that has moved to another sheet
   is still read, and shown as `Sheet!L`, but cannot be typed so); sheets cannot be copied
-  whole; windows other than the worksheet have no tabs of their own
+  whole
 - Fill writes numbers down one column: no text or date series, no fill across a row by a
   series, no Excel-style flash fill; random numbers come from a seeded mulberry32, fine for
   simulation, not for cryptography

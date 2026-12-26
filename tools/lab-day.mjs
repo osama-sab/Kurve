@@ -9,7 +9,8 @@
    answer in 90 s and a reload that loses anything are failures.
    Usage: node tools/lab-day.mjs [kurve.html] [minutes, 40] [seed, 5]
    OUT=dir puts the trail and the CSV there (the system's temporary folder otherwise); BIAS=text makes the
-   actions whose name holds it twenty times as likely (BIAS="import|Explorer" either). */
+   actions whose name holds it twenty times as likely (BIAS="import|Explorer" either); WIDE=1 keeps the screen
+   wider than a phone and goes back to tabs from the floating desk. */
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { createServer } from "node:http";
@@ -116,7 +117,7 @@ async function manyFiles() { if (!(await vis("#biGroup")).length) return "no dia
 // A folder of files in subfolders, for Import folder….
 const DIR = join(OUT, "run4"); for (const [d, n] of [["sampleC", "c_01"], ["sampleC", "c_02"], ["sampleD", "d_01"], ["", "top"]]) { mkdirSync(join(DIR, d), { recursive: true });
   writeFileSync(join(DIR, d, n + ".csv"), "Raman shift (cm-1),Counts\n" + Array.from({ length: 300 }, (_, i) => `${200 + i},${(100 + 900 * Math.exp(-(((i - 150) / 12) ** 2))).toFixed(1)}`).join("\n")); }
-const SIZES = [[1440, 900], [1280, 720], [1920, 1080], [1024, 768], [390, 844], [1600, 1000]];
+const SIZES = [[1440, 900], [1280, 720], [1920, 1080], [1024, 768], [390, 844], [1600, 1000]].filter(v => !process.env.WIDE || v[0] > 1000);   // WIDE=1: never as narrow as a phone, to watch what only a desktop has
 const files = Array.from({ length: 6 }, (_, k) => ({ name: `run_${k}.csv`, mimeType: "text/csv", buffer: Buffer.from("Raman shift (cm-1),Counts\n" + Array.from({ length: 1500 }, (_, i) => { const x = 100 + i * 2; return `${x},${(200 * Math.exp(-(((x - 520 - k) / 4) ** 2)) + 30 + Math.sin(i) * 3).toFixed(1)}`; }).join("\n")) }));
 
 // An item of an Analyze submenu: a dialog's lists and ticks changed at random, junk typed into a field now and then, then run
@@ -169,7 +170,9 @@ const ACTIONS = [
   [4, "the taskbar", async () => { const ts = await vis("#taskbar .tk, #taskbar button"); if (!ts.length) return "none"; await clickAt(...mid(pick(ts).b)); }],
   // Documents as tabs (FRAME_SPEC §6): pressed, closed, dragged anywhere (an edge, a row, the middle, let go with Esc), their menus, the
   // lines between the panes, and the layouts, the floating windows among them.
-  [7, "the tabs", async () => { const k = R(), ts = await vis("#tabs .tk[data-tk]"), vw = page.viewportSize(); if (!ts.length) return "none"; const t = pick(ts);
+  [7, "the tabs", async () => { const k = R(), ts = await vis("#tabs .tk[data-tk]"), vw = page.viewportSize(); if (!ts.length) {   // the floating desk: back to tabs, where there is room for them
+      if (!process.env.WIDE) return "none"; const w = await vis('.menubar .mb[data-menu="window"]'); if (!w.length) return "no menu bar"; await key("Escape", 2); await clickAt(...mid(w[0].b)); await pause(200, 300); const l = page.locator(".menu .mi", { hasText: /^Layout$/ }); if (!(await l.count())) return "no layout"; await l.first().hover(); await pause(250, 350); await page.locator(".menu .mi", { hasText: /^Tabs$/ }).first().click({ timeout: 3000 }).catch(() => {}); return "back to tabs"; }
+    const t = pick(ts);
     if (k < .4) { await clickAt(...mid(t.b)); if (R() < .3) await key(pick(["ArrowRight", "ArrowLeft", "Home", "End", "Delete"])); return "pressed"; }
     if (k < .48) { const x = await vis("#tabs .tkx"); if (x.length) await clickAt(...mid(pick(x).b)); return "closed"; }
     if (k < .75) { const x = between(5, vw.width - 5), y = R() < .3 ? t.b.y + 10 : between(120, vw.height - 40); await moveTo(t.b.x + 20, t.b.y + 12); await page.mouse.down(); await page.mouse.move(x, y, { steps: 8 }); if (R() < .15) await page.keyboard.press("Escape"); await page.mouse.up(); return "dragged"; }

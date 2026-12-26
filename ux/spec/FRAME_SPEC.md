@@ -298,7 +298,8 @@ side is dragging edges. And where a window was is forgotten with the browser.
    used before it.
 4. **Where a new document opens**: beside its own kind. Graphs open where graphs are, tables where tables are, scans where scans are. The first graph
    of a project opens beside the worksheet when there is room for both (780 px), as before. So a second graph is a tab over the first, not a
-   third column; side by side is one drag, or *Window › Layout › Side by side*.
+   third column; side by side is one drag, or *Window › Layout › Side by side* (each graph and each scan a pane, the tables together in one). A
+   scan that a command makes gets its tab behind the others, so the one worked on stays in sight.
 5. **A tab is dragged**: along its row or into another (a line shows where), onto the middle of a pane (it joins its tabs), onto an edge of a pane (the
    half it would take is shown; it makes a new pane there), or out of the browser's window (a window of its own). Esc lets go of it.
 6. **The line between panes** is dragged, or moved by the arrow keys; a double click makes the two even.

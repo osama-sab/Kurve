@@ -100,6 +100,17 @@ await page("What is made opens beside its own kind; a scan; a figure; many workb
   check("the document's rules", !(await errs(p)).length, J(await errs(p)));
 }, { vw: { width: 1440, height: 900 } });
 
+await page("Another project and back; graphs put together; a graph deleted and had back", async p => {
+  p.setDefaultTimeout(8000); await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900); if (await p.locator("#xplTree").isVisible()) { await p.keyboard.press("Alt+1"); await W(p, 400); } await tab(p, "Graph 1").click(); await W(p, 400); let L = await panes(p); await drag(p, tab(p, "Graph 2"), L[1].x + L[1].w - 60, L[1].y + 400); await tab(p, "Sample B").click(); await W(p, 500); const was = names(await panes(p));
+  await menu(p, "file", /^New project/); await W(p, 1000); L = await panes(p); check("a new project: its worksheet alone", L.length === 1 && L[0].tabs.join() === "Worksheet", names(L));
+  await p.click("#projMenu"); await W(p, 300); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Two samples" }).first().click(); await W(p, 1500); check("back in the first: its panes and tabs as they were", names(await panes(p)) === was, J([was, names(await panes(p))]));
+  // a graph by its grip onto another's tab
+  const one = await tab(p, "Graph 1").getAttribute("data-tk"); await tab(p, "Graph 1").click(); await W(p, 500); await p.locator("#w-" + one + " > .win-h [data-gmenu]").click(); await W(p, 250); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Combine/ }).hover(); await W(p, 400); await p.locator(".menu:visible [role^=menuitem]", { hasText: /^Merge it into/ }).hover(); await W(p, 400); await p.locator(".menu:visible [role^=menuitem]", { hasText: "Graph 2" }).last().click(); await W(p, 900); L = await panes(p);
+  check("Graph 1 merged into Graph 2 from its ⋯: its tab is gone, Graph 2 in sight with both curves", !names(L).includes("Graph 1 ") && L.some(q => q.on === "Graph 2" && q.front) && await p.locator("#plot g[data-ser]").count() === 2, names(L)); await p.keyboard.press("Control+z"); await W(p, 900); L = await panes(p); check("Ctrl+Z: Graph 1 has its tab again", L.some(q => q.tabs.includes("Graph 1")), names(L));
+  // deleted from its options, and had back
+  await tab(p, "Graph 1").click(); await W(p, 400); await p.locator("#w-" + one + " > .win-h [data-gmenu]").click(); await W(p, 250); await ctxItem(p, /^Delete/); await W(p, 600); L = await panes(p); check("deleted: no tab", !L.some(q => q.tabs.includes("Graph 1")), names(L)); await p.keyboard.press("Control+z"); await W(p, 900); L = await panes(p); check("Ctrl+Z: there again, drawn when its tab is pressed", L.some(q => q.tabs.includes("Graph 1")), names(L)); await tab(p, "Graph 1").click(); await W(p, 600); check("…with its curve", await p.locator("#plot g[data-ser]").count() === 1 && !(await errs(p)).length, J(await errs(p)));
+}, { vw: { width: 1920, height: 1000 } });
+
 await page("The project's file opens as it was left; floating windows and back", async p => {
   p.setDefaultTimeout(8000); await openProjectFile(p, `${FIX}/lived-in.kurve`); await W(p, 900); await tab(p, "Graph 1").click(); await W(p, 400); let L = await panes(p); await drag(p, tab(p, "Graph 3"), L[1].x + L[1].w - 50, L[1].y + 400); await tab(p, "Raw").locator(".tkx").click(); await W(p, 500); await (await reach(p, "Graph 2")).click(); await W(p, 400); const was = await panes(p);
   const [dl] = await Promise.all([p.waitForEvent("download"), menu(p, "file", "Save project…")]); const path = await dl.path(); await W(p, 500);
