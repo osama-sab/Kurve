@@ -1,0 +1,132 @@
+# One frame, and every command where it is looked for (26.12)
+
+The user's words of 26.12, on the question how the interface should be reworked: yes to one frame for graphs, sheets and scans, *but that is
+one part, namely the layout*; *the ability to find a functionality in the most efficient way is really important, which means everything has
+to be placed logically and written in a professional concise manner*, and *the bar, banners and other UI elements serve this purpose*.
+
+So the rework has two halves that are built together: the **frame** (where things are shown) and the **finding** (where a command is, what
+it is called, and what each bar and message is for). The drawing of the frame beside today's screens:
+[Kurve interface proposal](https://claude.ai/artifact/1Vy2paiZUNNoBQdN8AT6zF).
+
+<a name="measured"></a>
+## 1. What was measured
+
+On Kurve as it was on 26.12 (1440 × 900 unless said), by `tools/ux/words.mjs`, `tools/ux/find.mjs` and screenshots.
+
+| | Measured | The rule it breaks |
+|---|---|---|
+| Commands | 891 in 131 lists (671 in the menu bar, 220 in a scan's window) | |
+| Said again | 104 names in three places or more, 326 entries; *Find maxima…* in five | UX_SPEC 3.1 rule 6: two routes at most |
+| Distance | 3.43 clicks to a command on average; 358 of them four clicks or more away | |
+| Long lists | 26 lists of more than 12; Data 19, Data › Matrix 34, *Plot the selected columns* 25, Analyze › Fit 20 | |
+| Long names | 39 names over 28 characters | |
+| Found by other programs' words (Ctrl+K) | the right command first in 47 of 73 searches with a graph in front (15 do not list it at all) and in 37 of 49 with a scan in front (5 not at all); in a second list kept aside, 21 of 30 and 8 of 20; the same command listed again 35 times | |
+| Two menu bars at once | File, Edit and Analyze twice while a scan is in front; Data, Plot, Analyze and Figure twice while a graph is | |
+| Panels | the curve fit's form 2.1 screens long at 1366 × 768, the peak fit's 2.9 | UX_SPEC 3.1 rule 5: it never scrolls |
+| Data area | a scan opens on 15 % of the screen; after a fit the workbook lay over the fitted curve | rule 7: never cover the data |
+| Messages | 581 of them written out, half longer than 43 characters, 64 of two sentences or more | |
+| Status bar | says *Working on Sample A* while a scan is in front; one message stays through the next actions | |
+
+<a name="rules"></a>
+## 2. The rules
+
+**Where a command is.**
+1. **The menus are those of the document in front**, and there are two sets of nine: Kurve's for a graph or a sheet (File, Edit, Data, Plot,
+   Analyze, Figure, Export, Window, Help) and Fiji's for a scan (File, Edit, Image, Process, Analyze, Plugins, Confocal, Window, Help). File,
+   Edit, Window and Help are the same menus in both, with the document's own save and selection in them. No window has a menu row of its own.
+2. **One home for each command**, the menu a person would name if asked, and the right-click of the thing it acts on. A second menu only
+   where people of two programs look in two places, and then said in `menus-after.txt`.
+3. **By what it acts on, in the order of the work.** A page of settings sits beside the quick choices for the same thing (the X axis's page in
+   *Axes*, the legend's in *Legend*), not in a list of pages.
+4. **What is used most is highest**: the curve fit, the peak fit, *Subtract baseline…* and *Find peaks…* are one click below their menu.
+5. **At most 14 entries in a list, in groups of two to six, and three clicks to any command** but a choice from a list of values.
+6. **Never hidden, only greyed**, in the menus and in the search: a command that cannot run now says why in its tooltip.
+7. **Fiji's menus keep Fiji's names, order and keys** (FIJI_SPEC decision 2); what Kurve adds to a scan is in *Confocal*, not under Fiji's lists.
+
+**What it is called.**
+1. **Two or three words, 28 characters at most.** No article, no *this*, no explanation in brackets, no sentence. What it does in full is its
+   tooltip and its Help article.
+2. **A thing for what opens** (*Curve fit…*, *Column statistics…*), **a verb and its object for what acts at once** (*Fit all columns…*, *Copy graph*).
+   The same verb for the same act everywhere: add, copy, delete, rename, hide, show, save, export, import, remove (a step, a fit, a label).
+3. **The field's own word** (Origin's, Prism's, Fiji's or the textbook's), not a description of it: *Contingency tables…*, not *Counts in tables…*;
+   *Identify peaks…*, not *Name the peaks from known lines…*.
+4. **The menu, the window's title, the step in the History and the Help article say the same name.**
+5. An ellipsis means a dialog or a window follows. Sentence case. A file format in brackets is part of the name (*PDF*, *All sheets (.xlsx)*).
+6. **People's other words are kept in the search**, never in the label.
+
+**What each part of the screen is for.** Each answers one question and holds nothing else.
+
+| Part | Its question | What it holds | What it does not |
+|---|---|---|---|
+| Menu bar | What can I do with this? | the two sets above | anything that changes with a setting |
+| Search box (Ctrl+K; D.7 adds documents) | Where is…? | commands, by any word for them, each once, greyed when they cannot run | |
+| Tool row | What does the pointer do? | Import, Export, Undo, Redo, then the pointer tools and view switches of what is in front | commands that open a window |
+| Side panel (the dock) | How is this task set, and what did it give? | one task at a time: Fit, Results, Format, Brightness and contrast, Threshold, Selections, Objective test… | explanations |
+| Status bar | What am I working on, and what does it read? | four places, always the same: the subject; the tool's hint, or the last message for a few seconds; the reading; saved or not | the same fact twice |
+| Message (toast) | What just happened that I may want to take back or carry on? | one line of at most 60 characters and one button; only for what cannot be seen on the screen or was refused | *Done* messages of what is in plain sight (they go to the status bar) |
+| Note (in a panel) | What changes how I read this number? | the fact, the number first, and its fix as a button | advice, verdicts (DESIGN principle 8) |
+| Empty state | How do I begin? | one line and the one or two buttons that begin | |
+
+**What a message says.** What happened, with its name and number: *Smoothed Sample A*, *Fitted: R² 0.99346*, *Exported two.svg*. Not what did not
+change, not what is recorded where, not what to do next when a button does it. A refusal says what is in the way and, if there is one, the way
+round, in 100 characters: *Original data is locked. Unlock it, or mask points instead.*
+
+**How it is held.** `tools/ux/find.mjs` (the words people use against the search: the right command first in nine of ten, never missing; a second
+list, `--held`, written before the search was taught any word and run only when a slice is done, says what it finds untaught),
+`tools/ux/words.mjs` (length of names and lists, names said more than twice), `tools/ux/paths.mjs` (every *Menu › Item* named in Help, a
+message or a tooltip is a real one), `tools/ux/terms.py` (the glossary) and `tools/ux/menucheck.py` (the menus are `menus-after.txt`'s), all in the
+suite.
+
+<a name="slices"></a>
+## 3. Slices, in order
+
+- <a name="u1"></a>**U.1 The menus.** One bar, two sets; scan commands out of *Data* and *Analyze*; the tree and names of §4; the search over both sets, each
+  command once, with people's words; the menu rows of the graph's and the scan's window go. Help, messages and tests follow the names.
+- <a name="u2"></a>**U.2 One tool row, one side panel.** The pointer tools of the graph, the sheet or the scan in front in the one row; the scan's
+  Brightness and contrast, Threshold, Selections, Reader and Objective test in the dock, following the scan in front; the status bar's subject
+  names the scan.
+- <a name="u3"></a>**U.3 Messages, notes, empty states, status bar** by §2, with their check.
+- <a name="u4"></a>**U.4 Panels that do not scroll**: Fit, Peak fit, Peaks, Format, Objective test: the few settings most uses need, the rest folded with
+  its present value on the fold; the fitted values beside the starts.
+- <a name="u5"></a>**U.5 Tabs, splits and the tree beside them**: DESKTOP_SPEC D.5 and D.6 as decided there.
+- <a name="u6"></a>**U.6 One box to go anywhere**: DESKTOP_SPEC D.7, the documents in the same box as the commands.
+
+<a name="menus"></a>
+## 4. The menus
+
+`menus-after.txt` holds every item. What moved, and why, in short:
+
+- **File** lost *Examples* (to Help, where a beginner looks) and has the scan's *Save image* while a scan is in front.
+- **Edit** gained *Fill* (Excel's Edit › Fill) and, for a scan, Fiji's *Selection*; *Preferences…* is File's and the gear's.
+- **Data** went from 19 entries to 14: *Subtract baseline…* directly in it; *Columns* and *Sheets* hold what is done to a whole column or sheet;
+  *Matrix* only makes one, since a matrix in front has menus of its own.
+- **Plot**: *Plot selected* in groups (lines and symbols, then *Statistical*, *Special*, *3D*); *Templates* here alone; *Several curves* is
+  *Layout*, the Format pane's word; *What this graph plots…* is *Graph contents…*; combining graphs and figures of panels under *New graph*.
+- **Analyze**: *Curve fit…*, *Peak fit…*, *Find peaks…* and *Integrate…* directly in it; *Fit tools* for what is done with a fit, *Regression* for
+  the other fits; *Image* gone, its commands the scan's.
+- **Figure**: each page of the Format pane beside the quick choices for the same thing; *Format a part* and *Templates* gone.
+- **Export** is *Publish* renamed: it is the toolbar button's word, and Origin's, Prism's and Excel's. (The design system says Publish; this is
+  a departure from it, for finding.)
+- **Window**: *Appearance* holds the theme and the style.
+- **A scan's set** is Fiji's, with *Confocal* for what Kurve adds: Objective test…, Fit spots…, Detect spots…, Measure with errors…, Profile
+  with errors…, Scan shift…; *Image › Plot as graph* for its map, contours and 3D surface.
+
+**Names changed** (the old ones stay in the search):
+
+| Was | Is |
+|---|---|
+| Statistics on columns… | Column statistics… |
+| Comparing spreads… · Proportions… · Counts in tables… | Variance tests… · Proportion tests… · Contingency tables… |
+| Integrate as an analysis… · Area between two curves… | Definite integral… · Area between curves… |
+| Power spectrum (Welch)… · Correlation… (of signals) · Filter (designed)… · Notch… | Power spectrum… · Cross-correlation… · Digital filter… · Notch filter… |
+| Remove cosmic-ray spikes… · Name the peaks from known lines… · Overview of the spectrum… | Remove spikes… · Identify peaks… · Spectrum overview… |
+| Subtract or divide by another column… · Average with other columns… | Column arithmetic… · Average columns… |
+| Scale and offset Y… · Scale and offset X… · Calibrate X on reference peaks… · Line up with another column… | Scale Y… · Scale X… · Calibrate X… · Align to a column… |
+| Leave out an X range… · Resample to even spacing… · Sort by X (as a step) | Exclude range… · Resample… · Sort by X |
+| Fit every column… · Put the fit in the worksheet · Integrate the fitted curve… | Fit all columns… · Fit to worksheet · Integrate fit… |
+| What this graph plots… · Plot the selected columns · Several curves · Lines and symbols… | Graph contents… · Plot selected · Layout · Curve style… |
+| Graph for a paper or slides… · Graph as SVG, PDF, EPS, PNG | Export figure… · SVG, PDF, EPS, PNG |
+| Processed data and fit as CSV · Every column's processed data as CSV · Original data as CSV · Data as Excel (.xlsx) | Data and fit (.csv) · All processed columns (.csv) · Original data (.csv) · All sheets (.xlsx) |
+| Save to a file… · Save a copy to a file… · Copy from another project… · Back up every project… | Save project… · Save a copy… · Import from project… · Back up all projects… |
+| Spots… · Spots of a size… · Shift between scans… | Fit spots… · Detect spots… · Scan shift… |
+| Measure a region… · Profile across a width… | Measure with errors… · Profile with errors… |

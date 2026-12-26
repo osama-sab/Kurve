@@ -10,7 +10,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Where the plan stands
 
-- **Now: images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
+- **The interface reworked: one frame, and every command where it is looked for** ([FRAME_SPEC](ux/spec/FRAME_SPEC.md)), your words of 26.12.
+  Six slices: the menus (one bar for what is in front, sorted and renamed), one tool row and one side panel, messages and the status bar,
+  panels that do not scroll, tabs and splits with the tree beside them, one box to go anywhere. U.1 in work.
+- **Images as Fiji works them** ([FIJI_SPEC](ux/spec/FIJI_SPEC.md)), the user's request of 17.12: Fiji's menus and
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
   and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6, tools and selections (Freehand, bent lines, Angle, the Wand; Edit › Selection's commands, Shift and Alt), done 23.12; F.7, the rest of Analyze, with words on the image, done 24.12. Now: F.8, Fiji's plugins, chosen for NV scans (25.12): spots of a size done 25.12; next the same spots from scan to scan, then Auto Local Threshold and Coloc 2. A scan's axes and colour bar shown at once (fixed 17.12).
 - **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. Every emitter in one table, with their averages, done 24.12. Two objectives compared, the averaged spot, asymmetry along the axis, projections and encircled energy, maps across the field and brightness against the laser's power, done 25.12: every part planned is done.
@@ -44,6 +47,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 ## Changes, newest first
 
 ### 26.12
+
+- **The interface planned anew** (your words of 26.12: the layout is one part; finding a command fast, logical places, short professional names, and bars and messages that serve that). Measured first: 891 commands in 131 lists, 104 names said in three places or more, half the scan searches in other programs' words not answered first. Rules for where a command is, what it is called and what each part of the screen is for; six slices; the two sets of menus; the names that change. [Read](ux/spec/FRAME_SPEC.md) · [Read (the rules)](ux/spec/FRAME_SPEC.md#rules) · [Read (the names)](ux/spec/FRAME_SPEC.md#menus) · Diff: with the next commit
 
 - **What six real qudi scans of NV centres changed.** They were not read at all: they come from another version of qudi, whose header gives an offset that is not the scan's place. They are read now, and an image whose file does not say where it was says so. The spot detector finds the bright spot in all six; the structure moved by up to 2 µm between them, so following spots from scan to scan comes next, with a typed spot size for *Every emitter*, which fails on such scans. Also put right: an emitter far past saturation could be given up in *Power*. [Read](ux/spec/FIJI_SPEC.md#f8) · [Read (the files)](ux/spec/QUDI_SPEC.md#q1-offset) · [Read (the reasons)](DESIGN.md#2026-12-26-a-scan-whose-file-does-not-say-where-it-was-qudi_spec-files-with-an-offset) · [Diff](https://github.com/osama-sab/Kurve/commit/39f30039ea95a9a20202d4fd9b52c563ebfd271b#diff-2b6ee171f6655f6ed6917ead181a8347f75cc6345839fcd05619179c5ae29a2d)
 
