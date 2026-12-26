@@ -3420,3 +3420,19 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Each folder keeps its arrangement**, as a desk one leaves and comes back to.
 - **The way back is where the change is seen**: a filled button over the tree with ×, an icon on the strip when the tree is folded, *Show all* in the status bar.
 - **The filter's place is settled when typing begins.** Had it followed the selection, a folder pressed among the results would have changed the results under the pointer.
+
+### 2026-12-26: the same spots from scan to scan (FIJI_SPEC F.8b)
+
+- **The scans are ticked, not stacked first.** qudi writes one file a scan. To gather them into a stack before asking which spot is which would be a chore, and
+  could not be done at all when their ranges differ. The dialog opens with the scans of this place ticked, their times beside them: usually one press.
+- **The spots' numbers are on the scans.** A table of positions does not answer *which one is it here*. A ring and a number do, the same number in every scan, whichever
+  tab one is on. A dashed ring is a spot that went its own way.
+- **Results opens by itself.** The rings are seen on the scan in front; how far the sample drifted is not. For these two commands the numbers are what one waits for.
+- **A value and its error in one cell of the report**, the error to two digits; the sheet keeps them in columns of their own, for plotting. Side by side as four
+  columns they did not fit beside a scan.
+- **Left apart, and said.** A scan that fits none of the others gets no shift, not a guess. That it is another place, too few spots or a filter that let nothing through is for the person to say.
+- **One spot is no evidence, two are little.** Any scan can be laid on another so that a spot meets a spot. A match has to rest on more spots than chance puts together or be
+  spread over the picture. Found by asking for the wrong thing on purpose, a scan of another place among four of one: it had been joined to them in one trial of thirteen.
+- **A size where the search is blind.** On a glow, *Every emitter* found one emitter 6 µm wide. *Spots about* is one field, empty for everyone else, and it changes the
+  background each spot is fitted on as well as where the search looks: the size alone had moved the failure from the search to the fit.
+- **Names cut where they are alike.** Six tabs read *Confocal xy 2026…*. The end of a name is what tells scans of one day apart, so it stays in sight and the middle goes.

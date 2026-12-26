@@ -72,9 +72,9 @@ await page("One place scanned five times: which spot is which, and how far the s
 });
 
 await page("The scans laid on each other, one of another place among them", async p => {
-  await pickFiles(p, [...files, other]); await W(p, 1800); const S0 = await scans(p);
+  await pickFiles(p, [files[3], other, files[0], files[4], files[1], files[2]]); await W(p, 1800); const S0 = (await scans(p)).sort((a, b) => a.name < b.name ? -1 : 1);
   await menu(p, "plugins", "Registration", "Align scans…"); await W(p, 900);
-  check("the six are offered, by their times", (await p.locator(".scanpick .when").allTextContents()).join() === "14:05,14:20,14:41,15:02,15:30,16:10" && /^6 scans$/.test(await msg(p)), await msg(p));
+  check("the six are offered in the order they were taken, however they were opened", (await p.locator(".scanpick .when").allTextContents()).join() === "14:05,14:20,14:41,15:02,15:30,16:10" && /^6 scans$/.test(await msg(p)), await msg(p));
   await p.click("#formOk"); await p.locator('#w-res [data-anaact="open"]').waitFor({ timeout: 15000 }); await W(p, 800);
   const r = await result(p, "alignscans"), w = LS(S0.map(s => ({ nx: s.nx, ny: s.ny, xs: MA(s.x, s.nx), ys: MA(s.y, s.ny), z: s.z, noise: "rate", t: 0.01 })), { d: r.p.d, errors: true });
   check("each shift is the engine's", !r.err && w.D.every((q, k) => q ? near(r.c.dx.v[k], q.dx, 1e-9) && near(r.c.dy.v[k], q.dy, 1e-9) : r.c.dx.v[k] == null), JSON.stringify([r.err, r.c.dx.v]));

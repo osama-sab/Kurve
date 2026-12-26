@@ -150,7 +150,7 @@ command where Fiji files it.
   on the scale of the spot's height; the standard error of the height and of the position from the shot noise; a spot kept by how
   many of its errors high it is; the diameter to begin with read from the scan. No width: that is a fit's, and a fit needs a
   background it can describe (tried on the real scan below: the fit's flat background is wrong there, χ²/ν of 5 to 33).
-- **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration; worked out 26.12: [below](#f8b-plan)). <a id="f8b"></a> Scans of one
+- **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration; worked out 26.12: [below](#f8b-plan); **done 26.12**: [what came of it](#f8b-done)). <a id="f8b"></a> Scans of one
   place: each emitter followed by the shortest moves (TrackMate's linking), the drift from all of them with its error, the scans moved onto the first.
 - **F.8c Auto Local Threshold** (Image › Adjust). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
   Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
@@ -240,6 +240,35 @@ story on qudi files made for it, at three widths.
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.8b, 26.12** <a id="f8b-done"></a>: **Follow spots…** (Plugins › Tracking) and **Align scans…** (Plugins › Registration), as worked out above. The dialog
+lists the scans of the place in front, each with its time, ticked. Follow spots finds the spots of a size in each, lays the scans on each other as images, joins the
+spots so that their own moves are least in all, and opens Results: how fast the sample drifts, each scan's shift with its error, each spot's place, height and own move.
+Every scan is ringed, a spot with the same number in each; one that moves by itself is dashed and left out of the drift. *Plot the drift*, *Plot the heights*, and an aligned
+stack if asked for. Align scans is the first half alone, from the images, and opens the stack, its slices at their times.
+
+*A scan of another place.* The first version laid one on the others in 9 of 120 trials: two or three bright spots coincide at some shift, and the correlation is then high. A
+match now has to show more: either so many spots fall together that chance would hardly do it (each of the spots in what the two share, on one of the other's, with
+the odds of that area, for every way of laying one on another: under 2 %), or it is spread over the picture (the shared part cut into squares of one and a
+half diameters, their parts of the covariance as even as twelve equal ones). False ones rest on 3 to 11 such squares (up to 16 where
+25 faint spots crowd a scan), the real scans' on 12 to 47. After it: 1 of 240 with a dozen spots in each scan, 4 of 160 with 25 faint ones crowded into 7 µm; no true scan more is
+left out, and the six real scans agree as before. Scans with one spot each can be laid on each other always; the note says that nothing else tells it is the same.
+
+*Every emitter with a size typed* (*Spots about*, in *Fit and search*). Starting the old fit from the detector's places was not enough: on a real glow the fits spread over the glow,
+up to 3 µm wide. So with a size typed each spot is fitted by itself, on the cells within two of its FWHMs, over a background that may slope and curve there, its neighbours' light
+counted from their own fits, round after round. On glows twice as bright as the emitters all are found, their widths within 1 %, their errors honest; the search without a size finds
+none there. On the real glowing scan the bright emitter is 0.63 × 0.30 µm; on the published nanopillars 67 of 77 are counted, all 0.38 to 0.52 µm long.
+
+*Tabs that can be told apart.* Six scans of one day were six tabs reading *Confocal xy 2026…*. A name that begins like its neighbour's keeps its end in sight, in the tree too.
+
+*Checked.* The links against `scipy.optimize.linear_sum_assignment`, the drift against NumPy's least squares, the correlation shift by shift from its definition, the moved
+scans, all by `tools/ref/follow_fixtures.py` and at random; the fit on a glow by `tools/ref/glow_fixtures.py` (SciPy: within 5·10⁻⁸ of an error where spots are apart, 2.5·10⁻⁴
+where near). By simulation (`tools/img-test.mjs`): the drift's scatter is 0.92 to 1.08 of its error with spots that go dark, wander, move by themselves or lie on a glow; no
+wrong link in 6 188; the images' shifts 0.9 to 1.1. `tools/flows/follow.mjs` is the story, on qudi files made for it.
+
+*What it does not do.* What point 8 says. TrackMate and StackReg were not run beside it. The time is the file's: qudi writes when a scan was saved, not when each line was measured. Up to
+twelve scans every pair is compared, more than that each with the next five. The heights' columns are the first 30 spots'. *Spots about* is this window's and is not kept with the
+project; with it, a depth scan's spots that have a lobe beside them are counted as near each other.
 
 **F.8a, 25.12** <a id="f8a-done"></a>: **Plugins** on the image window after Analyze, its *Tracking* holding **Spots of a size…** (also Analyze ›
 Image and Data › Matrix). The diameter starts from the scan itself (the size at which its brightest spots answer strongest), the noise from the

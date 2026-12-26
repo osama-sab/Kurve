@@ -1444,6 +1444,20 @@ graph first, with the taskbar kept at the bottom of the screen.
   (`typed`; `p.mat`, `d`, `snr`, `hmin`, `noise`, `t`, `dark`; the section `sn`, `sd`, `shmed`, `snmed`, `sdens`; `report.spt` as Spots', so its overlay, `spxShow` and `spxPlot`); its form `#aLGm`, `#aLGd`, `#aLGs`, `#aLGh`,
   `#aLGn`, `#aLGt`, `#aLGk`, `#aLGmsg` the count; `lspStart(sid)`. The window's **Plugins** menu (`MX_MENUS`, `mxMenuItems(id, "plugins")`): Tracking › Spots of a size…. `tools/ref/qudi/real/` holds real scans with their licence and
   `SOURCES.md`. `tools/ref/detect_fixtures.py` → `fixtures/detect.json` (its `detect` the fuzzer's `detectSpots`); ref-test's `detectSpots.*`, `logResp.scipy`; img-test's *Spots of a size, on a glow*.
+  **The same spots from scan to scan** (FIJI_SPEC F.8b, the user's *Ok* of 26.12): in MAT, last, `layScans(L, {d, all, errors})` (each scan {nx, ny, xs, ys, z, noise, t} filtered by `logResp` at d, put on one grid
+  (`layOne`, `layAxis`, `layPut`), its values pressed towards ±1 above their noise (`layPress`); the masked correlation of every shift by FFT (`layPair`), kept by `LAY_P`, `LAY_BEST` and, so that a scan of another place is not laid on,
+  `LAY_Q` (the spots that coincide against chance) or `LAY_EVEN` (over how many pieces the covariance is spread); between the cells `layNear`, `layTop`; `layJoin` all pairs together; errors by the jackknife over pieces) →
+  `{D [{dx, dy, sx, sy, r, n} | null: fits nowhere], ref, P, …}` | `{fail, k?}`; `linkSpots(F, {r, gap})` (`assignMin`), `driftFit(Q, n, ref)` (Paule and Mandel's τ), `followSpots(L, {d, snr, hmin, dark, r, gap, common, min})` →
+  `{scans, tracks, tau, …}`, `scanMoved(M, dx, dy, X, Y, how)`. In ANA `ANA_KINDS.trackspots` and `alignscans` (both `heavy`, `reports`: Results opens when they are done), what they share `scanSet(ins, p)` (in the order of the times),
+  `scanTab`, `scanSum`, `scanSpeed`, `scansMoved` (the aligned stack: `mats` with `meta`, `zpos` by *Time*), `scanPM` (a value ± its error in one cell), `scanShort`; `report.trk {d, first, at {sheet id: [[number, x, y, off]]}, n}` the
+  rings and numbers `mxOverlay` draws. **An analysis's list of scans is `a.in.mats`** (sheet ids; inputs of `which` "l" with `at`, `noise`, `dwell`), known to `anaSig`, `anaStale`, `runAna`, the worker's job, `matFromAna`, `anaClean`. The page: `scanTime(s)`
+  (qudi's stamp in the file's name or header, else a date field), `scanName`, `scanCands(sid)`, `scanTicks(sid)`, `trkStart(sid)`; `ANA_FORMS.trackspots`, `.alignscans` (`aTKs_<sheet id>`, `[data-scall]`, `#aTKd`, `#aTKs`, `#aTKh`, `#aTKn`, `#aTKt`,
+  `#aTKo`, `#aTKr`, `#aTKg`, `#aTKm`, `#aTKc`, `#aTKmsg`; `scanWire`, `scanWhy`, `scanSmall`); `trkDrift`, `trkHeights`, `trkShow`. Plugins › Registration and Tracking. `tools/ref/follow_fixtures.py` → `fixtures/follow.json`; ref-test's `layScans.*`,
+  `linkSpots.links`, `followSpots.*`, `driftFit.*`, `scanMoved`; the fuzzer's too; img-test's *The same spots from scan to scan* and *Scans of one place from their images*.
+  **Every emitter with a size typed** (*Spots about*, `st.emz` {v, u}, this window's; `emSize(st, s)`, `emHow(st, s)`): `emitterFit`'s `o.size` [FWHM along X, along Y] takes `detectSpots`' places and `emitterLocal(M, at, o)`: each spot fitted by itself within two
+  FWHMs on a background of the second degree, its neighbours' light from their own fits, round after round; one with no fit stays where the detector has it. Without a size nothing changed. `tools/ref/glow_fixtures.py` → `fixtures/glow.json`; ref-test's
+  `emitterFit.glow*`; img-test's *Emitters of a size typed, on a glow*.
+  **Names that begin alike** (tabs, the tree): `nameEnds(names)`, `nameSpan(cls, name, ends)`: the end of each in a span of its own (`.two > .nm1, .nm2`), so it stays in sight.
   **The shift between two scans** (QUDI_SPEC Q.8): in MAT `regShift(A, B, {up, norm})` (on {nx, ny, z}: each less its mean, R = conj(F_A)·F_B
   by `fftAny` over rows and columns, or R/|R| for `norm:"phase"`; the inverse's largest magnitude the shift to a cell, past half the size
   negative; R's DFT on ceil(1.5·up) points 1/up apart about it in two products, NumPy's fftfreq signs; B(x) = A(x − s); `{sx, sy, ix, iy,
@@ -4905,6 +4919,8 @@ back; each fit of an area drawn by hand, the dialogs showing what they make as i
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
 `sizespots.mjs` spots of a size (FIJI_SPEC F.8a: a real qudi scan that glows, Plugins › Tracking, the size and the pixel time read, a size and a word refused, a height asked for, the rings, the positions plotted, a cell typed over
 followed and undone, a reload; the simulated NV scan's emitters where they were put; the dialog and the bar at 1024 and 390 px).
+`follow.mjs` the same spots from scan to scan (FIJI_SPEC F.8b: five scans of one place, their times, what is refused, twelve spots each with one number though one goes dark and one wanders off, the drift and the heights plotted, a cell typed over
+followed and undone, a reload, a scan deleted; aligned with a scan of another place among them, the stack in Z project; a glowing scan's emitters by their size; the dialogs at 1024 and 390 px).
 `unplaced.mjs` a qudi image whose file does not say where the scan was, opened alone and with its data file.
 `compare.mjs` two objectives compared (OBJECTIVE_SPEC §9: the NV scan beside a sharper, brighter one of the same place moved, the differences and their intervals, the same emitters one by one, each scan's own NA typed, an emitter left out in
 the other window followed, the copy, undo, a reload; another place, a scan whose µm are a quarter off, three scans in one book each with its own objective, a scan alone; depth scans; 1024 and 390 px).
@@ -6275,6 +6291,9 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   the gap, and it needed 245. The limit is 1000 rounds, and a fit that reaches it says it did not settle. A limit on rounds is
   set from the slowest case measured, not from the typical one.
 - **A disagreement is replayed before it is explained.** The random check crashed on a case where Kurve said there is no curve; a likely story (heights flat at every power) was true of other cases and not of this one. The same draw run again showed emitters far past saturation given up; measured on the app's own path a first repair cured one of three; the rounds looked at one by one showed the cause (a spot flat on top found as two, its second half taken off as a neighbour's light).
+- **Ask it for what is not there.** Laying scans on each other passed every simulation of scans that belong together. A scan of another place among them was joined in 9 of 120: at some shift two bright spots always meet, and the
+  correlation of two mostly empty pictures is then high. A method that finds the best match needs a test where there is none.
+- **A failure can move.** Told the emitters' size, the search found them on a glow at once, and the fits then spread over the glow, 3 µm wide. The slice had been planned as a change of the search. See where the result fails, not where the first step did.
 - **A reader tested on files one writes oneself reads one's own files.** qudi's files were written for the tests from qudi's source as it is now; the first files of somebody else had a header no version in qudi's history writes, and none was read. And a cause is looked up before it is written down: they were called an older qudi's for an hour.
 - **A method tested on made scans is tested on what was thought of.** Every emitter's finder was right on hundreds of simulated scans, all of them dark between the spots; the first real scan glowed. A real file is tried before a method is called done, and the simulations then take what it showed.
 - **Two implementations agreeing is not a reference.** The fixture's "Gander, Golub and Strebel's ellipse" had two of its eight
@@ -7319,6 +7338,10 @@ Then, 25.12, the user's request: *Fiji plugins, take example files for qudi scan
 from scan to scan, Auto Local Threshold, Coloc 2; written from the published methods, as the plugins are GPL. The first real scan found (Apache-2.0, kept in `tools/ref/qudi/real/`) glows by itself: the emitter table, tested only on dark fields, finds one emitter
 6 µm wide there. On published nanopillars with NV centres (CC BY 4.0, a piece kept) both find the array. Six qudi scans of one NV structure (published with no licence, so not kept) then showed that the files of another version of qudi were not read at all (put right 26.12) and that the structure moves by 2 µm between scans, F.8b's case. F.8a done the same day; reading its peak by a parabola, as is usual, was up to 0.07 of a cell off, so it is read between the cells. `tools/flows/sizespots.mjs` the story.
 
+Then, 26.12, the user's *Ok* to following the same NV spots from scan to scan: F.8b (FIJI_SPEC). *Follow spots…* and *Align scans…* in the Plugins menu, tried first on the six real scans, where the sample had moved by more than its spots are
+apart. Asked for the wrong thing on purpose, a scan of another place, the first version joined it one time in thirteen; and a size typed for scans that glow needed another fit, not only another search. `tools/flows/follow.mjs` the story. Next, on the
+user's word: Auto Local Threshold, Coloc 2.
+
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
@@ -7877,6 +7900,8 @@ tree and dragged threw (a drag that starts on text; the random user, once it had
   (not kept in colour); a formula reads x, y, i, j, constants and other matrices of the same size, cell by cell (no
   neighbours, no sums over a row); a matrix's graph draws it alone (no curves beside it, no readers, no cuts of it as a
   map of a series has), and the matrix window has no History box, no hidden or sized rows and columns, no fill
+- Follow spots and Align scans (F.8b): shifts only (no turn, no stretch, no drift within one scan); no splitting or merging of tracks; a scan of another place crowded with faint spots is laid on the others about one time in forty; scans with one spot each can always be laid on each other
+  (said); the time is the file's, when it was saved; past twelve scans each is compared with the next five; the heights' columns are the first 30 spots'; *Spots about* is the window's until the page is loaded again, and a pair closer than 0.8 FWHM is one emitter there unless both read as the usual shape
 - Spots of a size (F.8a): one size at a time, places and heights only (no width: a fit's flat background is wrong on a glow); TrackMate itself was never run beside it; the objective test's *Every emitter* and Spots still take the
   background as flat and dark, and on a glowing scan the first finds the glow (one emitter 6 µm wide on the real scan) and can take a minute
 - Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
