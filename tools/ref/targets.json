@@ -84,6 +84,33 @@
  "logResp.scipy": {
   "tol": 1e-3
  },
+ "localLevel.mean": {
+  "tol": 1e-13
+ },
+ "localLevel.median": {
+  "tol": 0
+ },
+ "localLevel.midgrey": {
+  "tol": 0
+ },
+ "localLevel.niblack": {
+  "tol": 1e-12
+ },
+ "localLevel.bernsen": {
+  "tol": 0
+ },
+ "localLevel.sauvola": {
+  "tol": 1e-12
+ },
+ "localLevel.phansalkar": {
+  "tol": 1e-12
+ },
+ "localLevel.otsu": {
+  "tol": 0
+ },
+ "localThreshold.mask": {
+  "tol": 0
+ },
  "layScans.shift": {
   "tol": 1e-7
  },

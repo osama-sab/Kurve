@@ -433,6 +433,14 @@ if (fixtures.detect) {
   for (const c of F.truth) { const r = DS(c.m, c.o); let e = r.spots && r.spots.length === c.want.length ? 0 : Infinity; for (const w of c.want) { const s = (r.spots || []).slice().sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; if (s) e = Math.max(e, Math.abs(s.x - w.x), Math.abs(s.y - w.y), Math.abs(s.h / w.A - 1)); } note("detectSpots.truth", e, `${c.name} (cells, and the height's share)`); }
   for (const c of F.laplace) { const R = LR(Float64Array.from(c.z), c.nx, c.ny, c.s, c.s).R, top = Math.max(...c.want.map(Math.abs)); note("logResp.scipy", Math.max(...c.want.map((v, i) => Math.abs(v - R[i]))) / top, `σ ${c.s} cells, against its largest answer`); }
 }
+/* ---- A local threshold (FIJI_SPEC F.8c): each rule's level for every cell, against the scan's range, and the mask with its areas, against the published rules
+   written again cell by cell (tools/ref/local_fixtures.py: long doubles, exact fractions for Otsu, scipy.ndimage) ---- */
+if (fixtures.local) {
+  const LT = get("localThreshold"), F = fixtures.local;
+  for (const c of F.cases) { const r = LT(F.scans[c.m], c.o), w = c.want; if (r.fail) { refBad.push(`localThreshold ${c.name}: ${r.fail}`); continue; }
+    let e = 0, d = 0; w.T.forEach((t, i) => { const g = r.T[i]; e = Math.max(e, t == null ? (Number.isNaN(g) ? 0 : Infinity) : Number.isFinite(t) ? Math.abs(g - t) / (w.rg || 1) : g === t ? 0 : Infinity); if (r.mask[i] !== w.mask[i]) d++; });
+    note(`localLevel.${c.o.rule}`, e, `${c.name} (against the scan's range)`); note("localThreshold.mask", d + Math.abs(r.areas - w.areas) + Math.abs(r.small - w.small) + Math.abs(r.inside - w.inside), `${c.name}: ${d} cells, ${r.areas} areas against ${w.areas}`); }
+}
 /* ---- The same spots from scan to scan (FIJI_SPEC F.8b): layScans, linkSpots, driftFit, followSpots and scanMoved against the same definitions in NumPy and
    SciPy (tools/ref/follow_fixtures.py: every shift tried one by one, linear_sum_assignment, lstsq) ---- */
 if (fixtures.follow) {

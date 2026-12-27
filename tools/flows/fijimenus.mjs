@@ -71,7 +71,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   await openPath(p, bid, "process", ["Filters"]); const flt = (await labelsNow(p)).map(x => x.l); await shut(p);
   check("Process › Filters in Fiji's order: Convolve, Gaussian blur, Median, Mean, Minimum, Maximum, Unsharp mask, Variance, Top hat", flt.join("|") === "Convolve…|Gaussian blur…|Median…|Mean…|Minimum…|Maximum…|Unsharp mask…|Variance…|Top hat…", flt.join("|"));
   await openPath(p, bid, "image", ["Adjust"]); const adj = (await labelsNow(p)).map(x => x.l); await shut(p);
-  check("Image › Adjust: Brightness/Contrast…, Threshold…, Size…, Canvas size…", adj.join("|") === "Brightness/Contrast…|Threshold…|Size…|Canvas size…", adj.join("|"));
+  check("Image › Adjust: Brightness/Contrast…, Threshold…, Local threshold…, Size…, Canvas size…", adj.join("|") === "Brightness/Contrast…|Threshold…|Local threshold…|Size…|Canvas size…", adj.join("|"));
   await openPath(p, bid, "image", ["Transform"]); const trf = (await labelsNow(p)).map(x => x.l); await shut(p);
   check("Image › Transform in Fiji's order: the flips, the quarter turns, Rotate…, Translate…, Bin…, Image to results", trf.slice(0, 8).join("|") === "Flip horizontally|Flip vertically|Rotate 90 degrees right|Rotate 90 degrees left|Rotate…|Translate…|Bin…|Image to results", trf.join("|"));
 

@@ -1150,6 +1150,40 @@ def detect_post(c, out):
                 if q > e: e, at = q, k
     return e, f"{at} {e:.2e} of its error"
 POST["detectSpots"] = detect_post
+# A local threshold (FIJI_SPEC F.8c), against tools/ref/local_fixtures.py: every rule with its settings at random on scans of counts, rates or real numbers, cells of either
+# shape and direction, empty ones, flat parts: the levels against the scan's range, the mask cell by cell, its areas.
+@gen("localThreshold", 1e-11, 0.25)
+def _():
+    import local_fixtures as LFX
+    d0 = float(lognum(-2, 2)); dx, dy = d0 * (-1 if rng.random() < 0.3 else 1), d0 * float(rng.uniform(0.6, 1.6)); nx, ny = int(rng.integers(5, 24)), int(rng.integers(5, 24)); kind = str(rng.choice(["counts", "rate", "real"])); t = 0.01 if kind == "rate" else 1.0; bg = float(lognum(0, 3)) / t
+    S = [dict(x=dx * float(rng.uniform(0, nx - 1)), y=dy * float(rng.uniform(0, ny - 1)), A=bg * float(lognum(-1, 1.5)), w=d0 * float(rng.uniform(2, 6))) for _ in range(int(rng.integers(0, 5)))]
+    m = LFX.scene(rng, nx, ny, dx, dy, S, bg, bg * float(rng.uniform(0, 3)), t=t, holes=int(rng.integers(0, 10)) if rng.random() < 0.4 else 0, whole=kind != "real")
+    if rng.random() < 0.15: c = m["z"][0] or 0.0; m["z"] = [c if i % nx < nx // 2 and v is not None else v for i, v in enumerate(m["z"])]
+    o = dict(rule=str(rng.choice(LFX.RULES)), dark=bool(rng.random() < 0.3), min=int(rng.integers(1, 5)))
+    if rng.random() < 0.3: o["rc"] = float(rng.integers(1, 9)) if rng.random() < 0.5 else float(rng.uniform(1, 9))
+    else: o["r"] = float(rng.uniform(1.7, 9)) * d0
+    if rng.random() < 0.4: o["k"] = float(rng.uniform(0, 1))
+    if rng.random() < 0.3: o["R"] = float(rng.uniform(0.1, 1))
+    if rng.random() < 0.4: o["con"] = float(rng.uniform(0, 0.6))
+    if rng.random() < 0.7:
+        if kind != "real" and rng.random() < 0.7: o.update(by=float(rng.integers(1, 5)), byn=True, noise=kind, t=t)
+        elif nx > 4 and rng.random() < 0.5: o.update(by=float(rng.uniform(0.5, 4)), byn=True, noise="scatter")
+        else: o["by"] = bg * float(rng.uniform(0, 1))
+    # a scan with no scatter to tell its noise from is asked for nothing past the level
+    if o.get("noise") == "scatter" and (len([v for v in m["z"] if v is not None]) < 30 or min(nx, ny) < 6 or not LFX.scatters(m)): o.pop("by")
+    return [m, o], LFX.threshold(m, o), "localThreshold"
+def local_post(c, out):
+    if not isinstance(out, dict) or out.get("T") is None: return float("inf"), f"no answer: {str(out)[:90]}"
+    w, e = c["want"], 0.0
+    for a, b in zip(w["T"], out["T"]):
+        if a is None or isinstance(a, str) or isinstance(b, str) or b is None:
+            if (a if a is not None else "NaN") != (b if b is not None else "NaN"): return float("inf"), f"level {b} against {a}"
+            continue
+        e = max(e, abs(a - b) / (w["rg"] or 1))
+    n = sum(p != q for p, q in zip(w["mask"], out["mask"]))
+    if n or out["areas"] != w["areas"] or out["small"] != w["small"]: return float("inf"), f"{n} cells of the mask, {out['areas']} areas against {w['areas']}"
+    return e, f"levels {e:.2e} of the range"
+POST["localThreshold"] = local_post
 # The same spots from scan to scan (FIJI_SPEC F.8b), against tools/ref/follow_fixtures.py: links against scipy's linear_sum_assignment on Jaqaman's whole matrix, the
 # drift against lstsq on the design written out, scans of random grids laid on each other with every shift tried one by one, a scan moved.
 @gen("linkSpots", 0)

@@ -118,7 +118,9 @@ fwhm | Objective test, Profile across a width, Profile with errors
 resolution of the objective | Objective test
 fit spots | Spots, Fit spots
 trackmate | Spots of a size, Detect spots
-drift | Shift between scans, Scan shift
+drift | Shift between scans, Scan shift, Follow spots
+adaptive threshold | Local threshold
+uneven background | Local threshold, Subtract background, Detect spots
 saturation power | Objective test
 shot noise | Measure with errors, Profile with errors, Measure a region, Profile across a width, Spots, Objective test, Fit spots
 invert | Invert, Inverted, Invert table
