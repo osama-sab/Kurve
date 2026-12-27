@@ -152,7 +152,7 @@ command where Fiji files it.
   background it can describe (tried on the real scan below: the fit's flat background is wrong there, χ²/ν of 5 to 33).
 - **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration; worked out 26.12: [below](#f8b-plan); **done 26.12**: [what came of it](#f8b-done)). <a id="f8b"></a> Scans of one
   place: each emitter followed by the shortest moves (TrackMate's linking), the drift from all of them with its error, the scans moved onto the first.
-- **F.8c Auto Local Threshold** (Image › Adjust; worked out 27.12: [below](#f8c-plan)). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
+- **F.8c Auto Local Threshold** (Image › Adjust; worked out 27.12: [below](#f8c-plan); **done 27.12**: [what came of it](#f8c-done)). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
   Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
   Particles.
 - **F.8d Coloc 2** (Analyze › Colocalization). <a id="f8d"></a> Two channels of a book over a region: Pearson's r, Manders' coefficients,
@@ -242,7 +242,7 @@ loses the dim emitters. A local threshold gives each cell a level of its own, fr
 
 *What the plugin does, and what is wrong with it for a scan.* Its nine rules work on an 8-bit picture and ask only "brighter than what is usual here?" On a dark
 background with shot noise half of all cells are. Tried before planning, on simulated fields (18 emitters of 30 to 300 counts at least 1.6 FWHM apart, on a glow of 5 to 120
-counts a cell; 12 fields each):
+counts a cell; 12 fields each; areas of four cells or more):
 
 | | emitters found alone | false areas a scan |
 |---|---|---|
@@ -275,6 +275,24 @@ brute force), and at random; the simulation above kept as a test; a story on the
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.8c, 27.12** <a id="f8c-done"></a>: **Local threshold…** (Image › Adjust, and *Local…* beside the one level's settings), as worked out above. The dialog stands beside the image and nothing is dimmed:
+the rule chosen is in red on the scan at its full size, the eight rules as small pictures of the part of the scan about its brightest cell. The mask is a matrix of its own
+that follows the scan.
+
+*A smallest area, added while building.* At 3 times the noise one or two cells in a thousand are still marked, each alone: the NV scan's thirteen emitters came as 19 areas. Areas of fewer
+cells than about a third of a spot are left out (2 cells there, 11 areas, the two emitters 0.3 µm apart sharing one and two touching another; 8 specks left out, and said).
+
+*Values from.* Analyze particles on a mask gave every area the value 255, as ImageJ does unless *Redirect to* was set in another dialog first. It is in its own dialog now; for a local threshold's mask
+it is the scan to begin with, and the areas are outlined and numbered on the scan too.
+
+*Checked.* Every level against the published rule written again cell by cell (`tools/ref/local_fixtures.py`: long doubles, exact fractions for Otsu, `scipy.ndimage`): the mean, median, mid-grey, Bernsen and
+Otsu to the last digit or two, the others within 4·10⁻¹⁵ of the scan's range, and no cell of any mask otherwise, 300 more at random. That found a spread lost to rounding where a circle hardly varies (it is
+worked out from the cells there). By simulation (`tools/img-test.mjs`): 94 % of emitters each in an area of its own with 0.3 false areas a scan, the rule as published 76 % with 32, one level 44 % with 23. A thousand cells
+square take 0.3 s with the mean, 17 s in the worker with Otsu's and a radius of 15. `tools/flows/localthr.mjs` is the story, on the NV scan and on the real one that glows.
+
+*What it does not do.* No position or width: a mask is what is bright, not where an emitter is. Beside a very bright spot the level is raised and a faint one there can be lost. Edges that glow (the real scan's
+structure) are bright for their surroundings too, and are marked. The plugin itself was not run beside it; it works on an 8-bit picture, so its cells will differ where 256 greys do.
 
 **F.8b, 26.12** <a id="f8b-done"></a>: **Follow spots…** (Plugins › Tracking) and **Align scans…** (Plugins › Registration), as worked out above. The dialog
 lists the scans of the place in front, each with its time, ticked. Follow spots finds the spots of a size in each, lays the scans on each other as images, joins the

@@ -56,7 +56,9 @@ await page("The NV scan: rules seen side by side, the mask, its areas measured w
   check("each area's mean is the scan's under it, in c/s, not the mask's 255", got && got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) < 1e-6 * want[i]) && /\(c\/s\)$/.test(Q.c.mean.n), J([got, want]));
   check("…and its method names both, ImageJ's redirect among its words", /those of Dev1Ctr0 under the same cells/.test(Q.method) && /redirect=\[Dev1Ctr0\]/.test(Q.method), Q.method.slice(0, 200));
   // followed: cells of the scan typed over
-  await p.locator(".tk", { hasText: "Confocal xy" }).first().click(); await W(p, 500); const w = p.locator(".win.mxwin:visible").last(); await w.locator('[data-mxv="cells"]').click(); await W(p, 300);
+  await p.locator(".tk", { hasText: "Confocal xy" }).first().click(); await W(p, 500); const w = p.locator(".win.mxwin:visible").last();
+  const cyan = await read(p, () => { const b = [...document.querySelectorAll(".mxwin .mximg")].filter(q => q.getClientRects().length).pop(), c = b.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 60 && d[i + 1] > 200 && d[i + 2] > 200) n++; return n; });
+  check("the areas are outlined and numbered on the scan too, where their values are from", cyan > 500, cyan); await w.locator('[data-mxv="cells"]').click(); await W(p, 300);
   await p.keyboard.press("Control+Home"); await p.keyboard.type("99999"); await p.keyboard.press("Enter"); await W(p, 300); await p.keyboard.type("99999"); await p.keyboard.press("Enter"); await W(p, 1200);
   B = await books(p); check("two cells of the scan typed over: the mask is worked out again, an area more", !same(B[1].s[0].z, W0.m) && same(B[1].s[0].z, byMean(B[0].s[0], 0.6, 3, 0.01, 2).m), B[1].s[0].z.filter((v, i) => v !== W0.m[i]).length);
   Q = await parts(p); check("…and the areas' values with it", Q.c.max.v.length === want.length + 1 && Math.max(...Q.c.max.v) === 99999, J([Q.c.max.v.length, Math.max(...Q.c.max.v)]));

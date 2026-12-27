@@ -3444,3 +3444,13 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A graph each.** A row's axis is x, a column's is y. On one graph one of them would be titled wrongly.
 - **The noise goes with the counts.** Kurve knows it from the file; a person would have to work it out again for every fit.
 - **A small graph answers a right-click** as a large one does, with what its panel's buttons do.
+
+### 2026-12-27: a local threshold (FIJI_SPEC F.8c)
+
+- **Rules are chosen by looking.** *Niblack* and *Phansalkar* say nothing to most people, and their formulas little. Eight pictures of one's own scan with what each marks do. Fiji's *Try all* makes
+  such a sheet as a result; here it is the list itself.
+- **On the image, not in the dialog.** The rule chosen is in red on the scan at its full size, the dialog beside it, nothing dimmed. A picture in the dialog would show less than what is already on the screen.
+- **As published is a setting, not the start.** The rules as they are mark a third to a half of a dark scan. Someone who opens the dialog should see their emitters; 0 gives the published rule.
+- **How far past, in the noise.** *3 times the noise* means the same on every scan; *2000 c/s* does not. The unit is one list away for whoever thinks in it.
+- **Specks are left out and counted.** *11 areas; 8 smaller left out* says what was done; 11 alone would hide it, 19 would mislead.
+- **A way over where one gets stuck.** *Local…* stands among the one level's buttons, as that is where one finds that a single level will not do.
