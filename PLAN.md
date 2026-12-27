@@ -48,7 +48,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 27.12
 
-- **A line scan taken out as a graph** (your question). The objective test's lines and a drawn line's profile (K) already could be; the X–Y lines' row and column could only be copied as text. Now *Plot it* stands beside each small graph (K for both, or a right-click on it): the line becomes an ordinary graph, with the counts' noise as error bars, to fit, search for peaks and compare. [Read](ux/spec/IMAGE_SPEC.md#lines-out) · [Read (the reasons)](DESIGN.md#2026-12-27-a-line-scan-taken-out-image_spec-i8-13)
+- **Local threshold, worked out** (your *Yes*). Each cell held against the cells about it, for spots on an uneven glow. Fiji's rules as they are mark up to half of a dark scan; asking for 3 times the shot noise as well finds 95 % of simulated emitters with 0.2 false ones a scan, where one level for the whole scan finds 46 %. The rules are chosen from pictures of your own scan. [Read](ux/spec/FIJI_SPEC.md#f8c-plan)
+- **A line scan taken out as a graph** (your question). The objective test's lines and a drawn line's profile (K) already could be; the X–Y lines' row and column could only be copied as text. Now *Plot it* stands beside each small graph (K for both, or a right-click on it): the line becomes an ordinary graph, with the counts' noise as error bars, to fit, search for peaks and compare. [Read](ux/spec/IMAGE_SPEC.md#lines-out) · [Read (the reasons)](DESIGN.md#2026-12-27-a-line-scan-taken-out-image_spec-i8-13) · [Diff](https://github.com/osama-sab/Kurve/commit/dc354e7)
 
 ### 26.12
 

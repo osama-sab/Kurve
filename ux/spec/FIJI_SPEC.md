@@ -152,7 +152,7 @@ command where Fiji files it.
   background it can describe (tried on the real scan below: the fit's flat background is wrong there, χ²/ν of 5 to 33).
 - **F.8b The same spots from scan to scan** (Plugins › Tracking and Registration; worked out 26.12: [below](#f8b-plan); **done 26.12**: [what came of it](#f8b-done)). <a id="f8b"></a> Scans of one
   place: each emitter followed by the shortest moves (TrackMate's linking), the drift from all of them with its error, the scans moved onto the first.
-- **F.8c Auto Local Threshold** (Image › Adjust). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
+- **F.8c Auto Local Threshold** (Image › Adjust; worked out 27.12: [below](#f8c-plan)). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
   Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
   Particles.
 - **F.8d Coloc 2** (Analyze › Colocalization). <a id="f8d"></a> Two channels of a book over a region: Pearson's r, Manders' coefficients,
@@ -234,6 +234,41 @@ spots are followed after that.
 worked out shift by shift, on made scans and at random; by simulation, the drift's error against its spread, the share of wrong links, a spot
 that goes out and comes back, one that wanders off, scans of different ranges, scans of different places refused; the six real scans, here only; a
 story on qudi files made for it, at three widths.
+
+### F.8c, worked out (27.12) <a id="f8c-plan"></a>
+
+*What it is for.* One level for a whole scan (Image › Adjust › Threshold) fails when the scan glows unevenly: set for the dark side it takes in the glow, set for the glow it
+loses the dim emitters. A local threshold gives each cell a level of its own, from the cells about it.
+
+*What the plugin does, and what is wrong with it for a scan.* Its nine rules work on an 8-bit picture and ask only "brighter than what is usual here?" On a dark
+background with shot noise half of all cells are. Tried before planning, on simulated fields (18 emitters of 30 to 300 counts at least 1.6 FWHM apart, on a glow of 5 to 120
+counts a cell; 12 fields each):
+
+| | emitters found alone | false areas a scan |
+|---|---|---|
+| one level, Otsu's or Default | 46 % | 2 |
+| Mean, as published | 71 % | 42 |
+| Niblack, as published | 94 % | 83 |
+| Mean, and brighter by 3 times the shot noise | 95 % | 0.2 |
+| Niblack, the same | 94 % | 0.3 |
+
+*What it will be.*
+
+1. **Image › Adjust › Local threshold…**, where Fiji has Auto Local Threshold; also a button in the Threshold panel, where one is when one level does not do.
+2. **Eight rules**: Mean, Median, Mid-grey, Niblack, Bernsen, Sauvola, Phansalkar, Otsu, as published, on the values themselves and not on 256 greys. The plugin's ninth, Contrast (nearer to
+   the greatest or the least value about it), is Mid-grey with nothing added. Sauvola's and Phansalkar's were made for dark print on a light page, so for bright
+   objects the scan is turned over first.
+3. **Brighter by**: how far past its level a cell must be, in times the shot noise at that level (Kurve knows the pixel time) or in the scan's unit (the plugin's parameter C). 3 times to begin
+   with; 0 is the rule as published.
+4. **The radius** in µm, one and a half times the size of the scan's spots to begin with (best in the simulation from 1 to 2), 15 cells where no size can be read.
+   The cells whose centres lie within it; past the scan's edge nothing is made up; empty cells are left out.
+5. **The rules side by side**: eight small pictures of the scan with what each marks in red, to choose from (Fiji's *Try all*); the one chosen is in red on the image itself while
+   the dialog is open.
+6. **The result is a mask that follows the scan** (decision 4), for Process › Binary (Watershed parts spots that touch) and Analyze particles, which then takes its **values from**
+   the scan, not from the mask (ImageJ's *Redirect to*, now in the dialog).
+
+*How it is checked.* Every rule against NumPy and SciPy written from the definitions with the same circle (min, max, median and mean by `scipy.ndimage` with that footprint; Otsu by
+brute force), and at random; the simulation above kept as a test; a story on the NV scan and on the real scan that glows.
 
 ## 5. The order <a id="5-order"></a>
 
