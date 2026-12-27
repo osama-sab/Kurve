@@ -46,6 +46,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Changes, newest first
 
+### 27.12
+
+- **A line scan taken out as a graph** (your question). The objective test's lines and a drawn line's profile (K) already could be; the X–Y lines' row and column could only be copied as text. Now *Plot it* stands beside each small graph (K for both, or a right-click on it): the line becomes an ordinary graph, with the counts' noise as error bars, to fit, search for peaks and compare. [Read](ux/spec/IMAGE_SPEC.md#lines-out) · [Read (the reasons)](DESIGN.md#2026-12-27-a-line-scan-taken-out-image_spec-i8-13)
+
 ### 26.12
 
 - **The same NV spots followed from scan to scan.** *Plugins › Tracking › Follow spots…* gives each bright spot one number in every scan of a place, though it may go dark for a scan, and says how far and how fast the sample drifted, with errors; the spots are ringed with their numbers on every scan, the drift and each spot's brightness plotted. *Plugins › Registration › Align scans…* moves the scans onto the first one and makes a stack of them. A scan of another place is left apart. *Every emitter* takes a spot size for scans that glow, and tabs of scans from one day show the end of their names. [Read](ux/spec/FIJI_SPEC.md#f8b-done) · [Read (the reasons)](DESIGN.md#2026-12-26-the-same-spots-from-scan-to-scan-fiji_spec-f8b) · [Diff](https://github.com/osama-sab/Kurve/commit/6479266)

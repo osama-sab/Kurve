@@ -203,7 +203,16 @@ Decisions:
     where they cross and drawing the row and the column they lie on as profiles. Neither changes the matrix; what they hold is the
     session's, per book (a point kept is the book's, one undo step).
 
-**Checks**: `matClimb` and `matCut` in MAT (fit-test); `tools/flows/scan.mjs` (a qudi xy scan and a depth scan, their axes titled
+13. **A line scan is taken out where it is seen** <a id="lines-out"></a> (27.12, the user: *"make sure that I can take out the line scan graph to
+    analyse the data as a graph in kurve itself"*). The objective test's lines and a profile (K) could be; the X–Y lines' row and column could
+    only be copied as text. Each now has *Plot it* beside its graph, K takes out every line shown, and a right-click on any of these
+    small graphs (the objective test's too) has *Plot it* and *Copy*. Each line is a graph of its own, as a row and a column have
+    different axes; the two are together on one sheet. With the values goes their shot noise, where the file says how long a cell took
+    or the values are counts, so a fit can weigh them. A copy that does not follow the scan, as everything taken out of one (the
+    user's answer 4 to OBJECTIVE_SPEC); one undo step.
+
+**Checks**: `matClimb` and `matCut` in MAT (fit-test); `tools/flows/linescans.mjs` (13: the row taken out, equal to the file's, fitted to the
+emitter as it was made, its peaks found; K and undo; the scan changed; the map; a right-click; the objective test's and a drawn line; 390 px); `tools/flows/scan.mjs` (a qudi xy scan and a depth scan, their axes titled
 from the files, an emitter found by the X–Y lines typed from a spot's position and by the Reader climbing to its top, kept, undone,
 the map graph's Reader and lines, a reload, 390 px); `tools/review-drive.mjs` 08.12.
 

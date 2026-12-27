@@ -2206,7 +2206,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `g[data-axis="x|y"]`, `text[data-axt]`, `path[data-prof]`, `data-x0/x1/u0/u1/w`), `scanReadDrag(e, ctx)` (a press or a drag along a profile moves the other
   line), `axTitled(svg, xt, yt)` (axis titles on an objective test chart), `svgSup(str)`, `scanReadFind`, `scanReadLine`,
   `scanReadTop` (`matClimb` with k = 1), `scanReadKeep`, `scanReadText`, `scanReadEvent(e, o, root)`; o is `{s, chans, tool, pre, cell,
-  setCell, step, xh, setXh, stepXh, keep, hint, hintNow, done}`. Keys on the image with either tool: the arrows (a cell, Shift ten), Esc
+  setCell, step, xh, setXh, stepXh, keep, hint, hintNow, done}`; `scanLinePlot(o, which)` (27.12: *Plot it* beside each profile, `[data-srplot="h|v"]`, K every line shown: a sheet and a graph a line, with the shot noise `noiseStart` allows; a copy, one undo step), `panelChartMenu(e, plot, copy)` a right-click on a panel's small graph (`.srspark`, `.obchart`). Keys on the image with either tool: the arrows (a cell, Shift ten), Esc
   (the Rectangle), T (Keep it); a double click does not fit. **The map graph**: `rdCell`, `rdMatCtx`, `rdMatStep`, `rdMatIntoView`;
   `S.rdr {key, mat, r, c}`, `S.rdHover {mat, r, c}`, `S.rdMatHint`; `drawReaders`, `xhState`, `rdUnits` (the matrix's), `renderRdCard`
   (`card.dataset.mat`), `wireRdCard`, `rdText`, the plot's hover and click and `graphKey`'s arrows know `g.mat`. `renderTop`'s graph
@@ -4919,6 +4919,7 @@ back; each fit of an area drawn by hand, the dialogs showing what they make as i
 by its properties, line to area and back and profiled, a threshold's cells kept, named and reloaded; the dialogs at 1024 and 390 px).
 `sizespots.mjs` spots of a size (FIJI_SPEC F.8a: a real qudi scan that glows, Plugins › Tracking, the size and the pixel time read, a size and a word refused, a height asked for, the rings, the positions plotted, a cell typed over
 followed and undone, a reload; the simulated NV scan's emitters where they were put; the dialog and the bar at 1024 and 390 px).
+`linescans.mjs` a line scan taken out and analysed (IMAGE_SPEC I.8, 13: the X–Y lines' row and column, K, undo, the scan changed, the map, a right-click, the objective test's and a drawn line, each fitted; 390 px).
 `follow.mjs` the same spots from scan to scan (FIJI_SPEC F.8b: five scans of one place, their times, what is refused, twelve spots each with one number though one goes dark and one wanders off, the drift and the heights plotted, a cell typed over
 followed and undone, a reload, a scan deleted; aligned with a scan of another place among them, the stack in Z project; a glowing scan's emitters by their size; the dialogs at 1024 and 390 px).
 `unplaced.mjs` a qudi image whose file does not say where the scan was, opened alone and with its data file.

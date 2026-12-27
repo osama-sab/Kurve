@@ -3436,3 +3436,11 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A size where the search is blind.** On a glow, *Every emitter* found one emitter 6 µm wide. *Spots about* is one field, empty for everyone else, and it changes the
   background each spot is fitted on as well as where the search looks: the size alone had moved the failure from the search to the fit.
 - **Names cut where they are alike.** Six tabs read *Confocal xy 2026…*. The end of a name is what tells scans of one day apart, so it stays in sight and the middle goes.
+
+### 2026-12-27: a line scan taken out (IMAGE_SPEC I.8, 13)
+
+- **The button stands beside the graph it takes out.** Two profiles, two buttons: no list of which, and no doubt what will come. One *Plot it* under both would have
+  needed a figure or a question.
+- **A graph each.** A row's axis is x, a column's is y. On one graph one of them would be titled wrongly.
+- **The noise goes with the counts.** Kurve knows it from the file; a person would have to work it out again for every fit.
+- **A small graph answers a right-click** as a large one does, with what its panel's buttons do.
