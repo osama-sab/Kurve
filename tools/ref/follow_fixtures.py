@@ -126,12 +126,12 @@ def moved(M, dx, dy, X, Y, how):
     def w(p, n):
         if how == "none": j = math.floor(p + 0.5); return np.eye(n)[j] if 0 <= j < n else None
         if p < -1e-6 or p > n - 1 + 1e-6: return None
-        p = min(max(p, 0.0), n - 1.0); j = min(n - 2, math.floor(p)); i = np.arange(n)
+        p = min(max(p, 0.0), n - 1.0); p = float(round(p)) if abs(p - round(p)) < 1e-9 else p; j = min(n - 2, math.floor(p)); i = np.arange(n)   # on a cell to 1e-9 is on it
         return keys(i - p) if how == "bicubic" and 1 <= j <= n - 3 else np.maximum(0, 1 - abs(i - p))
     for r, b in enumerate(w(p, ny) for p in py):
         for c, a in enumerate(w(p, nx) for p in px):
             if a is None or b is None: continue
-            e = np.outer(b, a); k = abs(e) > 1e-9; out[r, c] = (e[k] * Z[k]).sum()
+            e = np.outer(b, a); k = e != 0; out[r, c] = (e[k] * Z[k]).sum()
     if how == "bilinear":   # the same by scipy where every cell has a value
         if np.isfinite(Z).all(): g = nd.map_coordinates(Z, np.meshgrid(py, px, indexing="ij"), order=1, mode="constant", cval=np.nan); assert np.nanmax(abs(g - out)[1:-1, 1:-1]) < 1e-9 * abs(Z).max()
     return [None if q != q else float(q) for q in out.ravel()]
