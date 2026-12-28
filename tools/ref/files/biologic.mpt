@@ -1,0 +1,83 @@
+EC-Lab ASCII FILE
+Nb header lines : 71                          
+
+Cyclic Voltammetry Advanced
+
+Run on channel : 1 (SN 5836)
+User : 
+Electrode connection : standard
+Ewe ctrl range : min = -10.00 V, max = 10.00 V
+Ewe,I filtering : <None>
+Safety Limits :
+	Do not start on E overload
+Channel : Floating
+Acquisition started on : 07/19/2022 10:15:42
+Saved on :
+	File : 2022-07-19 10_02_32 AIO_HER_OER_2021bW2D3_01_01_CVA_DUSB0_C01.mpr
+	Directory : C:\Users\Spectro Inlets Lab_1\Dropbox (Spectro Inlets)\Development\Data\Quantification Application Note\2022-07-19 10_02_32 AIO_HER_OER_2021bW2D3\
+	Host : 192.168.1.105
+Device : SP-200 (SN 0763)
+Address : USB
+EC-Lab for windows v11.27 (software)
+Internet server v11.25 (firmware)
+Command interpretor v11.27 (firmware)
+Electrode material : 
+Initial state : 
+Electrolyte : 
+Comments : 
+Cable : standard
+Electrode surface area : 0.001 cm²
+Characteristic mass : 0.001 g
+Equivalent Weight : 0.000 g/eq.
+Density : 0.000 g/cm3
+Record Ece
+Cycle Definition : Charge/Discharge alternance
+Ei (V)              0.000               
+vs.                 Eoc                 
+ti (h:m:s)          0:00:10.0000        
+dti (s)             1.0000              
+dE/dt               20.000              
+dE/dt unit          mV/s                
+E1 (V)              1.700               
+vs.                 Ref                 
+t1 (h:m:s)          0:00:0.0000         
+dt1 (s)             0.1000              
+Step percent        80                  
+N                   20                  
+E range min (V)     -10.000             
+E range max (V)     10.000              
+I Range             100 µA              
+I Range min         Unset               
+I Range max         Unset               
+I Range init        Unset               
+Bandwidth           1                   
+E2 (V)              0.010               
+vs.                 Ref                 
+t2 (h:m:s)          0:00:0.0000         
+dt2 (s)             0.1000              
+nc cycles           4                   
+nr                  1                   
+Reverse Scan        1                   
+Ef (V)              0.000               
+vs.                 Eoc                 
+tf (h:m:s)          0:00:0.0000         
+dtf (s)             0.1000              
+
+Number of loops : 3
+Loop 0 from point number 0 to 2515
+Loop 1 from point number 2516 to 5091
+Loop 2 from point number 5092 to 7662
+
+mode	ox/red	error	control changes	Ns changes	counter inc.	time/s	control/V	Ewe/V	<I>/mA	cycle number	(Q-Qo)/C	I Range	<Ece>/V	P/W	Ewe-Ece/V	
+2	1	1	1	0	0	0.000000000000000E+000	9.7719932E-001	9.7741205E-001	3.517584700603038E-004	1.000000000000000E+000	0.0000000E+000	41	8.6895812E-001	3.4381296E-007	1.0845393E-001
+2	1	0	1	0	0	9.999999747378752E-001	9.7719932E-001	9.7753429E-001	1.919290712458233E-005	1.000000000000000E+000	1.9192909E-008	41	8.7222993E-001	1.8761725E-008	1.0530436E-001
+2	1	0	1	0	0	1.999999949475750E+000	9.7719932E-001	9.7778261E-001	1.936872713933433E-005	1.000000000000000E+000	3.8561637E-008	41	8.7206775E-001	1.8938405E-008	1.0571486E-001
+2	1	0	1	0	0	2.999999924213625E+000	9.7719932E-001	9.7767562E-001	1.894990377554110E-005	1.000000000000000E+000	5.7511542E-008	41	8.7216467E-001	1.8526858E-008	1.0551095E-001
+2	0	0	1	0	0	3.999999898951501E+000	9.7719932E-001	9.7785902E-001	1.873552849950211E-005	1.000000000000000E+000	7.6247069E-008	41	8.7214714E-001	1.8320705E-008	1.0571188E-001
+2	1	0	1	0	0	4.999999873689376E+000	9.7719932E-001	9.7750753E-001	2.174012612803436E-005	1.000000000000000E+000	9.7987197E-008	41	8.7212193E-001	2.1251138E-008	1.0538560E-001
+2	0	0	1	0	0	5.999999848427251E+000	9.7719932E-001	9.7770625E-001	2.021332138777723E-005	1.000000000000000E+000	1.1820052E-007	41	8.7186402E-001	1.9762691E-008	1.0584223E-001
+2	0	0	1	0	0	6.999999823165126E+000	9.7719932E-001	9.7727066E-001	1.779283298226908E-005	1.000000000000000E+000	1.3599336E-007	41	8.7205923E-001	1.7388414E-008	1.0521144E-001
+2	1	0	1	0	0	7.999999797903001E+000	9.7719932E-001	9.7749609E-001	1.920870985175895E-005	1.000000000000000E+000	1.5520206E-007	41	8.7205344E-001	1.8776438E-008	1.0544264E-001
+2	0	0	1	0	0	8.999999772640876E+000	9.7719932E-001	9.7735858E-001	2.032432539758985E-005	1.000000000000000E+000	1.7552640E-007	41	8.7203777E-001	1.9864153E-008	1.0532081E-001
+2	0	0	1	0	0	1.001659974695940E+001	9.7719932E-001	9.7785515E-001	1.869545856277258E-005	1.000000000000000E+000	1.9453219E-007	41	8.7202001E-001	1.8281451E-008	1.0583514E-001
+2	0	0	0	0	0	1.019149974254105E+001	9.8069793E-001	9.8108971E-001	9.003848474759370E-005	1.000000000000000E+000	2.3352651E-007	41	8.7069082E-001	8.8335831E-008	1.1039889E-001

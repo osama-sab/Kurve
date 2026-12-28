@@ -1,0 +1,11 @@
+# UX rig output: screenshots, action logs, downloads and browser profiles of each run.
+# Reports copy the screenshots they cite into ux/evidence/, which is kept.
+ux/shots/
+ux/logs/
+ux/downloads/
+ux/profiles/
+__pycache__/
+# tools/suite.sh run output
+.suite-logs/
+# People's own instrument files for the file corpus (FILES_SPEC decision 7): read by the tests, never published.
+tools/ref/private/

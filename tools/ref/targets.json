@@ -1,0 +1,1902 @@
+{
+ "//": "What each function of Kurve must reach against the reference (tools/ref/README.md): tol, a relative error (floor, an absolute one beside it for values near zero); until, the slice of ux/spec/PARITY_SPEC.md that brings a function short of its target there; now, the worst error it was measured at when that was written, which it must not pass; why, what keeps it short. Read by tools/ref-test.mjs and tools/ref/diff-fuzz.py.",
+ "matT": {
+  "tol": 0
+ },
+ "matFlip": {
+  "tol": 0
+ },
+ "matTurn": {
+  "tol": 0
+ },
+ "matCrop": {
+  "tol": 0
+ },
+ "matResample": {
+  "tol": 6e-16
+ },
+ "matArith": {
+  "tol": 0
+ },
+ "matFromCols": {
+  "tol": 0
+ },
+ "matToCols": {
+  "tol": 0
+ },
+ "matGrey": {
+  "tol": 0
+ },
+ "matText": {
+  "tol": 0
+ },
+ "matTiff.values": {
+  "tol": 0
+ },
+ "matTiff.pos": {
+  "tol": 1e-15
+ },
+ "ijMeasure.cells": {
+  "tol": 0
+ },
+ "ijMeasure.order": {
+  "tol": 0
+ },
+ "ijMeasure.geo": {
+  "tol": 1e-15
+ },
+ "ijMeasure.stats": {
+  "tol": 1e-14
+ },
+ "ijPort.mean": {
+  "tol": 1e-12
+ },
+ "ijMaxima.list": {
+  "tol": 0
+ },
+ "ijProfile": {
+  "tol": 0
+ },
+ "spotFit.count": {
+  "tol": 0
+ },
+ "spotFit.values": {
+  "tol": 1e-6
+ },
+ "spotFit.errors": {
+  "tol": 1e-6
+ },
+ "spotFit.truth": {
+  "tol": 1e-12
+ },
+ "detectSpots.count": {
+  "tol": 0
+ },
+ "detectSpots.values": {
+  "tol": 1e-5
+ },
+ "detectSpots.errors": {
+  "tol": 1e-5
+ },
+ "detectSpots.truth": {
+  "tol": 1e-4
+ },
+ "logResp.scipy": {
+  "tol": 1e-3
+ },
+ "localLevel.mean": {
+  "tol": 1e-13
+ },
+ "localLevel.median": {
+  "tol": 0
+ },
+ "localLevel.midgrey": {
+  "tol": 0
+ },
+ "localLevel.niblack": {
+  "tol": 1e-12
+ },
+ "localLevel.bernsen": {
+  "tol": 0
+ },
+ "localLevel.sauvola": {
+  "tol": 1e-12
+ },
+ "localLevel.phansalkar": {
+  "tol": 1e-12
+ },
+ "localLevel.otsu": {
+  "tol": 0
+ },
+ "localThreshold.mask": {
+  "tol": 0
+ },
+ "layScans.shift": {
+  "tol": 1e-7
+ },
+ "layScans.match": {
+  "tol": 1e-9
+ },
+ "followSpots.tracks": {
+  "tol": 0
+ },
+ "followSpots.drift": {
+  "tol": 1e-4
+ },
+ "linkSpots.links": {
+  "tol": 0
+ },
+ "driftFit.values": {
+  "tol": 1e-9
+ },
+ "driftFit.errors": {
+  "tol": 1e-9
+ },
+ "driftFit.scatter": {
+  "tol": 1e-9
+ },
+ "scanMoved": {
+  "tol": 1e-12
+ },
+ "confShape": {
+  "tol": 1e-6
+ },
+ "emitterFit.values": {
+  "tol": 1e-6
+ },
+ "emitterFit.errors": {
+  "tol": 1e-6
+ },
+ "emitterFit.values.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.errors.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.truth": {
+  "tol": 5e-5
+ },
+ "emitterFit.glow": {
+  "tol": 1e-6
+ },
+ "emitterFit.glowErrors": {
+  "tol": 1e-6
+ },
+ "emitterFit.glow.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.glowErrors.theory": {
+  "tol": 1e-3
+ },
+ "emitterFit.glow.near": {
+  "tol": 0.005
+ },
+ "emitterFit.glowErrors.near": {
+  "tol": 0.001
+ },
+ "emitterStats": {
+  "tol": 1e-14
+ },
+ "emitterMean.profile": {
+  "tol": 1e-13
+ },
+ "emitterMean.theory": {
+  "tol": 1e-13
+ },
+ "emitterMean.errors": {
+  "tol": 1e-7
+ },
+ "emitterMean.widths": {
+  "tol": 1e-10
+ },
+ "spotFit.asymmetry": {
+  "tol": 0.001
+ },
+ "spotFit.asymmetry.truth": {
+  "tol": 0.0002
+ },
+ "lineScan.asymmetry": {
+  "tol": 0.001
+ },
+ "emitterMean.asymmetry": {
+  "tol": 1e-09
+ },
+ "regLevel": {
+  "tol": 1e-12
+ },
+ "regSum.sums": {
+  "tol": 1e-12
+ },
+ "regSum.fit": {
+  "tol": 1e-05
+ },
+ "regSum.fit.theory": {
+  "tol": 0.001
+ },
+ "regRings.profile": {
+  "tol": 1e-06
+ },
+ "regRings.light": {
+  "tol": 1e-06
+ },
+ "regRings.radii": {
+  "tol": 1e-05
+ },
+ "regRings.theory": {
+  "tol": 1e-05
+ },
+ "regRings.airy": {
+  "tol": 0.0002
+ },
+ "emitterMean.encircled": {
+  "tol": 1e-10
+ },
+ "fieldFit": {
+  "tol": 1e-07
+ },
+ "fieldFit.trend": {
+  "tol": 1e-08
+ },
+ "fieldFit.changes": {
+  "tol": 1e-08
+ },
+ "fieldFit.place": {
+  "tol": 1e-08
+ },
+ "satFit": {
+  "tol": 1e-05
+ },
+ "satFit.values": {
+  "tol": 1e-06
+ },
+ "satFit.errors": {
+  "tol": 1e-06
+ },
+ "emitterPower.heights": {
+  "tol": 0.0001
+ },
+ "emitterPower.curve.values": {
+  "tol": 0.0001
+ },
+ "emitterPower.curve.errors": {
+  "tol": 0.0001
+ },
+ "emitterCompare.p": {
+  "tol": 1e-12
+ },
+ "emitterCompare.ranks": {
+  "tol": 1e-13
+ },
+ "emitterCompare.interval": {
+  "tol": 1e-13
+ },
+ "emitterCompare.ratio": {
+  "tol": 1e-14
+ },
+ "emitterCompare.ratioInterval": {
+  "tol": 1e-12
+ },
+ "emitterMatch.pairs": {
+  "tol": 0
+ },
+ "emitterMatch.fit": {
+  "tol": 1e-12
+ },
+ "kMeasure.cells": {
+  "tol": 0
+ },
+ "kMeasure.values": {
+  "tol": 1e-14
+ },
+ "confFwhm.across": {
+  "tol": 1e-11
+ },
+ "confFwhm.along": {
+  "tol": 1e-11
+ },
+ "besselJ1": {
+  "tol": 2e-15
+ },
+ "lineScan.samples": {
+  "tol": 1e-12
+ },
+ "lineScan.sampleErrors": {
+  "tol": 1e-9
+ },
+ "lineScan.values": {
+  "tol": 1e-6
+ },
+ "lineScan.errors": {
+  "tol": 1e-6
+ },
+ "lineScan.truth": {
+  "tol": 1e-7
+ },
+ "catSummary.values": {
+  "tol": 1e-14
+ },
+ "catSummary.order": {
+  "tol": 1e-15
+ },
+ "pieSlices": {
+  "tol": 1e-15
+ },
+ "ctrlConst": {
+  "tol": 3e-15
+ },
+ "ctrlChart.limits": {
+  "tol": 1e-14
+ },
+ "ctrlChart.rules": {
+  "tol": 0
+ },
+ "paretoOf": {
+  "tol": 1e-15
+ },
+ "blandAltman": {
+  "tol": 5e-15
+ },
+ "metaAnalysis": {
+  "tol": 3e-14
+ },
+ "qqData.quantiles": {
+  "tol": 3e-14
+ },
+ "qqData.fit": {
+  "tol": 1e-13
+ },
+ "polarFrame": {
+  "tol": 3e-13
+ },
+ "polarFwd": {
+  "tol": 2e-12
+ },
+ "polarInv": {
+  "tol": 1e-13
+ },
+ "polarJoin": {
+  "tol": 1e-15
+ },
+ "ternFrame": {
+  "tol": 3e-13
+ },
+ "ternFwd": {
+  "tol": 6e-13
+ },
+ "ternGrid": {
+  "tol": 3e-13
+ },
+ "ternInv": {
+  "tol": 1e-15
+ },
+ "vecEnd": {
+  "tol": 4e-13
+ },
+ "vecHead": {
+  "tol": 6e-13
+ },
+ "radarPlace": {
+  "tol": 4e-13
+ },
+ "d3Proj": {
+  "tol": 1e-12
+ },
+ "d3Depth": {
+  "tol": 1e-15
+ },
+ "d3Cells": {
+  "tol": 1e-12
+ },
+ "d3CellVal": {
+  "tol": 1e-15
+ },
+ "d3Order": {
+  "tol": 1e-15
+ },
+ "regShift.shift": {
+  "tol": 1e-12
+ },
+ "regShift.r": {
+  "tol": 1e-12
+ },
+ "ijLut.tables": {
+  "tol": 0
+ },
+ "ijHist.bins": {
+  "tol": 0
+ },
+ "ij8.index": {
+  "tol": 0
+ },
+ "ijAuto.range": {
+  "tol": 0
+ },
+ "ijEnhance.range": {
+  "tol": 0
+ },
+ "ijBC.sliders": {
+  "tol": 0
+ },
+ "ijProcess.filter3x3": {
+  "tol": 0
+ },
+ "ijProcess.gauss": {
+  "tol": 0
+ },
+ "ijProcess.unsharp": {
+  "tol": 0
+ },
+ "ijProcess.rank": {
+  "tol": 0
+ },
+ "ijProcess.math": {
+  "tol": 0
+ },
+ "ijProcess.skip": {
+  "tol": 0
+ },
+ "ijProcess.bg": {
+  "tol": 0
+ },
+ "ijProcess.noise": {
+  "tol": 0
+ },
+ "ijProcess.salt": {
+  "tol": 0
+ },
+ "ijProcess.despeckle": {
+  "tol": 0
+ },
+ "ijProcess.outliers": {
+  "tol": 0
+ },
+ "ijProcess.nans": {
+  "tol": 0
+ },
+ "ijProcess.shadow": {
+  "tol": 0
+ },
+ "ijProcess.convolve": {
+  "tol": 0
+ },
+ "ijProcess.tophat": {
+  "tol": 0
+ },
+ "ijProcess.set": {
+  "tol": 0
+ },
+ "ijProcess.bits": {
+  "tol": 0
+ },
+ "ijCalc.add": {
+  "tol": 0
+ },
+ "ijCalc.sub": {
+  "tol": 0
+ },
+ "ijCalc.mul": {
+  "tol": 0
+ },
+ "ijCalc.div": {
+  "tol": 0
+ },
+ "ijCalc.and": {
+  "tol": 0
+ },
+ "ijCalc.or": {
+  "tol": 0
+ },
+ "ijCalc.xor": {
+  "tol": 0
+ },
+ "ijCalc.min": {
+  "tol": 0
+ },
+ "ijCalc.max": {
+  "tol": 0
+ },
+ "ijCalc.ave": {
+  "tol": 0
+ },
+ "ijCalc.diff": {
+  "tol": 0
+ },
+ "ijCalc.copy": {
+  "tol": 0
+ },
+ "ijCalc.zero": {
+  "tol": 0
+ },
+ "ijProcess.scipyConv": {
+  "tol": 1e-06
+ },
+ "ijProcess.scipyMorph": {
+  "tol": 0
+ },
+ "ijProcess.scipyMedian": {
+  "tol": 0
+ },
+ "ijTrans.rotate": {
+  "tol": 0
+ },
+ "ijTrans.translate": {
+  "tol": 0
+ },
+ "ijTrans.bin": {
+  "tol": 0
+ },
+ "ijTrans.binMedian": {
+  "tol": 0
+ },
+ "ijTrans.binMedian2": {
+  "tol": 0
+ },
+ "ijTrans.canvas": {
+  "tol": 0
+ },
+ "ijTrans.scipy": {
+  "tol": 1e-06
+ },
+ "ijZProject.avg": {
+  "tol": 0
+ },
+ "ijZProject.avgSkip": {
+  "tol": 0
+ },
+ "ijZProject.max": {
+  "tol": 0
+ },
+ "ijZProject.maxSkip": {
+  "tol": 0
+ },
+ "ijZProject.min": {
+  "tol": 0
+ },
+ "ijZProject.minSkip": {
+  "tol": 0
+ },
+ "ijZProject.sum": {
+  "tol": 0
+ },
+ "ijZProject.sumSkip": {
+  "tol": 0
+ },
+ "ijZProject.sd": {
+  "tol": 0
+ },
+ "ijZProject.sdSkip": {
+  "tol": 0
+ },
+ "ijZProject.median": {
+  "tol": 0
+ },
+ "ijZProject.medianSkip": {
+  "tol": 0
+ },
+ "ijZProfile.all": {
+  "tol": 0
+ },
+ "ijZProfile.rect": {
+  "tol": 0
+ },
+ "ijZProfile.oval": {
+  "tol": 0
+ },
+ "ijZProfile.poly": {
+  "tol": 0
+ },
+ "ijZProfile.line": {
+  "tol": 0
+ },
+ "ijResize.none": {
+  "tol": 0
+ },
+ "ijResize.bilinear": {
+  "tol": 0
+ },
+ "ijResize.bicubic": {
+  "tol": 0
+ },
+ "ijResizeAvg.none": {
+  "tol": 0
+ },
+ "ijResizeAvg.bilinear": {
+  "tol": 0
+ },
+ "ijResizeAvg.bicubic": {
+  "tol": 0
+ },
+ "ijWand.legacy": {
+  "tol": 0
+ },
+ "ijWand.4": {
+  "tol": 0
+ },
+ "ijWand.8": {
+  "tol": 0
+ },
+ "ijWand.scipy": {
+  "tol": 0
+ },
+ "ijBentProfile.samples": {
+  "tol": 0
+ },
+ "ijBentProfile.scipy": {
+  "tol": 1e-15
+ },
+ "ijLineLen": {
+  "tol": 0
+ },
+ "ijAngleAt": {
+  "tol": 2e-16
+ },
+ "ijMeasureSel.values": {
+  "tol": 4e-16
+ },
+ "ijMeasureSel.perimeter": {
+  "tol": 0
+ },
+ "ijMeasureSel.shape": {
+  "tol": 3e-14
+ },
+ "ijMeasureSel.ellipse": {
+  "tol": 2e-14
+ },
+ "ijMeasureSel.feret": {
+  "tol": 2e-07
+ },
+ "ijMeasureSel.fraction": {
+  "tol": 0
+ },
+ "ijRectProfile.means": {
+  "tol": 0
+ },
+ "ijDistribution.bins": {
+  "tol": 0
+ },
+ "ijDistribution.stats": {
+  "tol": 4e-16
+ },
+ "ijCalF": {
+  "tol": 4e-16
+ },
+ "ijCalFit.exact": {
+  "tol": 1e-13
+ },
+ "ijCalFit.least": {
+  "tol": 1e-09
+ },
+ "ijOD": {
+  "tol": 4e-16
+ },
+ "ijStraighten.values": {
+  "tol": 0
+ },
+ "ijStraighten.step": {
+  "tol": 0
+ },
+ "ijBoxCount.counts": {
+  "tol": 0
+ },
+ "ijBoxCount.D": {
+  "tol": 1e-13
+ },
+ "ijLineGraph.curves": {
+  "tol": 0
+ },
+ "ijGrid": {
+  "tol": 0
+ },
+ "ijCalBar": {
+  "tol": 0
+ },
+ "ijGelLanes": {
+  "tol": 0
+ },
+ "ijGelLanes.od": {
+  "tol": 1e-15
+ },
+ "ijSelect.circle": {
+  "tol": 0
+ },
+ "ijSelect.ellipse": {
+  "tol": 1e-05
+ },
+ "ijSelect.rectfit": {
+  "tol": 1e-05
+ },
+ "ijSelect.hull": {
+  "tol": 0
+ },
+ "ijSelect.spline": {
+  "tol": 1e-05
+ },
+ "ijSelect.interp": {
+  "tol": 1e-05
+ },
+ "ijSelect.box": {
+  "tol": 0
+ },
+ "ijSelect.enlarge": {
+  "tol": 0
+ },
+ "ijSelect.band": {
+  "tol": 0
+ },
+ "ijSelect.inverse": {
+  "tol": 0
+ },
+ "ijSelect.rotate": {
+  "tol": 1e-05
+ },
+ "ijSelect.scale": {
+  "tol": 1e-05
+ },
+ "ijSelect.toarea": {
+  "tol": 1e-05
+ },
+ "ijSelect.toline": {
+  "tol": 0
+ },
+ "ijTraceMask.edges": {
+  "tol": 0
+ },
+ "ijTraceMask.scipy": {
+  "tol": 0
+ },
+ "ijSelFrom.cells": {
+  "tol": 0
+ },
+ "ijMontage.cells": {
+  "tol": 0
+ },
+ "ijMontage.tiles": {
+  "tol": 0
+ },
+ "ijReslice.top": {
+  "tol": 0
+ },
+ "ijReslice.left": {
+  "tol": 0
+ },
+ "ijReslice.bottom": {
+  "tol": 0
+ },
+ "ijReslice.right": {
+  "tol": 0
+ },
+ "ijReslice.line": {
+  "tol": 0
+ },
+ "ijReslice.refused": {
+  "tol": 0
+ },
+ "ijThreshold.methods": {
+  "tol": 0
+ },
+ "ijThreshold.levels": {
+  "tol": 0
+ },
+ "ijParticles.cells": {
+  "tol": 0
+ },
+ "ijParticles.shape": {
+  "tol": 1e-14
+ },
+ "ijParticles.stats": {
+  "tol": 1e-14
+ },
+ "ijScaleBar.numbers": {
+  "tol": 0
+ },
+ "ijScaleBar.bars": {
+  "tol": 0
+ },
+ "ijComposite.colours": {
+  "tol": 0
+ },
+ "reshape": {
+  "tol": 1e-13
+ },
+ "filtList": {
+  "tol": 0
+ },
+ "fxCalc": {
+  "tol": 1e-13
+ },
+ "betai": {
+  "tol": 1e-12
+ },
+ "gammaln": {
+  "tol": 1e-13
+ },
+ "lgammaFn": {
+  "tol": 1e-13
+ },
+ "erfFn": {
+  "tol": 1e-13
+ },
+ "erfcFn": {
+  "tol": 1e-13
+ },
+ "probit": {
+  "tol": 1e-12
+ },
+ "faddeeva": {
+  "tol": 1e-12,
+  "floor": 1e-13
+ },
+ "tPvalue": {
+  "tol": 1e-12
+ },
+ "tCrit": {
+  "tol": 1e-11
+ },
+ "fPvalue": {
+  "tol": 1e-12
+ },
+ "quantileSorted": {
+  "tol": 1e-14
+ },
+ "distFit.p": {
+  "tol": 1e-12
+ },
+ "distFit.ks": {
+  "tol": 1e-12
+ },
+ "distFit.pks": {
+  "tol": 1e-11
+ },
+ "lmFit.params": {
+  "tol": 1e-06
+ },
+ "lmFit.errors": {
+  "tol": 0.0001
+ },
+ "odrFit.params": {
+  "tol": 1e-06
+ },
+ "odrFit.errors": {
+  "tol": 1e-05
+ },
+ "norris.polyfit": {
+  "tol": 1e-12
+ },
+ "norris.lmFit": {
+  "tol": 1e-07,
+  "why": "the iterative fit (Levenberg–Marquardt with a numerical Jacobian), which a straight line meets only when a limit or a constraint asks for it; the curve fit solves a line by QR (nist.poly)"
+ },
+ "norris.lmFit.errors": {
+  "tol": 1e-07
+ },
+ "norris.R2": {
+  "tol": 1e-12
+ },
+ "lbeta": {
+  "tol": 1e-13
+ },
+ "igamPQ#0": {
+  "tol": 1e-12
+ },
+ "igamPQ#1": {
+  "tol": 1e-12
+ },
+ "DIST.t.sf": {
+  "tol": 1e-12
+ },
+ "DIST.t.isf": {
+  "tol": 1e-11
+ },
+ "DIST.chi2.isf": {
+  "tol": 1e-11
+ },
+ "DIST.binom.cdf": {
+  "tol": 1e-12
+ },
+ "DIST.pois.cdf": {
+  "tol": 1e-12
+ },
+ "quantileType": {
+  "tol": 1e-13,
+  "why": "the interpolation weight carries the rounding of p(n + 1 - a - b), which the gap between the two values it lies between multiplies; R's is the same"
+ },
+ "descStats.mean": {
+  "tol": 1e-15
+ },
+ "descStats.sum": {
+  "tol": 1e-15
+ },
+ "descStats.spread": {
+  "tol": 1e-15
+ },
+ "descStats.shape": {
+  "tol": 1e-14,
+  "floor": 1,
+  "why": "skewness and kurtosis are differences of terms of order 1: judged by their absolute error below 1"
+ },
+ "descStats.means": {
+  "tol": 1e-14
+ },
+ "descStats.order": {
+  "tol": 1e-15
+ },
+ "swTest.w": {
+  "tol": 1e-14
+ },
+ "swTest.p": {
+  "tol": 1e-11,
+  "why": "p is Φ of a function of ln(1 − W), which multiplies an error in W by 1/(1 − W)"
+ },
+ "lfTest.d": {
+  "tol": 1e-14
+ },
+ "lfTest.p": {
+  "tol": 1e-13
+ },
+ "ksnTest.d": {
+  "tol": 1e-14
+ },
+ "ksnTest.p": {
+  "tol": 1e-10,
+  "why": "Kolmogorov's tail; Miller's 2·one-sided where n·d² passes 2.2 (kolmogN.sf)"
+ },
+ "adTest.a2": {
+  "tol": 1e-11,
+  "why": "A² is a sum of n logarithms cancelling to a small number: its relative error grows with n over A²"
+ },
+ "adTest.as": {
+  "tol": 1e-11
+ },
+ "adTest.p": {
+  "tol": 1e-11
+ },
+ "dagoTest.zs": {
+  "tol": 1e-13
+ },
+ "dagoTest.zk": {
+  "tol": 1e-12
+ },
+ "dagoTest.k2": {
+  "tol": 1e-13
+ },
+ "dagoTest.p": {
+  "tol": 1e-12
+ },
+ "grubbsTest.G": {
+  "tol": 1e-14
+ },
+ "grubbsTest.p": {
+  "tol": 1e-12
+ },
+ "grubbsTest.Gc": {
+  "tol": 1e-14
+ },
+ "kolmogN.cdf": {
+  "tol": 1e-12
+ },
+ "kolmogN.sf": {
+  "tol": 1e-10,
+  "why": "past n·x² = 2.2 the tail is Miller's twice the one-sided tail (SciPy's too), which leaves out both sides at once; below, 1 − P(D ≤ x)"
+ },
+ "kolmogN.pg": {
+  "tol": 1e-08,
+  "why": "the reference is SciPy's Pelz and Good expansion (1e-9 off at 5000 values) where Durbin's matrix in 40 digits is too slow to make; Kurve's is the matrix"
+ },
+ "dixonP": {
+  "tol": 1e-12
+ },
+ "tTest1.t": {
+  "tol": 1e-14
+ },
+ "tTest1.df": {
+  "tol": 1e-15
+ },
+ "tTest1.p": {
+  "tol": 1e-13
+ },
+ "tTest1.ci": {
+  "tol": 1e-11,
+  "why": "an interval's end is the estimate plus or minus q·se: near zero they cancel"
+ },
+ "tTest1.d": {
+  "tol": 1e-14
+ },
+ "tTest1.g": {
+  "tol": 1e-13
+ },
+ "tTest1.dci": {
+  "tol": 1e-12,
+  "why": "the noncentral t inverted, against Boost's inverted by brentq"
+ },
+ "tTest2.t": {
+  "tol": 1e-14
+ },
+ "tTest2.df": {
+  "tol": 1e-15
+ },
+ "tTest2.p": {
+  "tol": 1e-13
+ },
+ "tTest2.ci": {
+  "tol": 1e-11,
+  "why": "an interval's end is the estimate plus or minus q·se: near zero they cancel"
+ },
+ "tTest2.d": {
+  "tol": 1e-14
+ },
+ "tTest2.g": {
+  "tol": 1e-13
+ },
+ "tTest2.dci": {
+  "tol": 1e-12,
+  "why": "the noncentral t inverted, against Boost's inverted by brentq"
+ },
+ "tTestPaired.t": {
+  "tol": 1e-14
+ },
+ "tTestPaired.df": {
+  "tol": 1e-15
+ },
+ "tTestPaired.p": {
+  "tol": 1e-13
+ },
+ "tTestPaired.ci": {
+  "tol": 1e-11,
+  "why": "an interval's end is the estimate plus or minus q·se: near zero they cancel"
+ },
+ "tTestPaired.d": {
+  "tol": 1e-14
+ },
+ "tTestPaired.g": {
+  "tol": 1e-13
+ },
+ "tTestPaired.dci": {
+  "tol": 1e-12,
+  "why": "the noncentral t inverted, against Boost's inverted by brentq"
+ },
+ "fTest2.F": {
+  "tol": 1e-14
+ },
+ "fTest2.p": {
+  "tol": 1e-13
+ },
+ "fTest2.ci": {
+  "tol": 1e-13
+ },
+ "leveneTest.W": {
+  "tol": 1e-14
+ },
+ "leveneTest.p": {
+  "tol": 1e-13
+ },
+ "bartlettTest.T": {
+  "tol": 1e-14
+ },
+ "bartlettTest.p": {
+  "tol": 1e-13
+ },
+ "propTest1.p": {
+  "tol": 1e-13
+ },
+ "propTest1.ci": {
+  "tol": 1e-13
+ },
+ "propTest1.wilson": {
+  "tol": 1e-14
+ },
+ "propTest1.z": {
+  "tol": 1e-14
+ },
+ "propTest1.pz": {
+  "tol": 1e-14
+ },
+ "propTest2.z": {
+  "tol": 1e-14
+ },
+ "propTest2.p": {
+  "tol": 1e-14
+ },
+ "propTest2.ci": {
+  "tol": 1e-13
+ },
+ "fisher22.p": {
+  "tol": 1e-13
+ },
+ "fisher22.or": {
+  "tol": 1e-12
+ },
+ "fisher22.ci": {
+  "tol": 1e-11,
+  "why": "a bound of a small odds ratio, solved by halving in log ψ"
+ },
+ "nctCdf": {
+  "tol": 1e-12,
+  "why": "absolute: the series subtracts far in the lower tail of a negative t, where only absolute accuracy holds (what an interval needs)"
+ },
+ "anova1.ss": {
+  "tol": 1e-14
+ },
+ "anova1.F": {
+  "tol": 1e-14
+ },
+ "anova1.p": {
+  "tol": 1e-13
+ },
+ "anova1.effect": {
+  "tol": 1e-14,
+  "floor": 1e-15
+ },
+ "anova1.welch": {
+  "tol": 1e-13
+ },
+ "anovaComp.arith": {
+  "tol": 1e-13
+ },
+ "anovaComp.q.p": {
+  "tol": 1e-12,
+  "floor": 1e-13,
+  "why": "against SciPy's studentized range, off by up to 5e-14 absolutely (two such cases in 40 digits: Kurve right to 3e-15); range.json holds the 40-digit tails"
+ },
+ "anovaComp.q.ci": {
+  "tol": 1e-11,
+  "why": "SciPy's quantile is a root found to its own tolerance"
+ },
+ "anovaComp.t.p": {
+  "tol": 1e-13
+ },
+ "anovaComp.t.ci": {
+  "tol": 1e-13
+ },
+ "nist.anova": {
+  "tol": 1e-14,
+  "why": "against the exact answer for the doubles NIST's decimals parse to; the certified values are printed beside as digits right"
+ },
+ "tukeySf": {
+  "tol": 1e-13
+ },
+ "dunnettSf": {
+  "tol": 1e-13
+ },
+ "mwTest.U": {
+  "tol": 1e-14
+ },
+ "mwTest.hl": {
+  "tol": 1e-14
+ },
+ "mwTest.ci": {
+  "tol": 1e-14
+ },
+ "wsrTest.Tp": {
+  "tol": 1e-14
+ },
+ "wsrTest.hl": {
+  "tol": 1e-14
+ },
+ "wsrTest.ci": {
+  "tol": 1e-14
+ },
+ "signTest.ci": {
+  "tol": 1e-14
+ },
+ "kwTest.H": {
+  "tol": 1e-14
+ },
+ "moodTest.X": {
+  "tol": 1e-14
+ },
+ "moodTest.med": {
+  "tol": 1e-14
+ },
+ "friedmanTest.Q": {
+  "tol": 1e-14
+ },
+ "ks2Test.D": {
+  "tol": 1e-14
+ },
+ "mwTest.p": {
+  "tol": 1e-13
+ },
+ "wsrTest.p": {
+  "tol": 1e-13
+ },
+ "signTest.p": {
+  "tol": 1e-13
+ },
+ "kwTest.p": {
+  "tol": 1e-13
+ },
+ "kwTest.dunn": {
+  "tol": 1e-13
+ },
+ "moodTest.p": {
+  "tol": 1e-13
+ },
+ "friedmanTest.p": {
+  "tol": 1e-13
+ },
+ "ks2Test.p": {
+  "tol": 1e-12,
+  "why": "SciPy's exact two-sample distribution, itself checked only to about 1e-13 here"
+ },
+ "corrTest.r": {
+  "tol": 1e-14,
+  "why": "Exact rationals with one square root in 40 digits (refs.py)"
+ },
+ "spearmanTest.rho": {
+  "tol": 1e-14,
+  "why": "Exact rationals with one square root in 40 digits (refs.py)"
+ },
+ "kendallTau.tau": {
+  "tol": 1e-14,
+  "why": "Exact rationals with one square root in 40 digits (refs.py)"
+ },
+ "partialCorr.r": {
+  "tol": 1e-14,
+  "floor": 1e-15,
+  "why": "The inverse of the exact correlation matrix in 40 digits; an r near 0 judged absolutely"
+ },
+ "corrTest.p": {
+  "tol": 1e-13,
+  "why": "The t tail (or Kendall's exact count, or the normal) of the exact statistic, in 40 digits"
+ },
+ "spearmanTest.p": {
+  "tol": 1e-13,
+  "why": "The t tail (or Kendall's exact count, or the normal) of the exact statistic, in 40 digits"
+ },
+ "kendallTau.p": {
+  "tol": 1e-13,
+  "why": "The t tail (or Kendall's exact count, or the normal) of the exact statistic, in 40 digits"
+ },
+ "partialCorr.p": {
+  "tol": 1e-13,
+  "why": "The t tail (or Kendall's exact count, or the normal) of the exact statistic, in 40 digits"
+ },
+ "corrTest.ci": {
+  "tol": 1e-13,
+  "why": "Fisher's z interval of the exact r, in 40 digits"
+ },
+ "chi2Indep.X2": {
+  "tol": 1e-14,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "chi2Indep.G": {
+  "tol": 1e-14,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "chi2Indep.V": {
+  "tol": 1e-14,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "chi2Indep.p": {
+  "tol": 1e-13,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "chi2Indep.pG": {
+  "tol": 1e-13,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "fisherRC.p": {
+  "tol": 1e-12,
+  "why": "Freeman–Halton's sum in rationals; Kurve's in logarithms relative to the observed table"
+ },
+ "mcnemarTest.X2": {
+  "tol": 1e-15,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "mcnemarTest.p": {
+  "tol": 1e-13,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "mcnemarTest.pExact": {
+  "tol": 1e-13,
+  "why": "Exact rationals (refs.py), the tails in 40 digits"
+ },
+ "linModel.b": {
+  "tol": 1e-15,
+  "why": "Exact rationals (refs.py lm_ref): the coefficients by Householder QR refined on the augmented system in double-double"
+ },
+ "linModel.se": {
+  "tol": 1e-15,
+  "why": "The covariance refined in double-double (on XᵀX, then the augmented system where that does not settle)"
+ },
+ "linModel.t": {
+  "tol": 1e-15,
+  "why": "Exact rationals (refs.py lm_ref): the coefficients by Householder QR refined on the augmented system in double-double"
+ },
+ "linModel.p": {
+  "tol": 1e-13,
+  "why": "The t and F tails of the exact statistics, in 40 digits"
+ },
+ "linModel.ci": {
+  "tol": 1e-14,
+  "why": "The estimate less t times its error: judged against the estimate's size plus the half-width"
+ },
+ "linModel.s": {
+  "tol": 1e-15,
+  "why": "The residuals in double-double, the solution kept in double-double"
+ },
+ "linModel.rss": {
+  "tol": 1e-15,
+  "why": "The residuals in double-double, the solution kept in double-double"
+ },
+ "linModel.r2": {
+  "tol": 1e-15,
+  "why": "Sums of squares as the squared difference of two fits' residuals: nothing cancels"
+ },
+ "linModel.F": {
+  "tol": 1e-15,
+  "why": "Sums of squares as the squared difference of two fits' residuals, or by Wald's identity on the refined covariance"
+ },
+ "linModel.ss": {
+  "tol": 1e-15,
+  "why": "Type I from prefixes of one QR, refined; II and III by Wald's identity, or refits where columns are aliased"
+ },
+ "lmContrast.est": {
+  "tol": 1e-15,
+  "why": "Σ L·b of the refined solution, judged against its size plus its error (a contrast near 0 is a difference)"
+ },
+ "lmContrast.se": {
+  "tol": 1e-15,
+  "why": "Lᵀ V L of the refined covariance"
+ },
+ "lmContrast.p": {
+  "tol": 1e-13,
+  "why": "The t tail in 40 digits"
+ },
+ "lmEst.est": {
+  "tol": 1e-15,
+  "why": "An estimated mean or a difference of them: L·b of the refined solution against exact rationals (a difference judged against its size plus its error)"
+ },
+ "lmEst.se": {
+  "tol": 1e-15,
+  "why": "√(LᵀVL·s²) of the refined covariance against exact rationals"
+ },
+ "lmWaldL.F": {
+  "tol": 1e-14,
+  "why": "Wald's F of the simple effects against exact rationals"
+ },
+ "lmWaldL.p": {
+  "tol": 1e-13,
+  "why": "F's tail in 40 digits"
+ },
+ "rmAnova.ss": {
+  "tol": 1e-15,
+  "why": "Integer Helmert contrasts summed in double-double, the regression refined: against rational projections"
+ },
+ "rmAnova.F": {
+  "tol": 1e-15,
+  "why": "Ratios of those sums of squares"
+ },
+ "rmAnova.eps": {
+  "tol": 1e-15,
+  "why": "Greenhouse–Geisser's and Huynh–Feldt's ε from the residuals' covariance, against its rational traces"
+ },
+ "rmAnova.W": {
+  "tol": 1e-15,
+  "why": "Mauchly's W: det(BᵀEB)/det(BᵀB) on a rational basis"
+ },
+ "rmAnova.x2": {
+  "tol": 1e-13,
+  "why": "−f ln W: near W = 1 the logarithm magnifies W's last digit"
+ },
+ "rmAnova.p": {
+  "tol": 1e-13,
+  "why": "F's tail (df scaled by ε) and χ²'s, in 40 digits"
+ },
+ "DIST.ncf.sf": {
+  "tol": 1e-13,
+  "why": "A Poisson mixture of incomplete betas, every term positive: both tails keep their relative digits; each term carries the central tail's error (1e-13), 2.4e-14 seen at 5e-36"
+ },
+ "DIST.ncf.cdf": {
+  "tol": 1e-13,
+  "why": "The same mixture of the lower tails; each term carries the central tail's error (1e-13), 2.4e-14 seen at 5e-36"
+ },
+ "DIST.ncx2.sf": {
+  "tol": 1e-13,
+  "why": "A Poisson mixture of incomplete gammas, every term positive; each term carries the central tail's error (1e-13), 2.4e-14 seen at 5e-36"
+ },
+ "DIST.ncx2.cdf": {
+  "tol": 1e-13,
+  "why": "The same mixture of the lower tails; each term carries the central tail's error (1e-13), 2.4e-14 seen at 5e-36"
+ },
+ "DIST.nct.sf": {
+  "tol": 1e-13,
+  "why": "Guenther's sum (nctCdf), 1 less it: relative where the tail is not small"
+ },
+ "powerAt": {
+  "tol": 1e-13,
+  "why": "Absolute: the tails at quantiles worked out to 1e-15, against 60 digits"
+ },
+ "powSize.n": {
+  "tol": 0,
+  "why": "The smallest size reaching the power, exactly"
+ },
+ "rocTest.auc": {
+  "tol": 1e-15,
+  "why": "U from midranks, one division"
+ },
+ "rocTest.se": {
+  "tol": 1e-15,
+  "why": "DeLong's variance from deviations that are exact multiples of a half over n₁n₀"
+ },
+ "rocTest.ci": {
+  "tol": 1e-15,
+  "why": "The area ± z·SE"
+ },
+ "rocTest.youden": {
+  "tol": 1e-15,
+  "why": "Youden's J compared as integers; the cut-off a score itself"
+ },
+ "rocCompare": {
+  "tol": 1e-13,
+  "why": "The difference of two areas, DeLong's SE from the exact differences of their deviations, z and the normal tail"
+ },
+ "nist.poly": {
+  "tol": 1e-12,
+  "why": "NIST's certified coefficients, Filip's included (rated higher), whose doubles allow about 14 digits"
+ },
+ "nist.poly.sd": {
+  "tol": 1e-12
+ },
+ "nist.poly.R2": {
+  "tol": 1e-12
+ },
+ "polyLsq.fit": {
+  "tol": 1e-13,
+  "why": "the fitted values (over the values' spread) and the sums, against the least-squares solution of the doubles in rationals"
+ },
+ "polyLsq.b": {
+  "tol": 1e-13,
+  "why": "the coefficients about Kurve's centre (over the largest) and their errors"
+ },
+ "polyLsq.params": {
+  "tol": 1e-14,
+  "why": "the coefficients in powers of x, each over its own conditioning (Σ|T b| / |a|)"
+ },
+ "polyLsq.errors": {
+  "tol": 1e-12
+ },
+ "nist.nls": {
+  "tol": 1e-06,
+  "why": "NIST's 27 nonlinear sets from both starts, as NIST rates them; four first starts named in the output"
+ },
+ "nist.nls.sd": {
+  "tol": 1e-06
+ },
+ "polyLsq": {
+  "tol": 1e-13,
+  "why": "the fuzzer: random polynomials (X far from zero, weighted, an intercept fixed), Kurve's centred coefficients evaluated exactly against the rationals' fitted values, over their spread"
+ },
+ "polyLsq.stream": {
+  "tol": 1e-12,
+  "why": "the streamed path (a design past POLY_DD values): Givens rotations in doubles, the covariance from R alone; the fitted values over their spread, the sums, the errors of the centred coefficients"
+ },
+ "mreg.b": {
+  "tol": 1e-12,
+  "why": "statsmodels' WLS coefficients, errors, s and R² on designs up to correlations of 0.99, weighted or not"
+ },
+ "mreg.vif": {
+  "tol": 1e-11,
+  "why": "1/(1 − R²) of each column on the others, statsmodels' WLS"
+ },
+ "mreg.cond": {
+  "tol": 1e-10,
+  "why": "NumPy's condition number of the design with unit columns (its own SVD)"
+ },
+ "mreg.diag": {
+  "tol": 1e-12,
+  "why": "OLSInfluence on the whitened problem: leverage, the residuals of four kinds, Cook's distance, DFFITS, each over its largest"
+ },
+ "mreg.pred": {
+  "tol": 1e-12,
+  "why": "get_prediction: the value, its error, both limits"
+ },
+ "bestSubsets": {
+  "tol": 1e-12,
+  "why": "every subset enumerated by lstsq: the best three of each size, their sums and criteria"
+ },
+ "cmp.fit": {
+  "tol": 1e-09,
+  "why": "each setting's χ² against SciPy's curve_fit with tight tolerances (two iterative fits to one minimum)"
+ },
+ "cmp.fit.params": {
+  "tol": 1e-06,
+  "why": "the parameters at that minimum, which a flat valley makes looser than the sum"
+ },
+ "cmp.fit.poly": {
+  "tol": 1e-12,
+  "why": "a polynomial's sum and coefficients against statsmodels' OLS"
+ },
+ "fitCompare": {
+  "tol": 1e-12,
+  "why": "AIC, AICc, BIC, ΔAICc and Akaike's weights in closed form; the nested F tests against compare_f_test"
+ },
+ "cmp.data": {
+  "tol": 1e-09,
+  "why": "each alone and shared, χ² against curve_fit on the columns laid end to end"
+ },
+ "cmp.data.F": {
+  "tol": 1e-06,
+  "why": "the F test from two iterative sums that nearly cancel"
+ },
+ "robust": {
+  "tol": 1e-10,
+  "why": "the parameters, the scale and the weights at the fixed point of the reweighting, against statsmodels' RLM run to 1e-14 (Kurve settles at 1e-12)"
+ },
+ "robust.se": {
+  "tol": 1e-10,
+  "why": "RLM's H1 errors, from the exact derivatives of a polynomial"
+ },
+ "robustPoly": {
+  "tol": 1e-10,
+  "why": "random polynomials with outliers against RLM: the parameters over their largest, the scale, the weights and the H1 errors (worst seen 1.6e-11)"
+ },
+ "shirleyBg": {
+  "tol": 1e-12,
+  "why": "random lines on a step, rising or falling X, against NumPy written from the paper, the rounds counted the same (bit for bit once the ends' means are added in order)"
+ },
+ "tougaardBg": {
+  "tol": 1e-12,
+  "why": "random lines, either side, universal and three-parameter cross-sections, against NumPy written from the paper"
+ },
+ "fsd": {
+  "tol": 1e-13,
+  "why": "random Lorentzians with and without noise, each apodisation, against numpy.fft (worst seen 7.5e-15)"
+ },
+ "surfFit": {
+  "tol": 1e-12,
+  "why": "polynomial surfaces of order 1 to 5 against the same least squares in exact rationals: each coefficient over its conditioning (powers of x and y about their centre carried back), the centred coefficients, the fitted values and the errors"
+ },
+ "surfFit.nl": {
+  "tol": 1e-05,
+  "why": "Gaussian, Lorentzian and formula surfaces against SciPy's least_squares (a peak from Kurve's own guess, a formula from SciPy's starts): the same optimum, each parameter's difference over its standard error (worst seen 1.5e-6, a round peak's turn, whose error is 18°)"
+ },
+ "surfFit.nl.se": {
+  "tol": 1e-05,
+  "why": "their errors, s²(JᵀJ)⁻¹, from Jacobians by central and by SciPy's own differences"
+ },
+ "implFit": {
+  "tol": 1e-05,
+  "why": "circles, ellipses and formulas by exact orthogonal distance against SciPy's least_squares on the parametric form, each point's place an unknown, polished on the distances with each foot found globally (impl_ref.py): the same optimum, each parameter's difference over its standard error (worst seen 1.2e-7) and the sum of squared distances"
+ },
+ "implFit.se": {
+  "tol": 1e-05,
+  "why": "their errors, s²(JᵀJ)⁻¹ over n − m: Kurve's from the distances' Jacobian by central differences, the reference's from the exact one (worst seen 1.6e-8)"
+ },
+ "ellDist": {
+  "tol": 1e-11,
+  "why": "a point's distance to an ellipse against 40 digits (near the curve, near the long axis inside, near the centre, far outside, near a circle, 10⁴ times longer than wide): relative to the distance, or to 1e-4 of the longer half axis for a point nearer the curve, whose distance is then right to a few parts in 10¹⁶ of the axis (worst seen 1.6e-12; near the long axis inside 2.1e-15)"
+ },
+ "implFit.pub": {
+  "tol": 1,
+  "why": "Gander, Golub and Strebel's (1994) circle and ellipse as they print them, to four decimals: each parameter within half a unit of the last place printed (1 means half a unit; worst seen 0.87)"
+ },
+ "implFit.odr": {
+  "tol": 0.01,
+  "why": "against SciPy's odr in its implicit mode, started from the optimum, which reaches the curve by a penalty and stops a few thousandths of an error from it (worst seen 2.7e-3); left out where ODRPACK does not say it converged (Gander, Golub and Strebel's ellipse, where it runs off to its iteration limit)"
+ },
+ "xps.shirley": {
+  "tol": 1e-12,
+  "why": "Shirley's background by Proctor and Sherwood's iteration against NumPy written from the paper, the same trapezoids and stop, the iterations counted the same"
+ },
+ "xps.tougaard": {
+  "tol": 1e-12,
+  "why": "Tougaard's integral with the universal and three-parameter cross-sections, its level and B, against NumPy written from the paper"
+ },
+ "xps.fsd": {
+  "tol": 1e-13,
+  "why": "Fourier self-deconvolution against numpy.fft (the series over its largest; worst seen 7.5e-15 once each twiddle factor was worked out directly, 1.2e-12 by repeated multiplication), the apodisations' FWHM against 30-digit mpmath"
+ },
+ "models": {
+  "tol": 1e-13,
+  "why": "each new curve-fit model's function against its formula in 30-digit mpmath (worst seen 3.7e-14: a sum of two sines near a zero); Debye's and Bloch–Grüneisen's integrals by Gauss–Legendre, Pearson IV's complex gamma by Stirling's series"
+ },
+ "fftC": {
+  "tol": 1e-13
+ },
+ "rfft": {
+  "tol": 1e-13
+ },
+ "irfft": {
+  "tol": 1e-13
+ },
+ "fftFreq": {
+  "tol": 1e-15
+ },
+ "sigWindow": {
+  "tol": 1e-14
+ },
+ "besselI0": {
+  "tol": 1e-14
+ },
+ "detrendV": {
+  "tol": 1e-13
+ },
+ "unwrapV": {
+  "tol": 1e-15
+ },
+ "spectrum.f": {
+  "tol": 1e-15
+ },
+ "spectrum.psd": {
+  "tol": 1e-12
+ },
+ "spectrum.pow": {
+  "tol": 1e-12
+ },
+ "spectrum.amp": {
+  "tol": 1e-12
+ },
+ "spectrum.re": {
+  "tol": 1e-12
+ },
+ "spectrum.im": {
+  "tol": 1e-12
+ },
+ "spectrum.phase": {
+  "tol": 1e-12
+ },
+ "welch.f": {
+  "tol": 1e-15
+ },
+ "welch.p": {
+  "tol": 1e-12
+ },
+ "welch.fail": {
+  "tol": 0
+ },
+ "iirSos": {
+  "tol": 3e-12,
+  "why": "Bessel's poles are found by Aberth's iteration and Newton's, as SciPy finds them; order 12 agrees to 2.4e-12 of its largest coefficient"
+ },
+ "iirSos.fail": {
+  "tol": 0
+ },
+ "iirFreq": {
+  "tol": 1e-10
+ },
+ "sosfiltfilt": {
+  "tol": 1e-12
+ },
+ "sosfiltfilt.fail": {
+  "tol": 0
+ },
+ "sosfilt.y": {
+  "tol": 1e-13
+ },
+ "sosfiltZi": {
+  "tol": 1e-12
+ },
+ "firwin.b": {
+  "tol": 1e-14
+ },
+ "firwin.fail": {
+  "tol": 0
+ },
+ "filtfilt": {
+  "tol": 1e-12
+ },
+ "iirNotch.b": {
+  "tol": 1e-15
+ },
+ "iirNotch.a": {
+  "tol": 1e-15
+ },
+ "lfilter": {
+  "tol": 1e-13
+ },
+ "lfilterZi": {
+  "tol": 1e-14
+ },
+ "correlateFull": {
+  "tol": 1e-13
+ },
+ "convFull": {
+  "tol": 1e-13
+ },
+ "convSame": {
+  "tol": 1e-13
+ },
+ "correlate.k": {
+  "tol": 0
+ },
+ "correlate.c": {
+  "tol": 1e-13
+ },
+ "csd.f": {
+  "tol": 1e-15
+ },
+ "csd.re": {
+  "tol": 1e-12
+ },
+ "csd.im": {
+  "tol": 1e-12
+ },
+ "coherence.f": {
+  "tol": 1e-15
+ },
+ "coherence.coh": {
+  "tol": 1e-12
+ },
+ "convolveY": {
+  "tol": 1e-14
+ },
+ "wienerDeconv.y": {
+  "tol": 1e-12
+ },
+ "wienerDeconv.gain": {
+  "tol": 1e-12
+ },
+ "interp1.y": {
+  "tol": 1e-12
+ },
+ "smoothSpline.lam": {
+  "tol": 1e-06,
+  "floor": 2e-05,
+  "why": "SciPy's bounded search stops within xatol = 1e-5 of the minimum; Kurve runs the same search, and a GCV value differing in its last digit may turn one step"
+ },
+ "gridXYZ.z": {
+  "tol": 1e-08,
+  "why": "a thin-plate system of points 2500 times wider than tall has a condition of 3e9: against 40 digits (18.11) Kurve was 3.8e-9 off, SciPy 5.3e-9"
+ },
+ "smoothCurve.y": {
+  "tol": 3e-11,
+  "why": "the smoothing spline's system loses digits as λ falls: at λ = 1.45 on 120 points, against 40 digits (18.11) Kurve's Reinsch form was 7.4e-12 off, SciPy's B-splines 1.7e-11"
+ },
+ "analytic.re": {
+  "tol": 1e-13
+ },
+ "analytic.im": {
+  "tol": 1e-13
+ },
+ "envelope.y": {
+  "tol": 1e-12
+ },
+ "extremaIdx": {
+  "tol": 0
+ },
+ "stft.f": {
+  "tol": 1e-15
+ },
+ "stft.t": {
+  "tol": 1e-15
+ },
+ "stft.z": {
+  "tol": 1e-12
+ },
+ "dwt.a": {
+  "tol": 1e-13
+ },
+ "dwt.d": {
+  "tol": 1e-13,
+  "why": "the antireflect rule's 2·x₀ − x_k cancels for a short signal: 3.7e-14 of the largest coefficient"
+ },
+ "wavedecFlat.c": {
+  "tol": 1e-13
+ },
+ "wavedecFlat.len": {
+  "tol": 0
+ },
+ "waverec": {
+  "tol": 1e-13
+ },
+ "wavMaxLevel": {
+  "tol": 0
+ },
+ "idwt": {
+  "tol": 1e-14
+ },
+ "cwtFlat.c": {
+  "tol": 1e-12
+ },
+ "cwtFlat.f": {
+  "tol": 1e-14
+ },
+ "wdenoise.y": {
+  "tol": 1e-12
+ },
+ "ruleOn": {
+  "tol": 1e-13
+ },
+ "lowessY": {
+  "tol": 1e-12
+ },
+  "svd.s": {"tol": 1e-13},
+  "svd.vec": {"tol": 1e-12},
+  "svd.recon": {"tol": 1e-14},
+  "svd.orth": {"tol": 1e-13},
+  "svd.graded": {"tol": 1e-12},
+  "svd.fail": {"tol": 0},
+  "symEig.vals": {"tol": 1e-13},
+  "symEig.vec": {"tol": 1e-12},
+  "symEig.recon": {"tol": 1e-14},
+  "symEig.orth": {"tol": 1e-13},
+  "symEig.fail": {"tol": 0},
+  "pcaFlat.ev": {"tol": 1e-12},
+  "pcaFlat.share": {"tol": 1e-12},
+  "pcaFlat.V": {"tol": 1e-12},
+  "pcaFlat.T": {"tol": 1e-12},
+  "pcaFlat.t2": {"tol": 1e-12},
+  "pcaFlat.q": {"tol": 1e-12},
+  "pcaFlat.t2lim": {"tol": 1e-12},
+  "pcaFlat.qlim": {"tol": 1e-12},
+  "pcaFlat.mean": {"tol": 1e-14},
+  "pcaFlat.f": {"tol": 1e-14},
+  "pca.fail": {"tol": 0},
+  "kmeansFrom.lab": {"tol": 0},
+  "kmeansFrom.C": {"tol": 1e-13},
+  "kmeansFrom.inertia": {"tol": 1e-12},
+  "silFlat": {"tol": 1e-13},
+  "linkFlat.pairs": {"tol": 0},
+  "linkFlat.h": {"tol": 1e-13},
+  "linkFlat.coph": {"tol": 1e-13},
+  "linkFlat.leaves": {"tol": 0},
+  "linkFlat.k2": {"tol": 0},
+  "linkFlat.k3": {"tol": 0},
+  "linkFlat.k4": {"tol": 0},
+  "linkFlat.k5": {"tol": 0},
+  "linkFlat.fail": {"tol": 0},
+  "ldaFlat.ev": {"tol": 1e-11},
+  "ldaFlat.wl": {"tol": 1e-11},
+  "ldaFlat.wl0": {"tol": 1e-11},
+  "ldaFlat.x2": {"tol": 1e-11},
+  "ldaFlat.raw": {"tol": 1e-11},
+  "ldaFlat.cst": {"tol": 1e-11},
+  "ldaFlat.std": {"tol": 1e-11},
+  "ldaFlat.struct": {"tol": 1e-11},
+  "ldaFlat.scores": {"tol": 1e-11},
+  "ldaFlat.cf": {"tol": 1e-11},
+  "ldaFlat.c0": {"tol": 1e-11},
+  "ldaFlat.post": {"tol": 1e-11},
+  "ldaFlat.ploo": {"tol": 1e-11},
+  "ldaFlat.uniF": {"tol": 1e-11},
+  "ldaFlat.pred": {"tol": 0},
+  "ldaFlat.loo": {"tol": 0},
+  "ldaFlat.fail": {"tol": 0},
+  "plsFlat.coef": {"tol": 1e-13},
+  "plsFlat.b0": {"tol": 5e-12},
+  "plsFlat.xw": {"tol": 1e-12},
+  "plsFlat.xs": {"tol": 1e-12},
+  "plsFlat.xl": {"tol": 1e-12},
+  "plsFlat.yl": {"tol": 1e-12},
+  "plsFlat.xr": {"tol": 1e-12},
+  "plsFlat.fit": {"tol": 1e-12},
+  "plsFlat.vip": {"tol": 1e-12},
+  "plsFlat.r2x": {"tol": 1e-13},
+  "plsFlat.fail": {"tol": 0},
+  "plsCvFlat.pred": {"tol": 1e-12},
+  "polarFlat": {"tol": 4e-15},
+  "ternFlat": {"tol": 1.5e-15},
+  "vecFlat": {"tol": 1.5e-15},
+  "radarFlat": {"tol": 1.5e-15},
+  "d3Flat": {"tol": 2e-15},
+  "ijBinary.erode": {"tol": 0},
+  "ijBinary.dilate": {"tol": 0},
+  "ijBinary.open": {"tol": 0},
+  "ijBinary.close": {"tol": 0},
+  "ijBinary.median": {"tol": 0},
+  "ijBinary.outline": {"tol": 0},
+  "ijBinary.fill": {"tol": 0},
+  "ijBinary.skel": {"tol": 0},
+  "ijBinary.edm": {"tol": 0},
+  "ijBinary.uep": {"tol": 0},
+  "ijBinary.watershed": {"tol": 0},
+  "ijBinary.voronoi": {"tol": 0},
+  "ijBinary.scipy": {"tol": 0},
+  "ijBinary.edt": {"tol": 0},
+  "ijFFT.ps": {"tol": 0},
+  "ijFFT.raw": {"tol": 0},
+  "ijFFT.fht": {"tol": 0},
+  "ijFFT.re": {"tol": 0},
+  "ijFFT.im": {"tol": 0},
+  "ijFFT.ifft": {"tol": 0},
+  "ijFFT.bandpass": {"tol": 0},
+  "ijFFT.bpfilter": {"tol": 0},
+  "ijFFT.swap": {"tol": 0},
+  "ijFdMath.correlate": {"tol": 0},
+  "ijFdMath.convolve": {"tol": 0},
+  "ijFdMath.deconvolve": {"tol": 0},
+  "ijFFT.numpy": {"tol": 1e-5},
+  "ijFFT.axes": {"tol": 1e-14},
+  "ijFFT.roundtrip": {"tol": 1e-6}
+}

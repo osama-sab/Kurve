@@ -1,0 +1,140 @@
+Wavelength (nm),Intensity (a.u.),Z Axis,
+,MesAcrMe 10-4 000,MesAcrMe 10-4 b,MesAcrMe 10-4 c,MesAcrMe 10-4 CBr4 10-4
+,1,2,3,4
+440,0.0374901704490185,0.00776010379195213,0.00308647751808167,-0.0103241018950939
+441.059997558594,-0.00756168365478516,-0.014312818646431,0.00826983153820038,0.0069972351193428
+441.959991455078,0.00733957812190056,0.00624843686819076,0.0260680206120014,0.00589749217033386
+443.029998779297,0.0151366665959358,0.0274219028651714,-0.000295288860797882,0.0107418075203896
+443.929992675781,0.00177675858139992,-0.00583010353147983,0.0121367573738098,-0.000262320041656494
+445,0.0231408067047596,0.0155798047780991,0.00509493798017502,0.00586269050836563
+446.059997558594,-0.00769194029271603,0.00726329535245895,0.0210913270711899,0.0135175250470638
+446.959991455078,0.00944215431809425,-0.0138066913932562,0.00687393173575401,0.0148759111762047
+448.029998779297,0.0112165398895741,0.0165192894637585,0.0345457084476948,0.0221758000552654
+448.929992675781,0.0134139806032181,0.039477925747633,0.0287013240158558,0.0124033540487289
+450,0.037436481565237,0.0290961973369122,0.0421693287789822,0.0294415540993214
+451.059997558594,0.0564976148307323,0.00688990205526352,0.0133178569376469,0.0315562225878239
+451.959991455078,0.038389328867197,0.0490619353950024,0.0500257350504398,0.0384054891765118
+453.029998779297,0.0672620683908462,0.0599408559501171,0.0717424899339676,0.0530556701123714
+453.929992675781,0.0721725076436996,0.0670582056045532,0.0603095553815365,0.0893975645303726
+455,0.102151066064835,0.113244771957397,0.0841473191976547,0.0946991741657257
+456.059997558594,0.135319590568542,0.112203374505043,0.122851893305779,0.125534623861313
+456.959991455078,0.143242791295052,0.165445417165756,0.175106704235077,0.164926946163178
+458.029998779297,0.199470907449722,0.200615391135216,0.18921434879303,0.200548633933067
+458.929992675781,0.243500560522079,0.263035774230957,0.252180576324463,0.249713987112045
+
+MesAcrMe 10-4 000
+Collection Time: 8/9/22 12:01:42 PM
+Operator Name  :
+Parameter List :
+Instrument                        Cary Eclipse
+Instrument Serial Number          el01013305
+Data mode                         Fluorescence
+Scan mode                         Emission
+X Mode                            Wavelength (nm)
+Start (nm)                        440.00
+Stop (nm)                         850.00
+Ex. Wavelength (nm)               420.00
+Ex. Slit (nm)                     5
+Em. Slit (nm)                     10
+Scan rate (nm/min)                120.00
+Data interval (nm)                1.0000
+Averaging Time (s)                0.5000
+Excitation filter                 Auto
+Emission filter                   Open
+PMT voltage (V)                   Medium
+Corrected spectra                 OFF
+Method Log     :
+Method Name    : C:\WINDOWS\Desktop\user\AG29 SVQuench MesAcrMe RTF ACN.FBSW
+Date/Time stamp: 4/14/20 7:35:13 PM
+Method Modifications:
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:OFF, New:Reading
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:Reading, New:ON
+End Method Modifications
+
+MesAcrMe 10-4 b
+Collection Time: 8/9/22 12:06:23 PM
+Operator Name  :
+Parameter List :
+Instrument                        Cary Eclipse
+Instrument Serial Number          el01013305
+Data mode                         Fluorescence
+Scan mode                         Emission
+X Mode                            Wavelength (nm)
+Start (nm)                        440.00
+Stop (nm)                         850.00
+Ex. Wavelength (nm)               420.00
+Ex. Slit (nm)                     5
+Em. Slit (nm)                     10
+Scan rate (nm/min)                120.00
+Data interval (nm)                1.0000
+Averaging Time (s)                0.5000
+Excitation filter                 Auto
+Emission filter                   Open
+PMT voltage (V)                   Medium
+Corrected spectra                 OFF
+Method Log     :
+Method Name    : C:\WINDOWS\Desktop\user\AG29 SVQuench MesAcrMe RTF ACN.FBSW
+Date/Time stamp: 4/14/20 7:35:13 PM
+Method Modifications:
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:OFF, New:Reading
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:Reading, New:ON
+End Method Modifications
+
+MesAcrMe 10-4 c
+Collection Time: 8/9/22 12:10:24 PM
+Operator Name  :
+Parameter List :
+Instrument                        Cary Eclipse
+Instrument Serial Number          el01013305
+Data mode                         Fluorescence
+Scan mode                         Emission
+X Mode                            Wavelength (nm)
+Start (nm)                        440.00
+Stop (nm)                         850.00
+Ex. Wavelength (nm)               420.00
+Ex. Slit (nm)                     5
+Em. Slit (nm)                     10
+Scan rate (nm/min)                120.00
+Data interval (nm)                1.0000
+Averaging Time (s)                0.5000
+Excitation filter                 Auto
+Emission filter                   Open
+PMT voltage (V)                   Medium
+Corrected spectra                 OFF
+Method Log     :
+Method Name    : C:\WINDOWS\Desktop\user\AG29 SVQuench MesAcrMe RTF ACN.FBSW
+Date/Time stamp: 4/14/20 7:35:13 PM
+Method Modifications:
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:OFF, New:Reading
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:Reading, New:ON
+End Method Modifications
+
+MesAcrMe 10-4 CBr4 10-4
+Collection Time: 8/9/22 1:24:12 PM
+Operator Name  :
+Parameter List :
+Instrument                        Cary Eclipse
+Instrument Serial Number          el01013305
+Data mode                         Fluorescence
+Scan mode                         Emission
+X Mode                            Wavelength (nm)
+Start (nm)                        440.00
+Stop (nm)                         850.00
+Ex. Wavelength (nm)               420.00
+Ex. Slit (nm)                     5
+Em. Slit (nm)                     10
+Scan rate (nm/min)                120.00
+Data interval (nm)                1.0000
+Averaging Time (s)                0.5000
+Excitation filter                 Auto
+Emission filter                   Open
+PMT voltage (V)                   Medium
+Corrected spectra                 OFF
+Method Log     :
+Method Name    : C:\WINDOWS\Desktop\user\AG29 SVQuench MesAcrMe RTF ACN.FBSW
+Date/Time stamp: 4/14/20 7:35:13 PM
+Method Modifications:
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:OFF, New:Reading
+Zero Mode Changed: 8/9/22 12:01:24 PM, Old:Reading, New:ON
+End Method Modifications
+

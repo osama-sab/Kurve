@@ -1,0 +1,4203 @@
+{
+ "cases": [
+  {
+   "file": "bwtek-raman.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Pixel",
+     ""
+    ],
+    [
+     "Wavelength",
+     ""
+    ],
+    [
+     "Wavenumber",
+     ""
+    ],
+    [
+     "Raman Shift",
+     ""
+    ],
+    [
+     "Dark",
+     ""
+    ],
+    [
+     "Reference",
+     ""
+    ],
+    [
+     "Raw data #1",
+     ""
+    ],
+    [
+     "Dark Subtracted #1",
+     ""
+    ],
+    [
+     "%TR #1",
+     ""
+    ],
+    [
+     "Absorbance #1",
+     ""
+    ],
+    [
+     "Irradiance (lumen) #1",
+     ""
+    ],
+    [
+     "",
+     ""
+    ]
+   ],
+   "rows": 30,
+   "first": [
+    0.0,
+    765.92,
+    13056.17,
+    -309.99,
+    1516.0,
+    65535.0,
+    1498.0,
+    -18.0,
+    0.0,
+    0.0,
+    0.0,
+    null
+   ],
+   "last": [
+    29.0,
+    770.38,
+    12980.65,
+    -235.34,
+    1567.0,
+    65535.0,
+    1517.0,
+    -50.0,
+    0.0,
+    0.0,
+    0.0,
+    null
+   ],
+   "meta": {
+    "File Version": "BWSpec4.03_23_C",
+    "Date": "2022-06-13 15:11:31",
+    "title": "BWS465-785S",
+    "model": "BTC665N-785S-SYS",
+    "c code": "RIU",
+    "port1": "0",
+    "baud1": "3",
+    "pixel_start": "0",
+    "pixel_end": "2047",
+    "step": "1",
+    "units": "5",
+    "bkcolor": "16777215",
+    "show_mode": "3",
+    "data_mode": "0",
+    "pixel_mode": "0",
+    "intigration times(ms)": "10000",
+    "average number": "1",
+    "time_multiply": "1",
+    "spectrometer_type": "72",
+    "yaxis": "0",
+    "yaxis_min": "0",
+    "yaxis_max": "500",
+    "xaxis": "1",
+    "xaxis_min": "0",
+    "xaxis_max": "2047",
+    "irrands_DispWLMin": "100",
+    "irrands_DispWLMax": "1000",
+    "yaxis_min_6": "0",
+    "yaxis_max_6": "0",
+    "irradiance_unit": "0",
+    "Color_Data_Flag": "0",
+    "Color_StartWL": "766",
+    "Color_EndWL": "778",
+    "Color_IncWL": "10",
+    "power_unit_index": "1",
+    "photometric_index": "0",
+    "Illuminant_index": "2",
+    "observer_index": "0",
+    "lab_l": "0",
+    "lab_a": "0",
+    "lab_b": "0",
+    "radiometric_flag": "0",
+    "coefs_a0": "765,921124980761",
+    "coefs_a1": "0,153801028128779",
+    "coefs_a2": "-4,63275011205935E-06",
+    "coefs_a3": "-6,65792240515927E-10",
+    "coefs_b0": "-5847,71471065047",
+    "coefs_b1": "10,5982292451009",
+    "coefs_b2": "-0,00628557216551905",
+    "coefs_b3": "3,15459280100345E-06",
+    "coefs_r0": "-309,989781462405",
+    "coefs_r1": "2,58964833848528",
+    "coefs_r2": "-0,0005339444227072",
+    "coefs_r3": "6,02719846062918E-08",
+    "coefs_j0": "121,242111638647",
+    "coefs_j1": "0,414091007874944",
+    "coefs_j2": "2,3638794002473E-05",
+    "coefs_j3": "9,0932894849187E-09",
+    "enable_coefs_r": "1",
+    "all_data_save": "1",
+    "select_option": "-1",
+    "interval_time": "10000",
+    "pixel_num": "2048",
+    "sel_pixel_start": "0",
+    "sel_pixel_end": "2039",
+    "sel_pixel_delta": "1",
+    "dark_compensate": "0",
+    "dark_compensate_value_1": "0",
+    "dark_compensate_value_2": "0",
+    "dark_compensate_value_3": "0",
+    "monitor pixel_0": "0",
+    "monitor pixel_1": "0",
+    "monitor pixel_2": "0",
+    "monitor pixel_3": "0",
+    "monitor pixel_4": "0",
+    "monitor pixel_5": "0",
+    "vertical_select_flag": "0",
+    "vertical_line3": "63",
+    "vertical_line4": "63",
+    "vertical_line3_wv": "390",
+    "vertical_line4_wv": "390",
+    "vertical_line_flag": "0",
+    "vertical_line_ratio": "0",
+    "laser_wavelength": "785",
+    "laser_powerlevel": "1",
+    "overlay_js": "0",
+    "Relative Intensity Correction Flag": "0"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "d,x,d,d,y,d,y,y,d,d,d,y",
+   "other": 0
+  },
+  {
+   "file": "cary-uvvis.csv",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Baseline 100%T",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Fe2 No Tamp",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Dark1 Short1",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Dark2 Short",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Dark3 Short",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Dark1 Long",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Dark2 Long",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Dark3 Long3",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Light1",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Light2",
+     "Abs"
+    ],
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Light3",
+     "Abs"
+    ],
+    [
+     "",
+     ""
+    ]
+   ],
+   "rows": 25,
+   "first": [
+    800.0,
+    0.2475135922,
+    800.0,
+    0.06357664615,
+    800.0,
+    0.02851880342,
+    800.0,
+    0.02912740037,
+    800.0,
+    0.02503329515,
+    800.0,
+    0.01605209894,
+    800.0,
+    0.01529469807,
+    800.0,
+    0.06103333086,
+    800.0,
+    1.643526316,
+    800.0,
+    1.964084148,
+    800.0,
+    1.613382459,
+    null
+   ],
+   "last": [
+    776.0,
+    0.2424161881,
+    776.0,
+    0.06063010544,
+    776.0,
+    0.0309940204,
+    776.0,
+    0.03171126544,
+    776.0,
+    0.0271700751,
+    776.0,
+    0.01794120111,
+    776.0,
+    0.01764821447,
+    776.0,
+    0.06543403119,
+    776.0,
+    1.685691833,
+    776.0,
+    2.010528803,
+    776.0,
+    1.650840402,
+    null
+   ],
+   "meta": {
+    "Scan Software Version": "02.00(25)",
+    "Instrument": "Cary 500",
+    "Instrument Version": "8.01",
+    "X Mode": "Nanometers",
+    "Y Mode": "Abs",
+    "UV-Vis Scan Rate (nm/min)": "600.000",
+    "UV-Vis Data Interval (nm)": "1.000",
+    "UV-Vis Ave. Time (sec)": "0.100",
+    "UV-Vis SBW (nm)": "2.000",
+    "Slit Height": "Full",
+    "Beam Mode": "Double",
+    "Signal-to-noise Mode": "Off",
+    "UV Source": "On",
+    "Vis Source": "On",
+    "Third Source": "Off",
+    "Source Changeover (nm)": "350.00",
+    "Detector Changeover (nm)": "800.00",
+    "SBW (nm)": "2.00",
+    "Slit height": "Full"
+   },
+   "notes": null,
+   "cols": {
+    "1": {
+     "Collection Time": "4/1/2020 2:37:38 PM",
+     "Start (nm)": "700.000",
+     "Stop (nm)": "250.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\20200401_HRP_newbat",
+     "Cycle Mode": "On",
+     "Cycle Count": "10",
+     "Cycle Time (min)": "1.00",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\20200401_HRP_newbatch\\20200401_HRP_H2O2_10to20min.BSW",
+     "Date/Time stamp": "4/1/2020 2:24:37 PM",
+     "Zero Mode Changed": "4/1/2020 2:37:20 PM, Old:OFF, New:Reading",
+     "Zero Mode Changed (2)": "4/1/2020 2:37:22 PM, Old:Reading, New:ON",
+     "Zero Mode Changed (3)": "4/1/2020 2:37:35 PM, Old:ON, New:OFF",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Cycle Time": "0:00",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "3": {
+     "Collection Time": "4/1/2020 1:53:00 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "300.000",
+     "Baseline Correction": "Off",
+     "Cycle Mode": "Off",
+     "Method Name": "Default",
+     "Date/Time stamp": "4/1/2020 1:51:00 PM",
+     "Zero Mode Changed": "4/1/2020 1:52:00 PM, Old:OFF, New:Reading",
+     "Zero Mode Changed (2)": "4/1/2020 1:52:05 PM, Old:Reading, New:ON",
+     "Zero Mode Changed (3)": "4/1/2020 1:52:19 PM, Old:ON, New:Reading",
+     "Zero Mode Changed (4)": "4/1/2020 1:52:21 PM, Old:Reading, New:ON",
+     "Energy": "31.62",
+     "Current Wavelength": "300.000"
+    },
+    "5": {
+     "Collection Time": "4/1/2020 2:50:34 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Method Modifications": "None",
+     "Energy": "302.00",
+     "Current Wavelength": "200.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "7": {
+     "Collection Time": "4/1/2020 2:58:35 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Method Modifications": "None",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "9": {
+     "Collection Time": "4/1/2020 3:05:27 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Method Modifications": "None",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "11": {
+     "Collection Time": "4/1/2020 3:29:33 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Method Modifications": "None",
+     "Energy": "302.00",
+     "Current Wavelength": "200.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "13": {
+     "Collection Time": "4/1/2020 3:33:33 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Method Modifications": "None",
+     "Energy": "302.00",
+     "Current Wavelength": "200.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "15": {
+     "Collection Time": "4/1/2020 3:46:13 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Zero Mode Changed": "4/1/2020 3:45:42 PM, Old:OFF, New:Reading",
+     "Zero Mode Changed (2)": "4/1/2020 3:45:44 PM, Old:Reading, New:ON",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "17": {
+     "Collection Time": "4/1/2020 3:51:54 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Zero Mode Changed": "4/1/2020 3:45:42 PM, Old:OFF, New:Reading",
+     "Zero Mode Changed (2)": "4/1/2020 3:45:44 PM, Old:Reading, New:ON",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "19": {
+     "Collection Time": "4/1/2020 3:57:27 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Zero Mode Changed": "4/1/2020 3:45:42 PM, Old:OFF, New:Reading",
+     "Zero Mode Changed (2)": "4/1/2020 3:45:44 PM, Old:Reading, New:ON",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Notes": "Baseline Std Ref File Name"
+    },
+    "21": {
+     "Collection Time": "4/1/2020 4:01:16 PM",
+     "Start (nm)": "800.000",
+     "Stop (nm)": "200.000",
+     "Baseline Correction": "On",
+     "Baseline Type": "Baseline correction",
+     "Baseline File Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\AG H2O BL.CSW",
+     "Cycle Mode": "Off",
+     "Method Name": "C:\\Documents and Settings\\cary\\Desktop\\user\\UV H2O BL.MSW",
+     "Date/Time stamp": "4/1/2020 2:40:07 PM",
+     "Zero Mode Changed": "4/1/2020 3:45:42 PM, Old:OFF, New:Reading",
+     "Zero Mode Changed (2)": "4/1/2020 3:45:44 PM, Old:Reading, New:ON",
+     "Energy": "302.00",
+     "Current Wavelength": "198.000",
+     "Notes": "Baseline Std Ref File Name"
+    }
+   },
+   "roles": null,
+   "other": 0
+  },
+  {
+   "file": "cary-eclipse.csv",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "MesAcrMe 10-4 000",
+     ""
+    ],
+    [
+     "MesAcrMe 10-4 b",
+     ""
+    ],
+    [
+     "MesAcrMe 10-4 c",
+     ""
+    ],
+    [
+     "MesAcrMe 10-4 CBr4 10-4",
+     ""
+    ]
+   ],
+   "rows": 20,
+   "first": [
+    440.0,
+    0.0374901704490185,
+    0.00776010379195213,
+    0.00308647751808167,
+    -0.0103241018950939
+   ],
+   "last": [
+    458.929992675781,
+    0.243500560522079,
+    0.263035774230957,
+    0.252180576324463,
+    0.249713987112045
+   ],
+   "meta": {
+    "Instrument": "Cary Eclipse",
+    "Instrument Serial Number": "el01013305",
+    "Data mode": "Fluorescence",
+    "Scan mode": "Emission",
+    "X Mode": "Wavelength (nm)",
+    "Start (nm)": "440.00",
+    "Stop (nm)": "850.00",
+    "Ex. Wavelength (nm)": "420.00",
+    "Ex. Slit (nm)": "5",
+    "Em. Slit (nm)": "10",
+    "Scan rate (nm/min)": "120.00",
+    "Data interval (nm)": "1.0000",
+    "Averaging Time (s)": "0.5000",
+    "Excitation filter": "Auto",
+    "Emission filter": "Open",
+    "PMT voltage (V)": "Medium",
+    "Corrected spectra": "OFF",
+    "Method Name": "C:\\WINDOWS\\Desktop\\user\\AG29 SVQuench MesAcrMe RTF ACN.FBSW",
+    "Date/Time stamp": "4/14/20 7:35:13 PM",
+    "Zero Mode Changed": "8/9/22 12:01:24 PM, Old:OFF, New:Reading",
+    "Zero Mode Changed (2)": "8/9/22 12:01:24 PM, Old:Reading, New:ON"
+   },
+   "notes": null,
+   "cols": {
+    "1": {
+     "Collection Time": "8/9/22 12:01:42 PM",
+     "Label": "1"
+    },
+    "2": {
+     "Collection Time": "8/9/22 12:06:23 PM",
+     "Label": "2"
+    },
+    "3": {
+     "Collection Time": "8/9/22 12:10:24 PM",
+     "Label": "3"
+    },
+    "4": {
+     "Collection Time": "8/9/22 1:24:12 PM",
+     "Label": "4"
+    }
+   },
+   "roles": null,
+   "other": 0
+  },
+  {
+   "file": "rigaku.ras",
+   "enc": "shift_jis",
+   "names": null,
+   "rows": 385,
+   "first": [
+    0.0,
+    74981.0,
+    43.8679
+   ],
+   "last": [
+    1.9968,
+    7.0,
+    1.0
+   ],
+   "meta": {
+    "DISP_FMT_X": "%.3f",
+    "DISP_FMT_Y": "%.0f",
+    "DISP_FULLSCALE": "2888937.4267692305",
+    "DISP_LINE_COLOR": "255.0000000000",
+    "DISP_LINE_STYLE": "0.0000000000",
+    "DISP_LINE_WIDTH": "0.2500000000",
+    "DISP_NOTE": "Collected Data-1",
+    "DISP_OFFSET_Y": "0.0000000000",
+    "DISP_PEAKSEARCH_UNIT_Y": "cps",
+    "DISP_RANGE_BOTTOM": "0.0000000000",
+    "DISP_RANGE_LEFT": "0.0000000000",
+    "DISP_RANGE_LOGCUTOFF": "0.0100000000",
+    "DISP_RANGE_RIGHT": "1.9968000000",
+    "DISP_RANGE_TOP": "2888937.4267692305",
+    "DISP_SCALE_MODE_Y": "0.0000000000",
+    "DISP_TAB_NAME": "2-Theta/Omega",
+    "DISP_TITLE_Y": "Intensity",
+    "DISP_UNIT_Y": "cps",
+    "DISP_WINDOW_NAME": "MSG_MACROENGINE",
+    "FILE_OPERATOR": "Administrator",
+    "FILE_TYPE": "RAS_RAW",
+    "FILE_USERGROUP": "System Manager",
+    "FILE_VERSION": "1.0000000000",
+    "HW_ATTACHMENT_ID": "ATT0038",
+    "HW_ATTACHMENT_NAME": "χφ試料台|Chi phi",
+    "HW_COUNTER_ID-0": "CUT0021",
+    "HW_COUNTER_ID-1": "CUT0020",
+    "HW_COUNTER_ID-3": "CSL0021",
+    "HW_COUNTER_ID-4": "CMC0021",
+    "HW_COUNTER_NAME-0": "SC-70|SC-70",
+    "HW_COUNTER_NAME-1": "None|None",
+    "HW_COUNTER_NAME-3": "BBM|BBM",
+    "HW_COUNTER_NAME-4": "検出器モノクロメータ|Detector monochromator",
+    "HW_COUNTER_SELECT_NAME": "SC-70|SC-70",
+    "HW_ECP_HV": "662.5000000000",
+    "HW_ECP_HV_UNIT": "V",
+    "HW_GONIOMETER_ID": "GON0023",
+    "HW_GONIOMETER_NAME": "SmartLab|SmartLab",
+    "HW_GONIOMETER_RADIUS-0": "90.0",
+    "HW_GONIOMETER_RADIUS-1": "114.0",
+    "HW_GONIOMETER_RADIUS-2": "190.0",
+    "HW_GONIOMETER_RADIUS-3": "300.0",
+    "HW_GONIOMETER_RADIUS-4": "187.0",
+    "HW_GONIOMETER_RADIUS-5": "300.0",
+    "HW_GONIOMETER_RADIUS-6": "113.0",
+    "HW_GONIOMETER_RADIUS-7": "331.0",
+    "HW_I_OPT_ID-0": "CBO0021",
+    "HW_I_OPT_ID-1": "ICR0021",
+    "HW_I_OPT_ID-2": "ISL0021",
+    "HW_I_OPT_ID-3": "ISO0021",
+    "HW_I_OPT_ID-4": "IAD0021",
+    "HW_I_OPT_ID-5": "IPR0001",
+    "HW_I_OPT_NAME-0": "CBOユニット|CBO unit",
+    "HW_I_OPT_NAME-1": "標準入射光学ユニット|Standard incident optical unit",
+    "HW_I_OPT_NAME-2": "標準入射スリットボックス|Standard incident slit box",
+    "HW_I_OPT_NAME-3": "入射平行スリット|Incident parallel slit",
+    "HW_I_OPT_NAME-4": "長手制限スリット|Length limiting slit",
+    "HW_I_OPT_NAME-5": "None|None",
+    "HW_R_ATTENUATER_AUTOMODE": "1",
+    "HW_R_OPT_ID-0": "RSS0021",
+    "HW_R_OPT_ID-1": "RCR0022",
+    "HW_R_OPT_ID-2": "RSO0021",
+    "HW_R_OPT_ID-3": "RRS0021",
+    "HW_R_OPT_ID-4": "ATN0021",
+    "HW_R_OPT_ID-5": "RFL0021",
+    "HW_R_OPT_ID-6": "RAD0021",
+    "HW_R_OPT_NAME-0": "標準受光スリットボックス1|Standard receiving slit box # 1",
+    "HW_R_OPT_NAME-1": "標準受光光学ユニット1|Standard receiving unit # 1",
+    "HW_R_OPT_NAME-2": "標準受光光学ユニット2|Standard receiving optical unit # 2",
+    "HW_R_OPT_NAME-3": "標準受光スリットボックス2|Standard receiving slit box # 2",
+    "HW_R_OPT_NAME-4": "標準アッテネータ|Standard Attenuator",
+    "HW_R_OPT_NAME-5": "Cu Kβ|Cu K-beta",
+    "HW_R_OPT_NAME-6": "調整用受光スリット|Alignment receiving slit",
+    "HW_SAMPLE_HOLDER_ID": "SMP0025",
+    "HW_SAMPLE_HOLDER_NAME": "Zステージ単独|Z stage only",
+    "HW_XG_CURRENT_MAX": "0",
+    "HW_XG_CURRENT_MIN": "2",
+    "HW_XG_CURRENT_RESOLUTION": "1",
+    "HW_XG_CURRENT_UNIT": "mA",
+    "HW_XG_FOCUS": "1mm x 10mm",
+    "HW_XG_FOCUS_TYPE": "Normal",
+    "HW_XG_NAME": "3kW 封入管(ID:1200)|3kW Sealed tube(ID:1200)",
+    "HW_XG_TARGET_ATOMIC_NUMBER": "29.0000000000",
+    "HW_XG_TARGET_NAME": "Cu",
+    "HW_XG_TYPE": "Hermetic",
+    "HW_XG_VOLTAGE_MAX": "0",
+    "HW_XG_VOLTAGE_MIN": "20",
+    "HW_XG_VOLTAGE_RESOLUTION": "1",
+    "HW_XG_VOLTAGE_UNIT": "kV",
+    "HW_XG_WATT_MAX": "2.000",
+    "HW_XG_WATT_UNIT": "kW",
+    "HW_XG_WAVE_LENGTH_ALPHA1": "1.540593",
+    "HW_XG_WAVE_LENGTH_ALPHA2": "1.544414",
+    "HW_XG_WAVE_LENGTH_BETA": "1.392250",
+    "MEAS_COND_AXIS_NAME-0": "Theta/2-Theta",
+    "MEAS_COND_AXIS_NAME-1": "2-Theta",
+    "MEAS_COND_AXIS_NAME-2": "Omega",
+    "MEAS_COND_AXIS_NAME-3": "Chi",
+    "MEAS_COND_AXIS_NAME-4": "Phi",
+    "MEAS_COND_AXIS_NAME-5": "Z",
+    "MEAS_COND_AXIS_NAME-6": "2-Theta/Omega",
+    "MEAS_COND_AXIS_NAME-7": "Theta_s",
+    "MEAS_COND_AXIS_NAME-8": "Theta_d",
+    "MEAS_COND_AXIS_NAME-9": "Ts",
+    "MEAS_COND_AXIS_NAME-10": "CBO selection slit",
+    "MEAS_COND_AXIS_NAME-11": "M",
+    "MEAS_COND_AXIS_NAME-12": "Incident parallel slit",
+    "MEAS_COND_AXIS_NAME-13": "Incident slit",
+    "MEAS_COND_AXIS_NAME-15": "Zs",
+    "MEAS_COND_AXIS_NAME-16": "Incident optical device",
+    "MEAS_COND_AXIS_NAME-17": "Omega_m",
+    "MEAS_COND_AXIS_NAME-18": "Length limiting slit",
+    "MEAS_COND_AXIS_NAME-19": "Center slit",
+    "MEAS_COND_AXIS_NAME-20": "Filter",
+    "MEAS_COND_AXIS_NAME-21": "Receiving slit # 1",
+    "MEAS_COND_AXIS_NAME-22": "Receiving slit # 2",
+    "MEAS_COND_AXIS_NAME-23": "Receiving optical device",
+    "MEAS_COND_AXIS_NAME-24": "Receiving parallel slit",
+    "MEAS_COND_AXIS_NAME-25": "Alignment receiving slit",
+    "MEAS_COND_AXIS_NAME-28": "Zd",
+    "MEAS_COND_AXIS_NAME-29": "Attenuator",
+    "MEAS_COND_AXIS_NAME-30": "Diffracted beam monochromator",
+    "MEAS_COND_AXIS_NAME-31": "Monochromator slit",
+    "MEAS_COND_AXIS_NAME-34": "Primary beam",
+    "MEAS_COND_AXIS_NAME-35": "HV",
+    "MEAS_COND_AXIS_NAME-36": "PHA",
+    "MEAS_COND_AXIS_NAME_INTERNAL-0": "TwoThetaTheta",
+    "MEAS_COND_AXIS_NAME_INTERNAL-1": "TwoTheta",
+    "MEAS_COND_AXIS_NAME_INTERNAL-2": "Omega",
+    "MEAS_COND_AXIS_NAME_INTERNAL-3": "Chi",
+    "MEAS_COND_AXIS_NAME_INTERNAL-4": "Phi",
+    "MEAS_COND_AXIS_NAME_INTERNAL-5": "Z",
+    "MEAS_COND_AXIS_NAME_INTERNAL-6": "TwoThetaOmega",
+    "MEAS_COND_AXIS_NAME_INTERNAL-7": "ThetaS",
+    "MEAS_COND_AXIS_NAME_INTERNAL-8": "ThetaD",
+    "MEAS_COND_AXIS_NAME_INTERNAL-9": "Ts",
+    "MEAS_COND_AXIS_NAME_INTERNAL-10": "CBO",
+    "MEAS_COND_AXIS_NAME_INTERNAL-11": "CBO-M",
+    "MEAS_COND_AXIS_NAME_INTERNAL-12": "IncidentSollerSlit",
+    "MEAS_COND_AXIS_NAME_INTERNAL-13": "IncidentSlitBox",
+    "MEAS_COND_AXIS_NAME_INTERNAL-14": "IncidentSlitBox-_Axis",
+    "MEAS_COND_AXIS_NAME_INTERNAL-15": "Zs",
+    "MEAS_COND_AXIS_NAME_INTERNAL-16": "IncidentMonochromator",
+    "MEAS_COND_AXIS_NAME_INTERNAL-17": "IncidentMonochromator-OmegaM",
+    "MEAS_COND_AXIS_NAME_INTERNAL-18": "IncidentAxdSlit",
+    "MEAS_COND_AXIS_NAME_INTERNAL-19": "CenterSlit",
+    "MEAS_COND_AXIS_NAME_INTERNAL-20": "Filter",
+    "MEAS_COND_AXIS_NAME_INTERNAL-21": "ReceivingSlitBox1",
+    "MEAS_COND_AXIS_NAME_INTERNAL-22": "ReceivingSlitBox2",
+    "MEAS_COND_AXIS_NAME_INTERNAL-23": "ReceivingOptics",
+    "MEAS_COND_AXIS_NAME_INTERNAL-24": "ReceivingSollerSlit",
+    "MEAS_COND_AXIS_NAME_INTERNAL-25": "ReceivingAxdSlit",
+    "MEAS_COND_AXIS_NAME_INTERNAL-26": "ReceivingSlitBox1-_Axis",
+    "MEAS_COND_AXIS_NAME_INTERNAL-27": "ReceivingSlitBox2-_Axis",
+    "MEAS_COND_AXIS_NAME_INTERNAL-28": "ReceivingSlitBox2-Zd",
+    "MEAS_COND_AXIS_NAME_INTERNAL-29": "Attenuator",
+    "MEAS_COND_AXIS_NAME_INTERNAL-30": "CounterMonochromator",
+    "MEAS_COND_AXIS_NAME_INTERNAL-31": "CounterSlit",
+    "MEAS_COND_AXIS_NAME_INTERNAL-32": "AlphaR",
+    "MEAS_COND_AXIS_NAME_INTERNAL-33": "BetaR",
+    "MEAS_COND_AXIS_NAME_INTERNAL-34": "IncidentPrimary",
+    "MEAS_COND_AXIS_NAME_INTERNAL-35": "HV",
+    "MEAS_COND_AXIS_NAME_INTERNAL-36": "PHA",
+    "MEAS_COND_AXIS_NAME_MAGICNO-0": "83951616.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-1": "268632064.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-2": "268500992.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-3": "268500992.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-4": "268500992.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-5": "285278208.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-6": "83951616.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-7": "131072.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-8": "131072.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-9": "318898176.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-10": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-11": "285343744.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-12": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-13": "22020097.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-14": "25165824.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-15": "318898176.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-16": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-17": "285343744.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-18": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-19": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-20": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-21": "23068673.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-22": "23068673.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-23": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-24": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-25": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-26": "25165824.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-27": "25165824.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-28": "285343744.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-29": "17301505.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-30": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-31": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-32": "8388608.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-33": "8388608.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-34": "20971521.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-35": "0.0000000000",
+    "MEAS_COND_AXIS_NAME_MAGICNO-36": "0.0000000000",
+    "MEAS_COND_AXIS_OFFSET-0": "-",
+    "MEAS_COND_AXIS_OFFSET-1": "0.9853000000",
+    "MEAS_COND_AXIS_OFFSET-2": "0.6357000000",
+    "MEAS_COND_AXIS_OFFSET-3": "0.0000000000",
+    "MEAS_COND_AXIS_OFFSET-4": "0.0000000000",
+    "MEAS_COND_AXIS_OFFSET-5": "-",
+    "MEAS_COND_AXIS_OFFSET-6": "-",
+    "MEAS_COND_AXIS_OFFSET-7": "0.6357000000",
+    "MEAS_COND_AXIS_OFFSET-8": "0.3496000000",
+    "MEAS_COND_AXIS_OFFSET-9": "-",
+    "MEAS_COND_AXIS_OFFSET-10": "-",
+    "MEAS_COND_AXIS_OFFSET-11": "-",
+    "MEAS_COND_AXIS_OFFSET-12": "-",
+    "MEAS_COND_AXIS_OFFSET-13": "-",
+    "MEAS_COND_AXIS_OFFSET-14": "-",
+    "MEAS_COND_AXIS_OFFSET-15": "-",
+    "MEAS_COND_AXIS_OFFSET-16": "-",
+    "MEAS_COND_AXIS_OFFSET-17": "-",
+    "MEAS_COND_AXIS_OFFSET-18": "-",
+    "MEAS_COND_AXIS_OFFSET-19": "-",
+    "MEAS_COND_AXIS_OFFSET-20": "-",
+    "MEAS_COND_AXIS_OFFSET-21": "-",
+    "MEAS_COND_AXIS_OFFSET-22": "-",
+    "MEAS_COND_AXIS_OFFSET-23": "-",
+    "MEAS_COND_AXIS_OFFSET-24": "-",
+    "MEAS_COND_AXIS_OFFSET-25": "-",
+    "MEAS_COND_AXIS_OFFSET-26": "-",
+    "MEAS_COND_AXIS_OFFSET-27": "-",
+    "MEAS_COND_AXIS_OFFSET-28": "-",
+    "MEAS_COND_AXIS_OFFSET-29": "-",
+    "MEAS_COND_AXIS_OFFSET-30": "-",
+    "MEAS_COND_AXIS_OFFSET-31": "-",
+    "MEAS_COND_AXIS_OFFSET-32": "0.0000000000",
+    "MEAS_COND_AXIS_OFFSET-33": "0.0000000000",
+    "MEAS_COND_AXIS_OFFSET-34": "-",
+    "MEAS_COND_AXIS_OFFSET-35": "-",
+    "MEAS_COND_AXIS_OFFSET-36": "-",
+    "MEAS_COND_AXIS_POSITION-0": "-0.0026000000",
+    "MEAS_COND_AXIS_POSITION-1": "-0.0026000000",
+    "MEAS_COND_AXIS_POSITION-2": "-0.0013000000",
+    "MEAS_COND_AXIS_POSITION-3": "-0.0920000000",
+    "MEAS_COND_AXIS_POSITION-4": "0.0000000000",
+    "MEAS_COND_AXIS_POSITION-5": "0.2250800000",
+    "MEAS_COND_AXIS_POSITION-6": "-0.0026000000",
+    "MEAS_COND_AXIS_POSITION-7": "-0.0013000000",
+    "MEAS_COND_AXIS_POSITION-8": "-0.0013000000",
+    "MEAS_COND_AXIS_POSITION-9": "-6.4626900000",
+    "MEAS_COND_AXIS_POSITION-10": "PB",
+    "MEAS_COND_AXIS_POSITION-11": "0.0000000000",
+    "MEAS_COND_AXIS_POSITION-12": "Soller_slit_open_s",
+    "MEAS_COND_AXIS_POSITION-13": "0.100mm",
+    "MEAS_COND_AXIS_POSITION-14": "0.1000000000",
+    "MEAS_COND_AXIS_POSITION-15": "-1.3893800000",
+    "MEAS_COND_AXIS_POSITION-16": "Ge(220)x2",
+    "MEAS_COND_AXIS_POSITION-17": "0.0000000000",
+    "MEAS_COND_AXIS_POSITION-18": "2.0mm",
+    "MEAS_COND_AXIS_POSITION-19": "None",
+    "MEAS_COND_AXIS_POSITION-20": "None",
+    "MEAS_COND_AXIS_POSITION-21": "0.100mm",
+    "MEAS_COND_AXIS_POSITION-22": "0.200mm",
+    "MEAS_COND_AXIS_POSITION-23": "PSA_open",
+    "MEAS_COND_AXIS_POSITION-24": "Soller_slit_5.0deg",
+    "MEAS_COND_AXIS_POSITION-25": "None",
+    "MEAS_COND_AXIS_POSITION-26": "0.1000000000",
+    "MEAS_COND_AXIS_POSITION-27": "0.2000000000",
+    "MEAS_COND_AXIS_POSITION-28": "0.0821900000",
+    "MEAS_COND_AXIS_POSITION-29": "1/10000",
+    "MEAS_COND_AXIS_POSITION-30": "None",
+    "MEAS_COND_AXIS_POSITION-31": "None",
+    "MEAS_COND_AXIS_POSITION-32": "0.3300000000",
+    "MEAS_COND_AXIS_POSITION-33": "0.0000000000",
+    "MEAS_COND_AXIS_POSITION-34": "None",
+    "MEAS_COND_AXIS_POSITION-35": "662.5000000000",
+    "MEAS_COND_AXIS_POSITION-36": "557.5000000000",
+    "MEAS_COND_AXIS_UNIT-0": "deg",
+    "MEAS_COND_AXIS_UNIT-1": "deg",
+    "MEAS_COND_AXIS_UNIT-2": "deg",
+    "MEAS_COND_AXIS_UNIT-3": "deg",
+    "MEAS_COND_AXIS_UNIT-4": "deg",
+    "MEAS_COND_AXIS_UNIT-5": "mm",
+    "MEAS_COND_AXIS_UNIT-6": "deg",
+    "MEAS_COND_AXIS_UNIT-7": "deg",
+    "MEAS_COND_AXIS_UNIT-8": "deg",
+    "MEAS_COND_AXIS_UNIT-9": "mm",
+    "MEAS_COND_AXIS_UNIT-11": "pulse",
+    "MEAS_COND_AXIS_UNIT-14": "mm",
+    "MEAS_COND_AXIS_UNIT-15": "mm",
+    "MEAS_COND_AXIS_UNIT-17": "pulse",
+    "MEAS_COND_AXIS_UNIT-26": "mm",
+    "MEAS_COND_AXIS_UNIT-27": "mm",
+    "MEAS_COND_AXIS_UNIT-28": "mm",
+    "MEAS_COND_AXIS_UNIT-32": "deg",
+    "MEAS_COND_AXIS_UNIT-33": "deg",
+    "MEAS_COND_AXIS_UNIT-35": "V",
+    "MEAS_COND_AXIS_UNIT-36": "mV",
+    "MEAS_COND_COUNTER_CNTLOSS_CORR": "1.0000000000",
+    "MEAS_COND_COUNTER_PHABASE": "557.5000000000",
+    "MEAS_COND_COUNTER_PHAWINDOW": "926.2500000000",
+    "MEAS_COND_COUNTER_PHA_UNIT": "mV",
+    "MEAS_COND_COUNTER_TAUDIFF": "0.1747710000",
+    "MEAS_COND_COUNTER_TAUINT": "0.5947990000",
+    "MEAS_COND_IRRADIATION_MODE": "OFF",
+    "MEAS_COND_OPT_ATTR": "High resolution parallel beam Ge(220)x2/RS",
+    "MEAS_COND_OPT_NAME": "@High resolution PB-Ge(220)x2",
+    "MEAS_COND_UNSYMMETRIC_MODE": "OFF",
+    "MEAS_COND_XG_CURRENT": "44.0000000000",
+    "MEAS_COND_XG_VOLTAGE": "40.0000000000",
+    "MEAS_COND_XG_WAVE_TYPE": "Ka1",
+    "MEAS_DATA_COUNT": "385.0000000000",
+    "MEAS_SCAN_AXIS_X": "2-Theta/Omega",
+    "MEAS_SCAN_AXIS_X_INTERNAL": "TwoThetaOmega",
+    "MEAS_SCAN_END_TIME": "06/27/24 16:05:26",
+    "MEAS_SCAN_MODE": "CONTINUOUS",
+    "MEAS_SCAN_MONITOR": "0",
+    "MEAS_SCAN_RESOLUTION_X": "0.0002",
+    "MEAS_SCAN_SPEED": "0.2000",
+    "MEAS_SCAN_SPEED_UNIT": "deg/min",
+    "MEAS_SCAN_START": "0.0000000000",
+    "MEAS_SCAN_START_TIME": "06/27/24 15:53:47",
+    "MEAS_SCAN_STEP": "0.0052000000",
+    "MEAS_SCAN_STOP": "1.9968000000",
+    "MEAS_SCAN_UNIT_X": "deg",
+    "MEAS_SCAN_UNIT_Y": "counts"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": null,
+   "other": 0
+  },
+  {
+   "file": "labspec.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 30,
+   "first": [
+    51.1972,
+    308.0
+   ],
+   "last": [
+    101.8861,
+    341.0
+   ],
+   "meta": {
+    "Acq. time (s)": "10",
+    "Accumulations": "2",
+    "Range (cm-1)": "50...1000",
+    "Grating": "600 gr/mm",
+    "Laser (nm)": "532",
+    "Power (mW)": "10.3",
+    "Instrument": "LabRAM HR Evol",
+    "Objectif": "50x",
+    "ND filter": "10%",
+    "Note0": "extra header line",
+    "Note1": "extra header line",
+    "Note2": "extra header line"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "labram-notes.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Raman Shift",
+     "cm-1"
+    ],
+    [
+     "Intensity",
+     "arb. units"
+    ]
+   ],
+   "rows": 30,
+   "first": [
+    149.055,
+    49.8418663388263
+   ],
+   "last": [
+    165.387,
+    61.2838363480523
+   ],
+   "meta": {},
+   "notes": "Labram HR HORIBA · Olympus 50X LWD · lambda exc. 514 nm (Ar+) · univ. Lille, CNRS UCCS (France) · sample under flux of He + 1350 Pa D2O (20mL/min) 60 min on stream",
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "gamry.dta",
+   "enc": "utf-8",
+   "names": [
+    [
+     "",
+     ""
+    ],
+    [
+     "Pt",
+     ""
+    ],
+    [
+     "T",
+     "s"
+    ],
+    [
+     "Vf",
+     "V vs. Ref."
+    ],
+    [
+     "Im",
+     "A"
+    ],
+    [
+     "Vu",
+     "V"
+    ],
+    [
+     "Sig",
+     "V"
+    ],
+    [
+     "Ach",
+     "V"
+    ],
+    [
+     "IERange",
+     ""
+    ],
+    [
+     "Over",
+     "bits"
+    ],
+    [
+     "Cycle",
+     ""
+    ],
+    [
+     "Temp",
+     "deg C"
+    ]
+   ],
+   "rows": 41,
+   "first": [
+    null,
+    0.0,
+    0.4,
+    0.100799,
+    -0.00113631,
+    0.0,
+    0.0999908,
+    0.0,
+    11.0,
+    null,
+    0.0,
+    1530.17
+   ],
+   "last": [
+    null,
+    40.0,
+    16.4,
+    0.180596,
+    -0.00107612,
+    0.0,
+    0.179978,
+    0.0,
+    11.0,
+    null,
+    0.0,
+    1530.17
+   ],
+   "meta": {
+    "TAG": "LSV",
+    "Test Identifier": "LSV_HER",
+    "Date": "6/9/2020",
+    "Time": "15:43:49",
+    "Notes...": "1",
+    "Potentiostat": "IFC1010-20030",
+    "Initial E (V)": "1.00000E-001",
+    "Final E (V)": "1.05000E+000",
+    "Scan Rate (mV/s)": "4.99999E+000",
+    "Step Size (mV)": "2.00000E+000",
+    "I/E Range Mode": "1",
+    "Max Current (mA)": "1.00000E+001",
+    "Electrode Area (cm^2)": "1.96000E-001",
+    "Electrode Type": "5",
+    "Used for Stripping": "F",
+    "Signal Polarity": "F",
+    "Conditioning": "F, 1.50000E+001, 0.00000E+000",
+    "Init. Delay": "F, 3.00000E+001, 0.00000E+000",
+    "Equil. Time (s)": "5.00000E+000",
+    "IRComp": "0",
+    "PF Corr. (ohm)": "5.00000E+001",
+    "Sampling Mode": "2",
+    "Open Circuit (V)": "0",
+    "Pstat Model": "64",
+    "Pstat Section": "IFC1010-20030",
+    "Pstat Serial Number": "20030",
+    "Control Mode": "1",
+    "RE=0 or CS=1": "0",
+    "I/E Stability": "2",
+    "Control Amp Speed": "4",
+    "Current Convention": "1",
+    "Ich Range": "2",
+    "Ich Auto Range": "F",
+    "Ich Offset Enable": "F",
+    "Ich Offset (V)": "0",
+    "Ich Filter": "4",
+    "Vch Range": "2",
+    "Vch Auto Range": "T",
+    "Vch Offset Enable": "F",
+    "Vch Offset (V)": "0",
+    "Vch Filter": "4",
+    "I/E Range Lower Limit": "4",
+    "I/E AutoRange": "F",
+    "I/E Range": "11",
+    "Ach Select": "0",
+    "Ach Range": "2",
+    "Ach Offset Enable": "F",
+    "Ach Offset (V)": "0",
+    "Ach Filter": "1",
+    "Sense Cable ID": "14",
+    "Power Cable ID": "14",
+    "DC Calibration Date": "6/2/2020",
+    "AC Calibration Date": "10/31/2017",
+    "Framework Version": "7.07",
+    "Instrument Version": "4.32",
+    "CURVE": "TABLE, 476"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": null,
+   "other": 0
+  },
+  {
+   "file": "bruker.xy",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 30,
+   "first": [
+    10.0001001358032,
+    61.0638322653195
+   ],
+   "last": [
+    12.8907241746783,
+    41.8617038264865
+   ],
+   "meta": {
+    "Operator": "Lab Manager",
+    "Anode": "Cu",
+    "Scantype": "Coupled TwoTheta/Theta",
+    "TimePerStep": "18.8"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "heka.asc",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Index",
+     ""
+    ],
+    [
+     "Time",
+     "s"
+    ],
+    [
+     "Imon-1",
+     "A"
+    ],
+    [
+     "Time",
+     "s"
+    ],
+    [
+     "Emon-1",
+     "V"
+    ],
+    [
+     "Time",
+     "s"
+    ],
+    [
+     "Imon-2",
+     "A"
+    ],
+    [
+     "Time",
+     "s"
+    ],
+    [
+     "Emon-2",
+     "V"
+    ]
+   ],
+   "rows": 30,
+   "first": [
+    0.0,
+    0.0112,
+    -4.767055088e-06,
+    0.0112,
+    2.405495434e-05,
+    0.011205,
+    4.664302798e-12,
+    0.011205,
+    0.0002633547701
+   ],
+   "last": [
+    29.0,
+    0.3824,
+    -3.828050922e-06,
+    0.3824,
+    0.0001212255665,
+    0.382405,
+    4.488659444e-12,
+    0.382405,
+    0.0001999545493
+   ],
+   "meta": {
+    "Sweep_1_9_1": "5.103553940E+04, 14:10:35.539, 2021/12/01 14:10:35.539, Username"
+   },
+   "notes": "Series_1_9",
+   "cols": {},
+   "roles": "d,x,y,x,y,x,y,x,y",
+   "other": 0
+  },
+  {
+   "file": "origin-tiers.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "1000/Temperature",
+     "K^{-1}"
+    ],
+    [
+     "Exchange coefficient",
+     "cm/s"
+    ]
+   ],
+   "rows": 3,
+   "first": [
+    1.02145045965271,
+    2.6e-09
+   ],
+   "last": [
+    0.855431993156544,
+    4.8e-08
+   ],
+   "meta": {},
+   "notes": null,
+   "cols": {
+    "1": {
+     "Comments": "k LaMnO_{3}"
+    }
+   },
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "origin-tiers-2.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "1000/T",
+     ""
+    ],
+    [
+     "LMO/STO",
+     ""
+    ],
+    [
+     "LMO/LAO",
+     ""
+    ]
+   ],
+   "rows": 4,
+   "first": [
+    1.28700128700129,
+    1.89e-11,
+    5.32e-11
+   ],
+   "last": [
+    1.13378684807256,
+    2.41e-10,
+    3.21e-10
+   ],
+   "meta": {},
+   "notes": null,
+   "cols": {
+    "1": {
+     "Comments": "k"
+    }
+   },
+   "roles": null,
+   "other": 0
+  },
+  {
+   "file": "reflectance-tiers.csv",
+   "enc": "utf-8",
+   "names": [
+    [
+     "",
+     "nm"
+    ],
+    [
+     "0,00 sec",
+     "%R"
+    ]
+   ],
+   "rows": 30,
+   "first": [
+    185.0,
+    47.99
+   ],
+   "last": [
+    214.0,
+    47.8
+   ],
+   "meta": {},
+   "notes": null,
+   "cols": {
+    "1": {
+     "Comments": "Sample 1"
+    }
+   },
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "spectrasuite-times.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "",
+     ""
+    ],
+    [
+     "0.0",
+     ""
+    ],
+    [
+     "7.58940000024414",
+     ""
+    ],
+    [
+     "15.25230000024414",
+     ""
+    ],
+    [
+     "22.76810000024414",
+     ""
+    ],
+    [
+     "30.39780000024414",
+     ""
+    ],
+    [
+     "38.05430000024414",
+     ""
+    ],
+    [
+     "45.6706",
+     ""
+    ],
+    [
+     "53.15280000024414",
+     ""
+    ]
+   ],
+   "rows": 30,
+   "first": [
+    176.36,
+    -7.45,
+    13.42,
+    44.26,
+    -35.8,
+    -10.43,
+    4.29,
+    33.24,
+    11.26
+   ],
+   "last": [
+    182.62,
+    158.44,
+    109.67,
+    91.36,
+    99.37,
+    124.74,
+    106.69,
+    123.35,
+    123.9
+   ],
+   "meta": {},
+   "notes": null,
+   "cols": {},
+   "roles": "x,y,y,y,y,y,y,y,y",
+   "other": 0
+  },
+  {
+   "file": "particle-sizer.csv",
+   "enc": "windows-1252",
+   "names": [
+    [
+     "Frequency",
+     "Hz"
+    ],
+    [
+     "Plus Intensity",
+     "a.u."
+    ]
+   ],
+   "rows": 164,
+   "first": [
+    500.488,
+    0.0706461
+   ],
+   "last": [
+    898.438,
+    0.0146474
+   ],
+   "meta": {
+    "Date": "Tuesday, May 18, 2021 11:17:41 AM",
+    "Measurement Type": "Zeta Potential",
+    "Sample Name": "ILC(JL)1:1DmOwn(Nafion)",
+    "Temperature of the Holder": "25.0 °C",
+    "Dispersion Medium Viscosity": "3.100 mPa·s",
+    "Conductivity": "0.216 mS/cm",
+    "Electrode Voltage": "3.4 V",
+    "Peak1 Zeta Potential": "16.4 mV",
+    "Peak2 Zeta Potential": "--- mV",
+    "Peak3 Zeta Potential": "--- mV",
+    "Peak1 Electrophoretic Mobility": "0.000021 cm2/Vs",
+    "Peak2 Electrophoretic Mobility": "--- cm2/Vs",
+    "Peak3 Electrophoretic Mobility": "--- cm2/Vs",
+    "Zeta Potential (Mean)": "16.4 mV",
+    "Electrophoretic Mobility Mean": "0.000021 cm2/Vs",
+    "ILC(JL)1": "1DmOwn(Nafion)_0260.nzt"
+   },
+   "notes": "Measurement Results · Calculation Results · Zeta Potential · Electrophoretic Mobility",
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "biologic.mpt",
+   "enc": "windows-1252",
+   "names": [
+    [
+     "mode",
+     ""
+    ],
+    [
+     "ox/red",
+     ""
+    ],
+    [
+     "error",
+     ""
+    ],
+    [
+     "control changes",
+     ""
+    ],
+    [
+     "Ns changes",
+     ""
+    ],
+    [
+     "counter inc.",
+     ""
+    ],
+    [
+     "time",
+     "s"
+    ],
+    [
+     "control",
+     "V"
+    ],
+    [
+     "Ewe",
+     "V"
+    ],
+    [
+     "<I>",
+     "mA"
+    ],
+    [
+     "cycle number",
+     ""
+    ],
+    [
+     "(Q-Qo)",
+     "C"
+    ],
+    [
+     "I Range",
+     ""
+    ],
+    [
+     "<Ece>",
+     "V"
+    ],
+    [
+     "P",
+     "W"
+    ],
+    [
+     "Ewe-Ece",
+     "V"
+    ]
+   ],
+   "rows": 12,
+   "some": {
+    "Nb header lines": "71",
+    "User": null,
+    "Run on channel": "1 (SN 5836)",
+    "Acquisition started on": "07/19/2022 10:15:42",
+    "Device": "SP-200 (SN 0763)",
+    "Electrode surface area": "0.001 cm²",
+    "E1 (V)": "1.700",
+    "ti (h:m:s)": "0:00:10.0000",
+    "I Range": "100 µA",
+    "dE/dt unit": "mV/s",
+    "Number of loops": "3",
+    "nc cycles": "4"
+   }
+  },
+  {
+   "file": "witec-information.txt",
+   "enc": "windows-1252",
+   "some": {
+    "System ID": "100-1100-964",
+    "Date": "Monday, December 14, 2015",
+    "Line Scan › Start Point [µm]": "(-100.00, -100.00, 0.00)",
+    "UHTS300 › Excitation Wavelength [nm]": "532.060",
+    "UHTS300 › Grating": "G2: 1800 g/mm BLZ=500nm",
+    "Sample Positioner › Position X [µm]": "0.000",
+    "Notes": "Line_014"
+   }
+  },
+  {
+   "file": "made/andor-header-after.asc",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    456.75363,
+    1000.0
+   ],
+   "last": [
+    469.29467,
+    1000.0
+   ],
+   "meta": {
+    "Date and Time": "Tue Dec  8 10:37:21.408 2026",
+    "Software Version": "4.31.30023.0",
+    "Temperature (C)": "-60",
+    "Model": "DV420A_OE",
+    "Data Type": "Counts",
+    "Acquisition Mode": "Accumulate",
+    "Trigger Mode": "Internal",
+    "Exposure Time (secs)": "1.09",
+    "Number of Accumulations": "10",
+    "Readout Mode": "Full Vertical Binning",
+    "Horizontally flipped": "false",
+    "Vertical Shift Speed (usecs)": "16.25",
+    "Pixel Readout Rate (MHz)": "0.05",
+    "Pre-Amplifier Gain": "1x",
+    "Serial Number": "9853",
+    "Wavelength (nm)": "680",
+    "Grating Groove Density (l/mm)": "300"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/andor-header-before.asc",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    456.75363,
+    1000.0
+   ],
+   "last": [
+    469.29467,
+    1000.0
+   ],
+   "meta": {
+    "Date and Time": "Tue Dec  8 10:37:21.408 2026",
+    "Software Version": "4.31.30023.0",
+    "Temperature (C)": "-60",
+    "Model": "DV420A_OE",
+    "Data Type": "Counts",
+    "Acquisition Mode": "Accumulate",
+    "Trigger Mode": "Internal",
+    "Exposure Time (secs)": "1.09",
+    "Number of Accumulations": "10",
+    "Readout Mode": "Full Vertical Binning",
+    "Horizontally flipped": "false",
+    "Vertical Shift Speed (usecs)": "16.25",
+    "Pixel Readout Rate (MHz)": "0.05",
+    "Pre-Amplifier Gain": "1x",
+    "Serial Number": "9853",
+    "Wavelength (nm)": "680",
+    "Grating Groove Density (l/mm)": "300"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/oceanview.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    339.2,
+    1000.0
+   ],
+   "last": [
+    361.03,
+    1000.0
+   ],
+   "meta": {
+    "Date": "Tue Dec 08 10:37:21 CET 2026",
+    "User": "lab",
+    "Spectrometer": "FLMS12345",
+    "Trigger mode": "0",
+    "Integration Time (sec)": "1.000000E-1",
+    "Scans to average": "10",
+    "Boxcar width": "0",
+    "XAxis mode": "Wavelengths"
+   },
+   "notes": "Data from FLMS12345__0__00001.txt Node",
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/avantes.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Wave",
+     "nm"
+    ],
+    [
+     "Sample",
+     "counts"
+    ],
+    [
+     "Dark",
+     "counts"
+    ],
+    [
+     "Reference",
+     "counts"
+    ],
+    [
+     "Scope",
+     ""
+    ]
+   ],
+   "rows": 60,
+   "first": [
+    339.2,
+    1000.12,
+    700,
+    0,
+    300.12
+   ],
+   "last": [
+    361.03,
+    1000.12,
+    700,
+    0,
+    300.12
+   ],
+   "meta": {
+    "Integration time [ms]": "100,000",
+    "Averaging Nr. [scans]": "5",
+    "Smoothing Nr. [pixels]": "0",
+    "Data measured with spectrometer [name]": "1104123U1"
+   },
+   "notes": "Nr1",
+   "cols": {},
+   "roles": "x,y,d,d,y",
+   "other": 0
+  },
+  {
+   "file": "made/edinburgh.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    400.0,
+    1000.0,
+    null
+   ],
+   "last": [
+    429.5,
+    1000.0,
+    null
+   ],
+   "meta": {
+    "Labels": "Em1",
+    "Type": "Emission Scan",
+    "Start": "400.00",
+    "Stop": "430.00",
+    "Step": "0.50",
+    "Fixed/Offset": "365.00",
+    "Xaxis": "Wavelength(nm)",
+    "Yaxis": "Counts",
+    "Scans": "1"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": null,
+   "other": 0
+  },
+  {
+   "file": "made/jasco.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    399.193,
+    1000.0
+   ],
+   "last": [
+    456.069,
+    1000.0
+   ],
+   "meta": {
+    "TITLE": "Sample 1",
+    "DATA TYPE": "INFRARED SPECTRUM",
+    "ORIGIN": "JASCO",
+    "DATE": "08/12/2026",
+    "TIME": "10:37:21",
+    "SPECTROMETER/DATA SYSTEM": "FT/IR-4100",
+    "XUNITS": "1/CM",
+    "YUNITS": "TRANSMITTANCE",
+    "Comments › Sample name": "polystyrene",
+    "Detailed Information › Creation date": "08/12/2026 10:37",
+    "Measurement Information › Model Name": "FT/IR-4100typeA",
+    "Measurement Information › Resolution": "4 cm-1",
+    "Measurement Information › Accumulation": "16"
+   },
+   "notes": "Extended Information",
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/labspec-any-script.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    100.0,
+    1000.0
+   ],
+   "last": [
+    282.9,
+    1000.0
+   ],
+   "meta": {
+    "Acq. time (s)": "1",
+    "Range (cm-¹)": "100…3200",
+    "Objective": "100x",
+    "Laser (nm)": "532.17",
+    "Temperature (°C)": "-60",
+    "Durée (s)": "10",
+    "Проба": "НВ-7",
+    "試料": "ダイヤモンド",
+    "Date": "08.12.2026 10:37"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/german-1252.txt",
+   "enc": "windows-1252",
+   "names": [
+    [
+     "Wellenlänge",
+     "nm"
+    ],
+    [
+     "Intensität",
+     "a.u."
+    ]
+   ],
+   "rows": 60,
+   "first": [
+    500.0,
+    125.0
+   ],
+   "last": [
+    529.5,
+    125.0
+   ],
+   "meta": {
+    "Messung": "Probe 7",
+    "Belichtungszeit (s)": "0,5",
+    "Temperatur (°C)": "21,3",
+    "Länge des Spalts (µm)": "50",
+    "Datum": "08.12.2026 10:37"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/sections.csv",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Intensity",
+     ""
+    ]
+   ],
+   "rows": 60,
+   "first": [
+    500.0,
+    1000.0
+   ],
+   "last": [
+    529.5,
+    1000.0
+   ],
+   "meta": {
+    "Sample": "A12",
+    "Detector › Temperature": "-60 °C",
+    "Detector › Gain": "2",
+    "Laser › Temperature": "21.5 °C",
+    "Laser › Power": "0.8 mW"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/three-hundred-fields.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    500.0,
+    1000.0
+   ],
+   "last": [
+    529.5,
+    1000.0
+   ],
+   "meta": {
+    "Setting AA": "0.0",
+    "Setting AB": "1.5",
+    "Setting AC": "3.0",
+    "Setting AD": "4.5",
+    "Setting AE": "6.0",
+    "Setting AF": "7.5",
+    "Setting AG": "9.0",
+    "Setting AH": "10.5",
+    "Setting AI": "12.0",
+    "Setting AJ": "13.5",
+    "Setting AK": "15.0",
+    "Setting AL": "16.5",
+    "Setting AM": "18.0",
+    "Setting AN": "19.5",
+    "Setting AO": "21.0",
+    "Setting AP": "22.5",
+    "Setting AQ": "24.0",
+    "Setting AR": "25.5",
+    "Setting AS": "27.0",
+    "Setting AT": "28.5",
+    "Setting AU": "30.0",
+    "Setting AV": "31.5",
+    "Setting AW": "33.0",
+    "Setting AX": "34.5",
+    "Setting AY": "36.0",
+    "Setting AZ": "37.5",
+    "Setting BA": "39.0",
+    "Setting BB": "40.5",
+    "Setting BC": "42.0",
+    "Setting BD": "43.5",
+    "Setting BE": "45.0",
+    "Setting BF": "46.5",
+    "Setting BG": "48.0",
+    "Setting BH": "49.5",
+    "Setting BI": "51.0",
+    "Setting BJ": "52.5",
+    "Setting BK": "54.0",
+    "Setting BL": "55.5",
+    "Setting BM": "57.0",
+    "Setting BN": "58.5",
+    "Setting BO": "60.0",
+    "Setting BP": "61.5",
+    "Setting BQ": "63.0",
+    "Setting BR": "64.5",
+    "Setting BS": "66.0",
+    "Setting BT": "67.5",
+    "Setting BU": "69.0",
+    "Setting BV": "70.5",
+    "Setting BW": "72.0",
+    "Setting BX": "73.5",
+    "Setting BY": "75.0",
+    "Setting BZ": "76.5",
+    "Setting CA": "78.0",
+    "Setting CB": "79.5",
+    "Setting CC": "81.0",
+    "Setting CD": "82.5",
+    "Setting CE": "84.0",
+    "Setting CF": "85.5",
+    "Setting CG": "87.0",
+    "Setting CH": "88.5",
+    "Setting CI": "90.0",
+    "Setting CJ": "91.5",
+    "Setting CK": "93.0",
+    "Setting CL": "94.5",
+    "Setting CM": "96.0",
+    "Setting CN": "97.5",
+    "Setting CO": "99.0",
+    "Setting CP": "100.5",
+    "Setting CQ": "102.0",
+    "Setting CR": "103.5",
+    "Setting CS": "105.0",
+    "Setting CT": "106.5",
+    "Setting CU": "108.0",
+    "Setting CV": "109.5",
+    "Setting CW": "111.0",
+    "Setting CX": "112.5",
+    "Setting CY": "114.0",
+    "Setting CZ": "115.5",
+    "Setting DA": "117.0",
+    "Setting DB": "118.5",
+    "Setting DC": "120.0",
+    "Setting DD": "121.5",
+    "Setting DE": "123.0",
+    "Setting DF": "124.5",
+    "Setting DG": "126.0",
+    "Setting DH": "127.5",
+    "Setting DI": "129.0",
+    "Setting DJ": "130.5",
+    "Setting DK": "132.0",
+    "Setting DL": "133.5",
+    "Setting DM": "135.0",
+    "Setting DN": "136.5",
+    "Setting DO": "138.0",
+    "Setting DP": "139.5",
+    "Setting DQ": "141.0",
+    "Setting DR": "142.5",
+    "Setting DS": "144.0",
+    "Setting DT": "145.5",
+    "Setting DU": "147.0",
+    "Setting DV": "148.5",
+    "Setting DW": "150.0",
+    "Setting DX": "151.5",
+    "Setting DY": "153.0",
+    "Setting DZ": "154.5",
+    "Setting EA": "156.0",
+    "Setting EB": "157.5",
+    "Setting EC": "159.0",
+    "Setting ED": "160.5",
+    "Setting EE": "162.0",
+    "Setting EF": "163.5",
+    "Setting EG": "165.0",
+    "Setting EH": "166.5",
+    "Setting EI": "168.0",
+    "Setting EJ": "169.5",
+    "Setting EK": "171.0",
+    "Setting EL": "172.5",
+    "Setting EM": "174.0",
+    "Setting EN": "175.5",
+    "Setting EO": "177.0",
+    "Setting EP": "178.5",
+    "Setting EQ": "180.0",
+    "Setting ER": "181.5",
+    "Setting ES": "183.0",
+    "Setting ET": "184.5",
+    "Setting EU": "186.0",
+    "Setting EV": "187.5",
+    "Setting EW": "189.0",
+    "Setting EX": "190.5",
+    "Setting EY": "192.0",
+    "Setting EZ": "193.5",
+    "Setting FA": "195.0",
+    "Setting FB": "196.5",
+    "Setting FC": "198.0",
+    "Setting FD": "199.5",
+    "Setting FE": "201.0",
+    "Setting FF": "202.5",
+    "Setting FG": "204.0",
+    "Setting FH": "205.5",
+    "Setting FI": "207.0",
+    "Setting FJ": "208.5",
+    "Setting FK": "210.0",
+    "Setting FL": "211.5",
+    "Setting FM": "213.0",
+    "Setting FN": "214.5",
+    "Setting FO": "216.0",
+    "Setting FP": "217.5",
+    "Setting FQ": "219.0",
+    "Setting FR": "220.5",
+    "Setting FS": "222.0",
+    "Setting FT": "223.5",
+    "Setting FU": "225.0",
+    "Setting FV": "226.5",
+    "Setting FW": "228.0",
+    "Setting FX": "229.5",
+    "Setting FY": "231.0",
+    "Setting FZ": "232.5",
+    "Setting GA": "234.0",
+    "Setting GB": "235.5",
+    "Setting GC": "237.0",
+    "Setting GD": "238.5",
+    "Setting GE": "240.0",
+    "Setting GF": "241.5",
+    "Setting GG": "243.0",
+    "Setting GH": "244.5",
+    "Setting GI": "246.0",
+    "Setting GJ": "247.5",
+    "Setting GK": "249.0",
+    "Setting GL": "250.5",
+    "Setting GM": "252.0",
+    "Setting GN": "253.5",
+    "Setting GO": "255.0",
+    "Setting GP": "256.5",
+    "Setting GQ": "258.0",
+    "Setting GR": "259.5",
+    "Setting GS": "261.0",
+    "Setting GT": "262.5",
+    "Setting GU": "264.0",
+    "Setting GV": "265.5",
+    "Setting GW": "267.0",
+    "Setting GX": "268.5",
+    "Setting GY": "270.0",
+    "Setting GZ": "271.5",
+    "Setting HA": "273.0",
+    "Setting HB": "274.5",
+    "Setting HC": "276.0",
+    "Setting HD": "277.5",
+    "Setting HE": "279.0",
+    "Setting HF": "280.5",
+    "Setting HG": "282.0",
+    "Setting HH": "283.5",
+    "Setting HI": "285.0",
+    "Setting HJ": "286.5",
+    "Setting HK": "288.0",
+    "Setting HL": "289.5",
+    "Setting HM": "291.0",
+    "Setting HN": "292.5",
+    "Setting HO": "294.0",
+    "Setting HP": "295.5",
+    "Setting HQ": "297.0",
+    "Setting HR": "298.5",
+    "Setting HS": "300.0",
+    "Setting HT": "301.5",
+    "Setting HU": "303.0",
+    "Setting HV": "304.5",
+    "Setting HW": "306.0",
+    "Setting HX": "307.5",
+    "Setting HY": "309.0",
+    "Setting HZ": "310.5",
+    "Setting IA": "312.0",
+    "Setting IB": "313.5",
+    "Setting IC": "315.0",
+    "Setting ID": "316.5",
+    "Setting IE": "318.0",
+    "Setting IF": "319.5",
+    "Setting IG": "321.0",
+    "Setting IH": "322.5",
+    "Setting II": "324.0",
+    "Setting IJ": "325.5",
+    "Setting IK": "327.0",
+    "Setting IL": "328.5",
+    "Setting IM": "330.0",
+    "Setting IN": "331.5",
+    "Setting IO": "333.0",
+    "Setting IP": "334.5",
+    "Setting IQ": "336.0",
+    "Setting IR": "337.5",
+    "Setting IS": "339.0",
+    "Setting IT": "340.5",
+    "Setting IU": "342.0",
+    "Setting IV": "343.5",
+    "Setting IW": "345.0",
+    "Setting IX": "346.5",
+    "Setting IY": "348.0",
+    "Setting IZ": "349.5",
+    "Setting JA": "351.0",
+    "Setting JB": "352.5",
+    "Setting JC": "354.0",
+    "Setting JD": "355.5",
+    "Setting JE": "357.0",
+    "Setting JF": "358.5",
+    "Setting JG": "360.0",
+    "Setting JH": "361.5",
+    "Setting JI": "363.0",
+    "Setting JJ": "364.5",
+    "Setting JK": "366.0",
+    "Setting JL": "367.5",
+    "Setting JM": "369.0",
+    "Setting JN": "370.5",
+    "Setting JO": "372.0",
+    "Setting JP": "373.5",
+    "Setting JQ": "375.0",
+    "Setting JR": "376.5",
+    "Setting JS": "378.0",
+    "Setting JT": "379.5",
+    "Setting JU": "381.0",
+    "Setting JV": "382.5",
+    "Setting JW": "384.0",
+    "Setting JX": "385.5",
+    "Setting JY": "387.0",
+    "Setting JZ": "388.5",
+    "Setting KA": "390.0",
+    "Setting KB": "391.5",
+    "Setting KC": "393.0",
+    "Setting KD": "394.5",
+    "Setting KE": "396.0",
+    "Setting KF": "397.5",
+    "Setting KG": "399.0",
+    "Setting KH": "400.5",
+    "Setting KI": "402.0",
+    "Setting KJ": "403.5",
+    "Setting KK": "405.0",
+    "Setting KL": "406.5",
+    "Setting KM": "408.0",
+    "Setting KN": "409.5",
+    "Setting KO": "411.0",
+    "Setting KP": "412.5",
+    "Setting KQ": "414.0",
+    "Setting KR": "415.5",
+    "Setting KS": "417.0",
+    "Setting KT": "418.5",
+    "Setting KU": "420.0",
+    "Setting KV": "421.5",
+    "Setting KW": "423.0",
+    "Setting KX": "424.5",
+    "Setting KY": "426.0",
+    "Setting KZ": "427.5",
+    "Setting LA": "429.0",
+    "Setting LB": "430.5",
+    "Setting LC": "432.0",
+    "Setting LD": "433.5",
+    "Setting LE": "435.0",
+    "Setting LF": "436.5",
+    "Setting LG": "438.0",
+    "Setting LH": "439.5",
+    "Setting LI": "441.0",
+    "Setting LJ": "442.5",
+    "Setting LK": "444.0",
+    "Setting LL": "445.5",
+    "Setting LM": "447.0",
+    "Setting LN": "448.5",
+    "A name of a setting that goes a good way past forty-eight characters": "7"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/repeated-names.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    500.0,
+    1000.0
+   ],
+   "last": [
+    529.5,
+    1000.0
+   ],
+   "meta": {
+    "Slit": "1 mm",
+    "Slit (2)": "2 mm",
+    "Path": "C:\\data\\run 7",
+    "Link": "http://example.org/a"
+   },
+   "notes": "Time 10:37:21 · Limit >= 5",
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/labelled-rows.csv",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "w1",
+     ""
+    ],
+    [
+     "w2",
+     ""
+    ],
+    [
+     "w3",
+     ""
+    ],
+    [
+     "w4",
+     ""
+    ],
+    [
+     "w5",
+     ""
+    ],
+    [
+     "w6",
+     ""
+    ]
+   ],
+   "rows": 40,
+   "first": [
+    400.0,
+    1000.0,
+    1001.0,
+    1002.0,
+    1003.0,
+    1004.0,
+    1005.0
+   ],
+   "last": [
+    595.0,
+    1292.0,
+    1293.0,
+    1294.0,
+    1295.0,
+    1296.0,
+    1297.0
+   ],
+   "meta": {
+    "Plate": "P7",
+    "Reader": "Tecan Spark"
+   },
+   "notes": null,
+   "cols": {
+    "1": {
+     "Compound": "A",
+     "Concentration (µM)": "0.1"
+    },
+    "2": {
+     "Compound": "A",
+     "Concentration (µM)": "1"
+    },
+    "3": {
+     "Compound": "A",
+     "Concentration (µM)": "10"
+    },
+    "4": {
+     "Compound": "B",
+     "Concentration (µM)": "0.1"
+    },
+    "5": {
+     "Compound": "B",
+     "Concentration (µM)": "1"
+    },
+    "6": {
+     "Compound": "B",
+     "Concentration (µM)": "10"
+    }
+   },
+   "roles": "x,y,y,y,y,y,y",
+   "other": 0
+  },
+  {
+   "file": "made/list-then-names.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Wavelength",
+     "nm"
+    ],
+    [
+     "Intensity",
+     ""
+    ]
+   ],
+   "rows": 60,
+   "first": [
+    500.0,
+    1000.0
+   ],
+   "last": [
+    529.5,
+    1000.0
+   ],
+   "meta": {
+    "Exposure": "10",
+    "Gain": "2",
+    "Operator": "John"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/list-only.txt",
+   "enc": "utf-8",
+   "names": null,
+   "rows": 60,
+   "first": [
+    500.0,
+    1000.0
+   ],
+   "last": [
+    529.5,
+    1000.0
+   ],
+   "meta": {
+    "Exposure": "10",
+    "Gain": "2",
+    "Sample": "NV7",
+    "Operator": "John"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/spaces.txt",
+   "enc": "utf-8",
+   "names": [
+    [
+     "Raman Shift",
+     "cm-1"
+    ],
+    [
+     "Intensity",
+     "a.u."
+    ]
+   ],
+   "rows": 60,
+   "first": [
+    500.0,
+    1000.0
+   ],
+   "last": [
+    529.5,
+    1000.0
+   ],
+   "meta": {
+    "Exposure": "10 s",
+    "Gain": "2",
+    "Operator": "John Smith"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  },
+  {
+   "file": "made/oscilloscope.csv",
+   "enc": "utf-8",
+   "names": [
+    [
+     "TIME",
+     ""
+    ],
+    [
+     "CH1",
+     ""
+    ]
+   ],
+   "rows": 60,
+   "first": [
+    0.0,
+    1000.0
+   ],
+   "last": [
+    0.059,
+    1000.0
+   ],
+   "meta": {
+    "Model": "MDO3024",
+    "Firmware Version": "1.26",
+    "Point Format": "Y",
+    "Horizontal Units": "S",
+    "Sample Interval": "4e-10",
+    "Vertical Units": "V"
+   },
+   "notes": null,
+   "cols": {},
+   "roles": "x,y",
+   "other": 0
+  }
+ ],
+ "encodings": [
+  {
+   "name": "plain letters",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Exposure: 10\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "RXhwb3N1cmU6IDEwCjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "German",
+   "enc": "windows-1252",
+   "found": true,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VGVtcGVyYXR1ciAosEMpOiAyMSwzCkzkbmdlIGRlcyBTcGFsdHMgKLVtKTogNTAKR3L232U6IDMgY22yClBy/GZlcjoghE38bGxlcpMgliBHZXLkdCBs5HVmdAo0MDAJMTAwMAo0MDEJMTAwMQo0MDIJMTAwMgo0MDMJMTAwMwo0MDQJMTAwNAo0MDUJMTAwNQo0MDYJMTAwNgo0MDcJMTAwNwo0MDgJMTAwOAo0MDkJMTAwOQo0MTAJMTAxMAo0MTEJMTAxMQo0MTIJMTAxMgo0MTMJMTAxMwo0MTQJMTAxNAo0MTUJMTAxNQo0MTYJMTAxNgo0MTcJMTAxNwo0MTgJMTAxOAo0MTkJMTAxOQo0MjAJMTAyMAo0MjEJMTAyMQo0MjIJMTAyMgo0MjMJMTAyMwo0MjQJMTAyNAo0MjUJMTAyNQo0MjYJMTAyNgo0MjcJMTAyNwo0MjgJMTAyOAo0MjkJMTAyOQo0MzAJMTAzMAo0MzEJMTAzMQo0MzIJMTAzMgo0MzMJMTAzMwo0MzQJMTAzNAo0MzUJMTAzNQo0MzYJMTAzNgo0MzcJMTAzNwo0MzgJMTAzOAo0MzkJMTAzOQo="
+  },
+  {
+   "name": "German",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VGVtcGVyYXR1ciAowrBDKTogMjEsMwpMw6RuZ2UgZGVzIFNwYWx0cyAowrVtKTogNTAKR3LDtsOfZTogMyBjbcKyClByw7xmZXI6IOKAnk3DvGxsZXLigJwg4oCTIEdlcsOkdCBsw6R1ZnQKNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "English",
+   "enc": "windows-1252",
+   "found": true,
+   "text": "Note: don’t open the shutter, it’s set at 5 µm\nThe sample’s holder: “A7” – 21 °C ± 0.5\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "Tm90ZTogZG9uknQgb3BlbiB0aGUgc2h1dHRlciwgaXSScyBzZXQgYXQgNSC1bQpUaGUgc2FtcGxlknMgaG9sZGVyOiCTQTeUIJYgMjEgsEMgsSAwLjUKNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "English",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Note: don’t open the shutter, it’s set at 5 µm\nThe sample’s holder: “A7” – 21 °C ± 0.5\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "Tm90ZTogZG9u4oCZdCBvcGVuIHRoZSBzaHV0dGVyLCBpdOKAmXMgc2V0IGF0IDUgwrVtClRoZSBzYW1wbGXigJlzIGhvbGRlcjog4oCcQTfigJ0g4oCTIDIxIMKwQyDCsSAwLjUKNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "French",
+   "enc": "windows-1252",
+   "found": true,
+   "text": "Durée d’acquisition: 10 s\nÉchantillon: référence n° 3\nLongueur d’onde: 532 nm\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "RHVy6WUgZJJhY3F1aXNpdGlvbjogMTAgcwrJY2hhbnRpbGxvbjogculm6XJlbmNlIG6wIDMKTG9uZ3VldXIgZJJvbmRlOiA1MzIgbm0KNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "French",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Durée d’acquisition: 10 s\nÉchantillon: référence n° 3\nLongueur d’onde: 532 nm\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "RHVyw6llIGTigJlhY3F1aXNpdGlvbjogMTAgcwrDiWNoYW50aWxsb246IHLDqWbDqXJlbmNlIG7CsCAzCkxvbmd1ZXVyIGTigJlvbmRlOiA1MzIgbm0KNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "one degree sign",
+   "enc": "windows-1252",
+   "found": true,
+   "text": "Temperature (°C)\t21.5\n400\t1\n401\t2\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VGVtcGVyYXR1cmUgKLBDKQkyMS41CjQwMAkxCjQwMQkyCjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "one degree sign",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Temperature (°C)\t21.5\n400\t1\n401\t2\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VGVtcGVyYXR1cmUgKMKwQykJMjEuNQo0MDAJMQo0MDEJMgo0MDAJMTAwMAo0MDEJMTAwMQo0MDIJMTAwMgo0MDMJMTAwMwo0MDQJMTAwNAo0MDUJMTAwNQo0MDYJMTAwNgo0MDcJMTAwNwo0MDgJMTAwOAo0MDkJMTAwOQo0MTAJMTAxMAo0MTEJMTAxMQo0MTIJMTAxMgo0MTMJMTAxMwo0MTQJMTAxNAo0MTUJMTAxNQo0MTYJMTAxNgo0MTcJMTAxNwo0MTgJMTAxOAo0MTkJMTAxOQo0MjAJMTAyMAo0MjEJMTAyMQo0MjIJMTAyMgo0MjMJMTAyMwo0MjQJMTAyNAo0MjUJMTAyNQo0MjYJMTAyNgo0MjcJMTAyNwo0MjgJMTAyOAo0MjkJMTAyOQo0MzAJMTAzMAo0MzEJMTAzMQo0MzIJMTAzMgo0MzMJMTAzMwo0MzQJMTAzNAo0MzUJMTAzNQo0MzYJMTAzNgo0MzcJMTAzNwo0MzgJMTAzOAo0MzkJMTAzOQo="
+  },
+  {
+   "name": "German",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "77u/VGVtcGVyYXR1ciAowrBDKTogMjEsMwpMw6RuZ2UgZGVzIFNwYWx0cyAowrVtKTogNTAKR3LDtsOfZTogMyBjbcKyClByw7xmZXI6IOKAnk3DvGxsZXLigJwg4oCTIEdlcsOkdCBsw6R1ZnQKNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "German",
+   "enc": "utf-16le",
+   "found": true,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "//5UAGUAbQBwAGUAcgBhAHQAdQByACAAKACwAEMAKQA6ACAAMgAxACwAMwAKAEwA5ABuAGcAZQAgAGQAZQBzACAAUwBwAGEAbAB0AHMAIAAoALUAbQApADoAIAA1ADAACgBHAHIA9gDfAGUAOgAgADMAIABjAG0AsgAKAFAAcgD8AGYAZQByADoAIAAeIE0A/ABsAGwAZQByABwgIAATICAARwBlAHIA5AB0ACAAbADkAHUAZgB0AAoANAAwADAACQAxADAAMAAwAAoANAAwADEACQAxADAAMAAxAAoANAAwADIACQAxADAAMAAyAAoANAAwADMACQAxADAAMAAzAAoANAAwADQACQAxADAAMAA0AAoANAAwADUACQAxADAAMAA1AAoANAAwADYACQAxADAAMAA2AAoANAAwADcACQAxADAAMAA3AAoANAAwADgACQAxADAAMAA4AAoANAAwADkACQAxADAAMAA5AAoANAAxADAACQAxADAAMQAwAAoANAAxADEACQAxADAAMQAxAAoANAAxADIACQAxADAAMQAyAAoANAAxADMACQAxADAAMQAzAAoANAAxADQACQAxADAAMQA0AAoANAAxADUACQAxADAAMQA1AAoANAAxADYACQAxADAAMQA2AAoANAAxADcACQAxADAAMQA3AAoANAAxADgACQAxADAAMQA4AAoANAAxADkACQAxADAAMQA5AAoANAAyADAACQAxADAAMgAwAAoANAAyADEACQAxADAAMgAxAAoANAAyADIACQAxADAAMgAyAAoANAAyADMACQAxADAAMgAzAAoANAAyADQACQAxADAAMgA0AAoANAAyADUACQAxADAAMgA1AAoANAAyADYACQAxADAAMgA2AAoANAAyADcACQAxADAAMgA3AAoANAAyADgACQAxADAAMgA4AAoANAAyADkACQAxADAAMgA5AAoANAAzADAACQAxADAAMwAwAAoANAAzADEACQAxADAAMwAxAAoANAAzADIACQAxADAAMwAyAAoANAAzADMACQAxADAAMwAzAAoANAAzADQACQAxADAAMwA0AAoANAAzADUACQAxADAAMwA1AAoANAAzADYACQAxADAAMwA2AAoANAAzADcACQAxADAAMwA3AAoANAAzADgACQAxADAAMwA4AAoANAAzADkACQAxADAAMwA5AAoA"
+  },
+  {
+   "name": "German",
+   "enc": "utf-16le",
+   "found": true,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VABlAG0AcABlAHIAYQB0AHUAcgAgACgAsABDACkAOgAgADIAMQAsADMACgBMAOQAbgBnAGUAIABkAGUAcwAgAFMAcABhAGwAdABzACAAKAC1AG0AKQA6ACAANQAwAAoARwByAPYA3wBlADoAIAAzACAAYwBtALIACgBQAHIA/ABmAGUAcgA6ACAAHiBNAPwAbABsAGUAcgAcICAAEyAgAEcAZQByAOQAdAAgAGwA5AB1AGYAdAAKADQAMAAwAAkAMQAwADAAMAAKADQAMAAxAAkAMQAwADAAMQAKADQAMAAyAAkAMQAwADAAMgAKADQAMAAzAAkAMQAwADAAMwAKADQAMAA0AAkAMQAwADAANAAKADQAMAA1AAkAMQAwADAANQAKADQAMAA2AAkAMQAwADAANgAKADQAMAA3AAkAMQAwADAANwAKADQAMAA4AAkAMQAwADAAOAAKADQAMAA5AAkAMQAwADAAOQAKADQAMQAwAAkAMQAwADEAMAAKADQAMQAxAAkAMQAwADEAMQAKADQAMQAyAAkAMQAwADEAMgAKADQAMQAzAAkAMQAwADEAMwAKADQAMQA0AAkAMQAwADEANAAKADQAMQA1AAkAMQAwADEANQAKADQAMQA2AAkAMQAwADEANgAKADQAMQA3AAkAMQAwADEANwAKADQAMQA4AAkAMQAwADEAOAAKADQAMQA5AAkAMQAwADEAOQAKADQAMgAwAAkAMQAwADIAMAAKADQAMgAxAAkAMQAwADIAMQAKADQAMgAyAAkAMQAwADIAMgAKADQAMgAzAAkAMQAwADIAMwAKADQAMgA0AAkAMQAwADIANAAKADQAMgA1AAkAMQAwADIANQAKADQAMgA2AAkAMQAwADIANgAKADQAMgA3AAkAMQAwADIANwAKADQAMgA4AAkAMQAwADIAOAAKADQAMgA5AAkAMQAwADIAOQAKADQAMwAwAAkAMQAwADMAMAAKADQAMwAxAAkAMQAwADMAMQAKADQAMwAyAAkAMQAwADMAMgAKADQAMwAzAAkAMQAwADMAMwAKADQAMwA0AAkAMQAwADMANAAKADQAMwA1AAkAMQAwADMANQAKADQAMwA2AAkAMQAwADMANgAKADQAMwA3AAkAMQAwADMANwAKADQAMwA4AAkAMQAwADMAOAAKADQAMwA5AAkAMQAwADMAOQAKAA=="
+  },
+  {
+   "name": "German",
+   "enc": "utf-16be",
+   "found": true,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "AFQAZQBtAHAAZQByAGEAdAB1AHIAIAAoALAAQwApADoAIAAyADEALAAzAAoATADkAG4AZwBlACAAZABlAHMAIABTAHAAYQBsAHQAcwAgACgAtQBtACkAOgAgADUAMAAKAEcAcgD2AN8AZQA6ACAAMwAgAGMAbQCyAAoAUAByAPwAZgBlAHIAOgAgIB4ATQD8AGwAbABlAHIgHAAgIBMAIABHAGUAcgDkAHQAIABsAOQAdQBmAHQACgA0ADAAMAAJADEAMAAwADAACgA0ADAAMQAJADEAMAAwADEACgA0ADAAMgAJADEAMAAwADIACgA0ADAAMwAJADEAMAAwADMACgA0ADAANAAJADEAMAAwADQACgA0ADAANQAJADEAMAAwADUACgA0ADAANgAJADEAMAAwADYACgA0ADAANwAJADEAMAAwADcACgA0ADAAOAAJADEAMAAwADgACgA0ADAAOQAJADEAMAAwADkACgA0ADEAMAAJADEAMAAxADAACgA0ADEAMQAJADEAMAAxADEACgA0ADEAMgAJADEAMAAxADIACgA0ADEAMwAJADEAMAAxADMACgA0ADEANAAJADEAMAAxADQACgA0ADEANQAJADEAMAAxADUACgA0ADEANgAJADEAMAAxADYACgA0ADEANwAJADEAMAAxADcACgA0ADEAOAAJADEAMAAxADgACgA0ADEAOQAJADEAMAAxADkACgA0ADIAMAAJADEAMAAyADAACgA0ADIAMQAJADEAMAAyADEACgA0ADIAMgAJADEAMAAyADIACgA0ADIAMwAJADEAMAAyADMACgA0ADIANAAJADEAMAAyADQACgA0ADIANQAJADEAMAAyADUACgA0ADIANgAJADEAMAAyADYACgA0ADIANwAJADEAMAAyADcACgA0ADIAOAAJADEAMAAyADgACgA0ADIAOQAJADEAMAAyADkACgA0ADMAMAAJADEAMAAzADAACgA0ADMAMQAJADEAMAAzADEACgA0ADMAMgAJADEAMAAzADIACgA0ADMAMwAJADEAMAAzADMACgA0ADMANAAJADEAMAAzADQACgA0ADMANQAJADEAMAAzADUACgA0ADMANgAJADEAMAAzADYACgA0ADMANwAJADEAMAAzADcACgA0ADMAOAAJADEAMAAzADgACgA0ADMAOQAJADEAMAAzADkACg=="
+  },
+  {
+   "name": "Russian",
+   "enc": "windows-1251",
+   "found": true,
+   "text": "Образец: НВ центры в алмазе\nВремя накопления: 10 с\nТемпература: 21\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "zuHw4Ofl9jogzcIg9uXt8vD7IOIg4Ovs4OflCsLw5ez/IO3g6u7v6+Xt6P86IDEwIPEK0uXs7+Xw4PLz8OA6IDIxCjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "Russian",
+   "enc": "utf-8",
+   "found": true,
+   "text": "Образец: НВ центры в алмазе\nВремя накопления: 10 с\nТемпература: 21\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "0J7QsdGA0LDQt9C10YY6INCd0JIg0YbQtdC90YLRgNGLINCyINCw0LvQvNCw0LfQtQrQktGA0LXQvNGPINC90LDQutC+0L/Qu9C10L3QuNGPOiAxMCDRgQrQotC10LzQv9C10YDQsNGC0YPRgNCwOiAyMQo0MDAJMTAwMAo0MDEJMTAwMQo0MDIJMTAwMgo0MDMJMTAwMwo0MDQJMTAwNAo0MDUJMTAwNQo0MDYJMTAwNgo0MDcJMTAwNwo0MDgJMTAwOAo0MDkJMTAwOQo0MTAJMTAxMAo0MTEJMTAxMQo0MTIJMTAxMgo0MTMJMTAxMwo0MTQJMTAxNAo0MTUJMTAxNQo0MTYJMTAxNgo0MTcJMTAxNwo0MTgJMTAxOAo0MTkJMTAxOQo0MjAJMTAyMAo0MjEJMTAyMQo0MjIJMTAyMgo0MjMJMTAyMwo0MjQJMTAyNAo0MjUJMTAyNQo0MjYJMTAyNgo0MjcJMTAyNwo0MjgJMTAyOAo0MjkJMTAyOQo0MzAJMTAzMAo0MzEJMTAzMQo0MzIJMTAzMgo0MzMJMTAzMwo0MzQJMTAzNAo0MzUJMTAzNQo0MzYJMTAzNgo0MzcJMTAzNwo0MzgJMTAzOAo0MzkJMTAzOQo="
+  },
+  {
+   "name": "Japanese",
+   "enc": "shift_jis",
+   "found": true,
+   "text": "試料名: ダイヤモンド\n測定日: 2026年12月8日\n露光時間: 10 秒\nモード: 標準\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "jo6Xv5a8OiCDX4NDg4SDgoOTg2gKkaqS6JP6OiAyMDI2lE4xMoyOOJP6CphJjPWOnorUOiAxMCCVYgqDgoFbg2g6IJVXj4AKNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "one line of Japanese",
+   "enc": "shift_jis",
+   "found": true,
+   "text": "*NAME-1 \"標準入射光学ユニット|Standard\"\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "Kk5BTUUtMSAilVePgJP8jsuM9Yp3g4aDaoNig2d8U3RhbmRhcmQiCjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "Japanese",
+   "enc": "utf-8",
+   "found": true,
+   "text": "試料名: ダイヤモンド\n測定日: 2026年12月8日\n露光時間: 10 秒\nモード: 標準\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "6Kmm5paZ5ZCNOiDjg4DjgqTjg6Tjg6Ljg7Pjg4kK5ris5a6a5pelOiAyMDI25bm0MTLmnIg45pelCumcsuWFieaZgumWkzogMTAg56eSCuODouODvOODiTog5qiZ5rqWCjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "Chinese",
+   "enc": "gb18030",
+   "found": true,
+   "text": "样品名称: 金刚石\n曝光时间: 10 秒\n温度: 室温\n操作员: 王\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "0fnGt8P7s8Y6IL3wuNXKrwrG2LniyrG85DogMTAgw+sKzsK2yDogytLOwgqy2df31LE6IM31CjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "German",
+   "enc": "macintosh",
+   "found": false,
+   "text": "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm2\nPrüfer: „Müller“ – Gerät läuft\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VGVtcGVyYXR1ciAooUMpOiAyMSwzCkyKbmdlIGRlcyBTcGFsdHMgKLVtKTogNTAKR3Kap2U6IDMgY20yClByn2Zlcjog402fbGxlctIg0CBHZXKKdCBsinVmdAo0MDAJMTAwMAo0MDEJMTAwMQo0MDIJMTAwMgo0MDMJMTAwMwo0MDQJMTAwNAo0MDUJMTAwNQo0MDYJMTAwNgo0MDcJMTAwNwo0MDgJMTAwOAo0MDkJMTAwOQo0MTAJMTAxMAo0MTEJMTAxMQo0MTIJMTAxMgo0MTMJMTAxMwo0MTQJMTAxNAo0MTUJMTAxNQo0MTYJMTAxNgo0MTcJMTAxNwo0MTgJMTAxOAo0MTkJMTAxOQo0MjAJMTAyMAo0MjEJMTAyMQo0MjIJMTAyMgo0MjMJMTAyMwo0MjQJMTAyNAo0MjUJMTAyNQo0MjYJMTAyNgo0MjcJMTAyNwo0MjgJMTAyOAo0MjkJMTAyOQo0MzAJMTAzMAo0MzEJMTAzMQo0MzIJMTAzMgo0MzMJMTAzMwo0MzQJMTAzNAo0MzUJMTAzNQo0MzYJMTAzNgo0MzcJMTAzNwo0MzgJMTAzOAo0MzkJMTAzOQo="
+  },
+  {
+   "name": "Czech",
+   "enc": "windows-1250",
+   "found": false,
+   "text": "Vzorek: diamant č. 3\nVlnová délka: 532 nm\nŽádný filtr\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "VnpvcmVrOiBkaWFtYW50IOguIDMKVmxub3bhIGTpbGthOiA1MzIgbm0KjuFkbv0gZmlsdHIKNDAwCTEwMDAKNDAxCTEwMDEKNDAyCTEwMDIKNDAzCTEwMDMKNDA0CTEwMDQKNDA1CTEwMDUKNDA2CTEwMDYKNDA3CTEwMDcKNDA4CTEwMDgKNDA5CTEwMDkKNDEwCTEwMTAKNDExCTEwMTEKNDEyCTEwMTIKNDEzCTEwMTMKNDE0CTEwMTQKNDE1CTEwMTUKNDE2CTEwMTYKNDE3CTEwMTcKNDE4CTEwMTgKNDE5CTEwMTkKNDIwCTEwMjAKNDIxCTEwMjEKNDIyCTEwMjIKNDIzCTEwMjMKNDI0CTEwMjQKNDI1CTEwMjUKNDI2CTEwMjYKNDI3CTEwMjcKNDI4CTEwMjgKNDI5CTEwMjkKNDMwCTEwMzAKNDMxCTEwMzEKNDMyCTEwMzIKNDMzCTEwMzMKNDM0CTEwMzQKNDM1CTEwMzUKNDM2CTEwMzYKNDM3CTEwMzcKNDM4CTEwMzgKNDM5CTEwMzkK"
+  },
+  {
+   "name": "Korean",
+   "enc": "euc-kr",
+   "found": false,
+   "text": "시료: 다이아몬드\n노출 시간: 10\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "vcO34TogtNnAzL7GuPO15Qqz68PiIL3DsKM6IDEwCjQwMAkxMDAwCjQwMQkxMDAxCjQwMgkxMDAyCjQwMwkxMDAzCjQwNAkxMDA0CjQwNQkxMDA1CjQwNgkxMDA2CjQwNwkxMDA3CjQwOAkxMDA4CjQwOQkxMDA5CjQxMAkxMDEwCjQxMQkxMDExCjQxMgkxMDEyCjQxMwkxMDEzCjQxNAkxMDE0CjQxNQkxMDE1CjQxNgkxMDE2CjQxNwkxMDE3CjQxOAkxMDE4CjQxOQkxMDE5CjQyMAkxMDIwCjQyMQkxMDIxCjQyMgkxMDIyCjQyMwkxMDIzCjQyNAkxMDI0CjQyNQkxMDI1CjQyNgkxMDI2CjQyNwkxMDI3CjQyOAkxMDI4CjQyOQkxMDI5CjQzMAkxMDMwCjQzMQkxMDMxCjQzMgkxMDMyCjQzMwkxMDMzCjQzNAkxMDM0CjQzNQkxMDM1CjQzNgkxMDM2CjQzNwkxMDM3CjQzOAkxMDM4CjQzOQkxMDM5Cg=="
+  },
+  {
+   "name": "Chinese",
+   "enc": "big5",
+   "found": false,
+   "text": "樣品: 鑽石\n400\t1000\n401\t1001\n402\t1002\n403\t1003\n404\t1004\n405\t1005\n406\t1006\n407\t1007\n408\t1008\n409\t1009\n410\t1010\n411\t1011\n412\t1012\n413\t1013\n414\t1014\n415\t1015\n416\t1016\n417\t1017\n418\t1018\n419\t1019\n420\t1020\n421\t1021\n422\t1022\n423\t1023\n424\t1024\n425\t1025\n426\t1026\n427\t1027\n428\t1028\n429\t1029\n430\t1030\n431\t1031\n432\t1032\n433\t1033\n434\t1034\n435\t1035\n436\t1036\n437\t1037\n438\t1038\n439\t1039\n",
+   "b64": "vMurfjogxnCl2wo0MDAJMTAwMAo0MDEJMTAwMQo0MDIJMTAwMgo0MDMJMTAwMwo0MDQJMTAwNAo0MDUJMTAwNQo0MDYJMTAwNgo0MDcJMTAwNwo0MDgJMTAwOAo0MDkJMTAwOQo0MTAJMTAxMAo0MTEJMTAxMQo0MTIJMTAxMgo0MTMJMTAxMwo0MTQJMTAxNAo0MTUJMTAxNQo0MTYJMTAxNgo0MTcJMTAxNwo0MTgJMTAxOAo0MTkJMTAxOQo0MjAJMTAyMAo0MjEJMTAyMQo0MjIJMTAyMgo0MjMJMTAyMwo0MjQJMTAyNAo0MjUJMTAyNQo0MjYJMTAyNgo0MjcJMTAyNwo0MjgJMTAyOAo0MjkJMTAyOQo0MzAJMTAzMAo0MzEJMTAzMQo0MzIJMTAzMgo0MzMJMTAzMwo0MzQJMTAzNAo0MzUJMTAzNQo0MzYJMTAzNgo0MzcJMTAzNwo0MzgJMTAzOAo0MzkJMTAzOQo="
+  }
+ ],
+ "values": {
+  "dates": [
+   {
+    "s": "2031-09-25 12:25:19",
+    "clock": 1948105519000,
+    "t": 1948105519000
+   },
+   {
+    "s": "2017-12-27 16:04:41",
+    "clock": 1514390681000,
+    "t": 1514390681000
+   },
+   {
+    "s": "2029-08-15 05:28:31",
+    "clock": 1881466111000,
+    "t": 1881466111000
+   },
+   {
+    "s": "1995-09-04 12:45:38",
+    "clock": 810218738000,
+    "t": 810218738000
+   },
+   {
+    "s": "2024-05-21 03:13:27",
+    "clock": 1716261207000,
+    "t": 1716261207000
+   },
+   {
+    "s": "2033-02-21 01:48:53",
+    "clock": 1992563333000,
+    "t": 1992563333000
+   },
+   {
+    "s": "1994-08-14 18:09:01",
+    "clock": 776887741000,
+    "t": 776887741000
+   },
+   {
+    "s": "1989-12-18 10:54:14",
+    "clock": 629981654000,
+    "t": 629981654000
+   },
+   {
+    "s": "1991-05-08 10:08:46",
+    "clock": 673697326000,
+    "t": 673697326000
+   },
+   {
+    "s": "2022-03-17 16:49:01",
+    "clock": 1647535741000,
+    "t": 1647535741000
+   },
+   {
+    "s": "1994-01-16 11:35:08",
+    "clock": 758720108000,
+    "t": 758720108000
+   },
+   {
+    "s": "2008-04-24 02:49:42",
+    "clock": 1209005382000,
+    "t": 1209005382000
+   },
+   {
+    "s": "1984-10-17T18:49:22.601Z",
+    "clock": 466886962601,
+    "t": 466886962601
+   },
+   {
+    "s": "2009-04-10T10:18:46.827Z",
+    "clock": 1239358726827,
+    "t": 1239358726827
+   },
+   {
+    "s": "2028-06-29T11:49:21.451Z",
+    "clock": 1845892161451,
+    "t": 1845892161451
+   },
+   {
+    "s": "2037-07-26T21:32:46.338Z",
+    "clock": 2132256766338,
+    "t": 2132256766338
+   },
+   {
+    "s": "1992-04-07T08:36:30.019Z",
+    "clock": 702635790019,
+    "t": 702635790019
+   },
+   {
+    "s": "2016-04-09T02:35:01.955Z",
+    "clock": 1460169301955,
+    "t": 1460169301955
+   },
+   {
+    "s": "2030-06-14T03:04:51.238Z",
+    "clock": 1907636691238,
+    "t": 1907636691238
+   },
+   {
+    "s": "2035-08-14T17:00:59.521Z",
+    "clock": 2070723659521,
+    "t": 2070723659521
+   },
+   {
+    "s": "2022-08-20T18:29:17.753Z",
+    "clock": 1661020157753,
+    "t": 1661020157753
+   },
+   {
+    "s": "2011-04-05T10:16:06.731Z",
+    "clock": 1301998566731,
+    "t": 1301998566731
+   },
+   {
+    "s": "1993-11-24T23:32:12.445Z",
+    "clock": 754183932445,
+    "t": 754183932445
+   },
+   {
+    "s": "1999-11-03T07:38:23.018Z",
+    "clock": 941614703018,
+    "t": 941614703018
+   },
+   {
+    "s": "2027/01/15 12:16",
+    "clock": 1800015360000,
+    "t": 1800015360000
+   },
+   {
+    "s": "1985/06/24 08:11",
+    "clock": 488448660000,
+    "t": 488448660000
+   },
+   {
+    "s": "2017/03/23 18:28",
+    "clock": 1490293680000,
+    "t": 1490293680000
+   },
+   {
+    "s": "2030/07/13 08:59",
+    "clock": 1910163540000,
+    "t": 1910163540000
+   },
+   {
+    "s": "2020/01/11 23:23",
+    "clock": 1578784980000,
+    "t": 1578784980000
+   },
+   {
+    "s": "1994/01/15 11:40",
+    "clock": 758634000000,
+    "t": 758634000000
+   },
+   {
+    "s": "1984/10/24 03:47",
+    "clock": 467437620000,
+    "t": 467437620000
+   },
+   {
+    "s": "2009/10/23 04:05",
+    "clock": 1256270700000,
+    "t": 1256270700000
+   },
+   {
+    "s": "2038/03/21 06:01",
+    "clock": 2152764060000,
+    "t": 2152764060000
+   },
+   {
+    "s": "2013/12/30 22:43",
+    "clock": 1388443380000,
+    "t": 1388443380000
+   },
+   {
+    "s": "1991/01/28 02:32",
+    "clock": 665029920000,
+    "t": 665029920000
+   },
+   {
+    "s": "2035/07/31 13:22",
+    "clock": 2069500920000,
+    "t": 2069500920000
+   },
+   {
+    "s": "2038-04-14",
+    "clock": 2154816000000,
+    "t": 2154816000000
+   },
+   {
+    "s": "2006-12-10",
+    "clock": 1165708800000,
+    "t": 1165708800000
+   },
+   {
+    "s": "2015-03-26",
+    "clock": 1427328000000,
+    "t": 1427328000000
+   },
+   {
+    "s": "2026-10-09",
+    "clock": 1791504000000,
+    "t": 1791504000000
+   },
+   {
+    "s": "1995-12-12",
+    "clock": 818726400000,
+    "t": 818726400000
+   },
+   {
+    "s": "2001-07-11",
+    "clock": 994809600000,
+    "t": 994809600000
+   },
+   {
+    "s": "2020-12-07",
+    "clock": 1607299200000,
+    "t": 1607299200000
+   },
+   {
+    "s": "2032-02-25",
+    "clock": 1961280000000,
+    "t": 1961280000000
+   },
+   {
+    "s": "2017-05-20",
+    "clock": 1495238400000,
+    "t": 1495238400000
+   },
+   {
+    "s": "1995-05-20",
+    "clock": 800928000000,
+    "t": 800928000000
+   },
+   {
+    "s": "1984-03-30",
+    "clock": 449452800000,
+    "t": 449452800000
+   },
+   {
+    "s": "2004-12-13",
+    "clock": 1102896000000,
+    "t": 1102896000000
+   },
+   {
+    "s": "Sat Apr  8 23:19:42.275 2028",
+    "clock": 1838848782275,
+    "t": 1838848782275
+   },
+   {
+    "s": "Thu May 28 04:02:02.676 1987",
+    "clock": 549172922676,
+    "t": 549172922676
+   },
+   {
+    "s": "Sun Oct 26 23:51:30.994 2036",
+    "clock": 2108677890994,
+    "t": 2108677890994
+   },
+   {
+    "s": "Sun Jun 17 17:45:53.475 1990",
+    "clock": 645644753475,
+    "t": 645644753475
+   },
+   {
+    "s": "Tue Oct 21 06:12:53.025 2014",
+    "clock": 1413871973025,
+    "t": 1413871973025
+   },
+   {
+    "s": "Thu May 12 11:24:06.355 1994",
+    "clock": 768741846355,
+    "t": 768741846355
+   },
+   {
+    "s": "Mon Jan 22 00:34:54.585 2035",
+    "clock": 2053038894585,
+    "t": 2053038894585
+   },
+   {
+    "s": "Sat Aug 31 23:17:55.695 2019",
+    "clock": 1567293475695,
+    "t": 1567293475695
+   },
+   {
+    "s": "Wed Jan 30 17:37:54.440 1991",
+    "clock": 665257074440,
+    "t": 665257074440
+   },
+   {
+    "s": "Thu Jan 29 15:28:08.537 2009",
+    "clock": 1233242888537,
+    "t": 1233242888537
+   },
+   {
+    "s": "Mon Jun  4 03:42:12.458 2012",
+    "clock": 1338781332458,
+    "t": 1338781332458
+   },
+   {
+    "s": "Thu Jul 26 09:17:24.568 2012",
+    "clock": 1343294244568,
+    "t": 1343294244568
+   },
+   {
+    "s": "Sunday, May 12, 1996 5:33:27 PM",
+    "clock": 831922407000,
+    "t": 831922407000
+   },
+   {
+    "s": "Friday, June 11, 1982 11:30:47 PM",
+    "clock": 392686247000,
+    "t": 392686247000
+   },
+   {
+    "s": "Saturday, March 20, 2010 10:20:40 AM",
+    "clock": 1269080440000,
+    "t": 1269080440000
+   },
+   {
+    "s": "Friday, October 29, 2027 1:00:45 PM",
+    "clock": 1824814845000,
+    "t": 1824814845000
+   },
+   {
+    "s": "Tuesday, August 19, 1997 2:14:13 AM",
+    "clock": 871956853000,
+    "t": 871956853000
+   },
+   {
+    "s": "Wednesday, August 2, 1989 2:01:11 PM",
+    "clock": 618069671000,
+    "t": 618069671000
+   },
+   {
+    "s": "Tuesday, April 26, 2039 4:51:10 AM",
+    "clock": 2187406270000,
+    "t": 2187406270000
+   },
+   {
+    "s": "Monday, June 6, 2016 2:57:17 AM",
+    "clock": 1465181837000,
+    "t": 1465181837000
+   },
+   {
+    "s": "Saturday, January 18, 2025 6:37:33 AM",
+    "clock": 1737182253000,
+    "t": 1737182253000
+   },
+   {
+    "s": "Saturday, November 5, 2011 10:33:40 AM",
+    "clock": 1320489220000,
+    "t": 1320489220000
+   },
+   {
+    "s": "Saturday, January 2, 2027 5:04:03 AM",
+    "clock": 1798866243000,
+    "t": 1798866243000
+   },
+   {
+    "s": "Monday, November 25, 1985 10:17:00 AM",
+    "clock": 501761820000,
+    "t": 501761820000
+   },
+   {
+    "s": "Friday, January 25, 2008",
+    "clock": 1201219200000,
+    "t": 1201219200000
+   },
+   {
+    "s": "Thursday, October 25, 2018",
+    "clock": 1540425600000,
+    "t": 1540425600000
+   },
+   {
+    "s": "Sunday, January 8, 2023",
+    "clock": 1673136000000,
+    "t": 1673136000000
+   },
+   {
+    "s": "Tuesday, March 8, 1988",
+    "clock": 573782400000,
+    "t": 573782400000
+   },
+   {
+    "s": "Wednesday, January 1, 2025",
+    "clock": 1735689600000,
+    "t": 1735689600000
+   },
+   {
+    "s": "Tuesday, April 5, 2022",
+    "clock": 1649116800000,
+    "t": 1649116800000
+   },
+   {
+    "s": "Sunday, February 13, 2011",
+    "clock": 1297555200000,
+    "t": 1297555200000
+   },
+   {
+    "s": "Thursday, August 16, 1990",
+    "clock": 650764800000,
+    "t": 650764800000
+   },
+   {
+    "s": "Tuesday, April 26, 2033",
+    "clock": 1998086400000,
+    "t": 1998086400000
+   },
+   {
+    "s": "Wednesday, November 13, 1991",
+    "clock": 689990400000,
+    "t": 689990400000
+   },
+   {
+    "s": "Saturday, April 23, 2016",
+    "clock": 1461369600000,
+    "t": 1461369600000
+   },
+   {
+    "s": "Sunday, February 9, 1986",
+    "clock": 508291200000,
+    "t": 508291200000
+   },
+   {
+    "s": "24-Apr-15 09:09",
+    "clock": 1429866540000,
+    "t": 1429866540000
+   },
+   {
+    "s": "19-Jul-13 21:02",
+    "clock": 1374267720000,
+    "t": 1374267720000
+   },
+   {
+    "s": "7-Jun-31 12:21",
+    "clock": 1938601260000,
+    "t": 1938601260000
+   },
+   {
+    "s": "11-Jul-35 17:31",
+    "clock": 2067787860000,
+    "t": 2067787860000
+   },
+   {
+    "s": "26-Apr-07 15:27",
+    "clock": 1177601220000,
+    "t": 1177601220000
+   },
+   {
+    "s": "8-Apr-33 15:28",
+    "clock": 1996586880000,
+    "t": 1996586880000
+   },
+   {
+    "s": "26-Dec-38 10:29",
+    "clock": 2176972140000,
+    "t": 2176972140000
+   },
+   {
+    "s": "9-Nov-84 12:16",
+    "clock": 468850560000,
+    "t": 468850560000
+   },
+   {
+    "s": "13-Oct-96 18:17",
+    "clock": 845230620000,
+    "t": 845230620000
+   },
+   {
+    "s": "27-Dec-16 17:19",
+    "clock": 1482859140000,
+    "t": 1482859140000
+   },
+   {
+    "s": "22-Jan-20 19:42",
+    "clock": 1579722120000,
+    "t": 1579722120000
+   },
+   {
+    "s": "24-Jan-06 12:14",
+    "clock": 1138104840000,
+    "t": 1138104840000
+   },
+   {
+    "s": "13 MAR 1986 01:50:08",
+    "clock": 511062608000,
+    "t": 511062608000
+   },
+   {
+    "s": "02 APR 2003 13:57:19",
+    "clock": 1049291839000,
+    "t": 1049291839000
+   },
+   {
+    "s": "21 AUG 1986 21:46:04",
+    "clock": 525044764000,
+    "t": 525044764000
+   },
+   {
+    "s": "05 NOV 2033 13:45:52",
+    "clock": 2014811152000,
+    "t": 2014811152000
+   },
+   {
+    "s": "12 MAR 2000 20:07:24",
+    "clock": 952891644000,
+    "t": 952891644000
+   },
+   {
+    "s": "12 JUL 2039 20:55:56",
+    "clock": 2194116956000,
+    "t": 2194116956000
+   },
+   {
+    "s": "04 JUL 1989 05:36:59",
+    "clock": 615533819000,
+    "t": 615533819000
+   },
+   {
+    "s": "06 SEP 2031 18:22:21",
+    "clock": 1946485341000,
+    "t": 1946485341000
+   },
+   {
+    "s": "11 OCT 2007 10:07:12",
+    "clock": 1192097232000,
+    "t": 1192097232000
+   },
+   {
+    "s": "06 APR 1989 08:59:00",
+    "clock": 607856340000,
+    "t": 607856340000
+   },
+   {
+    "s": "09 JUL 2013 20:21:14",
+    "clock": 1373401274000,
+    "t": 1373401274000
+   },
+   {
+    "s": "07 FEB 1994 07:20:23",
+    "clock": 760605623000,
+    "t": 760605623000
+   },
+   {
+    "s": "16. Dezember 2026, 03:11 Uhr",
+    "clock": 1797390660000,
+    "t": 1797390660000
+   },
+   {
+    "s": "8. November 1990, 09:36 Uhr",
+    "clock": 658056960000,
+    "t": 658056960000
+   },
+   {
+    "s": "26. März 2020, 04:18 Uhr",
+    "clock": 1585196280000,
+    "t": 1585196280000
+   },
+   {
+    "s": "4. April 2012, 20:48 Uhr",
+    "clock": 1333572480000,
+    "t": 1333572480000
+   },
+   {
+    "s": "28. September 1996, 04:44 Uhr",
+    "clock": 843885840000,
+    "t": 843885840000
+   },
+   {
+    "s": "12. Juni 1988, 13:44 Uhr",
+    "clock": 582126240000,
+    "t": 582126240000
+   },
+   {
+    "s": "4. Juli 1982, 02:45 Uhr",
+    "clock": 394598700000,
+    "t": 394598700000
+   },
+   {
+    "s": "24. März 2030, 22:58 Uhr",
+    "clock": 1900623480000,
+    "t": 1900623480000
+   },
+   {
+    "s": "15. August 1998, 00:14 Uhr",
+    "clock": 903140040000,
+    "t": 903140040000
+   },
+   {
+    "s": "14. Juni 2038, 17:50 Uhr",
+    "clock": 2160150600000,
+    "t": 2160150600000
+   },
+   {
+    "s": "10. Oktober 2002, 15:08 Uhr",
+    "clock": 1034262480000,
+    "t": 1034262480000
+   },
+   {
+    "s": "27. Oktober 2004, 19:16 Uhr",
+    "clock": 1098904560000,
+    "t": 1098904560000
+   },
+   {
+    "s": "Sa. 3. Dez 2033 13:28:15",
+    "clock": 2017229295000,
+    "t": 2017229295000
+   },
+   {
+    "s": "Sa. 12. Nov 2033 17:48:44",
+    "clock": 2015430524000,
+    "t": 2015430524000
+   },
+   {
+    "s": "Fr. 6. Jul 2035 23:48:25",
+    "clock": 2067378505000,
+    "t": 2067378505000
+   },
+   {
+    "s": "Do. 3. Feb 2028 03:44:12",
+    "clock": 1833162252000,
+    "t": 1833162252000
+   },
+   {
+    "s": "Fr. 7. Jan 2033 21:56:19",
+    "clock": 1988747779000,
+    "t": 1988747779000
+   },
+   {
+    "s": "Di. 15. Jun 1993 19:07:23",
+    "clock": 740171243000,
+    "t": 740171243000
+   },
+   {
+    "s": "Do. 2. Jan 2003 06:01:31",
+    "clock": 1041487291000,
+    "t": 1041487291000
+   },
+   {
+    "s": "Fr. 10. Jul 2015 07:23:28",
+    "clock": 1436513008000,
+    "t": 1436513008000
+   },
+   {
+    "s": "Di. 26. Apr 1988 01:55:26",
+    "clock": 578022926000,
+    "t": 578022926000
+   },
+   {
+    "s": "Fr. 22. Mrz 1985 12:34:09",
+    "clock": 480342849000,
+    "t": 480342849000
+   },
+   {
+    "s": "So. 23. Jan 2022 14:11:43",
+    "clock": 1642947103000,
+    "t": 1642947103000
+   },
+   {
+    "s": "Mo. 19. Aug 2019 16:45:29",
+    "clock": 1566233129000,
+    "t": 1566233129000
+   },
+   {
+    "s": "29 décembre 2017 02:31",
+    "clock": 1514514660000,
+    "t": 1514514660000
+   },
+   {
+    "s": "14 juillet 2027 14:39",
+    "clock": 1815575940000,
+    "t": 1815575940000
+   },
+   {
+    "s": "5 février 2008 18:17",
+    "clock": 1202235420000,
+    "t": 1202235420000
+   },
+   {
+    "s": "24 janvier 2038 05:22",
+    "clock": 2147923320000,
+    "t": 2147923320000
+   },
+   {
+    "s": "12 janvier 2016 06:13",
+    "clock": 1452579180000,
+    "t": 1452579180000
+   },
+   {
+    "s": "14 octobre 1992 01:19",
+    "clock": 719025540000,
+    "t": 719025540000
+   },
+   {
+    "s": "20 janvier 2037 14:40",
+    "clock": 2116075200000,
+    "t": 2116075200000
+   },
+   {
+    "s": "30 décembre 2006 11:51",
+    "clock": 1167479460000,
+    "t": 1167479460000
+   },
+   {
+    "s": "1 juillet 1997 23:21",
+    "clock": 867799260000,
+    "t": 867799260000
+   },
+   {
+    "s": "22 décembre 2006 18:44",
+    "clock": 1166813040000,
+    "t": 1166813040000
+   },
+   {
+    "s": "22 janvier 1999 08:26",
+    "clock": 916993560000,
+    "t": 916993560000
+   },
+   {
+    "s": "26 octobre 2014 09:57",
+    "clock": 1414317420000,
+    "t": 1414317420000
+   },
+   {
+    "s": "2 de agosto de 1995",
+    "clock": 807321600000,
+    "t": 807321600000
+   },
+   {
+    "s": "17 de diciembre de 2001",
+    "clock": 1008547200000,
+    "t": 1008547200000
+   },
+   {
+    "s": "16 de diciembre de 1999",
+    "clock": 945302400000,
+    "t": 945302400000
+   },
+   {
+    "s": "27 de abril de 2020",
+    "clock": 1587945600000,
+    "t": 1587945600000
+   },
+   {
+    "s": "5 de noviembre de 2015",
+    "clock": 1446681600000,
+    "t": 1446681600000
+   },
+   {
+    "s": "10 de mayo de 1982",
+    "clock": 389836800000,
+    "t": 389836800000
+   },
+   {
+    "s": "20 de octubre de 2002",
+    "clock": 1035072000000,
+    "t": 1035072000000
+   },
+   {
+    "s": "15 de septiembre de 2028",
+    "clock": 1852588800000,
+    "t": 1852588800000
+   },
+   {
+    "s": "8 de mayo de 1995",
+    "clock": 799891200000,
+    "t": 799891200000
+   },
+   {
+    "s": "10 de abril de 2002",
+    "clock": 1018396800000,
+    "t": 1018396800000
+   },
+   {
+    "s": "1 de marzo de 2007",
+    "clock": 1172707200000,
+    "t": 1172707200000
+   },
+   {
+    "s": "27 de febrero de 2003",
+    "clock": 1046304000000,
+    "t": 1046304000000
+   },
+   {
+    "s": "2 giugno 2017",
+    "clock": 1496361600000,
+    "t": 1496361600000
+   },
+   {
+    "s": "17 novembre 2005",
+    "clock": 1132185600000,
+    "t": 1132185600000
+   },
+   {
+    "s": "25 novembre 2021",
+    "clock": 1637798400000,
+    "t": 1637798400000
+   },
+   {
+    "s": "15 marzo 1980",
+    "clock": 321926400000,
+    "t": 321926400000
+   },
+   {
+    "s": "20 agosto 2006",
+    "clock": 1156032000000,
+    "t": 1156032000000
+   },
+   {
+    "s": "27 maggio 1980",
+    "clock": 328233600000,
+    "t": 328233600000
+   },
+   {
+    "s": "20 novembre 2016",
+    "clock": 1479600000000,
+    "t": 1479600000000
+   },
+   {
+    "s": "4 dicembre 2016",
+    "clock": 1480809600000,
+    "t": 1480809600000
+   },
+   {
+    "s": "25 aprile 2014",
+    "clock": 1398384000000,
+    "t": 1398384000000
+   },
+   {
+    "s": "15 marzo 2037",
+    "clock": 2120688000000,
+    "t": 2120688000000
+   },
+   {
+    "s": "20 maggio 2033",
+    "clock": 2000160000000,
+    "t": 2000160000000
+   },
+   {
+    "s": "18 giugno 2021",
+    "clock": 1623974400000,
+    "t": 1623974400000
+   },
+   {
+    "s": "12.11.2036 19:12:01",
+    "clock": 2110129921000,
+    "t": 2110129921000
+   },
+   {
+    "s": "22.12.1998 01:11:25",
+    "clock": 914289085000,
+    "t": 914289085000
+   },
+   {
+    "s": "18.12.2006 11:22:56",
+    "clock": 1166440976000,
+    "t": 1166440976000
+   },
+   {
+    "s": "21.03.2013 09:27:08",
+    "clock": 1363858028000,
+    "t": 1363858028000
+   },
+   {
+    "s": "13.06.2011 05:20:40",
+    "clock": 1307942440000,
+    "t": 1307942440000
+   },
+   {
+    "s": "04.06.2031 14:02:11",
+    "clock": 1938348131000,
+    "t": 1938348131000
+   },
+   {
+    "s": "15.01.2003 15:15:04",
+    "clock": 1042643704000,
+    "t": 1042643704000
+   },
+   {
+    "s": "06.05.2038 00:16:41",
+    "clock": 2156717801000,
+    "t": 2156717801000
+   },
+   {
+    "s": "30.07.2016 10:31:23",
+    "clock": 1469874683000,
+    "t": 1469874683000
+   },
+   {
+    "s": "03.02.2034 14:47:17",
+    "clock": 2022590837000,
+    "t": 2022590837000
+   },
+   {
+    "s": "09.08.1992 13:52:59",
+    "clock": 713368379000,
+    "t": 713368379000
+   },
+   {
+    "s": "19.04.1998 17:25:22",
+    "clock": 893006722000,
+    "t": 893006722000
+   },
+   {
+    "s": "08.05.06 23:21",
+    "clock": 1147130460000,
+    "t": 1147130460000
+   },
+   {
+    "s": "05.04.15 18:35",
+    "clock": 1428258900000,
+    "t": 1428258900000
+   },
+   {
+    "s": "25.08.09 21:02",
+    "clock": 1251234120000,
+    "t": 1251234120000
+   },
+   {
+    "s": "26.01.13 05:03",
+    "clock": 1359176580000,
+    "t": 1359176580000
+   },
+   {
+    "s": "14.07.06 19:01",
+    "clock": 1152903660000,
+    "t": 1152903660000
+   },
+   {
+    "s": "11.12.17 00:42",
+    "clock": 1512952920000,
+    "t": 1512952920000
+   },
+   {
+    "s": "29.05.99 09:08",
+    "clock": 927968880000,
+    "t": 927968880000
+   },
+   {
+    "s": "20.12.86 23:52",
+    "clock": 535506720000,
+    "t": 535506720000
+   },
+   {
+    "s": "28.04.08 00:00",
+    "clock": 1209340800000,
+    "t": 1209340800000
+   },
+   {
+    "s": "27.04.32 13:05",
+    "clock": 1966683900000,
+    "t": 1966683900000
+   },
+   {
+    "s": "16.01.94 23:27",
+    "clock": 758762820000,
+    "t": 758762820000
+   },
+   {
+    "s": "11.09.91 17:43",
+    "clock": 684610980000,
+    "t": 684610980000
+   },
+   {
+    "s": "5.8.1997",
+    "clock": 870739200000,
+    "t": 870739200000
+   },
+   {
+    "s": "2.5.1989",
+    "clock": 610070400000,
+    "t": 610070400000
+   },
+   {
+    "s": "16.3.2031",
+    "clock": 1931385600000,
+    "t": 1931385600000
+   },
+   {
+    "s": "19.3.1984",
+    "clock": 448502400000,
+    "t": 448502400000
+   },
+   {
+    "s": "8.3.2001",
+    "clock": 984009600000,
+    "t": 984009600000
+   },
+   {
+    "s": "18.6.1995",
+    "clock": 803433600000,
+    "t": 803433600000
+   },
+   {
+    "s": "16.12.1990",
+    "clock": 661305600000,
+    "t": 661305600000
+   },
+   {
+    "s": "10.2.2035",
+    "clock": 2054678400000,
+    "t": 2054678400000
+   },
+   {
+    "s": "13.12.2039",
+    "clock": 2207347200000,
+    "t": 2207347200000
+   },
+   {
+    "s": "29.1.2007",
+    "clock": 1170028800000,
+    "t": 1170028800000
+   },
+   {
+    "s": "10.4.2034",
+    "clock": 2028240000000,
+    "t": 2028240000000
+   },
+   {
+    "s": "16.10.2009",
+    "clock": 1255651200000,
+    "t": 1255651200000
+   },
+   {
+    "s": "01/30/2031 10:01:21 AM",
+    "clock": 1927533681000,
+    "t": 1927533681000,
+    "order": "mdy"
+   },
+   {
+    "s": "04/14/2019 1:01:17 PM",
+    "clock": 1555246877000,
+    "t": 1555246877000,
+    "order": "mdy"
+   },
+   {
+    "s": "05/31/1996 3:48:57 AM",
+    "clock": 833514537000,
+    "t": 833514537000,
+    "order": "mdy"
+   },
+   {
+    "s": "12/18/2034 4:54:17 PM",
+    "clock": 2050073657000,
+    "t": 2050073657000,
+    "order": "mdy"
+   },
+   {
+    "s": "11/24/2005 3:43:25 PM",
+    "clock": 1132847005000,
+    "t": 1132847005000,
+    "order": "mdy"
+   },
+   {
+    "s": "10/21/2039 4:27:40 PM",
+    "clock": 2202827260000,
+    "t": 2202827260000,
+    "order": "mdy"
+   },
+   {
+    "s": "07/23/1997 3:26:24 AM",
+    "clock": 869628384000,
+    "t": 869628384000,
+    "order": "mdy"
+   },
+   {
+    "s": "03/27/2007 2:06:39 AM",
+    "clock": 1174961199000,
+    "t": 1174961199000,
+    "order": "mdy"
+   },
+   {
+    "s": "06/23/2034 9:40:14 PM",
+    "clock": 2034711614000,
+    "t": 2034711614000,
+    "order": "mdy"
+   },
+   {
+    "s": "11/03/2025 6:54:03 PM",
+    "clock": 1762196043000,
+    "t": 1762196043000,
+    "order": "mdy"
+   },
+   {
+    "s": "02/09/1984 2:44:34 PM",
+    "clock": 445185874000,
+    "t": 445185874000,
+    "order": "mdy"
+   },
+   {
+    "s": "09/13/1996 8:59:08 PM",
+    "clock": 842648348000,
+    "t": 842648348000,
+    "order": "mdy"
+   },
+   {
+    "s": "03/11/2012 07:21:43",
+    "clock": 1351927303000,
+    "t": 1351927303000,
+    "order": "dmy"
+   },
+   {
+    "s": "04/01/1996 06:24:12",
+    "clock": 820736652000,
+    "t": 820736652000,
+    "order": "dmy"
+   },
+   {
+    "s": "07/07/1983 09:31:58",
+    "clock": 426418318000,
+    "t": 426418318000,
+    "order": "dmy"
+   },
+   {
+    "s": "09/12/1981 06:49:29",
+    "clock": 376728569000,
+    "t": 376728569000,
+    "order": "dmy"
+   },
+   {
+    "s": "12/11/1988 06:42:39",
+    "clock": 595320159000,
+    "t": 595320159000,
+    "order": "dmy"
+   },
+   {
+    "s": "09/09/1994 09:31:43",
+    "clock": 779103103000,
+    "t": 779103103000,
+    "order": "dmy"
+   },
+   {
+    "s": "14/11/2007 14:33:53",
+    "clock": 1195050833000,
+    "t": 1195050833000,
+    "order": "dmy"
+   },
+   {
+    "s": "10/02/1987 12:48:34",
+    "clock": 539959714000,
+    "t": 539959714000,
+    "order": "dmy"
+   },
+   {
+    "s": "28/02/1988 23:27:30",
+    "clock": 573089250000,
+    "t": 573089250000,
+    "order": "dmy"
+   },
+   {
+    "s": "01/06/2017 16:23:47",
+    "clock": 1496334227000,
+    "t": 1496334227000,
+    "order": "dmy"
+   },
+   {
+    "s": "26/09/2037 07:58:49",
+    "clock": 2137564729000,
+    "t": 2137564729000,
+    "order": "dmy"
+   },
+   {
+    "s": "12/04/1988 09:39:01",
+    "clock": 576841141000,
+    "t": 576841141000,
+    "order": "dmy"
+   },
+   {
+    "s": "3/22/19 9:57:57 PM",
+    "clock": 1553291877000,
+    "t": 1553291877000,
+    "order": "mdy"
+   },
+   {
+    "s": "4/15/31 11:34:51 PM",
+    "clock": 1934062491000,
+    "t": 1934062491000,
+    "order": "mdy"
+   },
+   {
+    "s": "1/13/09 12:38:15 AM",
+    "clock": 1231807095000,
+    "t": 1231807095000,
+    "order": "mdy"
+   },
+   {
+    "s": "10/2/36 2:49:12 PM",
+    "clock": 2106571752000,
+    "t": 2106571752000,
+    "order": "mdy"
+   },
+   {
+    "s": "1/24/84 6:06:08 AM",
+    "clock": 443772368000,
+    "t": 443772368000,
+    "order": "mdy"
+   },
+   {
+    "s": "4/11/98 2:58:31 PM",
+    "clock": 892306711000,
+    "t": 892306711000,
+    "order": "mdy"
+   },
+   {
+    "s": "7/11/28 11:57:51 PM",
+    "clock": 1846972671000,
+    "t": 1846972671000,
+    "order": "mdy"
+   },
+   {
+    "s": "4/22/16 9:03:18 PM",
+    "clock": 1461358998000,
+    "t": 1461358998000,
+    "order": "mdy"
+   },
+   {
+    "s": "1/22/37 1:02:00 PM",
+    "clock": 2116242120000,
+    "t": 2116242120000,
+    "order": "mdy"
+   },
+   {
+    "s": "12/25/13 9:50:21 AM",
+    "clock": 1387965021000,
+    "t": 1387965021000,
+    "order": "mdy"
+   },
+   {
+    "s": "7/1/26 7:21:40 PM",
+    "clock": 1782933700000,
+    "t": 1782933700000,
+    "order": "mdy"
+   },
+   {
+    "s": "2/12/08 2:41:10 AM",
+    "clock": 1202784070000,
+    "t": 1202784070000,
+    "order": "mdy"
+   },
+   {
+    "s": "03-03-2029, 08:54:11",
+    "clock": 1867222451000,
+    "t": 1867222451000,
+    "order": "mdy"
+   },
+   {
+    "s": "05-22-2039, 09:54:42",
+    "clock": 2189670882000,
+    "t": 2189670882000,
+    "order": "mdy"
+   },
+   {
+    "s": "12-31-2013, 08:10:17",
+    "clock": 1388477417000,
+    "t": 1388477417000,
+    "order": "mdy"
+   },
+   {
+    "s": "05-06-1999, 02:58:10",
+    "clock": 925959490000,
+    "t": 925959490000,
+    "order": "mdy"
+   },
+   {
+    "s": "09-10-2003, 13:20:31",
+    "clock": 1063200031000,
+    "t": 1063200031000,
+    "order": "mdy"
+   },
+   {
+    "s": "05-25-1981, 01:30:11",
+    "clock": 359602211000,
+    "t": 359602211000,
+    "order": "mdy"
+   },
+   {
+    "s": "02-07-2024, 21:08:33",
+    "clock": 1707340113000,
+    "t": 1707340113000,
+    "order": "mdy"
+   },
+   {
+    "s": "05-15-1984, 00:56:05",
+    "clock": 453430565000,
+    "t": 453430565000,
+    "order": "mdy"
+   },
+   {
+    "s": "11-22-2032, 22:58:20",
+    "clock": 1984777100000,
+    "t": 1984777100000,
+    "order": "mdy"
+   },
+   {
+    "s": "01-24-1990, 22:07:33",
+    "clock": 633218853000,
+    "t": 633218853000,
+    "order": "mdy"
+   },
+   {
+    "s": "11-01-2008, 03:03:06",
+    "clock": 1225508586000,
+    "t": 1225508586000,
+    "order": "mdy"
+   },
+   {
+    "s": "08-23-1991, 05:46:16",
+    "clock": 682926376000,
+    "t": 682926376000,
+    "order": "mdy"
+   },
+   {
+    "s": "Tue Dec 08 10:37:21 CET 2026",
+    "clock": 1796726241000,
+    "t": 1796722641000
+   },
+   {
+    "s": "2026-12-08 10:37:21+01:00",
+    "clock": 1796726241000,
+    "t": 1796722641000
+   },
+   {
+    "s": "2026-12-08T10:37:21-0500",
+    "clock": 1796726241000,
+    "t": 1796744241000
+   },
+   {
+    "s": "08.12.2026 10:37:21 MEZ",
+    "clock": 1796726241000,
+    "t": 1796722641000
+   },
+   {
+    "s": "2026-12-08 10:37:21 UTC",
+    "clock": 1796726241000,
+    "t": 1796726241000
+   },
+   {
+    "s": "12/08/2026 10:37:21",
+    "clock": 1786531041000,
+    "amb": "dmy"
+   },
+   {
+    "s": "8/12/2026 10:37:21 AM",
+    "clock": 1786531041000,
+    "amb": "mdy"
+   },
+   {
+    "s": "12/08/2026 10:37:21 AM",
+    "clock": 1796726241000,
+    "amb": "mdy"
+   },
+   {
+    "s": "10:37:21",
+    "clock": 38241000,
+    "tod": true
+   },
+   {
+    "s": "5:03:17 PM",
+    "clock": 61397000,
+    "tod": true
+   },
+   {
+    "s": "12:00:05 AM",
+    "clock": 5000,
+    "tod": true
+   },
+   {
+    "s": "9:05",
+    "clock": 32700000,
+    "tod": true
+   },
+   {
+    "s": "23:59:59.250",
+    "clock": 86399250,
+    "tod": true
+   }
+  ],
+  "numbers": [
+   {
+    "s": "1.09",
+    "v": 1.09,
+    "u": ""
+   },
+   {
+    "s": "1,09",
+    "v": 1.09,
+    "u": ""
+   },
+   {
+    "s": "1,09 s",
+    "v": 1.09,
+    "u": "s"
+   },
+   {
+    "s": "300 K",
+    "v": 300,
+    "u": "K"
+   },
+   {
+    "s": "785nm",
+    "v": 785,
+    "u": "nm"
+   },
+   {
+    "s": "-60 °C",
+    "v": -60,
+    "u": "°C"
+   },
+   {
+    "s": "−60 °C",
+    "v": -60,
+    "u": "°C"
+   },
+   {
+    "s": "16.25",
+    "v": 16.25,
+    "u": ""
+   },
+   {
+    "s": "1.000000E-1",
+    "v": 0.1,
+    "u": ""
+   },
+   {
+    "s": "2.5e3 counts/s",
+    "v": 2500,
+    "u": "counts/s"
+   },
+   {
+    "s": "100,000",
+    "v": 100000,
+    "u": ""
+   },
+   {
+    "s": "100,000",
+    "v": 100,
+    "u": "",
+    "dec": ","
+   },
+   {
+    "s": "1.234",
+    "v": 1.234,
+    "u": ""
+   },
+   {
+    "s": "1.234",
+    "v": 1234,
+    "u": "",
+    "dec": ","
+   },
+   {
+    "s": "1.234.567,5",
+    "v": 1234567.5,
+    "u": ""
+   },
+   {
+    "s": "1,234,567.5",
+    "v": 1234567.5,
+    "u": ""
+   },
+   {
+    "s": "1 234,5",
+    "v": 1234.5,
+    "u": "",
+    "dec": ","
+   },
+   {
+    "s": "4 cm-1",
+    "v": 4,
+    "u": "cm-1"
+   },
+   {
+    "s": "0.8 mW/cm2",
+    "v": 0.8,
+    "u": "mW/cm2"
+   },
+   {
+    "s": "10%",
+    "v": 10,
+    "u": "%"
+   },
+   {
+    "s": "50x",
+    "v": 50,
+    "u": "x"
+   },
+   {
+    "s": "100000 (USB2G12345)",
+    "v": 100000,
+    "u": ""
+   },
+   {
+    "s": "12 [ms]",
+    "v": 12,
+    "u": "ms"
+   },
+   {
+    "s": "~5 K",
+    "v": 5,
+    "u": "K"
+   },
+   {
+    "s": "5×10⁻³ mbar",
+    "v": 0.005,
+    "u": "mbar"
+   },
+   {
+    "s": "0.001 cm²",
+    "v": 0.001,
+    "u": "cm²"
+   },
+   {
+    "s": "21.5 deg C",
+    "v": 21.5,
+    "u": "deg C"
+   },
+   {
+    "s": "7",
+    "v": 7,
+    "u": ""
+   },
+   {
+    "s": "+3.5 V",
+    "v": 3.5,
+    "u": "V"
+   }
+  ],
+  "texts": [
+   {
+    "s": "DV420A_OE",
+    "n": 420
+   },
+   {
+    "s": "4.31.30023.0",
+    "n": null
+   },
+   {
+    "s": "G2: 1800 g/mm BLZ=500nm",
+    "n": 2
+   },
+   {
+    "s": "Raman 532",
+    "n": 532
+   },
+   {
+    "s": "10-20",
+    "n": 10
+   },
+   {
+    "s": "50...1000",
+    "n": 50
+   },
+   {
+    "s": "0.1, 2, 3",
+    "n": 0.1
+   },
+   {
+    "s": "Accumulate",
+    "n": null
+   },
+   {
+    "s": "1/CM",
+    "n": 1
+   },
+   {
+    "s": "192.168.1.105",
+    "n": null
+   },
+   {
+    "s": "NV-7",
+    "n": 7
+   },
+   {
+    "s": "31.02.2026",
+    "n": null
+   },
+   {
+    "s": "99/99/2026",
+    "n": 99
+   },
+   {
+    "s": "run on 8 December",
+    "n": 8
+   },
+   {
+    "s": "C:\\data\\run 7",
+    "n": 7
+   },
+   {
+    "s": "Spring 2026",
+    "n": 2026
+   },
+   {
+    "s": "May",
+    "n": null
+   }
+  ]
+ }
+}
