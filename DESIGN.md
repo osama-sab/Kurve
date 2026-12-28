@@ -3515,7 +3515,8 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **The bar takes the place of the measuring tools; it is not a second row.** Two rows would have had two rectangles, two ellipses and two lines side by side with different meanings, and the image would have moved down
   each time. In place of each other there is one set at a time, and a blue *Done* leads back.
 - **What everybody's hands know is kept to the letter**: Shift, Alt, Ctrl+D, Ctrl+G, Ctrl+], double-click to type, a click beside to let go, the arrow keys, the round handle to turn. Where the three programs differ, Word's way is taken.
-- **The next one looks like the last.** Shapes, pen, highlighter and text each remember their look, so ten equal rings are ten drags. No dialog of defaults.
+- **The next one looks like the last.** Shapes, pen, highlighter and text each remember their look, so ten equal rings are ten drags. No dialog of defaults. One exception: a fill goes on only to the
+  same kind of shape. After a label box filled white, the next ring came out as a white disc over the emitters it was to point at; a picture made to show the bar showed it.
 - **Sizes are of the picture, not of the screen or of the cells.** A line of 3 points is as thick against the scan at any zoom and in every file saved. In cells (Fiji's way) a text is unreadable on one scan and huge on another; in screen
   pixels the saved picture differs from what was seen.
 - **A click with a measuring tool on a drawing takes it up**, bar and all: whoever clicks a ring wants the ring. The tools that work by clicks (Points, the Wand, the polygon, the Reader) do not, as they would never reach what lies under it.
