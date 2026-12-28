@@ -135,7 +135,12 @@ axes | Axes
 merge channels | Channels, Channels (colours), Composite, Show as a composite, Channels as colours
 fit window | To fit, Fit
 undo | Undo
-draw a circle on the scan | Draw on image
+draw a circle on the scan | Drawing tools
+draw an arrow | Drawing tools
+write on the image | Drawing tools
+highlighter | Drawing tools
+play the stack | Start animation
+pause | Start animation
 export images separately | Image sequence
 export png | PNG, Save as a PNG, PNG (.png), Save as PNG
 convolve | Convolve

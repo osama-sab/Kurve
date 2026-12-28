@@ -54,7 +54,7 @@ const insOf = (sheets, zn, zu, zv) => sheets.map((s, k) => ({ id: "mat:" + s.id,
   mat: { nx: s.nx, ny: s.ny, xs: MA(s.xs, s.nx), ys: MA(s.ys, s.ny), z: s.z, zname: "Z", zunit: "c/s" } }));
 const proj = (sheets, p) => KINDS.ijzproject.run(insOf(sheets, "Slice", ""), p).mat.z;
 const slider = p => p.locator(".mxwin:not([hidden]) .mxstk:not([hidden])").first();
-const sliceLab = async (p, bid) => (await win(p, bid).locator(".mxzlab").innerText()).trim();
+const sliceLab = async (p, bid) => `${(await win(p, bid).locator(".mxznum").innerText()).trim()} · ${(await win(p, bid).locator(".mxzlab").innerText()).trim()}`;
 
 await page("A z series of confocal scans made a stack, stepped through, projected and profiled, each as ImageJ gives it", async p => {
   await pickFiles(p, FILES); await W(p, 2000);

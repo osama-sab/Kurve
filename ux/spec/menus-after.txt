@@ -559,8 +559,8 @@ Image
   Stacks
     Add slice
     Delete slice…
-    Next slice  [>]
-    Previous slice  [<]
+    Next slice  [→]
+    Previous slice  [←]
     Set slice…
     Images to stack…
     Stack to images
@@ -569,7 +569,7 @@ Image
     Z project…
     Plot Z-axis profile
     Animation
-      Start animation  [\]
+      Start animation  [Space]
       Animation options…
     Slice positions…
   Crop…  [Shift+X]
@@ -620,7 +620,8 @@ Image
       2.1 %
       1.4 %
   Overlay
-    Draw on image  [B]
+    Drawing tools  [B]
+    Draw selection
     Show drawings
     Remove drawings
   Lookup tables

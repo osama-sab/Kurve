@@ -19,7 +19,7 @@ await page("The scan in front has the tool row and the side panel", async p => {
   await pickFiles(p, [CSV]); await W(p, 600); await p.click("#impGo"); await W(p, 900); await p.locator('#ws th.ch[data-ch="1"]').click(); await menu(p, "plot", "Plot selected", "Line"); await W(p, 800);
   check("a graph in front: its pointer tools in the row, no scan's", await p.locator("#modeSeg").isVisible() && !(await p.locator("#mxTools").isVisible()));
   await pickFiles(p, [NV]); await W(p, 1500);
-  check("a scan in front: its tools in the same place, the graph's away", await p.locator("#mxTools").isVisible() && !(await p.locator("#modeSeg").isVisible()) && await p.locator("#mxTools [data-mxt]").count() === 13);
+  check("a scan in front: its tools in the same place, the graph's away", await p.locator("#mxTools").isVisible() && !(await p.locator("#modeSeg").isVisible()) && await p.locator("#mxTools [data-mxt]").count() === 12);
   check("the scan's window has no tools and no buttons of its own above the image", await p.locator(".mxwin [data-mxt], .mxwin [data-mxplot]").count() === 0 && !(await p.locator(".mxwin .mxbar").first().isVisible()));
   check("the status bar names the scan, its size, and what the tool does", /^Working on Confocal xy 20261120/.test(await subj(p)) && /64 × 64 cells/.test(await p.locator("#sbPts").innerText()) && /select/.test(await p.locator("#hint").innerText()), J([await subj(p), await p.locator("#hint").innerText()]));
   await p.locator('#mxTools [data-mxt="line"]').click(); await W(p, 200); check("another tool, another hint", /profile/.test(await p.locator("#hint").innerText()) && await p.locator('#mxTools [data-mxt="line"]').getAttribute("aria-checked") === "true");

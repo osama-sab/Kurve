@@ -35,7 +35,7 @@ const reg = (s, r) => K("ijMeasure")(M(s), { kind: r.kind, sub: r.sub, pts: r.pt
 await page("An emitter outlined by the wand and by hand, lines and an angle drawn, measured and kept", async p => {
   await pickFiles(p, [NV]); await W(p, 1500);
   const s = await scan(p), b = s.bid, w = win(p, b);
-  check("the tools stand in Fiji's order, then Kurve's two", (await p.locator("#mxTools [data-mxt]").evaluateAll(q => q.map(x => x.dataset.mxt))).join(" ") === "rect oval poly free line angle point wand text zoom hand reader cross");
+  check("the tools stand in Fiji's order, then Kurve's two", (await p.locator("#mxTools [data-mxt]").evaluateAll(q => q.map(x => x.dataset.mxt))).join(" ") === "rect oval poly free line angle point wand zoom hand reader cross");
   check("the bar is one row", (await bar(p, b)).row, JSON.stringify(await bar(p, b)));
   // the brightest cell, away from the edge
   let best = 0; s.z.forEach((v, i) => { const r = Math.floor(i / s.nx), c = i % s.nx; if (r > 6 && c > 6 && r < s.ny - 7 && c < s.nx - 7 && v > s.z[best]) best = i; }); const br = Math.floor(best / s.nx), bc = best % s.nx, top = s.z[best];
@@ -80,7 +80,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
 
   // The line tools: a second press lists them
   await tool(p, b, "line"); await tool(p, b, "line");
-  check("a second press on the line tool lists Straight, Segmented and Freehand line, and the Arrow", (await p.locator(".menu:visible [role=menuitemradio]").allInnerTexts()).map(t => t.trim()).join("|") === "Straight line|Segmented line|Freehand line|Arrow", (await p.locator(".menu:visible").allInnerTexts()).join("|"));
+  check("a second press on the line tool lists Straight, Segmented and Freehand line", (await p.locator(".menu:visible [role=menuitemradio]").allInnerTexts()).map(t => t.trim()).join("|") === "Straight line|Segmented line|Freehand line", (await p.locator(".menu:visible").allInnerTexts()).join("|"));
   await p.locator(".menu:visible [role=menuitemradio]", { hasText: "Segmented line" }).click(); await W(p, 300);
   check("the button takes the segmented line's picture and words", /^Segmented line/.test(await p.locator('#mxTools [data-mxt="line"]').getAttribute("title")) && (await p.locator('#mxTools [data-mxt="line"]').getAttribute("aria-checked")) === "true");
   const P0 = [[br - 6.2, bc - 5.4], [br + 0.3, bc + 0.2], [br + 1.4, bc + 6.1]];

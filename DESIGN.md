@@ -3507,3 +3507,20 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Equal values can look different.** Each image has its own contrast, which makes a scan half as bright look the same. The dialog says it when the images of a stack differ and has one tick that
   gives them all one range. It is not ticked by itself: a faint scan can go black.
 - **Export is never grey for what can be exported.** With a scan in front the button had been off, as it knew graphs alone.
+
+### 2026-12-28: drawing as in Word, Paint and Photoshop, and the stack's player (FIJI_SPEC F.10)
+
+- **A drawing is not a selection.** The entry before this one was proud of having one list for both, as Fiji nearly does. It was wrong for whoever draws: they think of Word and Paint, where a shape is chosen, dragged and
+  there, and stays chosen to be changed. One idea of ours had been put before what everybody's hands already know. Drawings are things of their own now, and the selections are for measuring again. The bridge between them is one key each way.
+- **The bar takes the place of the measuring tools; it is not a second row.** Two rows would have had two rectangles, two ellipses and two lines side by side with different meanings, and the image would have moved down
+  each time. In place of each other there is one set at a time, and a blue *Done* leads back.
+- **What everybody's hands know is kept to the letter**: Shift, Alt, Ctrl+D, Ctrl+G, Ctrl+], double-click to type, a click beside to let go, the arrow keys, the round handle to turn. Where the three programs differ, Word's way is taken.
+- **The next one looks like the last.** Shapes, pen, highlighter and text each remember their look, so ten equal rings are ten drags. No dialog of defaults.
+- **Sizes are of the picture, not of the screen or of the cells.** A line of 3 points is as thick against the scan at any zoom and in every file saved. In cells (Fiji's way) a text is unreadable on one scan and huge on another; in screen
+  pixels the saved picture differs from what was seen.
+- **A click with a measuring tool on a drawing takes it up**, bar and all: whoever clicks a ring wants the ring. The tools that work by clicks (Points, the Wand, the polygon, the Reader) do not, as they would never reach what lies under it.
+- **A label stands above a hollow shape, words stand inside a filled one.** Inside a ring they would hide what the ring is drawn around. The bar can say otherwise.
+- **What one has to hit must not move.** The play button stood after the slice's name, so it moved with every name. Fixed things first, things of changing length last, and room kept for the longest. The same for the image: a slide show
+  in which the frame jumps cannot be compared by eye. Scans of different shape keep their shapes, but share their scale and their middle.
+- **Space plays, the arrows go through the images.** The arrows moved a cell on the image before; hardly anybody uses that on a stack, and it still works as soon as something is selected. From the last the next is the first: with two
+  images one key shows one and the other in turn, which is what comparing is.

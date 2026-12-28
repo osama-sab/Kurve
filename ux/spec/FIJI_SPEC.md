@@ -182,10 +182,61 @@ be saved at a time, without the axes seen on the screen, and with a scan in fron
 - *Not in it.* Fiji's Flatten (Kurve has no colour matrix: the picture saved is it), fills, one picture with the slices side by side.
 - *Checked by* the story `tools/flows/drawings.mjs`: two scans stacked, marked, compared, saved, each picture read back pixel by pixel.
 
-**F.9, done 28.12** <a id="f9-done"></a>. As planned, in 60 checks. The first pictures saved were wrong although the preview was right: the dialog's ticks were read again after it had closed, and
+**F.9, done 28.12** <a id="f9-done"></a> (its drawing part replaced the same day by [F.10](#f10); its pictures stayed). As planned, in 60 checks. The first pictures saved were wrong although the preview was right: the dialog's ticks were read again after it had closed, and
 everything unticked. Preview and files are now made from one reading of the settings, and the story opens every file it saved. *Otherwise than ImageJ*: a drawing is kept
 in X and Y, not in pixels; it is taken up by its line and what is moved is kept at once (ImageJ adds the moved one again); the arrow needs no B.
 Not done: fills and dashed lines, drawings carried to a graph made by *Plot*, several drawings changed together.
+
+<a id="f10"></a>**F.10 Drawing as in Word, Paint and Photoshop** (your words of 28.12: *I don't like the current implementation of the user-interface for the drawing on image
+stacks, photoshop, paint, word and every other software has better implementation for drawing diagrams, fix it*). F.9 had taken Fiji's way: a drawing was a *selection* for
+measuring, given a colour afterwards. That is what was wrong with it, not its details:
+
+| in Word, Paint, Photoshop | in F.9 | from now on |
+|---|---|---|
+| choose a shape, drag, it is there | drag a yellow selection, press B | the same as they do |
+| colour, line and fill in one bar over the page | colour and line in the Selections panel at the far side, among the measuring buttons; no fill | one bar |
+| what was drawn stays chosen, with handles; a click on it later chooses it again | let go at once; taken up only by pressing exactly on its line with some of the tools | the same as they do |
+| goes where the pointer is, is turned by a handle | jumps from cell to cell; cannot be turned | free, turned, and lined up with the others by guides |
+| type in a shape | a one-line *Label* field in the panel | type in it |
+| several at once: moved, copied, lined up, grouped, brought to the front | one at a time, nothing of the rest | the same as they do |
+| one text tool among the shapes | a Text tool of another kind, its look in a dialog | one of the shapes |
+| a drawing grows with the picture when one zooms in | lines of a fixed width, texts that grow | everything is part of the picture |
+
+1. **Drawings are things of their own**, no longer selections. The Selections panel goes back to measuring. A selection can still be made a drawing (B, Fiji's *Add Selection*), and a
+   drawing a selection (*Make selection*), to measure in it or to plot along a line drawn.
+2. **Draw** in the toolbar (or B). While it is on, the toolbar is the drawing's: *Select, Pen, Highlighter, Line, Arrow, Rectangle, Ellipse, Text, Shapes ▾*, then *Outline, Fill, Line, Text*,
+   *Arrange, Delete*, which slices, and *Done*. It takes the place of the measuring tools instead of a second row, so there are never two rectangles to choose from and the image does not move.
+3. **Shapes**: line, arrow, double arrow, all three bent by their middle handle; rectangle, rounded rectangle, ellipse, triangle, diamond, hexagon, star, cross, block arrow, speech bubble whose tip
+   is pulled to what it is about; polygon and open polygon by clicks; pen and highlighter by hand; text.
+4. **The pointer and the keys** as in those programs: a click without a drag puts one of a usual size; Shift a square, a circle, a line at 45° or a move straight along; Alt from the middle, and Alt+drag
+   a copy; eight handles and one to turn; a box pulled round several; Shift+click one more; arrows a step, Shift ten; Ctrl+C, X, V, D, A, G; Delete; double-click or simply typing writes in a shape; a
+   tool pressed twice stays for several. A label at the pointer says how large, how long, how far turned.
+5. **The look** is what was used last, for shapes, pen, highlighter and text apart, and is changed for everything chosen at once.
+6. **Sizes** are points on a picture whose longer side is 720 of them (a slide's measure), so 20 is a text one can read on any scan, and what is saved looks like what is on the screen, large or small.
+   Places stay in X and Y, so a mark is on the same place of two scans that start at different corners.
+7. What was drawn or written before becomes such an object when the project is opened. A text of Fiji's kind too: there is one text now.
+8. *Not in it*: rubber and brushes (these are shapes, not pixels), pictures put on the image, connectors that follow the shapes they join, the same bar over graphs (their arrows and boxes are tied to the axes; to be looked at if this one is liked).
+
+*Checked by* the story `tools/flows/drawings.mjs`, written anew: a diagram drawn on two scans by the pointer and the keys alone, every picture saved looked at pixel by pixel; the older drawings opened; 1440, 1024 and 390 px.
+
+<a id="f10b"></a>**The stack's player** (your words of 28.12: *I also do not like the placement of the play button on the image stack, if I start it with images of different sizes it springs back and forth and
+becomes hard to pause again, make the play button and the scroll back and forth easy to use, especially with keyboard buttons*). Measured in the version before: the strip was written afresh at every slice, with the
+slice's name before the button, so the button jumped by 135 px between two scans whose names or values differ in length, and a press that began on it was lost when the slice changed under it. The image jumped too, for two
+reasons: the numbers beside it are wider on one scan than on the other, and scans of another shape were each fitted to the window on their own.
+
+1. **Play stands first and never moves**: Play/Pause, back, on, the slider, the number, the name, the speed. The strip is made once and changed in place.
+2. **The image never jumps.** All slices share the widest margins any of them needs, one magnification and one middle. A scan of another shape is still shown in its own true shape.
+3. **The keys**: Space plays and pauses; ← and → go back and on, past the last to the first, so two images are compared with one key; Alt ten; Home and End; Page up and down; ImageJ's < > , . and \\ as before. While something
+   is selected the arrows move that, as they did. Space *held* still moves the image.
+4. **The mouse**: the wheel over the player, or with Shift over the image. The slider, the buttons and any step by hand pause it.
+5. The speed is on the player (1 to 25 slices a second), instead of in *Animation options* alone.
+
+*Checked by* `tools/flows/player.mjs`.
+
+**F.10 and the player, done 28.12** <a id="f10-done"></a>. As planned. What the stories found that no look had shown: the size said in the window's foot lagged one step behind what was drawn; at 1024 px the bar's buttons lay on
+each other, as an older rule for narrow windows was the stronger one; a wheel turned two notches at once went on by one slice; and scans of different shapes still jumped after the first repair, which had only kept the margins. In the player's
+story one press of a tenth of a second paused it in 18 of 18 tries, 6 of them at 25 slices a second. Drawings and texts made with F.7 and F.9 open where they were (`tools/flows/fixtures/drawings-f9.kurve`, made with that version).
+2 880 settings of drawings of a wrong kind, or with a piece of web page in them, are tried in `tools/safe-test.mjs`.
 
 **What the first real scan showed** (25.12). `20230330-1113-04__confocal_xy_image_1.dat` from the test files of
 [qudi-hira-analysis](https://github.com/dineshpinto/qudi-hira-analysis) (Apache-2.0): qudi's classic format, 100 × 100 cells over

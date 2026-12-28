@@ -49,7 +49,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   check("with the scan in front the menu bar is Fiji's: File, Edit, Image, Process, Analyze, Plugins, then Confocal, Window and Help", tops.join() === "File,Edit,Image,Process,Analyze,Plugins,Confocal,Window,Help", tops.join());
   check("the scan's window has no menus of its own", await w.locator(".mxmenus, .mb").count() === 0);
   const tools = await p.locator("#mxTools [data-mxt]").evaluateAll(bs => bs.map(b => b.dataset.mxt));
-  check("then the tools in Fiji's order: Rectangle, Oval, Polygon, Freehand, the lines, Angle, Point, Wand, Text, Magnifying glass, Hand, then the Reader and the X–Y lines", tools.join() === "rect,oval,poly,free,line,angle,point,wand,text,zoom,hand,reader,cross", tools.join());
+  check("then the tools in Fiji's order: Rectangle, Oval, Polygon, Freehand, the lines, Angle, Point, Wand, Magnifying glass, Hand, then the Reader and the X–Y lines", tools.join() === "rect,oval,poly,free,line,angle,point,wand,zoom,hand,reader,cross", tools.join());
   check("the old buttons are gone (Contrast, Threshold, Selections, the lookup table, the zoom, Axes, Channels, Matrix)", await w.locator("[data-mxbc],[data-mxth],[data-mxrm],[data-mxlut],[data-mxax],[data-mxch],[data-mxmenu],[data-mxt],[data-mxplot]").count() === 0);
   let m0 = await magTxt(p, bid);
   check("the magnification is in the window's title, as Fiji's", /^\(\d[\d.,]*\s?%\)$/.test(m0.trim()), m0);
