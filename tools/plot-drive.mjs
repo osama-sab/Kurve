@@ -1120,7 +1120,7 @@ await page(async p => {
   check("the worksheet's ⋯ offers Header fields, with how many", r.some(t => /^Header fields\s*4$/.test(t)), JSON.stringify(r));
   await p.evaluate(() => { [...document.querySelectorAll(".menu [role^=menuitem]")].find(e => /^Header fields/.test(e.textContent.trim())).click(); }); await p.waitForTimeout(300);
   r = await p.evaluate(() => [...document.querySelectorAll("#ws tr.meta")].map(tr => [...tr.children].map(c => c.textContent)));
-  check("a row per field, the most common first, each column's value as written", r.length === 4 && r[0][0] === "Acquired" && r.map(q => q[0]).join() === "Acquired,Operator,Temperature,Exposure" && r[2].slice(1, 5).join("|") === "|280 K|300 K|320 K" && r[3][3] === "", JSON.stringify(r));
+  check("a row per field, those that differ between the files first, each column's value as written", r.length === 4 && r.map(q => q[0]).join() === "Temperature,Acquired,Operator,Exposure" && r[0].slice(1, 5).join("|") === "|280 K|300 K|320 K" && r[3][3] === "", JSON.stringify(r));
   r = await p.evaluate(() => { const c = S.ws; return { r: c.r, c: c.c }; });
   await p.evaluate(() => { const th = [...document.querySelectorAll("#ws th[data-mkey]")].find(e => e.dataset.mkey === "Temperature"); th.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 })); }); await p.waitForTimeout(250);
   const items = await p.evaluate(() => [...document.querySelectorAll(".menu [role^=menuitem]")].map(e => ({ t: e.textContent.trim(), dis: e.getAttribute("aria-disabled") === "true" })));

@@ -18,7 +18,8 @@ import { createInterface } from "node:readline";
 const here = dirname(fileURLToPath(import.meta.url));
 export const BLOCKS = ["NUMERICS", "PEAKS", "PIPE", "MODELS", "STATS", "ANA", "MAT", "SIG", "MV", "D3", "PARSER"];
 
-export function loadKurve(path) {
+// more: further blocks (LOOP and TEX, for tools/loop-test.mjs)
+export function loadKurve(path, more = []) {
   const html = readFileSync(path || join(here, "..", "..", "kurve.html"), "utf8");
   const grab = (tag) => {
     const m = html.match(new RegExp(`==${tag}:START==[\\s\\S]*?\\*\\/([\\s\\S]*?)\\/\\* ==${tag}:END==`));
@@ -26,7 +27,7 @@ export function loadKurve(path) {
     return m[1];
   };
   // A direct eval inside the blocks' own function finds any name declared in them.
-  const src = BLOCKS.map(grab).join("\n") + "\nreturn (name) => eval(name);";
+  const src = BLOCKS.concat(more).map(grab).join("\n") + "\nreturn (name) => eval(name);";
   const look = new Function(src)();
   const memo = new Map();
   // A name, a path into it (`DIST.t.isf`), and `#i` for the i-th element of what a function returns

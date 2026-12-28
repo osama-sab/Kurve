@@ -1,0 +1,439 @@
+{
+ "crop": {
+  "from": "x",
+  "to": "x"
+ },
+ "keep-category": {
+  "categories": "catcol",
+  "category": "text"
+ },
+ "exclude-range": {
+  "from": "x",
+  "to": "x"
+ },
+ "remove-spikes": {
+  "threshold": "num",
+  "widest-spike": "int",
+  "look-for": [
+   "spikes",
+   "spikes-and-dropouts"
+  ]
+ },
+ "sort-by-x": {},
+ "average-duplicate-x": {},
+ "resample": {
+  "spacing": "num"
+ },
+ "subtract-baseline": {
+  "method": [
+   "arpls",
+   "als",
+   "airpls",
+   "mod-poly",
+   "i-mod-poly",
+   "snip",
+   "rolling-ball",
+   "anchors",
+   "straight-line",
+   "constant",
+   "shirley",
+   "tougaard"
+  ],
+  "stiffness-log10": "log",
+  "asymmetry-log10": "log",
+  "order": "int",
+  "window": "int",
+  "log-log-sqrt": "bool",
+  "smooth-rolled": "bool",
+  "anchors": "anchors",
+  "connect-with": [
+   "spline",
+   "pchip",
+   "straight-lines"
+  ],
+  "anchor-average": "int",
+  "level": [
+   "lowest-point",
+   "percentile",
+   "value"
+  ],
+  "percentile": "num",
+  "value": "num",
+  "end-regions": "num",
+  "losses-towards": [
+   "higher-x",
+   "lower-x"
+  ],
+  "tougaard-c": "num",
+  "tougaard-d": "num"
+ },
+ "smooth": {
+  "method": [
+   "savitzky-golay",
+   "moving-average",
+   "median",
+   "gaussian",
+   "whittaker",
+   "lowess",
+   "loess"
+  ],
+  "window": "odd",
+  "fraction": "num",
+  "robust-rounds": "int",
+  "order": "int",
+  "smoothness-log10": "log"
+ },
+ "raman-shift": {
+  "laser-wavelength": "num",
+  "rescale-intensity": "bool"
+ },
+ "convert-x": {
+  "from": [
+   "nm",
+   "um",
+   "cm-1",
+   "eV",
+   "THz"
+  ],
+  "to": [
+   "nm",
+   "um",
+   "cm-1",
+   "eV",
+   "THz"
+  ],
+  "rescale-intensity": "bool"
+ },
+ "calibrate-x": {
+  "line-up-with": [
+   "known-positions",
+   "a-column"
+  ],
+  "references": "refs",
+  "column": "refcol",
+  "take-its": [
+   "processed",
+   "original"
+  ],
+  "search-within": "num",
+  "correction": [
+   "shift",
+   "shift-or-line",
+   "parabola"
+  ],
+  "peak-centres": [
+   "gaussian-fit",
+   "top-three-points"
+  ]
+ },
+ "calibrate-energy": {
+  "from": [
+   "coefficients",
+   "peaks"
+  ],
+  "gain": "num",
+  "offset": "num",
+  "quadratic": "num",
+  "fit": [
+   "straight-line",
+   "parabola"
+  ],
+  "search-within": "num",
+  "peaks": "pairs",
+  "x-name": "text",
+  "x-unit": "text"
+ },
+ "scale-x": {
+  "multiply-by": "num",
+  "then-add": "num",
+  "x-name": "text",
+  "x-unit": "text"
+ },
+ "normalize": {
+  "to": [
+   "maximum",
+   "range-0-to-1",
+   "area",
+   "vector-length",
+   "standard-normal-variate",
+   "a-band"
+  ],
+  "band-from": "x",
+  "band-to": "x",
+  "band-measure": [
+   "height",
+   "area"
+  ]
+ },
+ "scale-y": {
+  "multiply-by": "num",
+  "then-add": "num",
+  "y-name": "text",
+  "y-unit": "text"
+ },
+ "column-arithmetic": {
+  "operation": [
+   "subtract",
+   "divide",
+   "add",
+   "multiply"
+  ],
+  "column": "refcol",
+  "take-its": [
+   "original",
+   "processed"
+  ],
+  "scale": [
+   "as-typed",
+   "fitted",
+   "fitted-with-offset"
+  ],
+  "scaled-by": "num",
+  "fitted-from": "x",
+  "fitted-to": "x",
+  "shifted-by": "num"
+ },
+ "derivative": {
+  "order": [
+   "first",
+   "second"
+  ],
+  "window": "odd",
+  "polynomial-order": "int"
+ },
+ "logarithm": {
+  "base": [
+   "10",
+   "e"
+  ]
+ },
+ "absorbance": {
+  "in-percent": "bool"
+ },
+ "kubelka-munk": {
+  "in-percent": "bool"
+ },
+ "bose-einstein": {
+  "temperature": "num",
+  "reduced-intensity": "bool"
+ },
+ "average-columns": {
+  "columns": "cols",
+  "combine-by": [
+   "mean",
+   "median",
+   "sum"
+  ],
+  "take-their": [
+   "processed",
+   "original"
+  ],
+  "standard-error-as-errors": "bool"
+ },
+ "cumulative-integral": {
+  "scale-to-1": "bool"
+ },
+ "histogram": {
+  "count": [
+   "y",
+   "x"
+  ],
+  "bins": [
+   "freedman-diaconis",
+   "sturges",
+   "square-root",
+   "number",
+   "width"
+  ],
+  "number-of-bins": "int",
+  "bin-width": "num",
+  "first-bin-at": "num",
+  "show": [
+   "counts",
+   "probability",
+   "percent",
+   "density"
+  ],
+  "cumulative": "bool"
+ },
+ "fft-filter": {
+  "filter": [
+   "low-pass",
+   "high-pass"
+  ],
+  "cut-off-period": "num",
+  "steepness": "int"
+ },
+ "digital-filter": {
+  "kind": [
+   "butterworth",
+   "chebyshev-1",
+   "chebyshev-2",
+   "elliptic",
+   "bessel",
+   "fir"
+  ],
+  "band": [
+   "low-pass",
+   "high-pass",
+   "band-pass",
+   "band-stop"
+  ],
+  "order": "int",
+  "taps": "int",
+  "edge": "num",
+  "upper-edge": "num",
+  "pass-band-ripple": "num",
+  "stop-band-attenuation": "num",
+  "phase": [
+   "zero",
+   "forwards-only"
+  ]
+ },
+ "notch-filter": {
+  "frequency": "num",
+  "quality": "num",
+  "harmonics": "int",
+  "phase": [
+   "zero",
+   "forwards-only"
+  ]
+ },
+ "convolution": {
+  "kernel": [
+   "gaussian",
+   "lorentzian",
+   "box",
+   "triangle",
+   "exponential",
+   "a-column"
+  ],
+  "width": "num",
+  "kernel-column": "refcol",
+  "scaled": [
+   "to-sum-1",
+   "as-it-is"
+  ],
+  "past-the-ends": [
+   "mirrored",
+   "zeros"
+  ]
+ },
+ "deconvolution": {
+  "kernel": [
+   "gaussian",
+   "lorentzian",
+   "box",
+   "triangle",
+   "exponential",
+   "a-column"
+  ],
+  "width": "num",
+  "kernel-column": "refcol",
+  "noise-to-signal": "num"
+ },
+ "envelope": {
+  "gives": [
+   "hilbert-envelope",
+   "upper",
+   "lower",
+   "middle",
+   "phase",
+   "frequency",
+   "hilbert-transform"
+  ],
+  "extrema-apart": "int",
+  "joined-by": [
+   "pchip",
+   "cubic-spline",
+   "straight-lines"
+  ],
+  "transform-at": [
+   "own-length",
+   "power-of-two"
+  ]
+ },
+ "wavelet-denoising": {
+  "wavelet": [
+   "haar",
+   "db1",
+   "db2",
+   "db3",
+   "db4",
+   "db5",
+   "db6",
+   "db7",
+   "db8",
+   "db9",
+   "db10",
+   "db11",
+   "db12",
+   "db13",
+   "db14",
+   "db15",
+   "db16",
+   "db17",
+   "db18",
+   "db19",
+   "db20",
+   "sym2",
+   "sym3",
+   "sym4",
+   "sym5",
+   "sym6",
+   "sym7",
+   "sym8",
+   "sym9",
+   "sym10",
+   "sym11",
+   "sym12",
+   "sym13",
+   "sym14",
+   "sym15",
+   "sym16",
+   "sym17",
+   "sym18",
+   "sym19",
+   "sym20",
+   "coif1",
+   "coif2",
+   "coif3",
+   "coif4",
+   "coif5"
+  ],
+  "levels": "int",
+  "threshold": [
+   "universal",
+   "sure",
+   "minimax"
+  ],
+  "shrink": [
+   "soft",
+   "hard"
+  ],
+  "noise-from": [
+   "finest-level",
+   "each-level"
+  ],
+  "past-the-ends": [
+   "symmetric",
+   "periodization",
+   "reflect",
+   "periodic",
+   "zero",
+   "constant",
+   "smooth",
+   "antisymmetric",
+   "antireflect"
+  ]
+ },
+ "self-deconvolution": {
+  "width-taken-out": "num",
+  "narrowing": "num",
+  "apodisation": [
+   "bessel",
+   "triangle",
+   "happ-genzel"
+  ]
+ }
+}

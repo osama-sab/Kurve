@@ -2719,7 +2719,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   `wsRowsSet`, `kurve.wsrows`); `wsLabShown`, `wsLabRows`, `wsLabSnap` keep the selection off
   the hidden ones. **Header fields** (roadmap 7, slice 2; the ⋯'s *Header fields*, `meta` in
   `wsRowsPref`, offered while a column of the sheet has `meta`): `tr.meta` rows after the label rows,
-  one per field (`wsMetaAll(m)`: the Original view's columns' `c.meta` keys, the most common first;
+  one per field (`wsMetaAll(m)`: the Original view's columns' `c.meta` keys, those that differ first, then the most common;
   `WS_META_MAX` 8 shown), each column's value as written (`wsMetaVal`), read only and outside the
   selection (a press on them is ignored); the field's name `th[data-mkey]` opens `wsMetaItems(k)`:
   *Use as the series* (`setSeries({mode:"meta", key})`, one undo step; disabled unless `metaKeys`
