@@ -21,7 +21,6 @@ const files = async (q, list) => { const c = q.waitForEvent("filechooser"); awai
 const table = q => q.locator(".lptab tbody tr").evaluateAll(rs => rs.map(r => ({ g: r.querySelector("th").textContent, f: [...r.querySelectorAll("select")].map(s => s.selectedOptions[0].textContent), rest: [...r.querySelectorAll("td:not(:has(select))")].map(d => d.textContent.trim()) })));
 const titles = q => q.locator(".lpfig").evaluateAll(fs => fs.map(f => [f.querySelector(".nm").textContent, [...f.querySelectorAll("svg text")].map(t => t.textContent).find(t => /^NV/.test(t)) || ""]));
 const save = async (q, act) => { const d = q.waitForEvent("download", { timeout: 60000 }); await act(); const f = await d; return { name: f.suggestedFilename(), path: await f.path() }; };
-const inWindow = q => q.evaluateHandle ? q.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1) : true;
 
 await page("One figure made, saved as a loop, run on four samples", async (p, ctx) => {
   await quiet(p);

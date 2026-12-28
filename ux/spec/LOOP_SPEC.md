@@ -1,6 +1,6 @@
 # The loop: from files to figures (PARITY_SPEC wave 8's first piece)
 
-*Worked out 28.12 from [DESKTOP_SPEC D.13](DESKTOP_SPEC.md#d13), whose decisions hold (12.12): made by doing it once; files paired by patterns the person
+*Built 28.12, all seven slices (section 8 says what each became). Worked out the same day from [DESKTOP_SPEC D.13](DESKTOP_SPEC.md#d13), whose decisions hold (12.12): made by doing it once; files paired by patterns the person
 writes; a figure per group, all in one, or both; settings fixed, or asked when it runs, with a preview; a run file beside the figures; labels as parts that
 name fields from a list; no fitting yet; written also by people's own assistants. This page is what is built, against the code as it is now.*
 
@@ -51,7 +51,7 @@ A loop is JSON in plain words. Saved from the work above:
   a tree, so a despiked background, or a derivative beside its curve, is written as it was made.
 - **`fields`**: each header field once, under a short name of the loop's own: where it comes from (several names: the first the file has), decimals, unit. `group` and `file` are
   there without being listed. Labels and file names name them.
-- **`figure`**: the curves, the labels, the ranges, and `look`: every other setting of the graph as Kurve keeps it, to be left alone by whoever writes a loop by hand. Columns are
+- **`figure`**: the curves, the labels (`title-together` the title of the figure of all groups; without it, the title when it says nothing of one group, else the loop's name), the ranges, and `look`: every other setting of the graph as Kurve keeps it, to be left alone by whoever writes a loop by hand. Columns are
   named in it `@signal`.
 - **`{"ask": value}`** in place of a value: asked at each run, starting from it. For the ranges, `make`, and any setting of a step that is a number, a choice or a switch.
 - **`"measured"`** in place of a step's setting: measured on each file, as a new step's settings are.
@@ -71,7 +71,7 @@ A loop is JSON in plain words. Saved from the work above:
 
 ## 4. Names kept for good
 
-Every step and setting has a public name (`LOOP_STEPS`), written in loops and never changed: `column-arithmetic`, `scaled-by`. The app's own word of the day is accepted too
+Every step and setting has a public name (`LP_STEPS`), written in loops and never changed: `column-arithmetic`, `scaled-by`. The app's own word of the day is accepted too
 (*Subtract column*). A committed list (`tools/ref/loop-names.json`) is compared at every change: a name that vanishes or changes fails the tests; a step without one does too.
 A loop carries its version; an older one is upgraded when read, a newer one refused (*made by a newer Kurve*).
 
@@ -102,7 +102,24 @@ A loop holds settings and names, no code: formulas go through `compileExpr`, pat
 most 2 MB is read. Files go only into the folder chosen. What does not read is refused with every mistake, where it is and what could stand there, as text to paste back to whoever, or
 whatever, wrote it.
 
+**Nothing in a loop, or in a project file, can run** (28.12). A graph's settings are written into the drawing, and a colour in a file could close its attribute and bring markup of its own:
+in the page as it stood, that ran a script. Settings are cleaned where every project passes (`drawClean` in `normalize`: no `<`, `>` or `"` outside the texts, which are escaped where they are drawn).
+`tools/safe-test.mjs` gives every setting and every text of a file such values and looks at every window.
+
 ## 8. Slices
+
+*Done 28.12.* What came out otherwise than planned:
+
+- **The figure is the one that was made, to the last character.** `tools/loop-drive.mjs` makes 21 kinds of graph as a person does, saves each as a loop, runs it on the files it came
+  from and compares the drawings. This is the test the plan's sentence *what a loop draws and what the person draws by hand cannot differ* asked for, and it found several differences on its
+  first runs: colours and dashes that went by the column's place in the table (written down now), names that depend on what else is in the project, titles of other kinds of graph.
+- **Titles nobody typed are written into the loop as they are drawn**, so the dialog shows them: a Y axis called after its file says `file`, and is there to be changed to *Counts*.
+- **Settings that do not apply are left out** (the window of a method not chosen). Running each step with and without them found one that was used though hidden: a histogram's first bin,
+  typed under another rule. It is shown now.
+- **Columns the graph reads beside its curves** (colours, sizes, labels, a ternary's parts) come with it; values typed over since the import are noticed by a sum kept with each column (`fs`) and said.
+- **A run opened again** puts by-hand choices back by each file's check code, wherever it lies now, and says which files are missing or have changed. The figures are the same to the byte.
+- **A hundred samples**: read and worked out in 0.3 s, drawn in 4.5 s, 101 figures at 600 dpi written in 5 s.
+- *Copy a description for an AI* is *Copy AI description* (two or three words, FRAME_SPEC): 18 000 characters with every step, setting, choice, limit and default, made from the program itself.
 
 - **L.1** the three gaps (section 6).
 - **L.2** the export split into making and saving (`figureFile`), figures into a folder or a zip, the PNG's text saying what made it; `MemStore` and the page's mode.

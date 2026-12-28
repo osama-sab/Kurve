@@ -3477,3 +3477,18 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A title is never cut off.** A label made of a file's settings is a sentence. It goes on lines, as even as they can be, and is set smaller only when three are not enough. What fits on one
   line looks as it did.
 - **A file name of one's own** is typed where the figure is made; the next export starts from the graph's name again, as a name typed once is that figure's.
+
+### 2026-12-28: a figure made once, then for every sample (LOOP_SPEC)
+
+- **Made by doing it.** A loop is read off a graph, not put together from blocks: whoever has made the figure has already said everything. The dialog shows what was read and asks only for what
+  must differ: the names of the files, what goes into the labels, what is asked at each run.
+- **A label with fields is a line of text with chips in it.** The field is put in where the caret is, by the button or by `[[`, and the figure beside it shows at once what it will say. A mark in
+  the text (`{exposure}`) was not taken: a sample's name can hold any mark, and what looks like a field must be one.
+- **What is shown is what will be made.** The loop's page draws each group's figure as it will be written, before anything is written. A group with something missing is said in its row, in the words of
+  what is missing (*no background (Nr3_BG)*), and left out; the others are not held up by it.
+- **A page of its own, that remembers nothing of the desk.** Running a loop on forty files must not leave forty graphs in somebody's project. The page has its own store in memory and writes nothing to
+  the browser but the loops themselves. *Open in Kurve* takes one sample over, when it is asked for.
+- **Trouble first, when the list is long.** With more than ten groups the ones left out stand at the top of the table; the foot says how many.
+- **What was made can be made again.** Beside the figures is a file with the loop, the answers and each file's check code. It is not a log to be read but a thing to be opened.
+- **Files from someone else are data.** Nothing in a project file or a loop may run or bring markup. Settings are cleaned in one place, where every project passes, not at the forty places
+  where one is drawn; texts keep every character and are escaped where they are drawn.

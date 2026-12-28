@@ -368,6 +368,7 @@ spectroscopy tools), and nowhere else.
 | tool window; dock | a panel like Fit or History; the column on the right that holds them | Window, the dock | panels (for windows) |
 | fit; curve fit; peak fit | a model fitted to a curve | Analysis › Fit, Results, the report | — |
 | results; report | the numbers of a fit; the document that leaves the building | Results, File › Export | — |
+| loop; group; field | a figure kept to be made again from other files; the files of one sample; what a label takes from a file's name or header | File › Loops, a loop's own page | recipe, macro, batch, script |
 | saved style | a named set of graph settings | Plot › Saved styles | format, formats |
 | mask | leave points out of the fit (they stay in the data) | Data › Masks, the Mask tool | exclude, remove |
 | spectrum, peak, band, background, spike, Raman shift, known line | spectroscopy's own terms | the Spectroscopy menu and its panels only | — |

@@ -473,6 +473,8 @@ Its spec: `ux/spec/PLOT2_SPEC.md`.
 
 ## Wave 8: automation
 
+*Its first piece, the loop (one format, one runner: files into groups, steps, figures), done 28.12: [LOOP_SPEC](LOOP_SPEC.md). Analysis templates (8.2) and summaries over many files (8.3) use the same two.*
+
 Its spec: `ux/spec/AUTO_SPEC.md`. DESKTOP_SPEC's D.13 (a recipe from files to figures, proposed 11.12, looked into 12.12)
 is this wave's first piece: one recipe format and one runner for 8.1 to 8.3 and for it, D.13 adding a small window, files
 sorted into pairs and figures as the output; its design (public names for every step and setting, a project kept in memory,

@@ -19,10 +19,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. Every emitter in one table, with their averages, done 24.12. Two objectives compared, the averaged spot, asymmetry along the axis, projections and encircled energy, maps across the field and brightness against the laser's power, done 25.12: every part planned is done.
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
-  check, the Explorer's place a preference. D.13, the loop, is next: files are read as instruments write them
-  since 28.12 ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
+  check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
+  instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
-  [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (with D.13), [9 more files](ux/spec/FILES_SPEC.md) (its first part before D.13),
+  [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (its first piece, the loop, done 28.12), [9 more files](ux/spec/FILES_SPEC.md) (its first part done 28.12),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
 - **Bugs noted** ([FOLDER_BUGS](ux/spec/FOLDER_BUGS.md)): fixed, the last (12) by the documents' tabs on 26.12.
 - **How Kurve is built** ([QUALITY_SPEC](ux/spec/QUALITY_SPEC.md#3-the-new-way-of-working)): since 27.11 every change starts
@@ -47,8 +47,11 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 28.12
 
-- **Files read the same way every time, done** (F.4). Once a file is read as it should be, *Save…* in the import dialog keeps how, by a name and for files such as *\*.asc*: the next ones are read so by themselves, with names and units for columns the file does not name. One that does not fit is said, with the reason. *File › Import settings…* lists them all. [Read](ux/spec/FILES_SPEC.md#3-slices-in-order)
-- **Files' headers, characters and dates, done** (F.1 to F.3). Every field is kept, before the data and after them; °, µ and ² come out right whatever wrote them; a date is understood in the ways instruments write one, and said where it could be read two ways. Tested on 18 real files published by others, now part of the tests. [Read](ux/spec/FILES_SPEC.md#3-slices-in-order)
+- **Loops, done** (the second half of your *Files, then the loop*). Make a figure once; *File › Loops › Save as loop…* keeps how. Its page takes the files of any number of samples, puts each with its background by the names, and makes a figure of each, with what the file's header says in the title. A run can be opened again and gives the same figures to the byte; an AI assistant can write a loop from a description Kurve copies. [Read](ux/spec/LOOP_SPEC.md#8-slices)
+- **A weakness in opened files, closed.** A project file from someone else could carry a colour that was really a piece of web page, and run. Found while testing loops with hostile values; every setting and every text of a file is now tried in the tests. [Read](ux/spec/LOOP_SPEC.md#7-safe-to-open)
+- **Loops, planned** against the code as it is now, in seven slices; the first made three things better for every graph: Y goes with a typed X range, a long title is never cut off, an export's file name can be typed. [Read](ux/spec/LOOP_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/b7f8a27)
+- **Files read the same way every time, done** (F.4). Once a file is read as it should be, *Save…* in the import dialog keeps how, by a name and for files such as *\*.asc*: the next ones are read so by themselves, with names and units for columns the file does not name. One that does not fit is said, with the reason. *File › Import settings…* lists them all. [Read](ux/spec/FILES_SPEC.md#3-slices-in-order) · [Diff](https://github.com/osama-sab/Kurve/commit/82ee1a0)
+- **Files' headers, characters and dates, done** (F.1 to F.3). Every field is kept, before the data and after them; °, µ and ² come out right whatever wrote them; a date is understood in the ways instruments write one, and said where it could be read two ways. Tested on 18 real files published by others, now part of the tests. [Read](ux/spec/FILES_SPEC.md#3-slices-in-order) · [Diff](https://github.com/osama-sab/Kurve/commit/1a8a0a1)
 - **Reading files' headers, worked out on real files** (your *Files, then the loop*). About 90 files published with papers were read as Kurve reads them: most tables came in right, but almost no header did, a Cary spectrophotometer's curves lost their samples' names, and one X-ray file was read as 40 lines of its header. The first slice is made precise from what they show. [Read](ux/spec/FILES_SPEC.md#1-real) · [Diff](https://github.com/osama-sab/Kurve/commit/e38aca1)
 
 ### 27.12

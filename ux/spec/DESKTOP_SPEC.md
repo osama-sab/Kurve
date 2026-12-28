@@ -295,7 +295,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     sheet a graph came from, put three graphs in a figure, recover after a crash.
   - Two lab days of 40 minutes.
 
-- <a name="d13"></a>**D.13 A recipe: from files to figures (L, proposed 11.12; looked into 12.12).** The user's request: a saved recipe opens a small window, the
+- <a name="d13"></a>**D.13 A recipe: from files to figures (L, proposed 11.12; looked into 12.12; done 28.12 as the *Loop*, [LOOP_SPEC](LOOP_SPEC.md), but for a double-click on its file, which waits for D.2).** The user's request: a saved recipe opens a small window, the
   files are dropped in and sorted (a signal and its background, for each of several colour centres), and Kurve writes a PNG
   for each with the background subtracted, the exact X range and labels taken from the raw files. **Its name, decided 12.12:
   *Loop*** (File › Save as a loop…, the file `NV.kurveloop`); this section says *recipe* for the idea. The glossary

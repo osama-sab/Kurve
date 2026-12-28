@@ -4848,6 +4848,23 @@ graph first, with the taskbar kept at the bottom of the screen.
   the graph (or a panel's figure, `handPic`) on the clipboard as a PNG at 2.5×, handing
   `ClipboardItem` a promise so the click still counts; a browser that refuses gets the PNG
   export offered (Publish, the graph's right-click and ⋯ menus).
+- **The loop** (`ux/spec/LOOP_SPEC.md`, 28.12): a figure made once, made again from other files. **The format**, the pure `==LOOP:START/END==` block (after D3; needs PIPE, PARSER and TEX; `loadKurve(path, ["TEX", "LOOP"])` in `tools/ref/run.mjs`):
+  `LP_STEPS` `{op: [name, {setting: name | [name, {option: name}]}]}`, the public names of every step, setting and option, in people's files and so **never changed or taken away** (frozen by `tools/ref/loop-names.json`; a new step or setting
+  gets a name, then `node tools/loop-test.mjs --write`), `LP_NOT` (ops a loop cannot have, with the words); `loopStepOut(op, p, ref)` (a step in a loop's words; what does not apply, its `show` false, left out), `loopStepIn(o, where, names, bad)`
+  (read back; `{ask: v}`, `"measured"`; columns `"@name"`), `lpNear` (did you mean), `lpMatch(pattern, name)`, `loopPatterns(names)`, `loopGroups(L, files, to)` → `{groups [{key, files {role: index}, bad}], spare}` (`to` `{index: [role, group] | null}`
+  what was put right by hand), `loopFieldText`, `loopFields(L, meta, dec)`, `loopLabel(parts, vals, plain)`, `loopUsed`, `loopCheck(o)` → `{ok: the loop as it runs}` | `{mistakes: [where: what, in words]}`, `loopText(json)`, `LP_EXAMPLE` (LOOP_SPEC's),
+  `loopDescribe(json?)` the format in words for an assistant, made from PIPE_OPS. **The page** (before `setupExportFigure`): `loopOf(gid)` → `{loop, lost (what is not carried, in words), group, file, meta, dec, names}` | `{fail}`, read off the graph by
+  where its curves come from: every column of an import keeps its place in the file (`fc`), a sum of its values (`fs`, `valSum`: values typed over since are said) and the first Y how the file was read (`rd`, `readingOf`); colours and dashes are written as drawn,
+  as are titles nobody typed. `loopRead(L, F, role)`, `loopCol(b, word)`, `loopProject(L, files, G, ans)` → `{pr (one project of the whole run: a sheet and a graph a group, ids from their places, `gall` the graph of all), groups [{key, gid, files, vals, bad,
+  notes, at}]}`, `loopTry` (what only shows once the steps have run; settings measured), `loopTimes`, `loopRun(L, files, to, ans, put)` all of it. `loopLib`/`loopLibSave`/`loopKeep` (`kurve.loops` `[{id, name, at, json}]`), `openLoop(id)`, `openLoopFile(f)`
+  (`isLoopFile`: `.kurveloop`, `.kurverun`; the picker, a drop), `loopMistakes`, `loopMenuItems()` (File › Loops), `saveLoopDlg()` (`.lpdlg`: `#lpN`, files `#lpa<i>`, `#lpp<i>`, `#lpw<i>`, `#lpt<i>`, labels `#lpb_title|all|x|y|l<i>|t<i>|file`, fields `[data-lpf="i:n|d|u"]`,
+  what is asked `#lpk_x|y|make|<k>`, `#lpMake`, `#lpW`…, the preview `#lpPv`), **a label with fields** `lboxHtml`, `lboxRead`, `lboxInsert` (a contenteditable with chips `.lpc[data-f]`). **A loop's own page** is `kurve.html#loop=<id>` (or `#loop=run`, a run file's, through
+  sessionStorage): `LOOPRUN` (at the top of the script; null on every other page), where `localStorage` takes nothing but `kurve.loops` and `kurve.errors` (`LOOPRUN.write` for the one hand-over), the store is `MemStore`, `renderAll` draws nothing, `#app` is hidden; `RUN` `{id, J, L,
+  files, to, ans, G, R, dir, run, n}`, `loopBoot`, `loopPage`, `loopAdd(files)`, `loopRefresh`, `loopTable`, `loopAskHtml`, `loopDraw`, `loopMake` (a folder by `showDirectoryPicker`, else a `.zip`; the run file; PNGs say what they were made from), `loopRunFile`, `[data-lpopen]` *Open in
+  Kurve*. A new global listener or a write to storage asks `LOOPRUN` first. **A figure as a file**: `figureFile(o, base)` → `{blob, name, mime, w, h, notes}` (throws in words; `o.built` an `expBuild` made before, `o.text` a PNG's iTXt), the export dialog's too.
+  **A graph ready for a paper** (LOOP_SPEC 6): `ax.y.fitx` (Y fitted to the X range typed: `yFitIn`, `axTyped`; set when an X limit is typed and Y has none, `#pdyfx`), `titleFit`/`titleSvg` (a long title on up to three lines, then smaller), `axisFit`, `#expName`.
+- **Files from someone else are data** (28.12): `drawClean(o)` in `normalize` takes `<`, `>` and `"` out of every string in the graphs' settings, annotations, trends and formats but the texts (`DRAW_TXT`: titles, labels, names, units, formulas), `annoClean` the wrong kinds. A new
+  setting that holds free text goes into `DRAW_TXT`; anything from the document put into markup is escaped (`noteHtml`'s `raw` only for markup of our own). `tools/safe-test.mjs` tries them all.
 - **Boot**: `boot()` asks `window.claude.use(...)` for `db`, `user`, `room`, `downloads`. Outside
   claude.ai these are absent, so the app falls back to `LocalStore` and hides presence.
 
@@ -4894,7 +4911,8 @@ the user's report of 10.12 (Samples › Day 1 and Day 2 from the Explorer, the s
 plotted and its background subtracted on its graph, Every column from Day 2's sheet, Average and Line up on Day 1's graph, the
 graphs combined with Stay and a step on one, Plot setup from a sheet opened in the Explorer and into a graph that draws it, a
 reload; a graph duplicated into the other folder, its curve replaced by that folder's sample keeping the processing); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
-last week's project opened with its sheets where they were); `headers.mjs` files' headers (FILES_SPEC F.1 to F.3: an Andor file's settings after its data, a Cary's log of each sample, a plate reader's concentrations, six instruments' files at once, characters, dates and a series over them); `readings.mjs` files read the same way every time (F.4: kept by name, used by themselves, refused by name and reason, *Import settings…*); `import.mjs` the import of many files' (a run of six files into last
+last week's project opened with its sheets where they were); `loop.mjs` a figure made once, then for every sample (LOOP_SPEC: a background subtracted, saved as a loop with fields in its title, four samples dropped on its page, one put right and one left out, the range changed, the .zip, a sample opened in Kurve, the run made again to the byte, renamed, sent,
+deleted, opened by a drop, one written wrong; 1024 and 390 px); `figures.mjs` a graph ready for a paper (LOOP_SPEC 6: Y with the X range typed, a title of a sentence, a file's name); `headers.mjs` files' headers (FILES_SPEC F.1 to F.3: an Andor file's settings after its data, a Cary's log of each sample, a plate reader's concentrations, six instruments' files at once, characters, dates and a series over them); `readings.mjs` files read the same way every time (F.4: kept by name, used by themselves, refused by name and reason, *Import settings…*); `import.mjs` the import of many files' (a run of six files into last
 week's project by their names, a workbook each, a folder typed once for two rows ticked, undone and redone; a folder of subfolders;
 files onto a sheet that holds data, sharing its X; Read by itself…; files dropped on a folder); `subject.mjs` one subject's (a curve
 clicked, a column of another sheet clicked with the graph in front staying, a graph opened, the arrow keys, nothing to undo);
@@ -5078,6 +5096,11 @@ files alone, so a newer NumPy does not rewrite the rest) and `tools/ref/diff-fuz
 [n]` (`FUZZDUMP=file` writes every failing case in full) throws random cases at the same functions (`xlsxBytes`: random sheets
 written by Kurve, every cell read back by openpyxl and pandas; both need Python 3.13 and the packages in `$PYREF`,
 see the README; `tools/ref/run.mjs` is the pure blocks under node, any function by name).
+`node tools/loop-test.mjs [path] [--write]` (node) checks the loop's format: every step and setting named and none of the names in `tools/ref/loop-names.json` changed, random steps written and read back, a step run with and without the settings that do not apply, files into groups,
+labels holding any value, mistakes of every kind said in words, damaged files, the description. `node tools/loop-drive.mjs [path]` (Playwright; `ONLY="words"`) makes 21 kinds of graph, saves each as a loop, runs it on the same files and compares the drawings character by
+character, then other files and what each is left out for. Run both after touching the pipeline's settings, a graph's settings, the import or the loop.
+`node tools/safe-test.mjs [path]` (Playwright; a minute) gives every setting of a graph, a curve, an axis and an annotation markup, attributes that close early and values of the wrong kind, then every kind of text in a project file, seen in every window, the menus and the report.
+Run it after adding a setting, a window or a place that shows something out of the document.
 `node tools/mem-test.mjs [path]` (Playwright; `ONLY="Projects"` runs the sections so named; half a minute) measures what large projects
 hold after a garbage collection against budgets (a 3D surface of 4 million cells, twelve 3D graphs, 300 000 points, five projects
 stored, forty values typed into a large matrix) and checks what holding less could break: a surface drawn into pixels against the
@@ -6418,6 +6441,10 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
 - **Bash reads a script as it runs it.** `tools/suite.sh` was edited while a run of it was under way, and the run read the new
   lines from the old offsets and ended in a syntax error, its summary lost. Run the suite on a snapshot (`--snap`) when its
   files may change meanwhile, or leave them alone until it ends.
+- **"The same" is compared to the last character, not looked at.** A loop's figures looked right in the first pictures. Compared as drawings with the ones made by hand they differed in a dash, a name that depended on another file being there, a title. Where two ways must give one result, make both and compare them whole.
+- **What is hidden must have no effect.** A histogram's first bin, typed under one rule, was still used under another whose form did not show it. Running every step with and without the settings that do not apply found it; the form shows it now.
+- **A file from someone else is not a document of one's own.** Every setting of a graph had been written into the drawing as it stood in the file for a year, because they all came from Kurve's own menus. People send each other project files. What comes out of a file is tried with what an enemy would put there.
+- **A page with another purpose shares the browser.** The loop's page is the same program; left alone it would have written which project was open last, the windows' places and the dock's width over the desk's. It says once, at the top, what it may write.
 - **A drop target can lie under the window dragged from.** A workbook's tab dragged onto another workbook's window fell on the
   first window, which covered the second; the drop is offered on the taskbar button too, and a test aims, as a person does, at
   what is visible.
@@ -7380,7 +7407,11 @@ Then, 27.12, the user's *Yes, make sure … I can take out the line scan graph t
 Then, 28.12, the user's *Files, then the loop*: files read as instruments write them (FILES_SPEC), worked out first on some 90 real files published with papers,
 of whose headers almost none had been kept. F.1 to F.4 done the same day: headers whole (before and after the data, any script, sections, each column's own),
 characters found, a value of a header read one way for everyone (dates as instruments write them), and how files are read kept by name and used by itself for
-the next ones. `tools/flows/headers.mjs` and `readings.mjs` the stories. Next: the loop (DESKTOP_SPEC D.13).
+the next ones. `tools/flows/headers.mjs` and `readings.mjs` the stories.
+
+Then, the same day, the second half: loops (LOOP_SPEC, DESKTOP_SPEC D.13), planned against the code in seven slices and built. A graph read off with everything that made it, saved by *File › Loops › Save as loop…*, its labels with fields out of the headers; a page of its own that takes the
+files of any number of samples, says what is missing and makes the figures with a run file beside them; a description for people's own AI assistants. Comparing a loop's figure with the one made by hand, character by character, found what no look at it had; a last test with hostile values found
+that a colour in a project file could run a script, closed for every file. `tools/flows/loop.mjs` the story. Next, when asked: the desktop program (DESKTOP_SPEC D.1), or Coloc 2 (FIJI_SPEC F.8).
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
@@ -8013,6 +8044,9 @@ tree and dragged threw (a drag that starts on text; the random user, once it had
 - A file's header: of a file with several tables the longest is read, the others counted and said; a table whose counts run on in a line with X
   from a start and a step (Rigaku `.asc`, Bruker `.uxd`) comes in as columns of counts (FILES_SPEC F.5); a heading that is only a word or two on a
   line of its own is told from a note by what follows it; the worksheet's Header fields rows show eight at most
+- Loops: no fits, peaks or bands, no matrix or figure of several graphs, no column typed in the worksheet or computed by a formula, no points masked by hand (each said when saving); a column named after its file gives a Y axis title *file* until it is changed; the group's fields come from its first
+  file's header only; the figures are named by group and field (no counter); into a folder only in Chrome and Edge (a .zip elsewhere); a loop lives in one browser until its file is sent; a `.kurveloop` is opened by a drop or File › Loops, not by a double-click (that waits for the desktop program); inside claude.ai's
+  frame a page of its own may not be opened. Two samples on one figure with settings of their own per group are not possible: every group is treated alike but for what its header says
 - Import settings read text, one Excel sheet, analysers' and JCAMP-DX files; not a whole workbook, SPC's, OPUS's or qudi's own formats; a first line
   typed is a line number (not "after the line that says…")
 - Binary instrument formats other than SPC, OPUS and Princeton's SPE are not read, nor SPC's old
