@@ -133,12 +133,14 @@ await page("Two scans marked alike, compared and saved, a picture each", async p
 }, { timeout: 240000 });
 
 await page("The pictures into a folder", async p => {
-  await stack(p); await tool(p, "rect"); await drag(p, 20.5, 20.5, 30.5, 30.5); await p.mouse.click(...await at(p, 25, 25), { button: "right" }); await W(p, 300); await item(p, "Draw on image").click(); await W(p, 400);
+  await stack(p, [1, 2, 3, 4, 5, 6].map(k => [`20261120-140${k}-31_confocal_xy_image_Dev1Ctr0.dat`, k % 2 ? A[1] : B[1]])); await tool(p, "rect"); await drag(p, 20.5, 20.5, 30.5, 30.5); await p.mouse.click(...await at(p, 25, 25), { button: "right" }); await W(p, 300); await item(p, "Draw on image").click(); await W(p, 400);
   check("the image's right-click draws it", (await rois(p)).length === 1 && !!(await rois(p))[0].dr);
-  const go = async () => { await cmd(p, "file", "Save image as", "Image sequence…"); await p.click("#formOk"); await W(p, 1500); };
-  await go(); let D = await read(p, () => Object.entries(window.__dir || {}).map(([k, v]) => [k, v]));
-  check("each picture is written into the folder chosen", D.length === 2 && D.every(([n, s]) => /^Stack_[12]_Dev1Ctr0(_1)?\.png$/.test(n) && s > 3000), J(D));
-  await go(); check("a file there already is asked about", /Replace 2 files\?/.test(await p.locator(".modal:visible").last().innerText()), await p.locator(".modal:visible").last().innerText());
+  const go = async () => { await cmd(p, "file", "Save image as", "Image sequence…"); await p.click("#formOk"); };
+  const t0 = Date.now(); await go(); await p.waitForFunction(() => Object.keys(window.__dir).length === 6, null, { timeout: 20000 }).catch(() => {}); const took = Date.now() - t0;   // until they are there: a busy browser starts on a PNG only after a second
+  let D = await read(p, () => Object.entries(window.__dir || {}).map(([k, v]) => [k, v]));
+  check("each of six pictures is written into the folder chosen, numbered as the slices", D.length === 6 && D.every(([n, s], i) => n.startsWith(`Stack_${i + 1}_Dev1Ctr0`) && s > 3000), J(D));
+  check("four are made at a time, so a busy computer's second is not waited for at each", took < 5500, took + " ms");
+  await go(); await p.locator(".modal:visible", { hasText: "Replace" }).waitFor({ timeout: 10000 }).catch(() => {}); check("a file there already is asked about", /Replace 6 files\?/.test(await p.locator(".modal:visible").last().innerText()), await p.locator(".modal:visible").last().innerText());
   await p.locator(".modal:visible").last().locator("button", { hasText: "Cancel" }).click(); await W(p, 300);
 }, { setup: async ctx => { await ctx.addInitScript(() => { localStorage.setItem("kurve.pickfsa", "1"); window.__dir = {}; const has = n => n in window.__dir;
   window.showDirectoryPicker = async () => ({ name: "Pictures", kind: "directory", requestPermission: async () => "granted", getFileHandle: async (n, o) => { if (!has(n) && !(o && o.create)) throw new DOMException("no", "NotFoundError"); return { createWritable: async () => ({ write: async b => { window.__dir[n] = b.size; }, close: async () => {} }) }; } }); }); } });

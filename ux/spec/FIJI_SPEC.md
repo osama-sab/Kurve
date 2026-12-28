@@ -182,7 +182,7 @@ be saved at a time, without the axes seen on the screen, and with a scan in fron
 - *Not in it.* Fiji's Flatten (Kurve has no colour matrix: the picture saved is it), fills, one picture with the slices side by side.
 - *Checked by* the story `tools/flows/drawings.mjs`: two scans stacked, marked, compared, saved, each picture read back pixel by pixel.
 
-**F.9, done 28.12** <a id="f9-done"></a>. As planned, in 59 checks. The first pictures saved were wrong although the preview was right: the dialog's ticks were read again after it had closed, and
+**F.9, done 28.12** <a id="f9-done"></a>. As planned, in 60 checks. The first pictures saved were wrong although the preview was right: the dialog's ticks were read again after it had closed, and
 everything unticked. Preview and files are now made from one reading of the settings, and the story opens every file it saved. *Otherwise than ImageJ*: a drawing is kept
 in X and Y, not in pixels; it is taken up by its line and what is moved is kept at once (ImageJ adds the moved one again); the arrow needs no B.
 Not done: fills and dashed lines, drawings carried to a graph made by *Plot*, several drawings changed together.
