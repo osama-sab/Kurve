@@ -73,6 +73,10 @@ transpose | Transpose
 import excel | Import data, Import
 import folder | Import a folder, Import folder
 import filter | Import settings
+batch figures | Save as loop
+macro | Save as loop
+recipe | Save as loop
+automate | Save as loop
 file format | Import settings
 wavelet | Wavelet transform, Wavelet denoising, Continuous wavelet transform, Continuous transform, Discrete transform, Denoise
 add text | Text, Text (click the graph)

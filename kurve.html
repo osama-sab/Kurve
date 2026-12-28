@@ -1456,7 +1456,15 @@ details.more>table{margin-top:var(--sp-4)}
 .lpc{display:inline-block;padding:0 var(--sp-3);margin:0 1px;border:1px solid var(--accent);border-radius:var(--r-s);background:var(--accent-soft);color:var(--ink);line-height:18px;user-select:all}
 .lpbad{margin:0;padding-left:var(--sp-6)}
 .lpbad li{margin-bottom:var(--sp-3);overflow-wrap:anywhere}
-@media (max-width:860px){ .lpdlg{grid-template-columns:minmax(0,1fr)} .lpdlg .lpside{position:static;order:-1} .lpdlg .exp-prev{min-height:0} .lpfiles td:first-child{width:96px} }
+@media (max-width:860px){ .lpdlg{grid-template-columns:minmax(0,1fr)} .lpdlg .lpside{position:static;order:-1} .lpdlg .exp-prev{min-height:0} 
+  .lpdlg .lpfiles tr,.lpdlg .lpask tr{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--rule-2)}
+  .lpdlg .lpfiles tr>*,.lpdlg .lpask tr>*,.lpdlg .lpfiles tr>td:first-child{border:0;width:auto;min-width:0}
+  .lpdlg .lpfiles tr{column-gap:var(--sp-3)}
+  .lpdlg .lpfiles tr>:nth-child(3),.lpdlg .lpask tr>:nth-child(3){grid-column:2}
+  .lpdlg .lpfiles thead th:nth-child(3),.lpdlg .lpfiles .rmore td:first-child,.lpdlg .lpfiles td:empty{display:none}
+  .lpdlg .lpfiles .rmore td{grid-column:2} .lpdlg .lpask .lpst th{grid-column:1/-1} .lpdlg .folds .pair{flex-wrap:wrap} .lpdlg .folds .lpb{flex-wrap:nowrap} }
+#lpN{width:min(24em,100%)}
+.lpdlg .pair select{flex:none}
 .lpage{position:fixed;inset:0;overflow:auto;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;z-index:30}
 body.looppage #app{visibility:hidden}
 .lpage>*{padding-left:var(--sp-7);padding-right:var(--sp-7)}
@@ -1472,7 +1480,9 @@ body.looppage #app{visibility:hidden}
 .lpdrop.on{border-color:var(--accent);background:var(--accent-soft)}
 .lpsec{margin-bottom:var(--sp-6)}
 .lpasks{grid-template-columns:max-content minmax(0,1fr);max-width:560px;margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:var(--sp-5)}
-.lptab{background:var(--panel);border:1px solid var(--rule);width:auto;min-width:min(100%,560px)}
+.lpsec .rscroll{max-height:44vh;overflow:auto;border:1px solid var(--rule);background:var(--panel)}
+.lptab thead th{position:sticky;top:0;background:var(--panel-2);z-index:1}
+.lptab{background:var(--panel);width:auto;min-width:min(100%,560px)}
 .lptab th,.lptab td{padding:var(--sp-2) var(--sp-4);text-align:left;white-space:nowrap}
 .lptab tr.off>*{background:var(--warn-bg)}
 .lptab select{max-width:230px}
@@ -40196,8 +40206,14 @@ function onProjects(list){ CM=null;
   renderAll(); refreshProfiles();
 }
 function clone(o){ return o===undefined?undefined:JSON.parse(JSON.stringify(o)); }
+/* What a graph and its annotations are drawn from goes into the drawing's markup: a colour or a dash out of a file somebody sent, or a loop, must not be able
+   to close an attribute and bring markup of its own (28.12: one could, and run a script in the page). Settings hold no < > or "; the texts, which may, are
+   escaped where they are drawn. One place, where every project passes. */
+const DRAW_TXT=new Set(["title","text","label","lab","name","unit","gname","legendTitle","peakLabTpl","cats","f","expr","tpl"]);
+function drawClean(o,k,txt){ if(typeof o==="string") return !txt&&/[<>"]/.test(o)?o.replace(/[<>"]/g,""):o; if(!o||typeof o!=="object") return o; const arr=Array.isArray(o); (arr?o.map((_,i)=>i):Object.keys(o)).forEach(q=>{ const v=o[q]; if(v&&typeof v==="object"||typeof v==="string"){ const w=drawClean(v,arr?k:q,arr?txt:DRAW_TXT.has(q)); if(w!==v) o[q]=w; } }); return o; }
+function annoClean(a){ if(!a||typeof a!=="object") return false; drawClean(a); if(a.text!=null&&typeof a.text!=="string") a.text=String(a.text); ["pts","fpts"].forEach(k=>{ if(a[k]!=null&&!(Array.isArray(a[k])&&a[k].every(q=>Array.isArray(q)&&q.length>1))) delete a[k]; }); return true; }
 function normalize(p){ if(!p) return; const was=p.v||1;
-  p.log=p.log||[]; migrate(p); if(!Array.isArray(p.annos)) p.annos=[];
+  p.log=p.log||[]; migrate(p); if(!Array.isArray(p.annos)) p.annos=[]; p.annos=p.annos.every(annoClean)?p.annos:p.annos.filter(annoClean); if(Array.isArray(p.graphs)) p.graphs.forEach(g=>{ if(g&&g.plot) drawClean(g.plot); }); drawClean(p.trends); drawClean(p.formats);
   if(!p.found||typeof p.found!=="object") p.found={};
   if(p.sheets!=null){ const seen=new Set(); p.sheets=Array.isArray(p.sheets)?p.sheets.filter(s=>s&&typeof s.id==="string"&&!seen.has(s.id)&&!!seen.add(s.id)).map(s=>Object.assign({id:s.id,name:String(s.name||"Sheet").slice(0,40)},typeof s.ana==="string"?{ana:s.ana}:{},typeof s.book==="string"?{book:s.book}:{})):null; if(p.sheets&&!p.sheets.length) p.sheets=null; }
   // The workbooks: ids once, names once (a name twice given a number), and only those holding a sheet.
@@ -41201,7 +41217,7 @@ async function saveLoopDlg(){
   const steps=[]; J.columns.forEach(c=>(c.steps||[]).forEach((s,i)=>{ const op=lpStepOp(s.step), r=loopStepIn(s,"",J.columns.map(q=>q.name),()=>{}), full=Object.assign({},PIPE_OPS[op].defaults,r?r.p:{}); (PIPE_OPS[op].params||[]).forEach(q=>{ const n=lpSetName(op,q.k); if(s.settings[n]===undefined||!["num","int","odd","log","x","sel","bool","text"].includes(q.type)||(q.show&&!q.show(full))) return; steps.push({c:c.name,i,op,q,n,v:full[q.k],init:!!PIPE_OPS[op].init&&["num","int","odd","log","x"].includes(q.type)}); }); }));
   const labs=[["title","Title",J.figure.title,"none"],["all","Title, all groups",null,"the loop's name"],["x","X axis",J.figure.x.title,"its name and unit"],["y","Y axis",J.figure.y.title,"its name and unit"]].concat(J.figure.curves.map((n,i)=>["l"+i,J.figure.curves.length>1?`Legend, ${n}`:"Legend",(J.figure.legend||{})[n],J.figure.curves.length>1?"the column's name":"the group"]),(J.figure.texts||[]).map((t,i)=>["t"+i,"Text",t,""]));
   const sel=(id,L,v)=>`<select id="${id}">${L.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(l)}</option>`).join("")}</select>`, X=J.figure.x.range, Y=J.figure.y.range, nv=v=>v==null?"":esc(String(v)), hk=Object.keys(O.meta||{}), E=J.export;
-  const html=`<div class="lpdlg"><div class="lpform"><div class="frow"><label for="lpN">Name</label><input type="text" id="lpN" maxlength="60" placeholder="e.g. NV with background" value=""></div>
+  const html=`<div class="lpdlg"><div class="lpform"><div class="frow"><label for="lpN">Name</label><input type="text" id="lpN" maxlength="60" placeholder="NV with background" value=""></div>
     <div class="folds">${pfold("lp-files","Files",()=>`<span id="lpFs"></span>`,`<table class="ptab lpfiles"><thead><tr><th>File</th><th class="tipd" title="The pattern of its name: * stands for the group. Without a * it is one file for every group">Named</th><th></th></tr></thead><tbody>${J.files.map((f,i)=>`<tr><td><input type="text" id="lpa${i}" maxlength="40" value="${esc(f.as)}" aria-label="What file ${i+1} is"></td><td><input type="text" id="lpp${i}" maxlength="200" value="${esc(f.named)}" aria-label="Pattern of the ${esc(f.as)}" spellcheck="false"></td><td>${i?sel("lpw"+i,[["group","Its own for each group"],["nearest-in-time","The nearest in time"]],"group")+`<span id="lptw${i}" hidden>${sel("lpt"+i,hk.map(k=>[k,k]),hk.find(k=>{ const q=fieldValue(O.meta[k]); return q&&q.kind==="date"&&!q.tod; })||hk[0]||"")}</span>`:""}</td></tr><tr class="rmore"><td></td><td colspan="2" id="lpm${i}" class="lab"></td></tr>`).join("")}</tbody></table>`,{open:true})}
     ${pfold("lp-labels","Labels",()=>`<span id="lpLs"></span>`,labs.map(([k,l,p,ph])=>`<div class="frow"${k==="all"||(k==="l0"&&J.figure.curves.length<2&&!p)?" data-lpall":""}><label id="lpL_${k}">${esc(l)}</label>${lboxHtml("lpb_"+k,p,l,ph)}</div>`).join("")+`<div id="lpFields"></div>`,{open:true})}
     ${pfold("lp-range","Ranges and settings",()=>`<span id="lpRs"></span>`,`<table class="ptab lpask"><tbody><tr><th>X range</th><td><div class="pair"><input type="text" class="num" id="lpx0" value="${Array.isArray(X)?nv(X[0]):""}" placeholder="all" aria-label="X from"><span class="lab">to</span><input type="text" class="num" id="lpx1" value="${Array.isArray(X)?nv(X[1]):""}" placeholder="all" aria-label="X to"></div></td><td>${sel("lpk_x",[["","The same every time"],["ask","Asked each time"]],"")}</td></tr>
@@ -41267,7 +41283,7 @@ function setupLoopDrop(){ const has=e=>!!(e.dataTransfer&&[...(e.dataTransfer.ty
   window.addEventListener("drop",async e=>{ if(!has(e)) return; e.preventDefault(); $("#lpDrop").classList.remove("on"); const its=[...(e.dataTransfer.items||[])], fs=its.some(i=>i.webkitGetAsEntry&&(i.webkitGetAsEntry()||{}).isDirectory)?await dropWalk(e.dataTransfer):[...e.dataTransfer.files]; loopAdd(fs); }); }
 // Files taken in: each read once; one there already (the same name and folder) is replaced.
 async function loopAdd(fs){ fs=fs.filter(f=>f&&!/^\./.test(f.name)); const lf=fs.find(isLoopFile); if(lf&&fs.length===1){ openLoopFile(lf); return; } fs=fs.filter(f=>!isLoopFile(f)&&!isProjFile(f)).slice(0,2000); if(!fs.length) return; $("#lpSay").textContent=`Reading ${fs.length} file${fs.length===1?"":"s"}…`;
-  for(let i=0;i<fs.length;i+=8){ const rs=await Promise.all(fs.slice(i,i+8).map(readAny)); for(const r of rs){ const F={name:r.name,path:r.path||r.name,text:r.text,bytes:r.bytes||null,enc:r.enc||null,plain:!!r.plain,fail:r.fail||null,size:0,sha:null}; const u=r.bytes||new TextEncoder().encode(String(r.text||"")); F.size=u.length; F.sha=await shaOf(u); F.bytes=u.length>2e6?null:F.bytes; const k=RUN.files.findIndex(q=>q.path===F.path); if(k>=0) RUN.files[k]=F; else RUN.files.push(F);
+  for(let i=0;i<fs.length;i+=8){ const rs=await Promise.all(fs.slice(i,i+8).map(readAny)); for(const r of rs){ const F={name:r.name,path:r.path||r.name,text:r.text,bytes:r.bytes||null,enc:r.enc||null,plain:!!r.plain,fail:r.fail||null,size:0,sha:null}; const u=r.bytes||new TextEncoder().encode(String(r.text||"")); F.size=u.length; F.sha=await shaOf(u); if(F.plain) F.bytes=null; const k=RUN.files.findIndex(q=>q.path===F.path); if(k>=0) RUN.files[k]=F; else RUN.files.push(F);
       // A run opened from its file: a file put somewhere by hand then goes there again (the same file by its check code, whatever folder it comes from).
       if(RUN.run){ const was=RUN.run.files.find(q=>q&&q.sha256===F.sha), pl=RUN.run.placed, v=was&&pl&&Object.prototype.hasOwnProperty.call(pl,was.path)?pl[was.path]:undefined; if(v===null||(Array.isArray(v)&&RUN.L.files.some(f=>f.as===v[0])&&(v[1]===null||typeof v[1]==="string"))) RUN.to[k>=0?k:RUN.files.length-1]=v===null?null:v.slice(0,2); } } }
   if(RUN.run){ const miss=(RUN.run.files||[]).filter(q=>!RUN.files.some(f=>f.sha===q.sha256)), odd=RUN.files.filter(f=>!(RUN.run.files||[]).some(q=>q.sha256===f.sha)); RUN.odd=[...odd.map(f=>`${f.name} is not one the figures were made from, or has changed since`),...miss.map(q=>`${q.name} is missing`)]; }
@@ -41285,7 +41301,7 @@ async function loopRefresh(){ const n=++RUN.n, L=RUN.L; $("#lpClear").hidden=!RU
     const {G,R}=await loopRun(L,RUN.files,RUN.to,RUN.ans,put); if(n!==RUN.n) return;
     const odd=projCheck(); if(odd.length) throw new Error(odd[0]); RUN.G=G; RUN.R=R; }
   catch(e){ if(n!==RUN.n) return; noteError("Loop: "+(e&&e.message||e),"loop"); $("#lpSay").textContent=`The figures could not be worked out: ${e&&e.message||e}.`; RUN.R=null; loopTable(); $("#lpFig").innerHTML=""; loopGoText(); return; }
-  loopTable(); $("#lpSay").textContent=""; loopGoText(); loopDraw(n); }
+  const off=RUN.R.groups.filter(g=>g.bad.length).length; loopTable(); $("#lpSay").textContent=off?`${off} of ${RUN.R.groups.length} groups left out.`:""; loopGoText(); loopDraw(n); }
 const loopExp=()=>{ const e=RUN.L.exp; return {w:e.w,h:e.h,unit:e.unit,fmt:e.fmt,dpi:e.dpi,pt:e.pt,bg:e.bg,lines:e.lines,which:"this",size:"custom"}; };
 // The figures to be made: each group's, then the one of all.
 function loopFigs(){ const R=RUN.R; if(!R) return []; return (P().graphs||[]).map(g=>{ const q=R.groups.find(z=>z.gid===g.id); return {gid:g.id,g:q||null,name:q?q.key:"All groups",vals:q?q.vals:{group:RUN.L.name,file:RUN.L.name}}; }); }
@@ -41294,7 +41310,8 @@ async function loopDraw(n){ const F=loopFigs(), box=$("#lpFig"), o=loopExp(); bo
 function loopGoText(){ const b=$("#lpGo"), n=loopFigs().length; if(!b) return; b.disabled=!n||RUN.busy; b.textContent=n?`Make ${n} figure${n===1?"":"s"}`:"Make figures"; }
 // The table: a row a group, its files (each a list to choose another), its fields, what is wrong; then the files that match nothing.
 function loopTable(){ const box=$("#lpTab"), L=RUN.L, G=RUN.G; if(!box) return; if(!G){ box.innerHTML=""; return; } const R=RUN.R, fs=RUN.files, fn=Object.keys(L.fields), opt=(g,f)=>`<select data-lpc="${esc(g.key)}\u0001${esc(f.as)}" aria-label="${esc(f.as)} of ${esc(g.key)}"><option value="">none</option>${fs.map((q,i)=>`<option value="${i}"${g.files[f.as]===i?" selected":""}>${esc(q.path||q.name)}</option>`).join("")}</select>`;
-  const rows=G.groups.map((g,i)=>{ const r=R&&R.groups[i], bad=r?r.bad:g.bad; return `<tr class="${bad.length?"off":""}" data-lprow="${esc(g.key)}"><th scope="row">${esc(g.key)}</th>${L.files.map(f=>`<td>${opt(g,f)}</td>`).join("")}${fn.map(n=>`<td>${esc(r&&r.vals[n]!=null?r.vals[n]:"")}</td>`).join("")}<td class="lpwhy">${bad.length?`<span class="lpw1">${ICON("alert","sm")}<span>${bad.map(esc).join("; ")}</span></span>`:""}</td></tr>`; }).join("");
+  const badOf=i=>(R&&R.groups[i]||G.groups[i]).bad.length>0, ord=G.groups.map((g,i)=>i); if(ord.length>10) ord.sort((a,b)=>badOf(b)-badOf(a)||a-b);
+  const rows=ord.map(i=>{ const g=G.groups[i], r=R&&R.groups[i], bad=r?r.bad:g.bad; return `<tr class="${bad.length?"off":""}" data-lprow="${esc(g.key)}"><th scope="row">${esc(g.key)}</th>${L.files.map(f=>`<td>${opt(g,f)}</td>`).join("")}${fn.map(n=>`<td>${esc(r&&r.vals[n]!=null?r.vals[n]:"")}</td>`).join("")}<td class="lpwhy">${bad.length?`<span class="lpw1">${ICON("alert","sm")}<span>${bad.map(esc).join("; ")}</span></span>`:""}</td></tr>`; }).join("");
   const sp=G.spare, places=[["","Not used"]].concat(...L.files.map(f=>f.named.includes("*")&&f.choose!=="nearest"?G.groups.map(g=>[`${f.as}\u0001${g.key}`,`${f.as} of ${g.key}`]):[[`${f.as}\u0001`,f.choose==="nearest"?`a ${f.as}`:`${f.as} of every group`]]));
   box.innerHTML=`${(RUN.odd||[]).length?noteHtml("warn",RUN.odd.join("; ")+"."):""}<div class="rscroll"><table class="ptab lptab"><thead><tr><th>Group</th>${L.files.map(f=>`<th>${esc(f.as)}</th>`).join("")}${fn.map(n=>`<th title="${esc(L.fields[n].header[0])}, from the ${esc(L.files[0].as)}">${esc(n)}</th>`).join("")}<th></th></tr></thead><tbody>${rows}</tbody></table></div>${sp.length?`<details class="lpspare" open><summary>${sp.length} file${sp.length===1?"":"s"} not used</summary>${sp.map(i=>`<div class="pair"><span class="nm">${esc(fs[i].path||fs[i].name)}</span><select data-lps="${i}" aria-label="Where ${esc(fs[i].name)} goes">${places.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select></div>`).join("")}</details>`:""}`;
   box.onchange=e=>{ const c=e.target.dataset.lpc, s=e.target.dataset.lps; if(c!=null){ const [key,as]=c.split("\u0001"), g=G.groups.find(q=>q.key===key), was=g.files[as], f=L.files.find(q=>q.as===as), shared=!f.named.includes("*")||f.choose==="nearest"; if(was!=null&&!shared) RUN.to[was]=null; if(e.target.value!==""){ RUN.to[+e.target.value]=[as,key]; } else if(was!=null) RUN.to[was]=null; loopRefresh(); }
@@ -42446,7 +42463,7 @@ function renderPeaks(){
       <label for="idTol" class="tipd" title="How far a peak may sit from a line and still take its name: a calibration is never exact. Empty: each peak's own FWHM, which grows with energy (typically ${esc(fmt(tolA,3))}${xu?" "+esc(xu):""} here).">Tolerance ±</label><div class="pair"><input id="idTol" type="text" inputmode="decimal" value="${io.tol>0?esc(String(io.tol)):""}" placeholder="its FWHM" style="width:80px"${ro}><span class="lab">${esc(xu||"")}</span></div>
       <label for="idFmt">Label</label><select id="idFmt"${ro}>${[["name","Name"],["both","Name and position"],["x","Position"]].map(([k,l])=>`<option value="${k}"${io.fmt===k?" selected":""}>${l}</option>`).join("")}</select>
       <span></span><label class="chk"><input type="checkbox" id="idKeep"${io.keep!==false?" checked":""}${ro}> Keep manual labels</label></div>
-      ${L.err?noteHtml("warn",L.err,true):""}
+      ${L.err?noteHtml("warn",L.err):""}
       <div class="actions"><button class="btn sm primary" id="idGo"${ro||L.err?" disabled":""}>${ICON("tag","sm")}Identify</button>${named?`<button class="btn sm ghost" id="idClear"${ro}>Remove names</button>`:""}</div>
       ${last?`<p class="hint">${last.n} of ${last.of} named ${last.byW?"within each peak's FWHM":`within ±${esc(fmt(last.tol,3))}${xu?" "+esc(xu):""}`}${last.kept?`, ${last.kept} typed by hand kept`:""}${last.un?`; ${last.un} had only lines already taken by nearer peaks`:""}.${last.shift!=null&&Math.abs(last.shift)>0.25*last.tol?` The peaks sit ${esc(fmt(Math.abs(last.shift),2))}${xu?" "+esc(xu):""} ${last.shift>0?"above":"below"} their lines (median): the calibration may be off by that much.`:""}</p>`:""}
       ${named?nuclideTableHtml(c):""}

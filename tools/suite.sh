@@ -66,6 +66,9 @@ run mvdrive 900 node tools/mv-drive.mjs "$html"
 run qudidrive 600 node tools/qudi-drive.mjs "$html"
 run imgdrive 600 node tools/img-drive.mjs "$html"
 run sheetdrive 900 node tools/sheet-drive.mjs "$html"
+run looptest 120 node tools/loop-test.mjs "$html"
+run loopdrive 600 node tools/loop-drive.mjs "$html"
+run safetest 600 node tools/safe-test.mjs "$html"
 run sheetfuzz 900 node tools/sheet-fuzz.mjs "$html" 9 150
 # The flows (QUALITY_SPEC §3.1): a person's work through the interface only; the lint first, so a flow that acts through the code fails.
 node tools/flows/lint.mjs > "$logs/flowlint.log" 2>&1; echo $? > "$logs/flowlint.code"; names+=("flowlint")
