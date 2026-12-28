@@ -80,7 +80,7 @@ await page("An emitter outlined by the wand and by hand, lines and an angle draw
 
   // The line tools: a second press lists them
   await tool(p, b, "line"); await tool(p, b, "line");
-  check("a second press on the line tool lists Straight, Segmented and Freehand line", (await p.locator(".menu:visible [role=menuitemradio]").allInnerTexts()).map(t => t.trim()).join("|") === "Straight line|Segmented line|Freehand line", (await p.locator(".menu:visible").allInnerTexts()).join("|"));
+  check("a second press on the line tool lists Straight, Segmented and Freehand line, and the Arrow", (await p.locator(".menu:visible [role=menuitemradio]").allInnerTexts()).map(t => t.trim()).join("|") === "Straight line|Segmented line|Freehand line|Arrow", (await p.locator(".menu:visible").allInnerTexts()).join("|"));
   await p.locator(".menu:visible [role=menuitemradio]", { hasText: "Segmented line" }).click(); await W(p, 300);
   check("the button takes the segmented line's picture and words", /^Segmented line/.test(await p.locator('#mxTools [data-mxt="line"]').getAttribute("title")) && (await p.locator('#mxTools [data-mxt="line"]').getAttribute("aria-checked")) === "true");
   const P0 = [[br - 6.2, bc - 5.4], [br + 0.3, bc + 0.2], [br + 1.4, bc + 6.1]];

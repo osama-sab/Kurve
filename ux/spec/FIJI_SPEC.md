@@ -158,6 +158,35 @@ command where Fiji files it.
 - **F.8d Coloc 2** (Analyze › Colocalization). <a id="f8d"></a> Two channels of a book over a region: Pearson's r, Manders' coefficients,
   Costes' threshold and his randomisation, Li's ICQ, the scatter of the two.
 
+<a id="f9"></a>**F.9 Drawings on images** (your request of 28.12: *I currently want to draw something on the image stack to compare both of them, I
+also want to export these images separately with the drawings*). Tried first as a person would, on a stack of two scans: a shape could be kept and,
+with *Show all*, seen on both, thin and cyan with a number; no arrow, no colour of its own; and the picture saved had none of it. One picture could
+be saved at a time, without the axes seen on the screen, and with a scan in front the toolbar's Export was grey.
+
+- *What Fiji does.* A selection is added to the overlay (Image › Overlay › Add Selection, B), which lies over the image without changing its values and,
+  in a stack, over every slice; its arrow is one of the line tools; File › Save As › Image Sequence writes a file a slice.
+- **F.9a Drawing.** B, *Draw on image* in the image's right-click and *Draw* in the Selections panel draw what is selected: a rectangle, an oval, a
+  polygon, a shape by hand, a line, an angle, points. The line tools get an **Arrow**, which is drawn as soon as it is let go. A drawing is a kept
+  selection with a look: colour, line width, a label, and the slices it is on, every one unless told otherwise. So there is one list, the Selections
+  panel's: a square beside each name shows its colour, an empty one draws it. A drawing is pressed on its line to take it up, dragged, sized by its
+  handles, deleted with Delete. It is kept in X and Y, so it marks the same place in both scans even where they do not start at the same corner.
+  Image › Overlay has *Draw on image* (Fiji's Add Selection), *Show drawings* and *Remove drawings*. A text can be on every slice too.
+- **F.9b Pictures.** *Save as PNG* is a dialog with the picture before it is saved: this image or every slice, its size, the axes and the colour bar
+  (as the screen has them), one contrast for all. Every slice is a file of its own, in a folder where the browser lets a page write into one, else in a
+  .zip. A selection not drawn yet is offered, so that nobody saves a picture without it by mistake. File › Save image as has *Image sequence…*, where
+  Fiji has it, and the toolbar's Export has both with a scan in front.
+- *With the stack.* Stack to images gives each image its drawings; Images to stack brings them along, each on its own slice, one that is the same on
+  all of them on every slice. (Both lost the selections kept until now.) A slice deleted takes its own drawings with it.
+- *Decided.* An arrow is not measured; every other drawing is, with the selections kept, when Measure is asked for. Slices that show
+  their own contrast are saved as shown and the dialog says so: two images each stretched to its own range look equally bright.
+- *Not in it.* Fiji's Flatten (Kurve has no colour matrix: the picture saved is it), fills, one picture with the slices side by side.
+- *Checked by* the story `tools/flows/drawings.mjs`: two scans stacked, marked, compared, saved, each picture read back pixel by pixel.
+
+**F.9, done 28.12** <a id="f9-done"></a>. As planned, in 59 checks. The first pictures saved were wrong although the preview was right: the dialog's ticks were read again after it had closed, and
+everything unticked. Preview and files are now made from one reading of the settings, and the story opens every file it saved. *Otherwise than ImageJ*: a drawing is kept
+in X and Y, not in pixels; it is taken up by its line and what is moved is kept at once (ImageJ adds the moved one again); the arrow needs no B.
+Not done: fills and dashed lines, drawings carried to a graph made by *Plot*, several drawings changed together.
+
 **What the first real scan showed** (25.12). `20230330-1113-04__confocal_xy_image_1.dat` from the test files of
 [qudi-hira-analysis](https://github.com/dineshpinto/qudi-hira-analysis) (Apache-2.0): qudi's classic format, 100 × 100 cells over
 10 µm, 10 ms a cell; a structure that glows at 10 to 30 thousand counts a second with brighter places on it, not single emitters on a
@@ -364,7 +393,7 @@ matrix's own positions (ImageJ's count from the image's corner, Y down); a gel's
 as ImageJ's; the calibration bar begins at a size that fits the image (ImageJ's, 148 pixels high, is larger than a 64 × 64 scan), and below a zoom of 1 the gap before its
 labels shrinks with it (ImageJ's stays 5 pixels); Curve fitting
 opens the Fit window; Synchronize windows follows positions in X and Y, of images in the same units (ImageJ's pixels or its option). Not
-done: labels typed into the pixels (Image › Overlay › Flatten), Gels' own Label Peaks and Draw Lane Boundaries, arrows drawn on the image.
+done: labels typed into the pixels (Image › Overlay › Flatten), Gels' own Label Peaks and Draw Lane Boundaries. (Arrows and other drawings: F.9.)
 
 **F.7, its first half, 24.12** <a id="f7a-done"></a>: **Set measurements…** with ImageJ's list (perimeter, fitted ellipse, shape
 descriptors, Feret's diameter, area fraction and stack position new to Measure), Limit to threshold and Redirect to, kept in this browser

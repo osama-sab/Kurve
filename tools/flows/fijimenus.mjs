@@ -60,7 +60,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
   const want = {
     file: ["New project", "New matrix…", "Open picture…", "Import…", "Import folder…", "Import settings…", "Loops", "Open project…", "Save project…", "Save a copy…", "Save image as", "Delete matrix…", "Preferences…"],
     edit: ["Undo", "Redo", "Undo list…", "Copy", "Selection", "Wand settings…"],
-    image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Lookup tables", "Plot as graph", "Axes and colour bar", "Show results"],
+    image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Overlay", "Lookup tables", "Plot as graph", "Axes and colour bar", "Show results"],
     process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"],
     analyze: ["Measure", "Analyze particles…", "Summarize", "Distribution…", "Label", "Clear results", "Set measurements…", "Set scale…", "Calibrate…", "Histogram", "Plot profile", "Surface plot", "Gels", "Tools"],
     plugins: ["Registration", "Tracking"], confocal: ["Objective test…", "Fit spots…", "Detect spots…", "Measure with errors…", "Profile with errors…", "Scan shift…"] };

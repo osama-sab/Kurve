@@ -236,14 +236,14 @@ await page(async p => {
   check("the display is no change of the values: the original data's record has no entry for it", fp === 1, fp);
   // the TIFF's min and max, and the picture
   const saved = await p.evaluate(async () => { const got = []; const keep = saveFile; saveFile = async (n, b) => { got.push([n, b]); return true; };
-    await exportMatTiff(matFront()); await mxSavePng(matFront()); saveFile = keep;
+    await exportMatTiff(matFront()); await mxSavePng(matFront(), { ax: false, bar: false }); await mxSavePng(matFront(), { ax: false, bar: true }); saveFile = keep;
     const t = new Uint8Array(await got[0][1].arrayBuffer()), txt = new TextDecoder("latin1").decode(t), mm = [/min=([^\n]+)/.exec(txt)[1], /max=([^\n]+)/.exec(txt)[1]].map(Number);
     const bm = await createImageBitmap(got[1][1]), cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; const g = cv.getContext("2d"); g.drawImage(bm, 0, 0);
     const s = matOf(matFront()), d = matDispOf(s), L = ijLutInv(ijLut("fire")), k = Math.max(1, Math.min(16, Math.round(800 / 64))), H = Math.max(64 * k, 120), y0 = Math.round((H - 64 * k) / 2);
     let bad = 0; for (const [r, c] of [[0, 0], [17, 41], [63, 63], [30, 30]]) { const a = g.getImageData(c * k + k / 2, y0 + (63 - r) * k + k / 2, 1, 1).data, q = ij8(s.z[r * 64 + c], d.lo, d.hi); if (a[0] !== L[3 * q] || a[1] !== L[3 * q + 1] || a[2] !== L[3 * q + 2]) bad++; }
-    return { mm, lo: d.lo, hi: d.hi, w: bm.width, h: bm.height, k, bad, names: got.map(q => q[0]) }; });
+    return { mm, lo: d.lo, hi: d.hi, w2: (await createImageBitmap(got[2][1])).width, w: bm.width, h: bm.height, k, bad, names: got.map(q => q[0]) }; });
   check(`the TIFF for ImageJ carries the range shown as its min and max (${saved.mm.join(", ")})`, saved.mm[0] === saved.lo && saved.mm[1] === saved.hi, JSON.stringify(saved));
-  check(`Save the image as PNG: ${saved.w} × ${saved.h} px, each cell ${saved.k} × ${saved.k} pixels of its colour, a calibration bar beside it`, saved.bad === 0 && saved.w > 64 * saved.k + 30 && saved.h === 64 * saved.k, JSON.stringify(saved));
+  check(`Save the image as PNG: ${saved.w} × ${saved.h} px, each cell ${saved.k} × ${saved.k} pixels of its colour, and with its colour bar ${saved.w2} wide`, saved.bad === 0 && saved.w === 64 * saved.k && saved.h === 64 * saved.k && saved.w2 > saved.w + 30, JSON.stringify(saved));
   // kept with the project
   await p.evaluate(() => flushEdits()); await p.waitForTimeout(800); await p.reload(); await ready(p); await p.waitForTimeout(600);
   const rl = await p.evaluate(() => { const s = matAll()[0].s; return s.disp; });
@@ -543,7 +543,7 @@ await page(async p => {
   await p.evaluate(() => { const id = matWinIds()[0]; mxZoomStep(id, true); }); await p.waitForTimeout(200); r = await run();
   check(`zoomed in, it grows with the image, as ImageJ's overlay does (${r.n} at ${r.mag})`, Math.abs(r.n - r.want) <= 2, JSON.stringify(r));
   // The picture: the bar k pixels a cell.
-  const pic = await p.evaluate(async sid => { const got = []; const keep = saveFile; saveFile = async (n, b) => { got.push([n, b]); return true; }; await mxSavePng(sid); saveFile = keep;
+  const pic = await p.evaluate(async sid => { const got = []; const keep = saveFile; saveFile = async (n, b) => { got.push([n, b]); return true; }; await mxSavePng(sid, { ax: false, bar: false }); saveFile = keep;
     const bm = await createImageBitmap(got[0][1]), cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; const g = cv.getContext("2d"); g.drawImage(bm, 0, 0);
     const s = matOf(sid), G = sbarGeom(s, s.sbar, 1), k = Math.max(1, Math.min(16, Math.round(800 / 64))), H = Math.max(64 * k, 120), y0 = Math.round((H - 64 * k) / 2), y = y0 + Math.round((G.hBar.y + G.hBar.h / 2) * k);
     const row = g.getImageData(0, y, 64 * k, 1).data; let n = 0; for (let x = 0; x < 64 * k; x++) if (row[4 * x] > 250 && row[4 * x + 1] > 250 && row[4 * x + 2] > 250) n++; return { n, want: G.hPx * k, k }; }, sid);

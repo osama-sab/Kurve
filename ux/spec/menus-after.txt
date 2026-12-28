@@ -503,7 +503,8 @@ File
   Save a copy…  [Ctrl+Shift+S]
   Save image as
     TIFF (.tif)
-    PNG (.png)
+    PNG (.png)…
+    Image sequence…
   Delete matrix…
   Preferences…  [Ctrl+,]
 
@@ -618,6 +619,10 @@ Image
       3.1 %
       2.1 %
       1.4 %
+  Overlay
+    Draw on image  [B]
+    Show drawings
+    Remove drawings
   Lookup tables
     Grays
     Fire

@@ -3492,3 +3492,18 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **What was made can be made again.** Beside the figures is a file with the loop, the answers and each file's check code. It is not a log to be read but a thing to be opened.
 - **Files from someone else are data.** Nothing in a project file or a loop may run or bring markup. Settings are cleaned in one place, where every project passes, not at the forty places
   where one is drawn; texts keep every character and are escaped where they are drawn.
+
+### 2026-12-28: drawings on images, and their pictures (FIJI_SPEC F.9)
+
+- **One list, not two.** Fiji has a ROI Manager and an overlay, and things have to be sent from one to the other. Here a drawing is a selection that is kept and has a look. The square
+  before its name says so: full, in its colour, when it is drawn; dashed when it is not. A click on it draws it or changes the colour.
+- **What is drawn stays put and is let go.** B leaves no yellow outline behind, so that one sees at once how the drawing looks. Pressed on its line it is taken up again, and what is then moved
+  is kept without another button.
+- **The arrow is drawn at once.** An arrow has no use but to be drawn. Everything else can also be measured or cropped to, so it waits for B.
+- **On every slice unless told otherwise.** Marks on a stack are there to compare its images. They are kept in X and Y, so two scans that start at different corners are marked at the same place of
+  the sample, not at the same pixel.
+- **The picture is what is seen.** It has the drawings, the axes and the colour bar the screen has, and is shown before it is saved. A selection that is not drawn yet is offered there: whoever
+  has just marked something and presses Save expects it in the picture.
+- **Equal values can look different.** Each image has its own contrast, which makes a scan half as bright look the same. The dialog says it when the images of a stack differ and has one tick that
+  gives them all one range. It is not ticked by itself: a faint scan can go black.
+- **Export is never grey for what can be exported.** With a scan in front the button had been off, as it knew graphs alone.
