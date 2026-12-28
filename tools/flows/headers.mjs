@@ -99,6 +99,38 @@ await page("The characters older software writes", async p => {
   check("a file of plain letters has nothing to choose", !(await p.locator("#impEnc").count()));
 });
 
+await page("Dates as people write them", async p => {
+  const z = n => String(n).padStart(2, "0"), send = async (name, text) => { const fc = p.waitForEvent("filechooser"); await p.click("#importBtn"); await (await fc).setFiles([{ name, mimeType: "text/csv", buffer: Buffer.from(text) }]); await W(p, 1000); };
+  await send("logger.csv", "Zeit;Temperatur (°C)\n" + Array.from({ length: 40 }, (_, i) => `08.12.2026 10:${z(i)}:00;${(20 + i / 8).toFixed(2).replace(".", ",")}`).join("\n"));
+  const said = () => p.locator("#impSide .find").innerText(), uses = () => p.locator("#impSide select[data-use]").evaluateAll(s => s.map(e => e.value).join());
+  check("a logger's 08.12.2026 10:37:21 is a date and time, the day first, and X", await uses() === "x,y" && /Column A is a date and time, written 08\.12\.2026 10:00:00\./.test(await said()), await uses() + " " + await said());
+  await p.click("#impGo"); await W(p, 900);
+  const cell = await p.locator("#ws tr[data-r='0'] td, #ws td[data-r='0']").allInnerTexts();
+  check("…in the worksheet as a date", cell.some(t => /2026-12-08 10:00/.test(t)), JSON.stringify(cell.slice(0, 5)));
+  await send("us.csv", "Time,Voltage (V)\n" + Array.from({ length: 40 }, (_, i) => `12/08/2026 10:${z(i)},${i / 10}`).join("\n"));
+  check("12/08/2026 on every line: read the day first, and said that nothing in the file says which", /written 12\/08\/2026 10:00: read day first, as nothing in the file says which/.test(await said()), await said());
+  await p.click("#impSide [data-fix='dorder']"); await W(p, 400);
+  check("…Month first reads it so", /read month first/.test(await said()), await said());
+  await p.click("#impGo"); await W(p, 900);
+  check("…and the column holds 8 December", await read(p, () => { const c = P().cols.filter(q => q.role === "x" && q.name === "Time")[0]; return new Date(c.data[0] * 1000).toISOString(); }) === "2026-12-08T10:00:00.000Z");
+});
+
+await page("A series over the time each spectrum was taken", async p => {
+  const at = ["Tue Dec  8 10:37:21.408 2026", "Tue Dec  8 10:39:21.408 2026", "Tue Dec  8 10:42:21.408 2026"];
+  const fc = p.waitForEvent("filechooser"); await p.click("#importBtn");
+  await (await fc).setFiles(at.map((t, k) => ({ name: `nv_${k + 1}.asc`, mimeType: "text/plain", buffer: Buffer.from(Array.from({ length: 50 }, (_, i) => `${600 + i}\t${1000 + k * 100 + (i % 7)}`).join("\n") + `\n\nDate and Time:\t\t${t}\nExposure Time (secs):\t\t${1 + k / 2}\n`) }))); await W(p, 1200);
+  await p.selectOption("#biGroup", "all"); await W(p, 300); await p.click("#formOk"); await W(p, 1200);
+  await showFields(p); const rows = await headerRows(p);
+  check("three spectra on a sheet, the time and the exposure of each over them", rows.some(r => r[0] === "Date and Time" && at.every(t => r.includes(t))) && rows.some(r => r[0] === "Exposure Time (secs)" && r.includes("1.5")), JSON.stringify(rows));
+  await p.locator("#ws th[data-mkey='Date and Time']").click(); await W(p, 300);
+  await p.locator(".menu:visible [role^=menuitem]", { hasText: "Use as the series" }).click(); await W(p, 400);
+const said = await p.locator("#sbMsg, #toastMsg").allInnerTexts();
+  check("the time each was taken is what the series runs over", await read(p, () => P().series.mode === "meta" && P().series.key === "Date and Time") && said.some(t => /The series is now Date and Time/.test(t)), JSON.stringify(said));
+  await p.locator("#ws th[data-mkey='Exposure Time (secs)']").click(); await W(p, 300);
+  await p.locator(".menu:visible [role^=menuitem]", { hasText: "Use as the series" }).click(); await W(p, 400);
+  check("…or the exposure", await read(p, () => P().series.key === "Exposure Time (secs)"));
+});
+
 for (const [w, h] of [[1024, 760], [390, 800]]) await page(`The dialog at ${w} px`, async p => {
   await imp(p, "made/three-hundred-fields.txt");
   const box = await p.locator("#impMeta").boundingBox(), dlg = await p.locator("#impModal .sheet").boundingBox();

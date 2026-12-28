@@ -17275,6 +17275,50 @@ function timeOf(s){
     return {v:t,kind:"date"}; }
   m=T_TIME.exec(s); if(m) return {v:(+m[1])*3600+(+m[2])*60+(+(m[3]||0)),kind:"time"};
   return null; }
+/* ---- What a header's field says (FILES_SPEC F.3) ---------------------------------------------------------------
+   A value is kept as written and read here, by everyone who reads one: the series, the header rows' menu, a loop's labels.
+   fieldValue(text, {dec, order}) is {kind:"num", v, u}, {kind:"date", t (ms, UTC), clock (ms, the reading of the clock as if
+   it were UTC), tod (a time of day alone), amb}, or {kind:"text", n (the first number in it, for a series over names like
+   "NV7")}. A number is a number when the whole value is one, with its unit after it; the decimal mark is the value's own where
+   it shows, else the file's (dec). A date is read in the forms instruments write: ISO; "Tue Dec 8 10:37:21.408 2026";
+   "19-Jul-24 18:24"; "8. Dezember 2026"; 08.12.2026 (dots: the day first); 12/08/2026 by whichever is past 12, else by order
+   (dateOrder: what the other dates of the same files show), else by an AM or PM (the month first), else the day first, and amb. */
+const MONTHS={jan:1,jän:1,ene:1,gen:1,feb:2,fev:2,fév:2,mar:3,mär:3,mrz:3,mae:3,apr:4,avr:4,abr:4,may:5,mai:5,mag:5,jun:6,giu:6,jui:0,jul:7,lug:7,aug:8,aoû:8,aou:8,ago:8,sep:9,set:9,oct:10,okt:10,ott:10,nov:11,dec:12,dez:12,déc:12,dic:12};
+const MONTH_WORD=/^(jan(uary|uar|v|vier)?|jän(ner)?|ene(ro)?|gen(naio)?|feb(ruary|ruar|rero|braio)?|f[eé]v(r|rier)?|mar(ch|s|zo)?|mär(z)?|mrz|maerz|apr(il|ile)?|avr(il)?|abr(il)?|may(o)?|mai|mag(gio)?|june?|juni|juin|junio|giu(gno)?|july?|juli|juil(let)?|julio|lug(lio)?|aug(ust)?|ao[uû]t|ago(sto)?|sept?(ember|embre|iembre)?|set(tembre)?|oct(ober|obre|ubre)?|okt(ober)?|ott(obre)?|nov(ember|embre|iembre)?|dec(ember)?|dez(ember)?|d[eé]c(embre)?|dic(embre|iembre)?)\.?$/i;
+const monthOf=w=>{ w=String(w).toLowerCase(); if(!MONTH_WORD.test(w)) return 0; if(/^juil/.test(w)) return 7; if(/^juin/.test(w)) return 6; return MONTHS[w.slice(0,3)]||0; };
+const DAY_WORD=/^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|(mon|tues|wednes|thurs|fri|satur|sun)day|mo|di|mi|do|fr|sa|so|(mon|diens|donners|frei|sams|sonn)tag|mittwoch|sonnabend|lun|mar|mer|jeu|ven|sam|dim|(lun|mar|mercre|jeu|vendre|same)di|dimanche)\.?$/i;
+const ZONES={Z:0,UTC:0,GMT:0,WET:0,CET:60,MEZ:60,BST:60,CEST:120,MESZ:120,EET:120,EST:-300,EDT:-240,PST:-480,PDT:-420,JST:540};
+function dateOf(s,order){
+  s=String(s==null?"":s).trim(); if(!s||s.length>60||!/\d/.test(s)||!/[-\/.:\p{L}]/u.test(s)) return null;
+  let tod=null, zone=null, ap=false; const T=/(?:^|[\sT,])(\d{1,2}):(\d{2})(?::(\d{2}(?:[.,]\d+)?))?\s*([ap]\.?\s?m\.?(?![\p{L}]))?/iu.exec(s);
+  if(T){ let h=+T[1]; const m=+T[2], q=+(String(T[3]||0).replace(",",".")); if(h>24||m>59||q>=61) return null; if(T[4]){ ap=true; if(h<1||h>12) return null; const pm=/^p/i.test(T[4]); h=h===12?(pm?12:0):h+(pm?12:0); }
+    tod=(h*3600+m*60)*1000+Math.round(q*1000); s=(s.slice(0,T.index)+" "+s.slice(T.index+T[0].length)).trim(); }
+  if(tod!=null){ const z=/(?:^|\s)?([+-]\d{2}:?\d{2}|\b[A-Z]{1,4})$/.exec(s)||/(?:^|\s)([A-Z]{3,4})(?=\s+\d{4}$)/.exec(s); if(z){ const k=z[1]; if(/^[+-]/.test(k)){ if(T.index+T[0].length>0&&!/\d$/.test(s.slice(0,z.index))||/^\d{4}[-\/.]\d+[-\/.]\d+$/.test(s.slice(0,z.index).trim())) zone=(k[0]==="-"?-1:1)*(+k.slice(1,3)*60+ +k.slice(-2)); } else if(k in ZONES) zone=ZONES[k];
+      if(zone!=null) s=(s.slice(0,z.index)+" "+s.slice(z.index+z[0].length)).trim(); } }
+  if(!s) return tod==null?null:{t:tod,clock:tod,tod:true};
+  let y, m, d, amb=null; const yr=(q,txt)=>txt.length===4?q:txt.length===2?(q<70?2000+q:1900+q):0;
+  let M=/^(?:\p{L}+\.?,?\s+)?(\d{4})([-\/.])(\d{1,2})\2(\d{1,2})[,T]?$/u.exec(s);
+  if(M&&(!/^\p{L}/u.test(s)||DAY_WORD.test(s.split(/[\s,]/)[0]))){ y=+M[1]; m=+M[3]; d=+M[4]; }
+  else if((M=/^(?:(\p{L}+)\.?,?\s+)?(\d{1,2})([-\/.])(\d{1,2})\3(\d{4}|\d{2}),?$/u.exec(s))&&(!M[1]||DAY_WORD.test(M[1]))){ const a=+M[2], b=+M[4]; y=yr(+M[5],M[5]);
+    if(M[3]==="."){ d=a; m=b; } else if(a>12&&b<=12){ d=a; m=b; } else if(b>12&&a<=12){ m=a; d=b; } else { const o=order||(ap?"mdy":"dmy"); if(!order&&a!==b) amb=o; if(o==="mdy"){ m=a; d=b; } else { d=a; m=b; } } }
+  else { const w=s.replace(/(\d)(?:st|nd|rd|th)\b/gi,"$1").replace(/(\d)[-\/.](?=\p{L})/gu,"$1 ").replace(/(\p{L})[-\/.](?=\d)/gu,"$1 ").split(/[\s,]+/).filter(Boolean); let mo=0; const n=[];
+    for(const q of w){ const k=monthOf(q); if(k&&!mo) mo=k; else if(/^\d{1,4}\.?$/.test(q)) n.push(q.replace(".","")); else if(!DAY_WORD.test(q)&&!/^(at|um|à|de|le|uhr|den|der|the|of)$/i.test(q)) return null; }
+    if(!mo||n.length!==2) return null; const iy=n.findIndex(q=>q.length===4), k=iy<0?1:iy; m=mo; y=yr(+n[k],n[k]); d=+n[1-k]; }
+  if(!(y>=1000&&y<=9999&&m>=1&&m<=12&&d>=1&&d<=new Date(Date.UTC(y,m,0)).getUTCDate())) return null;
+  const clock=Date.UTC(y,m-1,d)+(tod||0), out={t:clock-(zone||0)*60000,clock}; if(tod==null) out.day=true; if(amb) out.amb=amb; return out; }
+// Which comes first in the dates written with slashes or dashes, as the ones with a number past 12 show: "dmy", "mdy" or null.
+function dateOrder(list){ let D=0, M=0; for(const s of list){ const q=/(?:^|[\s,])(\d{1,2})([-\/])(\d{1,2})\2(\d{4}|\d{2})(?![\d-\/])/.exec(String(s==null?"":s)); if(!q) continue; if(+q[1]>12&&+q[3]<=12) D++; else if(+q[3]>12&&+q[1]<=12) M++; } return D&&!M?"dmy":M&&!D?"mdy":null; }
+// The first number of a value, with the decimal mark it shows or else the file's; null when it is none ("4.31.30023.0", "10-20").
+const FV_NUM=/^(?:[~≈]\s*|ca\.?\s+|approx\.?\s+)?([-+\u2212]?(?:\d{1,3}(?:[\u00A0\u202F\u2009']\d{3})+|\d{1,3}(?: \d{3})+(?=,\d)|\d+)?(?:[.,]\d+)*(?:\s*[×x·*]\s*10\^?[-+\u2212⁻⁺]?[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+|[eE][-+\u2212]?\d+)?)\s*(.*)$/;
+function numOf(s,dec){ s=s.replace(/['\u2009](?=\d{3})/g,""); if(/ \d{3}/.test(s)) dec=","; const g=s.replace(/^[-+\u2212]/,"").split(/[eE×x·*]/)[0].split(/[.,]/); if(g.length>2){ const mk=s.match(/[.,]/g), last=mk[mk.length-1], one=mk.every(c=>c===mk[0]); if(one?g.slice(1).some(q=>q.length!==3):g.slice(1,-1).some(q=>q.length!==3)||mk.slice(0,-1).includes(last)) return null; if(!one) return toNumber(s,last===","?",":"."); }
+  return toNumber(s,DEC_CM.test(s)?",":DEC_PT.test(s)?".":dec||"."); }
+function fieldValue(text,o){ o=o||{}; const s=String(text==null?"":text).trim(); if(!s) return null;
+  const q=dateOf(s,o.order); if(q) return Object.assign({kind:"date",text:s},q);
+  const m=FV_NUM.exec(s); if(m&&/\d/.test(m[1])){ const v=numOf(m[1].trim(),o.dec), r=m[2].trim(), b=r.replace(/^[\(\[]\s*|\s*[\)\]]$/g,"");
+    if(v!=null&&Number.isFinite(v)){ if(!r) return {kind:"num",v,u:"",text:s}; if(isUnitWord(b)) return {kind:"num",v,u:b,text:s}; if(/^\(.*\)$/.test(r)) return {kind:"num",v,u:"",text:s};
+      if(/^[%°‰Ω"′″µμ\p{L}][^\d:=()]{0,11}(?:[\d²³⁻¹^\/·*.-]+)?$/u.test(r)&&r.split(/\s+/).length<=2&&!monthOf(r.split(/\s+/)[0])) return {kind:"num",v,u:r,text:s}; } }
+  const f=/[-+]?\.?\d+(?:[.,]\d+)*(?:[eE][-+]?\d+)?/.exec(s.replace(/(\p{L})-(?=\d)/gu,"$1 ")), n=f?numOf(f[0],o.dec):null;
+  return {kind:"text",text:s,n:n!=null&&Number.isFinite(n)?n:null}; }
 function toNumber(s,dec){
   if(s==null) return null;
   s=String(s).trim(); if(s.length>1&&s[0]==='"'&&s[s.length-1]==='"') s=s.slice(1,-1).trim();
@@ -17502,6 +17546,8 @@ function readHeader(before,after,o){
   if(parts.size&&parts.size===heads.size){ const P=[...parts.values()]; Object.keys(P[0].f).forEach(k=>{ if(P.every(T=>T.f[k]===P[0].f[k])){ if(!(k in file.f)) file.f[k]=P[0].f[k]; P.forEach(T=>{ delete T.f[k]; }); } });
     const nt=P[0].notes.filter(s=>P.every(T=>T.notes.includes(s))); file.notes.push(...nt); P.forEach(T=>{ T.notes=T.notes.filter(s=>!nt.includes(s)); }); }
   note(file); H.meta=file.f;
+  // The header's decimal mark, as its values show it, else the data's.
+  { let pt=0, cm=0; [file,...parts.values()].forEach(T=>Object.keys(T.f).forEach(k=>{ const m=/^[-+]?[\d.,]*\d(?:[eE][-+]?\d+)?/.exec(T.f[k]); if(!m) return; if(DEC_PT.test(m[0])) pt++; else if(DEC_CM.test(m[0])) cm++; })); H.dec=cm&&!pt?",":pt&&!cm?".":dec; }
   parts.forEach((T,k)=>{ note(T); if(Object.keys(T.f).length) heads.get(k).forEach(c=>H.cols.set(c,Object.assign({},H.cols.get(c)||{},T.f))); });
   return H; }
 /* The rows above the data that have the table's own shape (FILES_SPEC decision 1): the columns' names, the units under them,
@@ -18014,6 +18060,14 @@ function analyzeFile(raw,opt){
       if(t!==""&&row[j]==null&&j<ncol) (txt[j]||(txt[j]={}))[k]=t;
       if(t===""||MISSING.test(t)||!tk[j]) return; tk[j].n++; const q=timeOf(t); if(q) tk[j][q.kind]++; });
   }
+  // A column of dates as people write them (08.12.2026 10:37:21, 12/08/2026 2:37 PM, 8-Dec-26) is dates, not text: the clock's
+  // reading in seconds since 1970. Which of 12/08 is the day is what the column shows, else what the header's dates show, else
+  // the choice made in the dialog or the usual one, and said.
+  const dates=[]; if(!xl) txt.forEach((T,j)=>{ if(!T) return; const ks=Object.keys(T); let full=0; for(let k=0;k<rows.length;k++) if(rows[k][j]!=null||T[k]!=null) full++;
+    if(ks.length<2||ks.length<0.8*full||!ks.slice(0,5).some(k=>dateOf(T[k]))) return;
+    const own=dateOrder(ks.map(k=>T[k])), order=own||opt.order||dateOrder(Object.values(HD.meta)), q=ks.map(k=>dateOf(T[k],order)); if(q.filter(Boolean).length<0.8*full) return;
+    const a=q.find(z=>z&&z.amb), ex=T[ks[0]], tod=q.every(z=>!z||z.tod); ks.forEach((k,i)=>{ if(!q[i]) return; rows[k][j]=q[i].clock/1000; delete T[k]; }); if(!Object.keys(T).length) txt[j]=undefined;
+    tk[j]={n:1,date:tod?0:1,time:tod?1:0}; dates.push({j,ex,order:own?null:a?a.amb:opt.order||null,amb:!own&&!!(a||opt.order)}); });
   const cols=[]; for(let c=0;c<ncol;c++) cols.push(rows.map(r=>r[c]??null));
   // A column of dates, or of times: what its numbers are, for the worksheet and the axes.
   const tkind=tk.map(o=>o.n&&o.date>=o.n*0.8?"date":o.n&&o.time>=o.n*0.8?"time":null);
@@ -18021,7 +18075,7 @@ function analyzeFile(raw,opt){
   const paired=detectPaired(cols);
   const det=detectRoles(headerRow,cols);
   const roles=opt.roles||det.roles;
-  let meta=HD.meta, LN=lines;
+  let meta=HD.meta, LN=lines; const hdec=HD.dec;
   // What belongs to a column: a labelled row's value over it, the part of the header headed by its name.
   const colMeta=cols.map((_,k)=>HD.cols.has(k)?HD.cols.get(k):null);
   if(TH) TH.labels.forEach(([nm,g])=>g.forEach((v,k)=>{ if(!k||v===""||!nm) return; if(headerRow&&headerRow[k]&&headerRow[k]===headerRow[0]&&k+1<ncol&&g[k+1]==="") k++; const m=colMeta[k]||(colMeta[k]={}); let key=nm; for(let i=2;key in m;i++) key=`${nm} (${i})`; m[key]=v; }));
@@ -18034,7 +18088,7 @@ function analyzeFile(raw,opt){
   return {
     text,lines:LN,delim,dec,ncol,start,end,headerRow,headerAt,unitsAt,rows,cols,roles,paired,tka,single:ncol===1,tkind,txt,xl,cdec,decProof,
     auto:{delim:auto.delim,dec:auto.dec},
-    meta,colMeta,hdrRows,
+    meta,colMeta,hdrRows,hdec,dates,
     // What came of the header: the lines read before and after the data, the lines of numbers that are not in it, and the fields past the limit.
     metaLineCount:HD.before+HD.after, hdr:{before:HD.before,after:HD.after,other:HD.other,dropped:HD.dropped,names:[...HD.names]},
     footerCount:lines.slice(end).filter(l=>l.trim()!=="").length,
@@ -28106,7 +28160,7 @@ function wsMetaItems(k){
   const s=seriesOf(), can=metaKeys(yCols()).some(z=>z.k===k), on=s.mode==="meta"&&s.key===k, ro=S.readOnly;
   return [{group:k,plain:true},
     {label:on?"The series already":"Use as the series",checked:on,enabled:can&&!ro&&!on,note:can?"":"not numbers that differ",title:can?`The Batch window, trend graphs, maps and a parameter that follows the series run over ${k}`:"Only a field with a number, a date or a time in most columns, not the same in all, can be the series",
-      run:()=>{ setSeries({mode:"meta",key:k,label:"",unit:""},`using ${k} as the series`); toast(`The series is now ${k}, from the files' headers.`,{action:"Undo",run:undo}); }},
+      run:()=>{ setSeries({mode:"meta",key:k,label:"",unit:""},`using ${k} as the series`); toast(`The series is now ${k}, from the files' headers.${metaAmbSay(k)}`,{action:"Undo",run:undo}); }},
     {label:"Copy the row",run:()=>{ const m=S.wsm; copyText(m.cols.filter(q=>!q.phantom&&!q.hidden).map(q=>wsMetaVal(q,k)).join("\t"),"The row"); }},
     "-",{label:"Hide the header fields",run:()=>wsRowsSet("meta",false)}]; }
 function wsLetter(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
@@ -32102,7 +32156,7 @@ function zposClean(z){ if(!z||typeof z!=="object") return null; const by=ZPOS_BY
   if(by==="key"){ if(typeof z.key!=="string"||!z.key) return null; o.key=z.key.slice(0,200); }
   if(by!=="n"){ if(str(z.name)) o.name=str(z.name); if(typeof z.unit==="string") o.unit=str(z.unit); }
   return o; }
-const zposKeyVal=(s,key)=>{ const t=s&&s.meta&&s.meta[key]; if(t==null) return NaN; const v=parseNum(String(t).trim()); return Number.isFinite(v)?v:NaN; };
+const zposKeyVal=(s,key)=>{ const t=s&&s.meta&&s.meta[key]; if(t==null) return NaN; const q=fieldValue(t); return q&&q.kind==="num"?q.v:NaN; };
 const zposKeyUnit=key=>{ const m=/\(([^()]*)\)\s*$/.exec(key||""); return m?m[1].trim():""; };
 const zposKeyName=key=>/\bz\b/i.test(key||"")?"z":String(key||"").replace(/\s*\([^()]*\)\s*$/,"").trim();
 // The header fields every slice has as a number, the values differing between them.
@@ -34598,7 +34652,7 @@ function spxStart(sid){ sid=sid||matFront(); const s=matOf(sid); if(!s) return {
 /* When a scan was taken, in seconds (its file's clock; only the differences mean anything): the stamp qudi's file names begin with, the time in its header, or a header field with a date and a time. */
 function scanTime(s){ const m=s&&s.meta; if(!m) return null; let q=/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})-(\d{2})/.exec(String(m.File||"")); if(q) return Date.UTC(+q[1],q[2]-1,+q[3],+q[4],+q[5],+q[6])/1000;
   for(const k of Object.keys(m)){ q=/\b(\d{2})\.(\d{2})\.(\d{4})\D{1,6}(\d{2})h(\d{2})m(\d{2})s/.exec(String(m[k])); if(q) return Date.UTC(+q[3],q[2]-1,+q[1],+q[4],+q[5],+q[6])/1000; }
-  for(const k of Object.keys(m)) if(/date|time ?stamp|measured|recorded|acquired|start/i.test(k)&&/\d{1,2}:\d{2}/.test(String(m[k]))){ const t=metaParse(m[k]); if(t&&t.t!=null&&!t.tod) return t.t/1000; } return null; }
+  for(const k of Object.keys(m)) if(/date|time ?stamp|measured|recorded|acquired|start/i.test(k)&&/\d{1,2}:\d{2}/.test(String(m[k]))){ const t=metaParse(m[k],{order:dateOrder(Object.values(m))}); if(t&&t.t!=null&&!t.tod) return t.t/1000; } return null; }
 const scanWhen=(t,all)=>{ if(t==null) return ""; const iso=v=>new Date(v*1000).toISOString(), one=all.every(v=>v==null||iso(v).slice(0,10)===iso(t).slice(0,10)); return one?iso(t).slice(11,16):iso(t).slice(0,16).replace("T"," "); };
 // A scan's name among those read with it: its sheet's when they are one book's, else its book's, as its tab says, with the sheet's when the book gives more than one.
 function scanName(s,ids,p){ const b=matBookOf(s.id,p), all=ids.map(id=>matBookOf(id,p)); if(!b||all.every(q=>q===b)) return s.name; return all.filter(q=>q===b).length>1?`${b.name} › ${s.name}`:b.name; }
@@ -35673,6 +35727,7 @@ function impFindings(){
     if(q.other) out.push({id:"foot",level:"info",text:`${fmtCount(q.other)} line${q.other===1?"":"s"} of numbers outside the table (another table, or its totals) ${q.other===1?"was":"were"} not read.`});
     if(q.dropped) out.push({id:"hdmax",level:"warn",text:`The header has more than ${fmtCount(HD_MAX)} fields: ${fmtCount(q.dropped)} of them were not kept.`}); }
   if(r.skipped.length) out.push({id:"ragged",level:"warn",text:`${r.skipped.length} row${r.skipped.length===1?"":"s"} inside the data block had the wrong number of columns and were skipped.`});
+  (r.dates||[]).forEach(d=>out.push({id:"dates",level:d.amb?"warn":"info",text:`Column ${impLetter(d.j)} is ${r.tkind[d.j]==="time"?"a time of day":"a date and time"}, written ${d.ex}${d.amb?`: read ${d.order==="mdy"?"month":"day"} first, as nothing in the file says which`:""}.`,fix:d.amb?"dorder":undefined,fixLabel:d.order==="mdy"?"Day first":"Month first",order:d.order}));
   // Each column read with its own decimal mark, an index or a column of one value kept as data, and no X: said, as found.
   const cd=(r.cdec||[]).map((d,j)=>d!==r.dec?j:-1).filter(j=>j>=0), mk=d=>d===","?"comma":"point", lets=js=>js.map(impLetter).join(", ");
   if(cd.length) out.push({id:"cdec",level:"info",text:`${cd.length>1?"Columns":"Column"} ${lets(cd)} ${cd.length>1?"are":"is"} written with a decimal ${mk(r.cdec[cd[0]])}, the rest with a decimal ${mk(r.dec)}: each is read with its own.`});
@@ -35833,7 +35888,7 @@ function renderImport(){
   on("#impTka","change",e=>impRecalc({tka:e.target.checked,start:undefined}));
   on("#impSqrt","change",e=>{ im.sqrt=e.target.checked; renderImport(); });
   side.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>{
-    const k=b.dataset.fix; if(k==="pairs"){ im.use=impPairs(r); renderImport(); return; }
+    const k=b.dataset.fix; if(k==="dorder"){ const d=(r.dates||[]).find(q=>q.amb); impRecalc({order:d&&d.order==="mdy"?"dmy":"mdy"}); return; } if(k==="pairs"){ im.use=impPairs(r); renderImport(); return; }
     if(im.fixes[k]) delete im.fixes[k]; else im.fixes[k]=true; renderImport();
   });
   if(fk){ const el=side.querySelector(fk); if(el) el.focus(); }
@@ -35854,7 +35909,7 @@ function impBuild(){
   u.forEach((k,i)=>{ if(k==="skip") return; const d=(r.cols[i]||[]).slice(); trimTail(d);
     if(k==="x"){ const n=name(i,""); cols.push(at[i]=makeCol("x",n.long,n.unit||(r.tkind&&r.tkind[i]==="time"?"s":""),d)); if(r.tkind&&r.tkind[i]) at[i].tfmt=r.tkind[i]; }
     else if(k==="y"){ const n=name(i,r.tka?"Counts":ny===1&&r.single?base:""); if(r.tka&&!n.unit) n.unit="counts";
-      const yc=Object.assign(makeCol("y",n.long,n.unit,d),{pipe:fixSteps(),mask:[]},colMetaOf(r.colMeta&&r.colMeta[i]?Object.assign({},r.meta,r.colMeta[i]):r.meta,im.fname)); if(r.colMeta&&r.colMeta[i]&&r.colMeta[i].Comments&&!r.xl) yc.comm=String(r.colMeta[i].Comments).slice(0,200); cols.push(at[i]=yc); ys.push(yc); }
+      const yc=Object.assign(makeCol("y",n.long,n.unit,d),{pipe:fixSteps(),mask:[]},colMetaOf(r.colMeta&&r.colMeta[i]?Object.assign({},r.meta,r.colMeta[i]):r.meta,im.fname,r.hdec)); if(r.colMeta&&r.colMeta[i]&&r.colMeta[i].Comments&&!r.xl) yc.comm=String(r.colMeta[i].Comments).slice(0,200); cols.push(at[i]=yc); ys.push(yc); }
     else if(k==="data"){ const n=name(i,""); cols.push(at[i]=makeCol("ignore",n.long,n.unit,d)); if(r.tkind&&r.tkind[i]) at[i].tfmt=r.tkind[i]; }
     else if(k==="text"){ const n=name(i,""), T={}; colFields(r,i).forEach((s,j)=>{ if(s) T[j]=s.slice(0,TXT_MAX); });
       const c=Object.assign(makeCol("ignore",n.long,n.unit,[]),{fmt:"text"}); if(Object.keys(T).length){ c.txt=T; c.data=new Array(txtLen(c)).fill(null); } cols.push(at[i]=c); }
@@ -36027,7 +36082,7 @@ const impSortFiles=fs=>fs.slice().sort((a,b)=>{ const pa=String(a._kpath||a.webk
   const da=pa.split("/").slice(0,-1).join("/"), db=pb.split("/").slice(0,-1).join("/"); return da===db?pa.localeCompare(pb,undefined,{numeric:true}):da.localeCompare(db,undefined,{numeric:true}); });
 function batchFail(fname,why){ return [{fname,name:baseName(fname),fail:why}]; }
 // The file a spectrum came from and its header's fields, kept with the spectrum.
-function colMetaOf(meta,fname){ const o={}; if(fname) o.file=String(fname).slice(0,200); const ks=Object.keys(meta||{}); if(ks.length){ o.meta={}; ks.slice(0,HD_MAX).forEach(k=>{ o.meta[k]=String(meta[k]).slice(0,HD_VAL); }); } return o; }
+function colMetaOf(meta,fname,dec){ const o={}; if(dec===",") o.mdec=","; if(fname) o.file=String(fname).slice(0,200); const ks=Object.keys(meta||{}); if(ks.length){ o.meta={}; ks.slice(0,HD_MAX).forEach(k=>{ o.meta[k]=String(meta[k]).slice(0,HD_VAL); }); } return o; }
 // The spectra in one file, as columns of numbers (the older way in, which the tests and a series of spectra use): its Y
 // column, or every Y column when asked.
 function batchFile(fname,text,opt){
@@ -36045,7 +36100,7 @@ function batchFile(fname,text,opt){
   const e=ys.length===1&&ei>=0?g(ei):null; if(e) trimTail(e);
   return ys.map(yi=>{ const y=g(yi); trimTail(y); const ny=hd(yi), k=y.reduce((m,v,i)=>m+(v!=null&&x[i]!=null?1:0),0);
     const name=(ys.length>1?(ny.long||colName(yi,res)):baseName(fname)).slice(0,60);
-    return k<2?{fname,name,fail:"fewer than two points"}:{fname,name,x,y,e:e&&e.some(v=>v!=null)?e:null,xn:nx.long,xu:nx.unit||(xi>=0&&res.tkind&&res.tkind[xi]==="time"?"s":""),xt:xi>=0&&res.tkind?res.tkind[xi]||null:null,yu:ny.unit||(res.tka?"counts":""),n:k,x0:lo,x1:hi,meta:res.meta,steps:res.mca&&res.mca.cal?[["ecal",mcaCalParams(res.mca.cal)]]:null}; });
+    return k<2?{fname,name,fail:"fewer than two points"}:{fname,name,x,y,e:e&&e.some(v=>v!=null)?e:null,xn:nx.long,xu:nx.unit||(xi>=0&&res.tkind&&res.tkind[xi]==="time"?"s":""),xt:xi>=0&&res.tkind?res.tkind[xi]||null:null,yu:ny.unit||(res.tka?"counts":""),n:k,x0:lo,x1:hi,meta:res.meta,mdec:res.hdec,steps:res.mca&&res.mca.cal?[["ecal",mcaCalParams(res.mca.cal)]]:null}; });
 }
 // What a file is read as with the dialog's automatic choices: its columns, its spectra, its header, the folders it came in.
 function impAuto(f,rd){
@@ -36086,7 +36141,7 @@ function impAutoAll(files){
 const impDirs=path=>String(path||"").split("/").map(s=>s.trim().slice(0,80)).filter(Boolean).slice(0,-1).slice(0,8);
 // One of batchFile's spectra as impAuto gives a file.
 function impFromItem(it){ if(it.fail) return {fname:it.fname,fail:it.fail};
-  const yc=Object.assign(makeCol("y",it.name,it.yu,it.y),{pipe:(it.steps||[]).map(([op,pp])=>makeStep(op,Object.assign({},pp))),mask:[]},colMetaOf(it.meta,it.fname));
+  const yc=Object.assign(makeCol("y",it.name,it.yu,it.y),{pipe:(it.steps||[]).map(([op,pp])=>makeStep(op,Object.assign({},pp))),mask:[]},colMetaOf(it.meta,it.fname,it.mdec));
   const cols=[Object.assign(makeCol("x",it.xn,it.xu,it.x),it.xt?{tfmt:it.xt}:{}),yc]; if(it.e) cols.push(makeCol("e","σ",it.yu,it.e,yc.id));
   return {fname:it.fname,base:baseName(it.fname),cols,ys:[yc],res:{meta:it.meta||{}},path:impDirs(it.path),named:true,n:it.n,x0:it.x0,x1:it.x1,xu:it.xu||""}; }
 // A row's points and X range.
@@ -41318,7 +41373,7 @@ function pkSearchOpts(c,o,pts){ o=Object.assign({},PF_DEF,o||{});
    anything that changes it (normalizing) leaves counting statistics behind,
    and null is returned. */
 function specMeta(c){ const r=c&&(rootOf(c)||c); return Object.assign({},(P()&&P().meta)||{},(r&&r.meta)||{}); }
-function liveTimeOf(c){ const m=specMeta(c), k=Object.keys(m).find(q=>/^live\s*time$/i.test(q.trim())); const t=k?parseFloat(String(m[k]).replace(",",".")):NaN; return t>0?t:0; }
+function liveTimeOf(c){ const m=specMeta(c), k=Object.keys(m).find(q=>/(^|› )live\s*time(\s*[\(\[].*)?$/i.test(q.trim())), r=c&&(rootOf(c)||c), q=k?fieldValue(m[k],{dec:r&&r.mdec}):null; return q&&q.kind==="num"&&q.v>0?q.v:0; }
 function countsPerY(u,c){ u=String(u||"").trim().toLowerCase().replace(/\s+/g,"");
   if(/^(counts?|cts|events)$/.test(u)) return 1;
   if(/^((counts?|cts)\/s|cps|(counts?|cts)s⁻¹)$/.test(u)) return liveTimeOf(c);
@@ -46247,30 +46302,18 @@ function computeRun(job,stopped,onProgress){ const W0=computeWorker(); if(!W0) r
     iv=setInterval(()=>{ if(!(stopped&&stopped())) return; W.wait.delete(id); const rest=[...W.wait.values()]; W.wait.clear(); try{ W.w.terminate(); URL.revokeObjectURL(W.url); }catch(e){} if(CWK===W) CWK=null; h.ok({stopped:true});
       if(rest.length){ const n=computeWorker(); rest.forEach(r=>{ if(n) r.send(n); else r.ok(null); }); } },100);   // the others go to the next worker
     h.send(W0); }); }
-/* A header field as a number: a date and time (in ms), a time of day, or the
-   first number in it with what follows as its unit ("300 K", "Exposure = 10 s",
-   "785nm"). The keys worth plotting against are those that most spectra have,
-   as numbers, and that differ between them. */
-function metaParse(v){ let s=String(v==null?"":v).trim(); if(!s) return null;
-  // A time zone written after the time counts: across a change to summer
-  // time the same clock reading is an hour apart.
-  let m=/(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\s*(Z|[+-]\d{2}:?\d{2})?)?/.exec(s);
-  if(m){ let t=Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),0)+(+(m[6]||0))*1000;
-    if(m[7]&&m[7]!=="Z"){ const z=/([+-])(\d{2}):?(\d{2})/.exec(m[7]); t-=(z[1]==="-"?-1:1)*(+z[2]*60+ +z[3])*60000; }
-    return {t}; }
-  m=/^(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(\s*[AaPp][Mm])?$/.exec(s);
-  if(m){ let h=+m[1]; if(m[4]){ const pm=/p/i.test(m[4]); if(h===12) h=pm?12:0; else if(pm) h+=12; } return {t:(h*3600+ +m[2]*60+ +(m[3]||0))*1000,tod:true}; }
-  if(/\d{1,2}:\d{2}/.test(s)&&/[A-Za-z]{3}|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}/.test(s)){ const t=Date.parse(s); if(Number.isFinite(t)) return {t}; }
-  if(!s.includes(".")) s=s.replace(/(\d),(\d)/,"$1.$2");
-  m=/^[^\d+\-.]*?([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)$/.exec(s); if(!m) return null;
-  const x=parseFloat(m[1]); if(!Number.isFinite(x)) return null;
-  let u=m[2].trim().replace(/^[\[(]|[\])]$/g,""); if(u.length>12||/\d/.test(u)||/\s/.test(u)) u=""; return {v:x,u}; }
+/* A field of a column's header as a series reads it (fieldValue): a date and time (in ms), a time of day, a number with its
+   unit, or the first number in a text ("NV7"). Which of 12/08 is the day is told by the field's own values over the columns,
+   else by every other date in their headers. The keys worth plotting against are those that most spectra have, as numbers,
+   and that differ between them. */
+function metaOrder(cols,key){ return dateOrder(cols.map(c=>(c.meta||{})[key]))||dateOrder([].concat(...cols.map(c=>Object.values(c.meta||{})))); }
+function metaParse(v,o){ const q=fieldValue(v,o); if(!q) return null; return q.kind==="date"?Object.assign({t:q.t},q.tod?{tod:true}:{},q.amb?{amb:q.amb}:{}):q.kind==="num"?{v:q.v,u:q.u}:q.n!=null?{v:q.n,u:""}:null; }
 function metaKeys(cols){
   const n={}, vals={};
-  cols.forEach(c=>{ Object.keys(c.meta||{}).forEach(k=>{ const q=metaParse(c.meta[k]); if(!q) return; n[k]=(n[k]||0)+1; (vals[k]=vals[k]||new Set()).add(q.t!=null?"t"+q.t:"v"+q.v); }); });
+  cols.forEach(c=>{ Object.keys(c.meta||{}).forEach(k=>{ const q=metaParse(c.meta[k],{dec:c.mdec}); if(!q) return; n[k]=(n[k]||0)+1; (vals[k]=vals[k]||new Set()).add(q.t!=null?"t"+q.t:"v"+q.v); }); });
   return Object.keys(n).filter(k=>n[k]>=2&&vals[k].size>1).sort((a,b)=>n[b]-n[a]||a.localeCompare(b)).map(k=>({k,n:n[k]})); }
 // A field's values for the spectra, and their unit: elapsed time since the first for dates.
-function metaSeries(cols,key){ const ps=cols.map(c=>metaParse((c.meta||{})[key]));
+function metaSeries(cols,key){ const order=metaOrder(cols,key), ps=cols.map(c=>metaParse((c.meta||{})[key],{dec:c.mdec,order})), amb=(ps.find(q=>q&&q.amb)||{}).amb||null;
   if(ps.some(q=>q&&q.t!=null)){ const ts=ps.map(q=>q&&q.t!=null?q.t:null);
     // Times of day alone, in the order the spectra came: a reading more than
     // twelve hours before the one before it was taken after midnight. Without
@@ -46278,9 +46321,14 @@ function metaSeries(cols,key){ const ps=cols.map(c=>metaParse((c.meta||{})[key])
     if(ps.every(q=>!q||q.t==null||q.tod)){ let add=0, prev=null; ts.forEach((t,i)=>{ if(t==null) return; if(prev!=null&&t+add<prev-12*3600e3) add+=24*3600e3; ts[i]=t+add; prev=ts[i]; }); }
     const ok=ts.filter(v=>v!=null), t0=amin(ok), span=(amax(ok)-t0)/1000;
     const [u,k]=span<=180?["s",1]:span<=3*3600?["min",60]:span<=72*3600?["h",3600]:["d",86400];
-    return {vals:ts.map(t=>t==null?null:(t-t0)/1000/k),unit:u,time:true}; }
-  const us=[...new Set(ps.filter(q=>q&&q.u).map(q=>q.u))];
-  return {vals:ps.map(q=>q?q.v:null),unit:us.length===1?us[0]:"",time:false}; }
+    return {vals:ts.map(t=>t==null?null:(t-t0)/1000/k),unit:u,time:true,amb}; }
+  // The unit beside the values, else the one in the field's name ("Exposure Time (secs)").
+  const us=[...new Set(ps.filter(q=>q&&q.u).map(q=>q.u))], nu=splitColName(key).unit;
+  return {vals:ps.map(q=>q?q.v:null),unit:us.length===1?us[0]:!us.length&&/[\)\]]\s*$/.test(key)?nu:"",time:false}; }
+// A field's name on an axis: without the unit in its brackets, which the axis adds.
+const metaName=k=>/[\)\]]\s*$/.test(String(k||""))&&splitColName(k).long||String(k||"");
+// What is said when dates like 12/08/2026 are read one way and nothing in the files tells which it is.
+function metaAmbSay(key){ const a=metaSeries(yCols(),key).amb, v=a&&yCols().map(c=>(c.meta||{})[key]).find(Boolean); return a?` ${v} is read ${a==="mdy"?"month":"day"} first; nothing in the files says which.`:""; }
 function seriesUnit(s){ s=s||seriesOf(); return s.mode==="order"?"":s.mode==="meta"?(s.unit||metaSeries(yCols(),s.key).unit):s.unit; }
 /* The variable a series runs over: the order of the spectra, a number in their
    names (a temperature, a time, a concentration), or values typed in. */
@@ -46302,7 +46350,7 @@ function seriesVals(cols,s){ s=s||seriesOf();
     for(let j=0;j<mx;j++){ const d=new Set(ns.filter(a=>a.length>j).map(a=>a[a.length-1-j])).size; if(d>bd){ bd=d; best=j; } }
     return ns.map(a=>a.length>best?a[a.length-1-best]:null); }
   return cols.map((c,i)=>i+1); }
-function seriesLabel(s){ s=s||seriesOf(); const l=s.mode==="order"?"Order":(s.label||(s.mode==="name"?"Number in the name":s.mode==="meta"?(s.key||"Value")+(metaSeries(yCols(),s.key).time?", elapsed":""):"Value")); return axisLabel(l,seriesUnit(s),l); }
+function seriesLabel(s){ s=s||seriesOf(); const l=s.mode==="order"?"Order":(s.label||(s.mode==="name"?"Number in the name":s.mode==="meta"?metaName(s.key||"Value")+(metaSeries(yCols(),s.key).time?", elapsed":""):"Value")); return axisLabel(l,seriesUnit(s),l); }
 // The spectra of the series, in the order of their values.
 function seriesCols(){ const ys=yCols(), v=seriesVals(ys); return ys.map((c,i)=>({c,v:v[i],i})).sort((a,b)=>(a.v??Infinity)-(b.v??Infinity)||a.i-b.i); }
 function setSeries(patch,log){ const p=P(); if(!p||S.readOnly) return; if(log) pushUndo("changing the series");
@@ -46683,7 +46731,7 @@ function seriesModeOptions(s){ const ks=metaKeys(yCols());
     (ks.length?`<optgroup label="From their files">${ks.map(q=>`<option value="meta:${esc(q.k)}"${s.mode==="meta"&&s.key===q.k?" selected":""}>${esc(q.k)}</option>`).join("")}</optgroup>`:""); }
 // The list's value as the series: "meta:<field>" is a field of the files' headers.
 function pickSeriesMode(v){ const m=String(v);
-  if(m.startsWith("meta:")){ const k=m.slice(5); setSeries({mode:"meta",key:k},`plotted the series against "${k}" from their files`); }
+  if(m.startsWith("meta:")){ const k=m.slice(5); setSeries({mode:"meta",key:k},`plotted the series against "${k}" from their files`); const say=metaAmbSay(k); if(say) toast(say.trim()); }
   else setSeries({mode:m},`plotted the series against ${m==="order"?"their order":m==="name"?"a number in their names":"typed values"}`); }
 function renderTrendWin(id){
   const tp=trendOf(id), box=$(`#w-${id} .win-b`); if(!tp||!box) return;

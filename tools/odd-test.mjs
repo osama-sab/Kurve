@@ -256,6 +256,12 @@ await page(async p => {
   const names = await p.evaluate(async () => { const out = []; window.saveFile = async n => { out.push(n); return true; };
     for (const nm of ["日本語データ", "Δ-spectrum α/β", "<<<>>>"]) { const g = gauss(30, 5, 1, 1, 0, 0.3, 0); await mkSpec("s", g.x, g.y, { proj: nm }); await exportCsv(); } return out; });
   check("file names keep any script, and never start with a dot", names[0] === "日本語データ.csv" && /^Δ-spectrum/.test(names[1]) && names[2] === "kurve.csv", names.join(" | "));
+  const inst = await p.evaluate(() => { const c = (...v) => v.map(t => ({ meta: t }));
+    const a = metaSeries(c({ T: "Tue Dec  8 10:37:21.408 2026" }, { T: "Tue Dec  8 10:39:21.408 2026" }, { T: "Tue Dec  8 11:42:21.408 2026" }), "T"), b = metaSeries(c({ T: "4/1/2020 2:37:38 PM", S: "4/14/20 7:35:13 PM" }, { T: "5/1/2020 2:37:38 PM" }), "T"), e = metaSeries(c({ T: "1/4/2020" }, { T: "1/5/2020" }), "T"),
+      x = metaSeries([{ meta: { "Exposure Time (secs)": "100,000" }, mdec: "," }, { meta: { "Exposure Time (secs)": "1,5" }, mdec: "," }], "Exposure Time (secs)");
+    return JSON.stringify([a.vals.map(v => +v.toFixed(9)), a.unit, b.vals, b.unit, b.amb, e.vals, e.amb, x.vals, x.unit, metaName("Exposure Time (secs)"), metaKeys(c({ N: "NV7", V: "v1" }, { N: "NV8", V: "v1" })).map(q => q.k)]); });
+  check("header fields as a series: a camera's dates in minutes, 4/1 and 5/1 a month apart when 4/14 stands beside them, not sure and said when nothing does, 100,000 by the file's comma, the unit from the name",
+    inst === JSON.stringify([[0, 2, 65], "min", [0, 30], "d", null, [0, 30], "dmy", [100, 1.5], "secs", "Exposure Time", ["N"]]), inst);
   const ser = await p.evaluate(() => metaSeries(["23:50", "23:55", "00:00", "00:05"].map(t => ({ meta: { T: t } })), "T").vals.join(","));
   check("times of day across midnight stay in order", ser === "0,5,10,15", ser);
 }, { name: "data" });

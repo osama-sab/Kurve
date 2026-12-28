@@ -196,7 +196,35 @@ def encodings():
     for n, t, py, e in (("German", de.replace("²", "2"), "mac_roman", "macintosh"), ("Czech", cs, "cp1250", "windows-1250"), ("Korean", ko, "euc_kr", "euc-kr"), ("Chinese", "樣品: 鑽石\n", "big5", "big5")): add(n, t, py, e, False)
     return out
 
+# ---- what a header's values say: dates written by Python in the forms instruments write, numbers with their units ----
+def values():
+    import datetime as D, random
+    R = random.Random(28); out = dict(dates=[], numbers=[], texts=[]); ms = lambda t: round((t - D.datetime(1970, 1, 1)).total_seconds() * 1000)
+    en = "January February March April May June July August September October November December".split(); de = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split()
+    de3 = "Jan Feb Mrz Apr Mai Jun Jul Aug Sep Okt Nov Dez".split(); fr = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(); es = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(); it = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
+    wd = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(); wde = "Mo Di Mi Do Fr Sa So".split()
+    h12 = lambda t: f"{(t.hour % 12) or 12}:{t.minute:02d}:{t.second:02d} {'AM' if t.hour < 12 else 'PM'}"; hms = "%H:%M:%S"
+    F = [(lambda t: t.strftime("%Y-%m-%d " + hms), {}), (lambda t: t.strftime("%Y-%m-%dT" + hms) + f".{t.microsecond // 1000:03d}Z", {}), (lambda t: t.strftime("%Y/%m/%d %H:%M"), {}), (lambda t: t.strftime("%Y-%m-%d"), {}),
+         (lambda t: f"{wd[t.weekday()][:3]} {en[t.month - 1][:3]} {t.day:2d} {t:{hms}}.{t.microsecond // 1000:03d} {t.year}", {}), (lambda t: f"{wd[t.weekday()]}, {en[t.month - 1]} {t.day}, {t.year} {h12(t)}", {}), (lambda t: f"{wd[t.weekday()]}, {en[t.month - 1]} {t.day}, {t.year}", {}),
+         (lambda t: f"{t.day}-{en[t.month - 1][:3]}-{t.year % 100:02d} {t:%H:%M}", {}), (lambda t: f"{t.day:02d} {en[t.month - 1][:3].upper()} {t.year} {t:{hms}}", {}), (lambda t: f"{t.day}. {de[t.month - 1]} {t.year}, {t:%H:%M} Uhr", {}), (lambda t: f"{wde[t.weekday()]}. {t.day}. {de3[t.month - 1]} {t.year} {t:{hms}}", {}),
+         (lambda t: f"{t.day} {fr[t.month - 1]} {t.year} {t:%H:%M}", {}), (lambda t: f"{t.day} de {es[t.month - 1]} de {t.year}", {}), (lambda t: f"{t.day} {it[t.month - 1]} {t.year}", {}), (lambda t: t.strftime("%d.%m.%Y " + hms), {}), (lambda t: t.strftime("%d.%m.%y %H:%M"), {}), (lambda t: f"{t.day}.{t.month}.{t.year}", {}),
+         (lambda t: t.strftime("%m/%d/%Y ") + h12(t), dict(order="mdy")), (lambda t: t.strftime("%d/%m/%Y " + hms), dict(order="dmy")), (lambda t: f"{t.month}/{t.day}/{t.year % 100:02d} {h12(t)}", dict(order="mdy")), (lambda t: t.strftime("%m-%d-%Y, " + hms), dict(order="mdy"))]
+    for f, o in F:
+        for _ in range(12):
+            t = D.datetime(1980, 1, 1) + D.timedelta(milliseconds=R.randrange(0, 60 * 365 * 86400 * 1000)); s = f(t)
+            k = t.replace(microsecond=t.microsecond // 1000 * 1000) if re.search(r"\d\.\d{3}(Z| )", s) else t.replace(microsecond=0) if re.search(r":\d\d:\d\d", s) else t.replace(second=0, microsecond=0) if ":" in s else t.replace(hour=0, minute=0, second=0, microsecond=0)
+            out["dates"].append(dict(s=s, clock=ms(k), t=ms(k), **o))
+    k = ms(D.datetime(2026, 12, 8, 10, 37, 21))
+    for s, off in (("Tue Dec 08 10:37:21 CET 2026", 60), ("2026-12-08 10:37:21+01:00", 60), ("2026-12-08T10:37:21-0500", -300), ("08.12.2026 10:37:21 MEZ", 60), ("2026-12-08 10:37:21 UTC", 0)): out["dates"].append(dict(s=s, clock=k, t=k - off * 60000))
+    for s, amb in (("12/08/2026 10:37:21", "dmy"), ("8/12/2026 10:37:21 AM", "mdy"), ("12/08/2026 10:37:21 AM", "mdy")): out["dates"].append(dict(s=s, clock=ms(D.datetime(2026, 8, 12, 10, 37, 21) if s != "12/08/2026 10:37:21 AM" and s[0] == "8" else D.datetime(2026, 8, 12, 10, 37, 21) if amb == "dmy" else D.datetime(2026, 12, 8, 10, 37, 21)), amb=amb))
+    for s, q in (("10:37:21", 38241), ("5:03:17 PM", 61397), ("12:00:05 AM", 5), ("9:05", 32700), ("23:59:59.250", 86399.25)): out["dates"].append(dict(s=s, clock=round(q * 1000), tod=True))
+    for s, v, u, o in (("1.09", 1.09, "", {}), ("1,09", 1.09, "", {}), ("1,09 s", 1.09, "s", {}), ("300 K", 300, "K", {}), ("785nm", 785, "nm", {}), ("-60 °C", -60, "°C", {}), ("−60 °C", -60, "°C", {}), ("16.25", 16.25, "", {}), ("1.000000E-1", .1, "", {}), ("2.5e3 counts/s", 2500, "counts/s", {}), ("100,000", 100000, "", {}), ("100,000", 100, "", dict(dec=",")),
+            ("1.234", 1.234, "", {}), ("1.234", 1234, "", dict(dec=",")), ("1.234.567,5", 1234567.5, "", {}), ("1,234,567.5", 1234567.5, "", {}), ("1 234,5", 1234.5, "", dict(dec=",")), ("4 cm-1", 4, "cm-1", {}), ("0.8 mW/cm2", .8, "mW/cm2", {}), ("10%", 10, "%", {}), ("50x", 50, "x", {}), ("100000 (USB2G12345)", 100000, "", {}), ("12 [ms]", 12, "ms", {}), ("~5 K", 5, "K", {}), ("5×10⁻³ mbar", .005, "mbar", {}), ("0.001 cm²", .001, "cm²", {}), ("21.5 deg C", 21.5, "deg C", {}), ("7", 7, "", {}), ("+3.5 V", 3.5, "V", {})):
+        out["numbers"].append(dict(s=s, v=v, u=u, **o))
+    for s, n in (("DV420A_OE", 420), ("4.31.30023.0", None), ("G2: 1800 g/mm BLZ=500nm", 2), ("Raman 532", 532), ("10-20", 10), ("50...1000", 50), ("0.1, 2, 3", .1), ("Accumulate", None), ("1/CM", 1), ("192.168.1.105", None), ("NV-7", 7), ("31.02.2026", None), ("99/99/2026", 99), ("run on 8 December", 8), ("C:\\data\\run 7", 7), ("Spring 2026", 2026), ("May", None)): out["texts"].append(dict(s=s, n=n))
+    return out
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if "--cut" in sys.argv: cut(sys.argv[sys.argv.index("--cut") + 1]); print("cut", len(os.listdir(OUT))); sys.exit()
-    C = real() + made(); json.dump({"cases": C, "encodings": encodings()}, open(os.path.join(HERE, "fixtures", "files.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1); print(len(C), "files")
+    C = real() + made(); json.dump({"cases": C, "encodings": encodings(), "values": values()}, open(os.path.join(HERE, "fixtures", "files.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1); print(len(C), "files")

@@ -13,7 +13,7 @@ const m = html.match(/==PARSER:START==[\s\S]*?\*\/([\s\S]*?)\/\* ==PARSER:END==/
 if (!m) { console.error("Could not find the parser block in kurve.html"); process.exit(1); }
 
 // checkColumns formats numbers with the app's fmt(); a plain stub is enough here.
-const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,guessUnit,decodeText,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
+const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,guessUnit,decodeText,fieldValue,dateOrder,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
 const P = new Function(src)();
 
 let pass = 0, fail = 0;
@@ -750,6 +750,22 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
   for (const e of JSON.parse(readFileSync(join(here, "ref", "fixtures", "files.json"), "utf8")).encodings) { const u = new Uint8Array(Buffer.from(e.b64, "base64")), a = P.decodeText(u), g = P.decodeText(u, e.enc);
     if (e.found) check(`characters, ${e.name}: found as ${e.enc}, each as Python wrote it`, a.enc === e.enc && a.text === e.text, `${a.enc} ${JSON.stringify(a.text.slice(0, 60))}`);
     else check(`characters, ${e.name}: read as ${e.enc} when chosen, each as Python wrote it`, g.text === e.text, JSON.stringify(g.text.slice(0, 60))); }
+  { const V = JSON.parse(readFileSync(join(here, "ref", "fixtures", "files.json"), "utf8")).values, near = (a, b) => a != null && Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b));
+    const bd = V.dates.filter(d => { const q = P.fieldValue(d.s, { order: d.order }); return !(q && q.kind === "date" && q.clock === d.clock && (d.t == null || q.t === d.t) && !!q.tod === !!d.tod && (q.amb || null) === (d.amb || null)); });
+    check(`a field's value: ${V.dates.length} dates and times in ${21 + 13} forms, each the moment Python wrote`, !bd.length, bd.slice(0, 5).map(d => `${d.s} → ${JSON.stringify(P.fieldValue(d.s, { order: d.order }))}, not ${d.clock}`).join("; "));
+    const bn = V.numbers.filter(d => { const q = P.fieldValue(d.s, { dec: d.dec }); return !(q && q.kind === "num" && near(q.v, d.v) && q.u === d.u); });
+    check(`…${V.numbers.length} numbers with their units, by the mark they show or the file's`, !bn.length, bn.slice(0, 6).map(d => `${d.s} → ${JSON.stringify(P.fieldValue(d.s, { dec: d.dec }))}, not ${d.v} ${d.u}`).join("; "));
+    const bt = V.texts.filter(d => { const q = P.fieldValue(d.s); return !(q && q.kind === "text" && q.n === d.n); });
+    check(`…${V.texts.length} that are neither stay text (a version, a range, an impossible date)`, !bt.length, bt.slice(0, 6).map(d => `${d.s} → ${JSON.stringify(P.fieldValue(d.s))}, not text with ${d.n}`).join("; "));
+    check("which of 12/08 is the day, from the dates beside it", P.dateOrder(["12/08/2026", "4/14/20 7:35:13 PM"]) === "mdy" && P.dateOrder(["12/08/2026", "31/01/2026"]) === "dmy" && P.dateOrder(["12/08/2026"]) === null && P.dateOrder(["14/4/2026", "4/14/2026"]) === null && P.dateOrder(["2026-12-13"]) === null); }
+  { const R = f => Array.from({ length: 30 }, (_, i) => f(i)).join("\n"), z = n => String(n).padStart(2, "0");
+    const a = P.analyzeFile("Zeit;Temperatur (°C)\n" + R(i => `08.12.2026 10:${z(i)}:00;${(20 + i / 8).toFixed(3).replace(".", ",")}`));
+    check("a logger's column of 08.12.2026 10:37:21 is a date and time, and X", a.roles.join() === "x,y" && a.tkind[0] === "date" && a.cols[0][1] - a.cols[0][0] === 60 && a.cols[0][0] === Date.UTC(2026, 11, 8, 10) / 1000 && !a.txt[0], JSON.stringify([a.roles, a.tkind, a.cols[0].slice(0, 2)]));
+    const b = P.analyzeFile("t,V\n" + R(i => `08/${z(12 + (i >> 1))}/2022 ${10 + (i % 2)}:00:00,${i}`));
+    check("…08/26/2022: the month first, as 26 shows", b.tkind[0] === "date" && b.cols[0][28] === Date.UTC(2022, 7, 26, 10) / 1000 && !b.dates[0].amb, JSON.stringify([b.tkind, b.dates]));
+    const c = P.analyzeFile("t,V\n" + R(i => `12/08/2026 10:${z(i)},${i}`)), d = P.analyzeFile("t,V\n" + R(i => `12/08/2026 10:${z(i)},${i}`), { order: "mdy" });
+    check("…12/08/2026 on every line: the day first, said not to be sure, the month when chosen", c.dates[0].amb && c.cols[0][0] === Date.UTC(2026, 7, 12, 10) / 1000 && d.cols[0][0] === Date.UTC(2026, 11, 8, 10) / 1000, JSON.stringify([c.dates, d.dates]));
+    const e = P.analyzeFile("Sample,Mass\n" + R(i => `Probe ${i} May,${i}`)); check("…names with a month's word in them stay names", e.tkind[0] === null && e.txt[0][0] === "Probe 0 May", JSON.stringify(e.tkind)); }
   { const t = "a: 1\n__proto__: 2\nconstructor: 3\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), r = P.analyzeFile(t); check("a header's names that are JavaScript's own (__proto__, constructor) are fields like any", r.meta.proto === "2" && r.meta.constructor === "3" && Object.keys(r.meta).length === 3, JSON.stringify(r.meta)); }
   { const t = Array.from({ length: 2500 }, (_, i) => `Field ${i}: ${i}`).join("\n") + "\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), t0 = Date.now(), r = P.analyzeFile(t); check("2500 fields: 2000 kept, and 500 counted as left out", Object.keys(r.meta).length === 2000 && r.hdr.dropped === 500 && Date.now() - t0 < 1500, JSON.stringify([Object.keys(r.meta).length, r.hdr.dropped, Date.now() - t0])); }
 }
