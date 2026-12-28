@@ -475,6 +475,17 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .fbmore{margin-top:var(--sp-4)}
 .fbpars input[id^="fbM_"]{text-align:left}
 .fbmore textarea{font-family:var(--mono);width:100%;min-height:3.2em;resize:vertical}
+.rdorg{width:100%}
+.rdorg td input[type=text]{width:100%;min-width:9em;text-align:left}
+.rdorg td.rdt{max-width:18em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.rdorg td.fa{white-space:nowrap}
+.rdsave input[type=text]{width:100%}
+.rdsave .rdk{align-self:start;padding-top:3px}
+.rdcs{margin-top:var(--sp-5);max-height:280px;overflow:auto}
+.rdcols{width:100%}
+.rdcols td,.rdcols th{text-align:left;white-space:nowrap}
+.rdcols td input[type=text]{width:100%;text-align:left}
+.imprd{margin-bottom:var(--sp-4)}
 .fnorg{width:100%}
 .fnorg td input[type=text]{width:100%}
 .fnorg td input[type=text]{text-align:left}
@@ -18013,7 +18024,7 @@ function analyzeFile(raw,opt){
   const auto=detectFormat(lines);
   // decHint: the decimal mark the other files of a run were read with (impAutoAll), each column still read with its own.
   const delim=opt.delim||auto.delim, dec=opt.dec||opt.decHint||auto.dec;
-  const ncol=opt.delim?(modalCols(fmtSample(lines.slice(0,200000)),delim,1).value||auto.ncol):auto.ncol;
+  const ncol=opt.ncol||(opt.delim?(modalCols(fmtSample(lines.slice(0,200000)),delim,1).value||auto.ncol):auto.ncol);
   const blk=findBlock(lines,delim,dec,ncol);
   let start=opt.start!=null?opt.start:blk.start;
   const end=opt.end!=null?opt.end:blk.end;
@@ -18095,6 +18106,72 @@ function analyzeFile(raw,opt){
     skipped
   };
 }
+/* ---- Import settings kept by name (FILES_SPEC F.4) --------------------------------------------------------------
+   How a kind of file is read, in plain words so that a person or a program can write it: {name, files (names it is used for,
+   "*.asc"), kind, delimiter, decimal ("auto": each file's own, seen the mark its first file showed), dates ("auto", "day" or
+   "month" first), characters ("auto" or an encoding), firstLine (null: found), timesFirst (a TKA file's two lines), columns
+   [{use, found, foundUnit (as the file had them), name, unit (given to it)}], errors ("counts": √N), firstChannel, steps}.
+   readingCheck(o) is {ok} or {fail} in words; readingRead(text, fname, R) reads a file by it: {res, opt, use, fixes, sqrt, ch0,
+   note} or {fail}, why the file does not fit. A file is never read some other way in silence. */
+const RD_DELIM={tab:"\t",semicolon:";",comma:",",pipe:"|",spaces:"ws"}, RD_MARK={point:".",comma:","}, RD_USE=["x","y","e","e+","e-","xe","data","text","skip"], RD_STEP={sort:"sortX",average:"dedupeX",rate:"rate",calibrate:"ecal"};
+const RD_KIND={text:"a text file of columns",excel:"an Excel sheet",analyser:"an analyser's own file",jcamp:"a JCAMP-DX file"}, rdKind=r=>r.xl?"excel":r.mca?"analyser":r.jdx?"jcamp":"text";
+const rdWord=(T,v)=>Object.keys(T).find(k=>T[k]===v)||null, rdSame=s=>String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim(), rdUnit=s=>String(s||"").replace(/\s+/g,"").replace(/[μµ]/g,"u").replace(/\^?\{?([-\u2212⁻])\}?/g,"-").replace(/¹/g,"1").replace(/²/g,"2").replace(/³/g,"3").toLowerCase();
+function readingCheck(o){
+  if(!o||typeof o!=="object"||Array.isArray(o)) return {fail:"the import settings are not a set of settings"};
+  const R={}, str=(v,n)=>v==null?null:String(v).trim().slice(0,n)||null, word=(k,list,def)=>{ const v=o[k]==null?def:o[k]; if(!list.includes(v)) throw `the setting “${k}” is ${JSON.stringify(v)}; it can be ${list.slice(0,-1).join(", ")} or ${list[list.length-1]}`; R[k]=v; };
+  try{
+    if(o.id!=null) R.id=String(o.id).slice(0,60); R.name=str(o.name,60)||"Import settings"; R.files=str(o.files,200)||""; if(Number.isFinite(o.at)) R.at=o.at; if(o.by) R.by=String(o.by).slice(0,80);
+    word("kind",Object.keys(RD_KIND),"text"); word("delimiter",["auto",...Object.keys(RD_DELIM)],"auto"); word("decimal",["auto","point","comma"],"auto"); word("dates",["auto","day","month"],"auto");
+    word("characters",["auto",...ENCODINGS.map(e=>e[0])],"auto"); word("errors",["none","counts"],"none"); word("firstChannel",[0,1],0);
+    if(o.seen==="point"||o.seen==="comma") R.seen=o.seen; if(typeof o.timesFirst==="boolean") R.timesFirst=o.timesFirst;
+    if(o.firstLine!=null&&!(Number.isInteger(o.firstLine)&&o.firstLine>=1)) throw `the setting “firstLine” is ${JSON.stringify(o.firstLine)}; it is a line number, or left out to be found`; R.firstLine=o.firstLine==null?null:o.firstLine;
+    if(!Array.isArray(o.columns)||!o.columns.length||o.columns.length>5000) throw "the import settings name no columns";
+    R.columns=o.columns.map((c,i)=>{ if(!c||!RD_USE.includes(c.use)) throw `column ${i+1} is used as ${JSON.stringify(c&&c.use)}; it can be ${RD_USE.slice(0,-1).join(", ")} or skip`; const q={use:c.use}; [["found",60],["foundUnit",30],["name",60],["unit",30]].forEach(([k,n])=>{ const v=str(c[k],n); if(v) q[k]=v; }); return q; });
+    if(R.columns.every(c=>c.use==="skip")) throw "the import settings leave every column out";
+    const st=o.steps==null?[]:o.steps; if(!Array.isArray(st)||st.some(s=>!hdHas0(RD_STEP,s))) throw `the setting “steps” is ${JSON.stringify(st)}; it is a list of ${Object.keys(RD_STEP).join(", ")}`; R.steps=[...new Set(st)];
+    return {ok:R};
+  }catch(e){ if(typeof e==="string") return {fail:e}; throw e; } }
+const hdHas0=(T,k)=>Object.prototype.hasOwnProperty.call(T,k);
+// The settings a file is being read with: im {res, use, opt (what was chosen, not found), enc (characters, when chosen), sqrt, ch0, fixes}.
+function readingOf(im){ const r=im.res, o=im.opt||{}, q=r.decProof, hr=r.found||r.headerRow||[], kind=rdKind(r);
+  return {kind, delimiter:kind==="text"&&!r.single?rdWord(RD_DELIM,r.delim)||"auto":"auto", decimal:o.dec?rdWord(RD_MARK,o.dec):"auto", seen:q&&(q.pt||q.cm)?(q.cm&&!q.pt?"comma":q.pt&&!q.cm?"point":undefined):undefined,
+    dates:o.order==="mdy"?"month":o.order==="dmy"?"day":"auto", characters:im.enc||"auto", firstLine:o.start!=null?o.start+1:null, timesFirst:typeof o.tka==="boolean"?o.tka:undefined,
+    columns:im.use.map((u,i)=>{ const n=splitColName(hr[i]||""), g=r.named&&r.named[i], c={use:u}; if(n.long) c.found=n.long; if(n.unit) c.foundUnit=n.unit; if(g){ if(g.long&&g.long!==n.long) c.name=g.long; if(g.unit&&g.unit!==n.unit) c.unit=g.unit; } return c; }),
+    errors:im.sqrt?"counts":"none", firstChannel:im.ch0?1:0, steps:Object.keys(RD_STEP).filter(k=>im.fixes&&im.fixes[RD_STEP[k]])}; }
+function readingFit(res,R){
+  if(!res.rows.length) return {fail:"no rows of numbers in it"};
+  const kind=rdKind(res), C=R.columns, L=i=>{ let s="", n=i; do{ s=String.fromCharCode(65+n%26)+s; n=Math.floor(n/26)-1; }while(n>=0); return s; }, cs=n=>`${n} column${n===1?"":"s"}`;
+  if(kind!==R.kind) return {fail:`it is ${RD_KIND[kind]}, not ${RD_KIND[R.kind]}`};
+  const own=res.cols.map((_,j)=>splitColName((res.headerRow||[])[j]||"")), at=new Map(), said=c=>c.long+(c.unit?` (${c.unit})`:"");
+  own.forEach((c,j)=>{ const k=rdSame(c.long); if(k) at.set(k,at.has(k)?-1:j); });
+  // By the names when the file has each one the settings plot, once: columns moved or added do not matter. Else by their places.
+  const need=C.filter(c=>c.use!=="skip"&&c.use!=="data"&&c.use!=="text"), ks=need.map(c=>rdSame(c.found)), by=need.length&&new Set(ks).size===ks.length&&ks.every(k=>k&&at.get(k)>=0); let map;
+  if(by){ map=res.cols.map(()=>-1); C.forEach((c,i)=>{ const j=c.found?at.get(rdSame(c.found)):-1; if(j>=0) map[j]=i; }); }
+  else {
+    if(kind==="text"&&!res.single&&R.delimiter!=="auto"&&RD_DELIM[R.delimiter]!==res.delim&&C.length>1) return {fail:`its columns are set apart by ${rdWord(RD_DELIM,res.delim)==="spaces"?"spaces":"a "+rdWord(RD_DELIM,res.delim)}, not ${R.delimiter==="spaces"?"spaces":"a "+R.delimiter}`};
+    if(res.ncol!==C.length) return {fail:`${cs(res.ncol)}, not ${C.length}`}; map=C.map((_,i)=>i);
+    for(let i=0;i<C.length;i++) if(C[i].use==="x"&&C[i].found&&own[i].long&&rdSame(own[i].long)!==rdSame(C[i].found)) return {fail:`column ${L(i)} is ${said(own[i])}, not ${C[i].found}${C[i].foundUnit?` (${C[i].foundUnit})`:""}`}; }
+  for(let j=0;j<map.length;j++){ const c=C[map[j]]; if(c&&c.use==="x"&&c.foundUnit&&own[j].unit&&rdUnit(c.foundUnit)!==rdUnit(own[j].unit)) return {fail:`X is in ${own[j].unit}, not ${c.foundUnit}`}; }
+  const some=j=>res.cols[j].some(v=>v!=null), any=j=>some(j)||!!(res.txt&&res.txt[j]&&Object.keys(res.txt[j]).length), use=map.map((k,j)=>k<0?(some(j)?"data":any(j)?"text":"skip"):!any(j)?(C[k].use==="x"?"x":"skip"):C[k].use);
+  const bad=use.findIndex((u,j)=>u==="x"&&!some(j)); if(bad>=0) return {fail:`column ${L(bad)}, its X, holds no numbers`};
+  if(C.some(c=>c.use==="y")&&!use.some((u,j)=>u==="y"&&some(j))) return {fail:"none of its Y columns holds a number"};
+  const fixes={}; for(const s of R.steps){ if(s==="rate"&&!res.tka) return {fail:"no live time in it"}; if(s==="calibrate"&&!(res.mca&&res.mca.cal)) return {fail:"no energy calibration in it"}; fixes[RD_STEP[s]]=true; }
+  // Names and units given to the columns take the place of the file's.
+  if(C.some(c=>c.name||c.unit)){ res.found=res.headerRow; res.named=map.map((k,j)=>{ const c=C[k]; return c&&(c.name||c.unit)?{long:c.name||own[j].long,unit:c.unit||(c.name&&!own[j].long?"":own[j].unit)}:null; });
+    const hr=(res.headerRow||res.cols.map(()=>"")).slice(); res.named.forEach((n,j)=>{ if(n) hr[j]=said(n); }); res.headerRow=hr; }
+  const more=map.filter((k,j)=>k<0&&use[j]!=="skip").length;
+  return {use,fixes,sqrt:R.errors==="counts",ch0:R.firstChannel,note:more?`${cs(more)} the settings do not name ${more===1?"is":"are"} kept as data`:""}; }
+function readingRead(text,fname,R){
+  const base={fname:fname||""}; if(R.decimal!=="auto") base.dec=RD_MARK[R.decimal]; if(R.dates!=="auto") base.order=R.dates==="month"?"mdy":"dmy"; if(R.timesFirst!=null) base.tka=R.timesFirst; if(R.firstLine) base.start=R.firstLine-1;
+  const delim=RD_DELIM[R.delimiter]; let why="";
+  // As it is found first; else with the settings' delimiter, and with their number of columns.
+  for(const more of [{}].concat(R.kind==="text"&&delim?[{delim},{delim,ncol:R.columns.length}]:[])){ const opt=Object.assign({},base,more); let res=analyzeFile(text,opt); if(res.jdxFail) return {fail:res.jdxFail};
+    if(R.firstLine&&res.rows.length&&(res.skipped.includes(R.firstLine-1)||!res.rows[0].some(v=>v!=null))) return {fail:`line ${R.firstLine}, where its data should start, holds no numbers`};
+    const q=res.decProof, hint=RD_MARK[R.seen]; if(q&&R.decimal==="auto"&&hint&&hint!==res.dec&&!q.pt&&!q.cm&&!(hint===","?q.hasPt:q.hasCm)){ const r2=analyzeFile(text,Object.assign({},opt,{decHint:hint})); if(r2.rows.length>=res.rows.length&&r2.ncol===res.ncol){ res=r2; opt.decHint=hint; } }
+    const f=readingFit(res,R); if(!f.fail) return Object.assign(f,{res,opt}); if(!why) why=f.fail; }
+  return {fail:why}; }
+// A name against patterns: "*.asc", "Nr*_BG.asc; NV?.txt", * any letters, ? one, capitals alike.
+function globOk(pat,name){ const n=String(name||"").replace(/^.*[\/\\]/,""); return String(pat||"").split(/[;,]/).map(s=>s.trim()).filter(Boolean).some(p=>new RegExp("^"+p.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*+/g,".*").replace(/\?/g,".")+"$","iu").test(n)); }
 
 // Findings are reported, never applied silently. Each one the user accepts
 // becomes a recorded step, so the cleanup stays visible and reversible.
@@ -19304,7 +19381,7 @@ function migrateGraphs(p){
 }
 /* Undo is per-session and local: it rewinds your own edits, not other
    people's. Cross-user undo in a shared document is a different problem. */
-const UNDO_KEYS=["cols","activeY","meta","fit","fitKeep","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates","labels"];
+const UNDO_KEYS=["cols","activeY","meta","fit","fitKeep","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","readings","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates","labels"];
 const undoStack=[], redoStack=[], UNDO_MAX=40;
 /* Raw values are replaced, never changed in place, so a snapshot keeps each
    column's data array as it is and copies the rest: with 20 spectra of 50 000
@@ -19340,7 +19417,7 @@ function undoAfter(stack){ const t=stack[stack.length-1], p=P(); if(!(t&&t.after
    trend graphs, functions, saved settings, line lists, formats) is put back thing by thing, this
    window's changes undone and another's kept; the log keeps the lines added elsewhere; any other
    part another window changed since keeps that change (an undo never takes back theirs). */
-const UNDO_BYID=new Set(["graphs","annos","sheets","trends","userFns","fitSets","lines","formats","ana","consts","mats","books","templates"]);
+const UNDO_BYID=new Set(["graphs","annos","sheets","trends","userFns","fitSets","readings","lines","formats","ana","consts","mats","books","templates"]);
 const jsonEq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b), jsonEq0=jsonEq, clone0=o=>clone(o);
 function mergeById(after,step,now,eq,cp){ const jsonEq=eq||jsonEq0, clone=cp||clone0;
   const ok=l=>Array.isArray(l)&&l.every(o=>o&&typeof o==="object"&&o.id!=null);
@@ -35709,7 +35786,8 @@ function impCounts(i){ const r=S.imp.res, ys=(r.cols[i]||[]).filter(v=>v!=null);
 // The spectra of counts with no error column of their own: √N is offered for them.
 const impSqrtable=()=>impYs().filter(i=>impErrFor(i)<0&&impCounts(i));
 function impFindings(){
-  const {x,y}=impCols(), out=[], r=S.imp.res, ny=impYs().length;
+  const {x,y}=impCols(), out=[], r=S.imp.res, ny=impYs().length, uf=S.imp.unfit;
+  if(uf) out.push({id:"unfit",level:uf.asked?"warn":"info",text:`Not read as ${uf.name}: ${uf.why}. Read as it was found.`}); else if(S.imp.rd&&S.imp.rd.note&&!S.imp.rch) out.push({id:"rdmore",level:"info",text:capFirst(S.imp.rd.note)+"."});
   if(r.xl){ const nf=Object.keys(r.xl.fx||{}).length, fr=r.xl.frozen;
     out.push({id:"xlsx",level:"good",text:`The sheet ${r.xl.sheet||""} of an Excel workbook: ${fmtCount(r.rows.length)} row${r.rows.length===1?"":"s"} of its cells${fr?`, the ${fr>2?"names, units and comments":fr>1?"names and units":"names"} from its ${fr} frozen row${fr===1?"":"s"}`:""}${nf?`; ${nf} column${nf===1?"":"s"} computed by one formula in Excel, its values as Excel last worked them out (the formula in the column's comment)`:""}.`}); }
   if(S.imp.bytes&&S.imp.enc&&S.imp.enc!=="utf-8"&&!S.imp.plain) out.push({id:"enc",level:"info",text:`The file is not in UTF-8: its characters are read as ${encName(S.imp.enc)}.`});
@@ -35738,28 +35816,34 @@ function impFindings(){
   if(!r.single&&ny&&!S.imp.use.includes("x")) out.push({id:"nox",level:"info",text:"No column runs one way or is named as an axis, so none is taken as X: the columns are plotted against their row numbers. Make one X in the list of columns if it is."});
   if(r.paired&&S.imp.use.join()===impPairs(r).join()) out.push({id:"paired",level:"info",text:"X,Y pairs: each Y is plotted against the X to its left."});
   else if(r.paired) out.push({id:"paired",level:"info",text:"Every other column rises or falls steadily, as an X column does. If they are X,Y pairs, read them as pairs.",fix:"pairs",fixLabel:"Read as X,Y pairs"});
-  if(!ny) out.push({id:"noy",level:"info",text:"No column is a column. The columns go into the worksheet, where a formula can make one."});
+  if(!ny) out.push({id:"noy",level:"info",text:"No column is a Y column. The columns go into the worksheet, where a formula can make one."});
   return out.concat(ny?checkColumns(x,y):[]);
 }
 // What the dialog starts with for a file: a file that states its calibration is calibrated, and
 // its channels numbered as it numbers them.
 const impStart=res=>({ch0:res&&res.mca?res.mca.ch0:0, fixes:res&&res.mca&&res.mca.cal?{ecal:true}:{}});
 function openImport(text,fname,o){
-  o=o||{}; const res=analyzeFile(text,{fname:fname||""});
+  // Settings kept for files of this name read it when it fits them; else it is read as it is found, and that is said.
+  o=o||{}; const rd=impReadings({name:fname,text,bytes:o.bytes}), res=rd.q?rd.q.res:analyzeFile(text,{fname:fname||""});
   if(res.jdxFail){ toast(`${fname||"That file"} is ${res.jdxFail}.`); logError(`Import of ${fname||"a file"}: ${res.jdxFail}`,"import"); return; }
   if(!res.rows.length){ toast(o.sname?`No rows of numbers were found in the sheet ${o.sname}.`:"No rows of numbers were found in that file."); logError(`Import of ${fname||"pasted data"}${o.sname?" › "+o.sname:""}: no rows of numbers`,"import"); return; }
   const m=$("#impModal"), wasOpen=!m.hidden;
   // A workbook's sheet keeps its name: the sheet it goes on is called so.
-  S.imp=Object.assign({raw:text,fname:fname||"pasted data",opt:{fname:fname||""},res,use:impUseDefault(res),pv:-1,sqrt:false,mode:S.impReplace?"replace":null,sname:o.sname||null,bytes:o.bytes||null,enc:o.enc||null,enc0:o.enc||null,plain:!!o.plain},impStart(res));
+  S.imp=Object.assign({raw:text,fname:fname||"pasted data",opt:{fname:fname||""},res,use:impUseDefault(res),pv:-1,sqrt:false,mode:S.impReplace?"replace":null,sname:o.sname||null,bytes:o.bytes||null,enc:o.enc||null,enc0:o.enc||null,plain:!!o.plain,auto:text,unfit:rd.unfit||null},impStart(res)); if(rd.q) impTake(rd.q);
   S.impReplace=null;
   $("#impTitle").textContent="Import "+S.imp.fname+(S.imp.sname?" › "+S.imp.sname:"");
   renderImport();
   if(!wasOpen){ m._cancel=closeImport; openModal(m,$("#impGo")); impAtData(); }
 }
+// What settings made of a file, taken into the dialog.
+function impTake(q){ const R=q.R; Object.assign(S.imp,{raw:q.text,opt:Object.assign({},q.opt),res:q.res,use:q.use.slice(),pv:-1,ch0:q.ch0,sqrt:q.sqrt,fixes:Object.assign({},q.fixes),rd:{id:R.id,name:R.name,files:R.files,note:q.note},rch:false,unfit:null}); if(R.characters!=="auto") S.imp.enc=R.characters; }
+function impUseReading(id){ const im=S.imp, R=allReadings().find(q=>q.id===id); if(!im) return;
+  if(!R){ const t=im.auto, res=analyzeFile(t,{fname:im.fname}); Object.assign(im,{raw:t,enc:im.enc0,opt:{fname:im.fname},res,use:impUseDefault(res),pv:-1,sqrt:false,rd:null,rch:false,unfit:null},impStart(res)); renderImport(); return; }
+  const q=impByReading({name:im.fname,text:im.auto,bytes:im.bytes},R); if(q.fail){ impUseReading(null); im.unfit={name:R.name,why:q.fail,asked:true}; renderImport(); return; } impTake(q); renderImport(); }
 function closeImport(){ S.imp=null; closeModal($("#impModal"),$("#importBtn")); }
 function impRecalc(patch){
-  Object.assign(S.imp.opt,patch);
-  const was=S.imp.res; S.imp.res=analyzeFile(S.imp.raw,S.imp.opt);
+  Object.assign(S.imp.opt,patch); S.imp.rch=true; if("delim" in patch||!S.imp.opt.delim) delete S.imp.opt.ncol; if("dec" in patch) delete S.imp.opt.decHint;
+  const was=S.imp.res; S.imp.res=analyzeFile(S.imp.raw,S.imp.opt); if(was.named&&S.imp.res.ncol===was.ncol){ S.imp.res.found=S.imp.res.headerRow; S.imp.res.named=was.named; S.imp.res.headerRow=was.named.map((n,j)=>n?n.long+(n.unit?` (${n.unit})`:""):(S.imp.res.found||[])[j]||""); }
   // Another number of columns (another delimiter, say) starts the roles again.
   if(S.imp.res.ncol!==was.ncol||S.imp.res.single!==was.single||S.imp.use.length!==S.imp.res.ncol) S.imp.use=impUseDefault(S.imp.res);
   if(!S.imp.res.tka) delete S.imp.fixes.rate;
@@ -35800,7 +35884,9 @@ function renderImport(){
   // design system's ImportDialog, a "Detected" key below), and a choice of
   // one's own has Auto beside it to go back.
   const det=k=>im.opt[k]==null?` class="det" title="Detected"`:"", anyDet=r.xl?im.opt.start==null:im.opt.delim==null||im.opt.dec==null||im.opt.start==null;
-  let h=mca?`<p class="lab">Read as ${mca.kind==="N42"?"an N42 file":"a .Spe file"} of a multichannel analyser: its counts, times and calibration from their own tags.</p>`:r.xl?`<p class="lab">Read from the cells of the sheet ${esc(r.xl.sheet||"")}: numbers, text and dates as Excel keeps them.</p><div class="grid2">
+  const RL=allReadings(), PR=projReadings(), rdO=q=>`<option value="${esc(q.id)}"${im.rd&&im.rd.id===q.id?" selected":""}>${esc(q.name)}${im.rd&&im.rd.id===q.id&&im.rch?", changed":""}</option>`, rdG=(l,L)=>L.length?`<optgroup label="${l}">${L.map(rdO).join("")}</optgroup>`:"";
+  let h=`<div class="grid2 imprd"><label for="impRd" class="tipd" title="Import settings kept by name: how files like this one are read">Read as</label><div class="pair"><select id="impRd"><option value="">Found automatically</option>${rdG("In this project",PR)}${rdG("In this browser",RL.filter(q=>!PR.some(z=>z.id===q.id)))}</select><button type="button" class="btn sm" id="impRdSave" title="Keep these settings by name, for files like this one">Save…</button></div></div>`;
+  h+=mca?`<p class="lab">Read as ${mca.kind==="N42"?"an N42 file":"a .Spe file"} of a multichannel analyser: its counts, times and calibration from their own tags.</p>`:r.xl?`<p class="lab">Read from the cells of the sheet ${esc(r.xl.sheet||"")}: numbers, text and dates as Excel keeps them.</p><div class="grid2">
     <label for="impStart" class="tipd" title="${r.headerAt>=0?`Names on line ${r.headerAt+1}`:"No row of names found"}">Data starts at line</label><div class="pair">
       <input id="impStart"${det("start")} type="number" min="1" max="${r.lines.length}" value="${r.start+1}" style="width:88px"></div></div>`:`<div class="grid2">
     ${im.bytes&&!im.plain?`<label for="impEnc" class="tipd" title="How the file writes the characters past plain letters: °, µ, ², ä. Change it when they look wrong">Characters</label><div class="pair">
@@ -35874,6 +35960,7 @@ function renderImport(){
   $("#impGo").textContent=!nIn?"Nothing to import":`Import ${nIn+(noX?1:0)} column${nIn+(noX?1:0)===1?"":"s"}`;
 
   const on=(id,ev,fn)=>{ const el=$(id); if(el) el.addEventListener(ev,fn); };
+  on("#impRd","change",e=>impUseReading(e.target.value)); on("#impRdSave","click",()=>saveReading());
   const enc=k=>{ const d=decodeText(im.bytes,k); im.raw=d.text; im.enc=k; impRecalc({}); };
   on("#impEnc","change",e=>enc(e.target.value)); on("#impEncAuto","click",()=>enc(im.enc0));
   on("#impDelim","change",e=>impRecalc({delim:e.target.value}));
@@ -35882,13 +35969,13 @@ function renderImport(){
   on("#impDecAuto","click",()=>{ delete im.opt.dec; impRecalc({}); });
   on("#impStart","change",e=>{ const v=Math.max(1,Math.min(r.lines.length,+e.target.value||1)); impRecalc({start:v-1}); });
   side.querySelectorAll('input[name="impmode"]').forEach(r=>r.addEventListener("change",()=>{ im.mode=r.value; }));
-  side.querySelectorAll("select[data-use]").forEach(s=>s.addEventListener("change",()=>{ im.use[+s.dataset.use]=s.value; renderImport(); }));
+  side.querySelectorAll("select[data-use]").forEach(s=>s.addEventListener("change",()=>{ im.use[+s.dataset.use]=s.value; im.rch=true; renderImport(); }));
   side.querySelectorAll("button[data-pv]").forEach(b=>b.addEventListener("click",()=>{ if(u[+b.dataset.pv]!=="y") return; im.pv=+b.dataset.pv; renderImport(); }));
-  on("#impCh0","change",e=>{ im.ch0=+e.target.value; renderImport(); });
+  on("#impCh0","change",e=>{ im.ch0=+e.target.value; im.rch=true; renderImport(); });
   on("#impTka","change",e=>impRecalc({tka:e.target.checked,start:undefined}));
-  on("#impSqrt","change",e=>{ im.sqrt=e.target.checked; renderImport(); });
+  on("#impSqrt","change",e=>{ im.sqrt=e.target.checked; im.rch=true; renderImport(); });
   side.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>{
-    const k=b.dataset.fix; if(k==="dorder"){ const d=(r.dates||[]).find(q=>q.amb); impRecalc({order:d&&d.order==="mdy"?"dmy":"mdy"}); return; } if(k==="pairs"){ im.use=impPairs(r); renderImport(); return; }
+    const k=b.dataset.fix; if(k==="dorder"){ const d=(r.dates||[]).find(q=>q.amb); impRecalc({order:d&&d.order==="mdy"?"dmy":"mdy"}); return; } im.rch=true; if(k==="pairs"){ im.use=impPairs(r); renderImport(); return; }
     if(im.fixes[k]) delete im.fixes[k]; else im.fixes[k]=true; renderImport();
   });
   if(fk){ const el=side.querySelector(fk); if(el) el.focus(); }
@@ -35896,7 +35983,7 @@ function renderImport(){
 // The worksheet's columns from the file, in the file's order, as the dialog said.
 function impBuild(){
   const im=S.imp, r=im.res, u=im.use, base=im.fname.replace(/\.\w+$/,""), cols=[], ys=[], at={};
-  const name=(i,fallback)=>{ const hd=r.headerRow&&i>=0?r.headerRow[i]:null; return hd?splitColName(hd):{long:fallback,unit:""}; };
+  const name=(i,fallback)=>{ if(r.named&&r.named[i]) return {long:r.named[i].long,unit:r.named[i].unit||""}; const hd=r.headerRow&&i>=0?r.headerRow[i]:null; return hd?splitColName(hd):{long:fallback,unit:""}; };
   // The wizard's suggested fixes become processing steps of each spectrum, not edits.
   const fixSteps=()=>Object.keys(im.fixes).map(k=>k==="sortX"?makeStep("sort",{}):k==="dedupeX"?makeStep("dedupe",{}):k==="rate"&&r.tka?makeStep("scale",{a:1/r.tka.live,b:0,yn:"Count rate",yu:"counts/s"}):k==="ecal"&&r.mca&&r.mca.cal?makeStep("ecal",mcaCalParams(r.mca.cal)):null).filter(Boolean)
     // The calibration first: energy is what the counts are read against, whatever comes after.
@@ -36105,25 +36192,69 @@ function batchFile(fname,text,opt){
 // What a file is read as with the dialog's automatic choices: its columns, its spectra, its header, the folders it came in.
 function impAuto(f,rd){
   const fname=f.name||"file";
-  if(f.fail) return {fname,fail:f.fail};
+  if(f.fail||rd&&rd.fail) return {fname,fail:f.fail||rd.fail};
   if(looksBinary(f.text)) return {fname,fail:"a binary instrument file: export it as text"};
   const res=rd&&rd.res||analyzeFile(f.text,{fname}); if(res.jdxFail) return {fname,fail:res.jdxFail}; if(!res.rows.length) return {fname,fail:"no rows of numbers"};
-  const keep=S.imp; S.imp=Object.assign({raw:f.text,fname,opt:{fname},res,use:rd&&rd.use||impUseDefault(res),pv:-1,sqrt:false},impStart(res));
-  try{ const b=impBuild(); if(!b.cols.some(c=>hasVals(c))) return {fname,fail:"no numbers"};
-    return Object.assign(b,{fname,text:f.text,bytes:f.bytes||null,enc:f.enc||null,plain:!!f.plain,res,path:impDirs(f.path)}); }
+  const by=rd&&rd.by, keep=S.imp; S.imp=Object.assign({raw:f.text,fname,opt:{fname},res,use:rd&&rd.use||impUseDefault(res),pv:-1,sqrt:false},impStart(res),by?{raw:by.text,sqrt:by.sqrt,ch0:by.ch0,fixes:by.fixes}:{});
+  try{ if(by&&by.sqrt&&!impSqrtable().length) return {fname,fail:`not read as ${by.R.name}: no column of counts for the √N error bars`}; const b=impBuild(); if(!b.cols.some(c=>hasVals(c))) return {fname,fail:"no numbers"};
+    return Object.assign(b,{fname,text:f.text,bytes:f.bytes||null,enc:f.enc||null,plain:!!f.plain,res,path:impDirs(f.path),by:by?by.R.name:null,unfit:rd&&rd.unfit||null}); }
   finally{ S.imp=keep; } }
+/* Import settings (FILES_SPEC F.4): kept in the project (p.readings, shared and undone with it) or in this browser
+   (kurve.readings), one kept in both under one id. impReadings(f) tries those kept for files of its name, the project's first,
+   the newest first: {q, what the first that fits made of it} or {unfit: {name, why}}. impByReading(f, R) is one of them alone. */
+function rdLib(){ try{ const L=JSON.parse(localStorage.getItem("kurve.readings")||"[]"); return (Array.isArray(L)?L:[]).map(q=>readingCheck(q).ok).filter(q=>q&&q.id); }catch(e){ return []; } }
+function rdLibSave(L){ try{ localStorage.setItem("kurve.readings",JSON.stringify(L)); }catch(e){ toast("This browser would not keep the import settings."); } }
+function projReadings(){ const p=P(); return p&&Array.isArray(p.readings)?p.readings:[]; }
+function saveProjReadings(L,log){ const p=P(); if(!p||S.readOnly) return; pushUndo("changing the project's import settings"); save({readings:L.length?L:null},log); }
+function allReadings(){ const a=projReadings(); return a.concat(rdLib().filter(q=>!a.some(z=>z.id===q.id))); }
+function impByReading(f,R){ const text=R.characters!=="auto"&&f.bytes?decodeText(f.bytes,R.characters).text:f.text, q=readingRead(text,f.name||"file",R); return q.fail?q:Object.assign(q,{text,R}); }
+function impReadings(f){ const all=allReadings(), pr=projReadings(), L=all.filter(q=>q.files&&globOk(q.files,f.name)).sort((a,b)=>(pr.includes(b)-pr.includes(a))||(b.at||0)-(a.at||0)); let un=null;
+  for(const R of L){ const q=impByReading(f,R); if(!q.fail) return {q}; if(!un) un={name:R.name,why:q.fail}; } return {unfit:un}; }
+// The settings in words: "Tab, decimal comma; Wavelength (nm) as X, Counts as Y".
+function readingText(R){ const D={tab:"tabs",semicolon:"semicolons",comma:"commas",pipe:"pipes",spaces:"spaces",auto:""}, U=k=>(IMP_USE.find(u=>u[0]===k)||[k,k])[1].replace(/ \(.*/,""), cs=R.columns.map((c,i)=>({c,i})).filter(q=>q.c.use!=="skip"&&q.c.use!=="data"&&q.c.use!=="text");
+  const one=({c,i})=>{ const n=c.name||c.found, u=c.unit||c.foundUnit; return `${n?n+(u?` (${u})`:""):impLetter(i)} as ${U(c.use)}`; };
+  return capFirst([R.kind==="text"?D[R.delimiter]:RD_KIND[R.kind],R.decimal!=="auto"?"decimal "+R.decimal:"",R.firstLine?`data from line ${R.firstLine}`:"",R.characters!=="auto"?encName(R.characters):""].filter(Boolean).concat(cs.slice(0,6).map(one),cs.length>6?[`${cs.length-6} more`]:[]).join(", ")); }
+async function saveReading(){
+  const im=S.imp; if(!im) return; const R0=readingOf({res:im.res,use:im.use,opt:im.opt,enc:im.enc!==im.enc0?im.enc:null,sqrt:im.sqrt,ch0:im.ch0,fixes:im.fixes}), ext=/\.[^.\s\/]{1,8}$/.exec(im.fname||""), was=im.rd, ro=S.readOnly||!P(), inP=!ro&&(was?projReadings().some(q=>q.id===was.id):!!S.room);
+  const rows=R0.columns.map((c,i)=>({c,i})).filter(q=>q.c.use!=="skip"), use=k=>(IMP_USE.find(u=>u[0]===k)||[k,k])[1];
+  const r=await formDlg({title:"Save import settings",ok:"Save",focus:"#rdN",valid:q=>!!q.rdN.trim(),html:`<div class="grid2 rdsave"><label for="rdN">Name</label><input id="rdN" type="text" maxlength="60" placeholder="e.g. Andor camera" value="${esc(was?was.name:"")}">
+    <label for="rdF" class="tipd" title="Files with such names are read this way by themselves: * stands for any letters, a semicolon between two. Left empty, the settings are used only when chosen">Files</label><input id="rdF" type="text" maxlength="200" placeholder="only when chosen" value="${esc(was?was.files:ext?"*"+ext[0].toLowerCase():"")}">
+    <span class="lab rdk">Keep them</span><div class="fdk"><label class="chk"><input type="radio" name="rdK" id="rdKP"${inP?" checked":""}${ro?" disabled":""}> In this project</label><label class="chk"><input type="radio" name="rdK" id="rdKB"${inP?"":" checked"}> In this browser</label></div></div>
+    <div class="rscroll rdcs"><table class="ptab rdcols"><thead><tr><th>Column</th><th>Use as</th><th class="tipd" title="Given to the column in place of the file's; left empty, the file's own">Name</th><th>Unit</th></tr></thead><tbody>${rows.slice(0,60).map(({c,i})=>`<tr><td>${impLetter(i)}</td><td>${esc(use(c.use))}</td><td><input type="text" id="rdn${i}" maxlength="60" aria-label="Name of column ${impLetter(i)}" placeholder="${esc(c.found||"none in the file")}" value="${esc(c.name||"")}"></td><td><input type="text" id="rdu${i}" maxlength="30" aria-label="Unit of column ${impLetter(i)}" placeholder="${esc(c.foundUnit||"")}" value="${esc(c.unit||"")}"></td></tr>`).join("")}</tbody></table></div>`});
+  if(!r||S.imp!==im) return; const name=r.rdN.trim().slice(0,60);
+  rows.slice(0,60).forEach(({c,i})=>{ ["name","unit"].forEach((k,j)=>{ const v=r[(j?"rdu":"rdn")+i].trim(); if(v) c[k]=v; else delete c[k]; }); });
+  const L=r.rdKP?projReadings():rdLib(), old=L.find(q=>q.name===name), R=readingCheck(Object.assign(R0,{id:old?old.id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,files:r.rdF.trim(),at:Date.now(),by:who()||null})).ok;
+  const L2=L.filter(q=>q!==old).concat([R]); if(r.rdKP) saveProjReadings(L2,`${old?"replaced":"kept"} the import settings "${name}" in the project`); else rdLibSave(L2);
+  impUseReading(R.id); }
+// File › Import settings…: every one kept, its name and files typed in place, kept in the project or the browser, deleted.
+function openReadings(){
+  const ro=S.readOnly||!P(), inp=(a,v,n,ph,l,dis)=>`<td><input type="text" ${a} maxlength="${n}" value="${esc(v)}" placeholder="${ph}" aria-label="${esc(l)}"${dis?" disabled":""}></td>`;
+  const body=()=>{ const pr=projReadings(), lb=rdLib(), L=allReadings().sort((a,b)=>a.name.localeCompare(b.name)); if(!L.length) return `<p class="lab">None kept yet: Save… in the import dialog keeps how a file is read.</p>`;
+    return `<div class="rscroll"><table class="ptab rdorg"><thead><tr><th>Name</th><th class="tipd" title="Files with such names are read this way by themselves: * stands for any letters">Files</th><th>How they are read</th><th>Kept in</th><th></th></tr></thead><tbody>${L.map(q=>{ const a=pr.some(z=>z.id===q.id), b=lb.some(z=>z.id===q.id), t=readingText(q);
+      return `<tr data-rdid="${esc(q.id)}">${inp("data-rdname",q.name,60,"",`Name of ${q.name}`,ro&&a)}${inp("data-rdfiles",q.files,200,"only when chosen",`Files read by ${q.name}`,ro&&a)}<td class="rdt" title="${esc(t)}">${esc(t)}</td><td>${a&&b?"Both":a?"Project":"Browser"}</td><td class="fa">${a&&!b?`<button type="button" class="btn sm ghost" data-rdact="lib">To browser</button>`:""}${b&&!a?`<button type="button" class="btn sm ghost" data-rdact="proj"${ro?" disabled":""}>To project</button>`:""}<button type="button" class="btn sm ghost danger" data-rdact="del"${ro&&a?" disabled":""}>Delete</button></td></tr>`; }).join("")}</tbody></table></div>`; };
+  formDlg({title:"Import settings",ok:"Done",solo:true,wide:true,html:`<div id="rdOrg">${body()}</div>`});
+  const box=$("#rdOrg"); if(!box) return; const redraw=()=>setTimeout(()=>{ if(box.isConnected) box.innerHTML=body(); },0), who2=id=>[projReadings().find(q=>q.id===id),rdLib().find(q=>q.id===id)];
+  box.addEventListener("change",e=>{ const tr=e.target.closest("tr[data-rdid]"); if(!tr) return; const id=tr.dataset.rdid, k=e.target.matches("[data-rdname]")?"name":"files", v=e.target.value.trim(), [a,b]=who2(id), cur=a||b; if(!cur||k==="name"&&!v||cur[k]===v){ redraw(); return; }
+    const up=q=>q.id===id?Object.assign({},q,{[k]:v}):q; if(a) saveProjReadings(projReadings().map(up),k==="name"?`renamed the import settings "${cur.name}" to "${v}"`:`the import settings "${cur.name}" are for ${v||"files chosen"}`); if(b) rdLibSave(rdLib().map(up)); redraw(); });
+  box.addEventListener("click",e=>{ const bt=e.target.closest("[data-rdact]"), tr=bt&&bt.closest("tr[data-rdid]"); if(!tr) return; const id=tr.dataset.rdid, [a,b]=who2(id), act=bt.dataset.rdact;
+    if(act==="lib"&&a) rdLibSave(rdLib().concat([a])); if(act==="proj"&&b) saveProjReadings(projReadings().concat([b]),`added the import settings "${b.name}" to the project`);
+    if(act==="del"){ const was=rdLib(); if(a) saveProjReadings(projReadings().filter(q=>q.id!==id),`deleted the import settings "${a.name}"`); if(b) rdLibSave(was.filter(q=>q.id!==id));
+      toast(`Import settings “${(a||b).name}” deleted`,{action:"Undo",run:()=>{ if(a) undo(); if(b) rdLibSave(was); redraw(); }}); }
+    redraw(); }); }
 /* Files of one layout read alike (the user's report of 15.12: some of a run's files came in with a column of row numbers
    where their siblings had their X). Files with the same delimiter, the same number of columns and the same names (or none)
    and the same header's fields are one instrument's: a file whose numbers show neither decimal mark (DEC_PT, DEC_CM) is read
    with the one its siblings show, when they all show the same one and it reads as many numbers, and the reading most of them
    have (which column is X, which are curves, error bars, data), one with an X first, is every one's, where a file's own
    column holds numbers there. Each file then built as impAuto builds it. */
-function impAutoAll(files){
+function impAutoAll(files,R){
   const nOf=res=>res.cols.reduce((s,c)=>s+c.reduce((t,v)=>t+(v!=null),0),0);
-  const rd=files.map(f=>{ if(!f||f.fail||looksBinary(f.text)) return null; const res=analyzeFile(f.text,{fname:f.name||"file"});
-    return res.jdxFail||!res.rows.length?null:{f,res,use:impUseDefault(res)}; });
+  const rd=files.map(f=>{ if(!f||f.fail||looksBinary(f.text)) return null;
+    // By the settings chosen for them all, one that does not fit refused; else by those kept for files of its name.
+    const k=R?{q:impByReading(f,R)}:R===null?{}:impReadings(f); if(R&&k.q.fail) return {f,fail:`not read as ${R.name}: ${k.q.fail}`}; if(k.q) return {f,res:k.q.res,use:k.q.use,by:k.q};
+    const res=analyzeFile(f.text,{fname:f.name||"file"}); return res.jdxFail||!res.rows.length?null:{f,res,use:impUseDefault(res),unfit:k.unfit}; });
   const key=r=>r.res.mca||r.res.xl||r.res.jdx||r.res.single?null:[r.res.delim,r.res.ncol,r.res.headerRow?r.res.headerRow.map(s=>String(s).trim().toLowerCase()).join("\u0001"):"",(r.res.hdr?r.res.hdr.names:Object.keys(r.res.meta||{})).join("\u0001")].join("\u0002");
-  const groups=new Map(); rd.forEach(r=>{ const k=r&&key(r); if(k==null) return; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(r); });
+  const groups=new Map(); rd.forEach(r=>{ const k=r&&!r.fail&&!r.by&&key(r); if(k==null||k===false) return; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(r); });
   groups.forEach(g=>{ if(g.length<2) return;
     const shows=r=>{ const q=r.res.decProof; return !q?null:q.cm&&!q.pt?",":q.pt&&!q.cm?".":q.pt||q.cm?"?":""; };
     const said=new Set(g.map(shows).filter(v=>v===","||v===".")), dec=said.size===1?[...said][0]:null;
@@ -36136,7 +36267,7 @@ function impAutoAll(files){
     g.forEach(r=>{ if(r.use.join()===best.join()) return; const own=r.use;
       const nu=own.map((u,i)=>u==="text"||u==="skip"||best[i]==="text"||best[i]==="skip"?u:best[i]);
       if(nu.every((u,i)=>u!=="x"||r.res.cols[i].some(v=>v!=null))) r.use=nu; }); });
-  return files.map((f,i)=>impAuto(f,rd[i])); }
+  return files.map((f,i)=>Object.assign(impAuto(f,rd[i]),{from:f})); }
 // A file's folders, from where it was in the folder chosen or dropped ("run4/sampleC/c_01.csv": run4, sampleC).
 const impDirs=path=>String(path||"").split("/").map(s=>s.trim().slice(0,80)).filter(Boolean).slice(0,-1).slice(0,8);
 // One of batchFile's spectra as impAuto gives a file.
@@ -36315,9 +36446,9 @@ async function impPlace(built,plan,o){
    whether the import was made. */
 async function batchImport(items,o){
   o=o||{}; if(S.readOnly||!S.store){ toast("You can view this workspace but not import into it."); return false; }
-  const built=items.map(it=>it.cols||it.fail?it:impFromItem(it)), good=built.filter(b=>!b.fail);
+  const built=items.map(it=>it.cols||it.fail?it:impFromItem(it)), srcs=items.every(it=>it.from)?items.map(it=>it.from):null; let good=built.filter(b=>!b.fail);
   if(!good.length){ toast(`Nothing to import: ${built.map(b=>`${b.fname}, ${b.fail}`).join("; ")}.`); logError(`Nothing imported: ${built.map(b=>`${b.fname}, ${b.fail}`).join("; ")}`,"import"); return false; }
-  const hasData=!!S.pid&&!projBlank(), fields=impFields(built), paths=built.some(b=>!b.fail&&b.path&&b.path.length);
+  const hasData=!!S.pid&&!projBlank(), RL=srcs?allReadings():[]; let fields=impFields(built); const paths=built.some(b=>!b.fail&&b.path&&b.path.length);
   const st={typed:built.map(()=>({})),tick:new Set(),into:"here",arr:impArrStart(built,S.pid)};
   if(st.arr.group==="field"&&!fields.includes(st.arr.field)) st.arr.field=fields[0]||"";
   st.ctx=impCtx();
@@ -36325,7 +36456,7 @@ async function batchImport(items,o){
   const opts=(list,cur)=>list.map(([k,l])=>`<option value="${esc(k)}"${k===cur?" selected":""}>${esc(l)}</option>`).join("");
   const rowHtml=(b,k)=>{ const nm=esc(b.fname);
     if(b.fail) return `<tr class="skip" data-bik="${k}"><td></td><td class="nm" title="${nm}">${nm}</td><td colspan="6">Not imported: ${esc(b.fail)}</td></tr>`;
-    const sm=impSum(b), pts=`${fmtCount(sm.n)} point${sm.n===1?"":"s"}${b.noX?", no X column: against the row number":sm.x0!=null?`, ${fmt(sm.x0,4)} to ${fmt(sm.x1,4)}${sm.xu?" "+sm.xu:""}`:""}`;
+    const sm=impSum(b), pts=`${fmtCount(sm.n)} point${sm.n===1?"":"s"}${b.noX?", no X column: against the row number":sm.x0!=null?`, ${fmt(sm.x0,4)} to ${fmt(sm.x1,4)}${sm.xu?" "+sm.xu:""}`:""}${b.by?`; ${b.by}`:b.unfit?`; not ${b.unfit.name}: ${b.unfit.why}`:""}`;
     const fld=(x,list,max,lab)=>`<td class="bi${x}"><input type="text" id="bi${x}${k}"${list?` list="${list}"`:""} maxlength="${max}" autocomplete="off" aria-label="${lab} for ${nm}"></td>`;
     return `<tr data-bik="${k}"><td><input type="checkbox" id="biT${k}" aria-label="Tick ${nm}"></td><td class="nm" title="${nm}${b.path&&b.path.length?` (in ${esc(b.path.join(" › "))})`:""}">${nm}<span class="bipts">${esc(pts)}</span></td>`
       +(b.ys.length===1?fld("N","",60,"Name of the column"):`<td class="biN"><span class="ro" title="Each column keeps its own name">${b.ys.length} columns</span></td>`)
@@ -36335,7 +36466,7 @@ async function batchImport(items,o){
     const o1=v=>`<option value="${esc(v)}"></option>`;
     return `<datalist id="biDlS">${c.sheets.map(s=>o1(s.name)).join("")}</datalist><datalist id="biDlB">${c.books.map(b=>o1(b.name)).join("")}</datalist><datalist id="biDlF">${[IMP_TOP].concat(c.t.folders.map(f=>fp(f.id))).map(o1).join("")}</datalist>`; };
   const html=`<div class="bidlg">
-    <div class="biarr"><label for="biGroup">Files</label><select id="biGroup">${opts(groups,st.arr.group)}</select>
+    <div class="biarr">${RL.length?`<label for="biRd" class="tipd" title="How the files are read: import settings kept by name, or each as it is found">Read as</label><select id="biRd"><option value="">By their names</option><option value="-">Found automatically</option>${RL.map(q=>`<option value="${esc(q.id)}">${esc(q.name)}</option>`).join("")}</select>`:""}<label for="biGroup">Files</label><select id="biGroup">${opts(groups,st.arr.group)}</select>
       <select id="biField" aria-label="The header field they are grouped by"${st.arr.group==="field"?"":" hidden"}>${fields.map(f=>`<option${f===st.arr.field?" selected":""}>${esc(f)}</option>`).join("")}</select>
       <select id="biAs" aria-label="Each group">${opts(IMP_AS,st.arr.as)}</select>
       ${hasData?`<label for="biInto">Into</label><select id="biInto"><option value="here">“${esc(projName(P()))}”</option><option value="new">A new project</option></select>`:""}
@@ -36364,6 +36495,8 @@ async function batchImport(items,o){
   box.addEventListener("change",e=>{ const id=e.target.id||"";
     if(id==="biTAll"){ built.forEach((b,k)=>{ if(b.fail) return; const c=$("#biT"+k); c.checked=e.target.checked; if(e.target.checked) st.tick.add(k); else st.tick.delete(k); }); sync(); return; }
     const m=/^biT(\d+)$/.exec(id); if(m){ if(e.target.checked) st.tick.add(+m[1]); else st.tick.delete(+m[1]); sync(); return; }
+    if(id==="biRd"){ const v=e.target.value, R=v==="-"?null:RL.find(q=>q.id===v); built.splice(0,built.length,...impAutoAll(srcs,R)); good=built.filter(b=>!b.fail); st.tick.clear(); $("#biTAll").checked=false; fields=impFields(built);
+      if(st.arr.group==="field"&&!fields.includes(st.arr.field)) st.arr.field=fields[0]||""; $("#biField").innerHTML=fields.map(f=>`<option${f===st.arr.field?" selected":""}>${esc(f)}</option>`).join(""); $("#biRows").innerHTML=built.map(rowHtml).join(""); st.ctx=impCtx({intoNew:st.into==="new"}); sync(); return; }
     if(id==="biGroup"){ st.arr.group=e.target.value; if(st.arr.group==="field"&&!st.arr.field) st.arr.field=fields[0]||""; sync(); }
     else if(id==="biField"){ st.arr.field=e.target.value; sync(); }
     else if(id==="biAs"){ st.arr.as=e.target.value; sync(); }
@@ -36447,7 +36580,7 @@ async function autoImport(files,o){
   const built=impAutoAll(files), good=built.filter(b=>!b.fail), bad=built.filter(b=>b.fail).map(b=>`${b.fname}, ${b.fail}`);
   if(!good.length){ toast(`Nothing imported: ${bad.join("; ")}.`); logError(`Nothing imported: ${bad.join("; ")}`,"import"); return null; }
   if(!S.pid){ await createProject(blankProject(good[0].base),null); await new Promise(r=>whenOpen(r)); }
-  if(!P()) return null;
+  if(!P()) return null; const odd=good.filter(b=>b.unfit&&good.some(q=>q.by===b.unfit.name)), oddSay=odd.length?` Not read as ${odd[0].unfit.name}: ${odd.map(b=>`${b.fname} (${b.unfit.why})`).slice(0,3).join(", ")}${odd.length>3?` and ${odd.length-3} more`:""}.`:"", tail=`${bad.length?`. Skipped: ${bad.join("; ")}`:""}.${oddSay}`;
   // Where they go is the plan's (IMPORT_SPEC): the arrangement the project used last, files that came in folders as their
   // folders; dropped on a folder of the Explorer, into its workbook.
   const done=await impPlace(built,impPlan(built,impArrStart(built,S.pid),[],impCtx({folder:o.folder})),{bad,how:"dropped on the window"});
@@ -36458,7 +36591,7 @@ async function autoImport(files,o){
   // plotted: a graph is made when it is asked for (Plot, or a drop on a graph).
   if(!o.gid||!(fresh||graphOf(o.gid))){ renderAll(); sheetForward();
     const nm=ids.length===1?specName(colById(ids[0])):`${ids.length} columns`, nx=good.filter(b=>b.noX).length;
-    toast(`${nm} from ${what} ${ids.length===1?"is":"are"} in the worksheet${nx?`; ${nx===good.length?(nx===1?"the file has":"the files have"):`${nx} of the files have`} no X column, so ${nx===1&&good.length===1?"its":"their"} columns are plotted against their row numbers`:""}${bad.length?`. Skipped: ${bad.join("; ")}`:""}.`,
+    toast(`${nm} from ${what} ${ids.length===1?"is":"are"} in the worksheet${nx?`; ${nx===good.length?(nx===1?"the file has":"the files have"):`${nx} of the files have`} no X column, so ${nx===1&&good.length===1?"its":"their"} columns are plotted against their row numbers`:""}${tail}`,
       {action:"Plot",run:()=>plotCols(ids.filter(k=>colById(k)),{})});
     return {sheets:sks}; }
   const into=fresh?null:o.gid;
@@ -36467,7 +36600,7 @@ async function autoImport(files,o){
   const nm=ids.length===1?specName(colById(ids[0])):`${ids.length} columns`;
   // One spectrum plotted: the Overview says what it is like, as after any import that plots one.
   if(ids.length===1) setTimeout(autoOverview,250);
-  toast(`${nm} from ${what} ${ids.length===1?"is":"are"} plotted in ${graphName(S.gid)}${bad.length?`. Skipped: ${bad.join("; ")}`:""}.`,
+  toast(`${nm} from ${what} ${ids.length===1?"is":"are"} plotted in ${graphName(S.gid)}${tail}`,
     good.length===1&&!bad.length?{action:"Read it differently",run:()=>{ undo(); openImport(good[0].text,good[0].fname,good[0]); }}:{action:"Undo",run:undo});
   return {sheets:sks,gid:S.gid};
 }
@@ -36730,6 +36863,7 @@ function projCheck(p){ p=p||P(); const out=[]; if(!p) return out; const bad=s=>{
   const keys=xKeysOf(p); Object.keys(t.at||{}).forEach(k=>{ if(k==="ws") return; if(!fids.has(t.at[k])) bad(`${k} is filed in a folder not there`); if(!keys.has(k)) bad(`${k} is filed but not in the project`); });
   if(p.labels!=null){ if(typeof p.labels!=="object"||Array.isArray(p.labels)) bad("the colour labels do not read"); else { const lk=labKeys(p); Object.keys(p.labels).forEach(k=>{ if(!lk.has(k)) bad(`a colour label on ${k}, which is not in the project`); if(!LAB_OK.has(p.labels[k])) bad(`a colour label that is no colour: ${p.labels[k]}`); }); } }
   if(p===P()){ const nm=new Map(); cols.forEach(c=>{ if(c&&c.role==="y"&&c.name){ const n=specName(c); if(nm.has(n)) bad(`two columns are both shown as ${n}`); nm.set(n,1); } }); }
+  if(p.readings!=null){ if(!Array.isArray(p.readings)) bad("the import settings are not a list"); else { const ri=new Set(); p.readings.forEach(q=>{ const c=readingCheck(q); if(c.fail) bad(c.fail); else if(ri.has(q.id)) bad(`two import settings have the id ${q.id}`); ri.add(q&&q.id); }); } }
   // Templates (7.7): each readable, ids and names once, one default for a kind.
   if(p.templates!=null){ if(!Array.isArray(p.templates)) bad("the templates are not a list"); else { const ti=new Set(), tn=new Set(), td=new Set();
     p.templates.forEach(t=>{ if(!tplOk(t)){ bad("a template that does not read"); return; } if(ti.has(t.id)) bad(`two templates have the id ${t.id}`); ti.add(t.id); if(tn.has(t.name)) bad(`two templates are called ${t.name}`); tn.add(t.name);
@@ -38305,7 +38439,7 @@ function openFnOrganizer(){
           +`<td><input type="text" data-fncat maxlength="40" list="fnOrgCats" value="${esc(f.cat||"")}" placeholder="none" aria-label="Category of ${esc(f.name||"the function")}"${ro&&q.proj?" disabled":""}></td>`
           +`<td class="fe" title="${esc(f.expr||"")}">${esc(f.expr||"")}</td><td>${q.proj&&q.lib?"Both":q.proj?"Project":"Browser"}</td>`
           +`<td class="fa"><button type="button" class="btn sm" data-fnact="edit"${ro?" disabled":""}>Edit…</button>${q.proj&&!q.lib?`<button type="button" class="btn sm ghost" data-fnact="tolib" title="Keep it in this browser too, for every project opened here">To browser</button>`:""}${q.lib&&!q.proj?`<button type="button" class="btn sm ghost" data-fnact="toproj"${ro?" disabled":""} title="Add it to this project, so the project carries it">To project</button>`:""}<button type="button" class="btn sm ghost danger" data-fnact="del"${ro&&q.proj?" disabled":""}>Delete</button></td></tr>`; }).join("")).join("")+`</tbody></table></div>`; };
-  formDlg({title:"Your functions",ok:"Done",wide:true,html:`<div id="fnOrg">${body()}</div>`});
+  formDlg({title:"Your functions",ok:"Done",solo:true,wide:true,html:`<div id="fnOrg">${body()}</div>`});
   const box=$("#fnOrg"); if(!box) return; const redraw=()=>{ if(box.isConnected) box.innerHTML=body(); };
   // Each change made where the function lives: the project's (one undo entry) and the library's.
   const change=(id,patch,what)=>{ const P0=P(), a=(P0.userFns||[]).find(f=>f.id===id), b=libFns().find(f=>f.id===id), cur=a||b;
@@ -39758,6 +39892,7 @@ function normalize(p){ if(!p) return; const was=p.v||1;
   if(p.series&&typeof p.series!=="object") p.series=null;
   if(p.trends!=null) p.trends=Array.isArray(p.trends)?p.trends.filter(t=>t&&t.id&&Array.isArray(t.ys)):null;
   if(p.formats!=null) p.formats=Array.isArray(p.formats)?p.formats.filter(f=>f&&f.id&&f.name&&f.fmt&&typeof f.fmt==="object"):null;
+  if(p.readings!=null){ const ids=new Set(), L=(Array.isArray(p.readings)?p.readings:[]).map(q=>readingCheck(q).ok).filter(q=>q&&q.id&&!ids.has(q.id)&&ids.add(q.id)); p.readings=L.length?L:null; }
   // Templates from storage: those that read, each id and name once, one default a kind (what projCheck asks).
   if(p.templates!=null){ const ids=new Set(), nms=new Set(), defs=new Set(), ok=[];
     (Array.isArray(p.templates)?p.templates:[]).forEach(t=>{ if(!tplOk(t)||ids.has(t.id)) return; ids.add(t.id); let q=t, n=String(t.name).slice(0,60), k=2; while(nms.has(n)) n=`${String(t.name).slice(0,54)} (${k++})`; nms.add(n); if(n!==t.name) q=Object.assign({},q,{name:n});
@@ -43144,6 +43279,7 @@ const CMDK_SAY={
   "Report (.html)":["report","summary","html","print"],
   "Copy results":["copy table","copy parameters"],
   "Import":["import data","open file","load data","read file","csv","import excel","import csv","ascii","txt","open data","dat"],
+  "Import settings":["import filter","file format","import template","file settings","delimiter"],
   "Import folder":["import a folder","batch import","multiple files","many files"],
   "Import from project":["copy from another project","merge projects","append project"],
   "Open project":["open project file","load project"],
@@ -43501,6 +43637,7 @@ function formDlg(o){
   return new Promise(res=>{
     const m=$("#formModal"); $("#formTitle").textContent=o.title; $("#formBody").innerHTML=o.html; m.querySelector(".sheet").classList.toggle("wide",!!o.wide);
     m.classList.toggle("see",!!o.clear); { const st=m.querySelector(".sheet").style; st.position=st.left=st.top=st.margin=st.width=""; }
+    $("#formCancel").hidden=!!o.solo;   // a list whose changes are made at once has nothing to cancel
     const ok=$("#formOk"); ok.textContent=o.ok||"OK"; ok.className="btn "+(o.danger?"danger":"primary");
     const collect=()=>{ const r={}; m.querySelectorAll("#formBody input,#formBody select,#formBody textarea").forEach(el=>{ if(el.id) r[el.id]=el.type==="checkbox"||el.type==="radio"?el.checked:el.value; }); return r; };
     const check=()=>{ ok.disabled=!!(o.valid&&!o.valid(collect())); };
@@ -43695,15 +43832,20 @@ ${DL([["Open","One click or "+K("Enter")+": a graph comes onto the desk (a hidde
 <h2 id="many">Several at once</h2>
 <p>${K("Ctrl")}+click adds an item to the selection or takes it out, ${K("Shift")}+click (or ${K("Shift")}+${K("↑")} ${K("↓")}) selects a run, ${K("Ctrl","A")} everything, ${K("Esc")} goes back to one. Right-click the selection for one menu: open or close the graphs, show them side by side, combine them into one graph, make them the panels of a figure, export them as one picture; plot their columns together, or <em>Process their columns</em>, which opens a step set up on the first with <em>Apply to: the ones chosen</em>, so it goes on every column the sheets and graphs hold; move everything to a folder; delete everything (asked once when sheets hold values). Each is one Undo; a dragged selection moves together.</p>
 <p>The folder selected, or the folder of the item selected, is the <strong>active folder</strong>: sheets (the worksheet's <strong>+</strong> too), graphs, trend graphs, matrix books and files made while the tree is beside the documents (or folded for want of room) go into it, as Origin puts new windows in the active folder; a folder's right-click has <em>New sheet here</em> and <em>Import files here…</em>. What is made goes there and nothing else moves: a file added to a sheet in another folder leaves that sheet where it is. ${K("↑")} ${K("↓")} move, ${K("→")} opens and ${K("←")} closes or goes up a level. Folders are kept with the project, so a colleague who opens it sees them, and every change to them is one Undo.</p>`},
-{id:"import", g:"Basics", t:"Importing data", kw:"import open file csv tsv txt dat qudi confocal delimiter decimal comma header metadata paste drop wizard add replace many several files batch folder subfolders directory group by name header field arrangement columns role use as data not a spectrum leave out plot not yet worksheet only pairs excel xlsx xlsm workbook spreadsheet sheets frozen html table web page",
+{id:"import", g:"Basics", t:"Importing data", kw:"import open file csv tsv txt dat qudi confocal delimiter decimal comma header metadata paste drop wizard add replace many several files batch folder subfolders directory group by name header field arrangement columns role use as data not a spectrum leave out plot not yet worksheet only pairs excel xlsx xlsm workbook spreadsheet sheets frozen html table web page import settings import filter file format template encoding characters header fields dates",
  lead:"Text exports from almost any instrument work. Drop a file on the window and it is read and plotted at once; use Import to see how it is read and choose what each column becomes, and nothing is plotted until you ask.",
  body:`<h2>Three ways in</h2>
 ${DL([["Drop files","Drop one file or many anywhere on the window. A project file (<em>.kurve</em>) opens as a new project ("+DA("projects#files","project files")+"); any other file is read with the automatic choices: dropped on a graph, it is plotted there; anywhere else, it goes into the worksheet, several files as the project's last import of many arranged them ("+DA("import#many","Many files at once")+"), a folder with its subfolders as its folders. Dropped on a folder of the "+DA("explorer","Project Explorer")+", it goes into that folder's workbook. The message that follows has <em>Read it differently</em>, which undoes it and opens the dialog."],["Import","<em>Import</em> on the toolbar, "+MP("File › Import…")+", or "+K("Ctrl","O")+": the dialog shows how the file is read, every choice can be changed, and the columns go into the worksheet. Nothing is plotted: select columns and press Plot when you are ready."],["Text","A column of names or notes, and words among numbers (<code>n/a</code>, <code>&lt;0.01</code>), come in as text: see "+DA("sheet#text","text in the worksheet")+". The dialog's <em>Use</em> list has <em>Text (kept as written)</em> for a column whose numbers are names, as IDs like <code>007</code> are."],["Paste","Copy columns from a spreadsheet and paste them into a worksheet cell. Pasted into an empty sheet, they are read as an import reads them: with no X-like column every one is a Y, and the sheet's empty X column moves after them."]])}
 <h2 id="drop">Dropping files</h2>
 <p>While a file is dragged over the window, the outline shows where it would go and a message says what would happen: <em>Drop to plot in Graph 2</em>, or <em>Drop to import into “2024” and plot</em> over a folder. A project with no data takes the file's name and header; beside other data, each file's columns are named after the file and go on a sheet of their own, and columns measured on the same X on one sheet share a column. One Undo takes the whole drop back. A binary instrument file is refused with the reason.</p>
 <h2>What is detected</h2>
-${DL([["Delimiter and decimal mark","Decided together: <code>1,5;2,5</code> only makes sense as semicolons with decimal commas."],["Where the data start","The longest run of consistent numeric lines, so an instrument's preamble and a trailing footer are found, not fought."],["Names and units","From the line above the numbers, such as <code>Raman shift (cm-1)</code>. A line of units under a line of names (<code>Time;Sample A</code> over <code>h;OD600</code>) fills the Units row: each name takes its unit."],["What each column is","Guessed from names and values. X is the first column that rises or falls steadily, else the first named as an axis (a time, a wavelength, a concentration); with neither, as for groups of measurements side by side, every column is a Y against its row number. A name with <em>err</em> or <em>sd</em> makes error bars. Change any of them in the <em>Columns</em> list."],["Metadata","Lines such as <code>Laser: 532 nm</code> in the header are kept with the project and printed in the report."],["Dates and times","A column of dates or times (<code>2024-03-01 12:00</code>, <code>12:05:30</code>) is read as seconds, shown in the worksheet as dates and times, and numbers its axis that way. "+DA("scales#dates","Dates and times")]])}
+${DL([["Delimiter and decimal mark","Decided together: <code>1,5;2,5</code> only makes sense as semicolons with decimal commas."],["Where the data start","The longest run of consistent numeric lines, so an instrument's preamble and a trailing footer are found, not fought."],["Names and units","From the line above the numbers, such as <code>Raman shift (cm-1)</code>. A line of units under a line of names (<code>Time;Sample A</code> over <code>h;OD600</code>) fills the Units row: each name takes its unit."],["What each column is","Guessed from names and values. X is the first column that rises or falls steadily, else the first named as an axis (a time, a wavelength, a concentration); with neither, as for groups of measurements side by side, every column is a Y against its row number. A name with <em>err</em> or <em>sd</em> makes error bars. Change any of them in the <em>Columns</em> list."],["Header fields","Every other line that names a value, before the data and after them (<code>Laser: 532 nm</code>, <code>Exposure;10</code>, sections such as <em>Laser › Power</em>), in any script. "+DA("import#header","The header")],["Characters","How the file writes °, µ, ² or ä, found from its bytes; the <em>Characters</em> list changes it when they look wrong."],["Dates and times","A column of dates or times (<code>2024-03-01 12:00</code>, <code>08.12.2026 10:37</code>, <code>8-Dec-26</code>, <code>12:05:30</code>) is read as seconds, shown in the worksheet as dates and times, and numbers its axis that way. Of <code>12/08/2026</code> the day is the part that goes past 12 somewhere in the file; when none does, the day is taken first, the dialog says so and <em>Month first</em> turns it round. "+DA("scales#dates","Dates and times")]])}
 <p>The dialog shows the file with the data lines highlighted, the choices beside it, and a preview of the curve. Every choice can be overridden.</p>
+<h2 id="header">The header</h2>
+<p>The fields of the header are kept with the file's Y columns, listed in the dialog, in each column's Original data box in the History and, when switched on, as rows over the worksheet (${DA("sheet","the worksheet")}); they are printed in the report. What belongs to one column stays with that column: a row of concentrations over a table, a log of each sample. A field that differs between columns can be what a series runs over: a number with its unit, or the time each file was measured, in any of the ways instruments write one.</p>
+<h2 id="settings">Files read the same way every time</h2>
+<p>Once a file is read as it should be, <em>Save…</em> beside <em>Read as</em> in the dialog keeps how, by a name: its delimiter, decimal mark and characters, where the data start, what each column becomes, and a name and unit for columns the file does not name.</p>
+${DL([["Files","Files with such names are read this way by themselves: <code>*.asc</code> is every file that ends so, <code>NV*_BG.txt; ref?.txt</code> two patterns (<code>*</code> any letters, <code>?</code> one). Left empty, the settings are used only when chosen."],["A file that does not fit","It is said by name and reason (<em>Nr4.asc: 3 columns, not 2</em>). Used by themselves, the settings leave such a file to be read as it is found; chosen for many files at once, they leave it out."],["Columns by their names","When the file names the columns the settings plot, they are found by name, wherever they stand; other columns are kept as data."],["Where they are kept","In this browser, for every project, or in the project, for whoever opens it. "+MP("File › Import settings…")+" lists them all: rename one, change its files, copy it to the project or the browser, delete it."]])}
 <h2 id="columns">Columns</h2>
 <p>Every column of the file has a row in the <em>Columns</em> list, with its name, its values and what it becomes (<em>Use as</em>):</p>
 ${DL([["X","An axis. Each column is plotted against the nearest X to its left, so a file of X,Y,X,Y pairs gives each Y its own X."],["Y","A column to plot, with its own processing. Click a column's name to see it in the preview."],["Y error","Error bars of the column before it (or after, when none is before)."],["Other data (not plotted)","Kept in the worksheet for formulas (a dark current, a reference, a temperature) and not plotted. Plotting it later makes it a Y column. "+DA("formulas","Column formulas")],["Leave out","Not imported."]])}
@@ -48761,7 +48903,8 @@ function menuItems0(which){
     {label:"Save project…", kbd:"Ctrl+S", title:p&&p.file?`The project as a .kurve file (last saved as ${p.file.name})`:"The project as a .kurve file, to keep, send or open on another computer", run:()=>saveProjectFile(false), enabled:!!p},
     {label:"Save a copy…", kbd:"Ctrl+Shift+S", title:"The project as another .kurve file", run:()=>saveProjectFile(true), enabled:!!p}];
     const imp=[{label:"Import…", kbd:"Ctrl+O", title:"Text, CSV, Excel, qudi's scans and the files instruments write", run:pickFile, enabled:can},
-    {label:"Import folder…", title:"Every file of a folder and its subfolders, each folder of it a folder of the project with a workbook, a sheet a file", run:pickFolder, enabled:can}];
+    {label:"Import folder…", title:"Every file of a folder and its subfolders, each folder of it a folder of the project with a workbook, a sheet a file", run:pickFolder, enabled:can},
+    {label:"Import settings…", title:"How files are read, kept by name: the files each is for, renamed, copied, deleted", run:openReadings, enabled:can}];
     const pref={label:"Preferences…", kbd:"Ctrl+,", title:"History, appearance, animations", run:()=>openPrefs()};
     if(sw) return [{label:"New project", run:newProject, enabled:can}].concat(mxMenuItems(sw,"file").slice(0,2),"-",imp,"-",proj,mxMenuItems(sw,"file").slice(2,3),"-",mxMenuItems(sw,"file").slice(3),pref);
     return [

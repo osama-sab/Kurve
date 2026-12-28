@@ -3454,3 +3454,18 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **How far past, in the noise.** *3 times the noise* means the same on every scan; *2000 c/s* does not. The unit is one list away for whoever thinks in it.
 - **Specks are left out and counted.** *11 areas; 8 smaller left out* says what was done; 11 alone would hide it, 19 would mislead.
 - **A way over where one gets stuck.** *Local…* stands among the one level's buttons, as that is where one finds that a single level will not do.
+
+### 2026-12-28: files read as instruments write them, and the same way every time (FILES_SPEC F.1 to F.4)
+
+- **What a file says is kept, and what is not read is said.** A header lost in silence is found missing a year later, when the laser's power is asked for. The dialog
+  counts the fields and names what it left out: *6 lines of numbers outside the table were not read*.
+- **A column's own things stay with it.** A log of each sample under a table belongs to that sample's curve, not to the file; what all the logs say alike is the file's.
+- **Sure or said.** 12/08/2026 is August to one lab and December to another. Where anything in the file tells, it decides; where nothing does, the dialog says which way it was
+  read, with a button for the other. A guess that is not said is a wrong axis nobody looks for.
+- **Settings that find their own files.** A name for a reading is of little use if it has to be picked for each file. Kept with *\*.asc*, it is used by the next one with
+  nothing pressed. *Read as* shows which, and *changed* as soon as anything differs.
+- **Refused with the reason.** *3 columns, not 2* says what to look at. Used by themselves the settings give way and say so, since a file that comes in another way is better
+  than none; chosen for a run they leave the odd one out, since there somebody has decided.
+- **Names for what has none.** A camera writes two columns of numbers. Asked once, where the settings are saved, *Wavelength (nm)* and *Counts* are on every graph after.
+- **One list with everything kept** (*File › Import settings…*): typed in place, no second dialog. Its changes are made at once, so it has *Done* and no *Cancel*, as *Your functions*
+  now too.

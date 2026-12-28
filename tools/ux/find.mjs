@@ -72,6 +72,8 @@ pivot table | Pivot table
 transpose | Transpose
 import excel | Import data, Import
 import folder | Import a folder, Import folder
+import filter | Import settings
+file format | Import settings
 wavelet | Wavelet transform, Wavelet denoising, Continuous wavelet transform, Continuous transform, Discrete transform, Denoise
 add text | Text, Text (click the graph)
 vertical line | Vertical line

@@ -19,8 +19,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. Every emitter in one table, with their averages, done 24.12. Two objectives compared, the averaged spot, asymmetry along the axis, projections and encircled energy, maps across the field and brightness against the laser's power, done 25.12: every part planned is done.
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
   project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
-  check, the Explorer's place a preference. D.13, the loop, designed; it is built as the Origin plan's wave 8, after files
-  are read as instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
+  check, the Explorer's place a preference. D.13, the loop, is next: files are read as instruments write them
+  since 28.12 ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (with D.13), [9 more files](ux/spec/FILES_SPEC.md) (its first part before D.13),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
@@ -40,15 +40,16 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
   (decision 8), and the order of the four chosen (decision 6).
-- **Files as instruments write them** ([Read](ux/spec/FILES_SPEC.md#2-decisions-proposed-1212)): the seven decisions and
-  five slices, proposed; and your instruments' files for the corpus, kept out of GitHub
+- **Files as instruments write them** ([Read](ux/spec/FILES_SPEC.md#2-decisions-proposed-1212-1-and-2-made-precise-2812)): your instruments' files for the tests, kept out of GitHub
   ([Read](ux/spec/FILES_SPEC.md#4-what-is-asked-of-the-user)).
 
 ## Changes, newest first
 
 ### 28.12
 
-- **Reading files' headers, worked out on real files** (your *Files, then the loop*). About 90 files published with papers were read as Kurve reads them: most tables came in right, but almost no header did, a Cary spectrophotometer's curves lost their samples' names, and one X-ray file was read as 40 lines of its header. The first slice is made precise from what they show. [Read](ux/spec/FILES_SPEC.md#1-real)
+- **Files read the same way every time, done** (F.4). Once a file is read as it should be, *Save…* in the import dialog keeps how, by a name and for files such as *\*.asc*: the next ones are read so by themselves, with names and units for columns the file does not name. One that does not fit is said, with the reason. *File › Import settings…* lists them all. [Read](ux/spec/FILES_SPEC.md#3-slices-in-order)
+- **Files' headers, characters and dates, done** (F.1 to F.3). Every field is kept, before the data and after them; °, µ and ² come out right whatever wrote them; a date is understood in the ways instruments write one, and said where it could be read two ways. Tested on 18 real files published by others, now part of the tests. [Read](ux/spec/FILES_SPEC.md#3-slices-in-order)
+- **Reading files' headers, worked out on real files** (your *Files, then the loop*). About 90 files published with papers were read as Kurve reads them: most tables came in right, but almost no header did, a Cary spectrophotometer's curves lost their samples' names, and one X-ray file was read as 40 lines of its header. The first slice is made precise from what they show. [Read](ux/spec/FILES_SPEC.md#1-real) · [Diff](https://github.com/osama-sab/Kurve/commit/e38aca1)
 
 ### 27.12
 

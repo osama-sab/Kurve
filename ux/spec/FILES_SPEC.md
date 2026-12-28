@@ -75,7 +75,8 @@ them. Most tables without a header came in right. Of those with one, almost none
 3. **A value is kept as written and read once, one way, for everyone** (`fieldValue(text, dec)`): a number when the whole value
    reads as one by the file's own decimal mark (`toNumber`), with a unit after it kept apart (*1,09 s*: 1.09 and *s*); a date
    and time in the forms instruments write (ISO; *Tue Dec 8 10:37:21.408 2026*; *08.12.2026 10:37*, dots meaning day first;
-   *12/08/2026*, slashes, only when the day is past 12 or the file says its order, else left as text and said); else text. The
+   *12/08/2026*, slashes, by the part that goes past 12 anywhere in the file or its siblings, else with AM or PM the month first, else the day first, and
+   said, changed by one press: made precise 28.12, as text would have left a logger's column unplottable); else text. The
    series variable (`metaParse`), the worksheet's header rows (`wsMetaVal`), Plot setup's Group by a field and the loop's
    fields all read it, so a value never means one thing in one place and another elsewhere.
 4. **The text's encoding is found, not assumed**: a byte-order mark; UTF-16 without one (a NUL in every second byte of the
@@ -85,6 +86,11 @@ them. Most tables without a header came in right. Of those with one, almost none
    find it, each column's use, names and units, the encoding, the X), saved by name in the project or the browser, and used
    again by the dialog, a drop and a loop. A file that does not read the same way is refused by name and reason (*Nr4.asc has
    3 columns; the reading expects 2*), never read another way in silence.
+   Made precise 28.12: called *import settings* in the app; kept with the names of the files they are for (`*.asc`), so that the next ones are read so with
+   nothing pressed, in place of a folder's own; a file that does not fit is then read as it is found, and that is said (its row, the dialog, the message of a
+   drop), and left out by name and reason when the settings were chosen for them all; columns found by their names when the file has them, wherever they
+   stand; a name and a unit given to columns the file leaves without; written in plain words (`"delimiter": "tab"`), so that a loop, a person or an assistant
+   can write them, and what is wrong is said with what it can be.
 6. **Instruments' own files, as people ask for them, each with the maker's own export beside it**: a native file is read only
    when the same acquisition exported as text by the maker's software gives the same numbers and fields. Andor's `.sif` first
    (the user's camera).
@@ -95,16 +101,16 @@ them. Most tables without a header came in right. Of those with one, almost none
 
 ## 3. Slices, in order
 
-- **F.1 Headers read whole** (decisions 1 and 2): after the data too, any letters, sections, the line before the data, no silent
+- **F.1 Headers read whole**, *done 28.12* (decisions 1 and 2): after the data too, any letters, sections, the line before the data, no silent
   limit. The probe's ten cases become `parser-test.mjs`'s, with the user's Andor file in `private/`.
-- **F.2 Encodings** (decision 4): `readAny0` reads text files as bytes and decodes them (`decodeText(u)`: `{text, enc}`); the
+- **F.2 Encodings**, *done 28.12* (decision 4; Shift-JIS, GB 18030 and Cyrillic told apart too, on some 250 real files): `readAny0` reads text files as bytes and decodes them (`decodeText(u)`: `{text, enc}`); the
   dialog's findings say the encoding, and a list changes it.
-- **F.3 Values understood** (decision 3): `fieldValue`, and every reader of a field through it; a date's order said where it is
+- **F.3 Values understood**, *done 28.12* (decision 3; 260 dates in 34 written forms against Python's own): `fieldValue`, and every reader of a field through it; a date's order said where it is
   not sure. A decimal mark for each column of the data, done 15.12 ([the columns](#1-columns)); the header's values to follow.
-- **F.4 A reading kept** (decision 5): *Save this reading…* in the dialog, the readings in File › Import's submenu, a drop on a
-  folder using the folder's, refusals in words. D.13's loop holds one.
+- **F.4 A reading kept**, *done 28.12* (decision 5): *Read as* and *Save…* in the dialog, *Read as* for many files at once, *File › Import settings…*,
+  used by themselves for files of the names they are kept for, refusals in words. D.13's loop holds one.
 - **F.5 Files whose counts are written in a run**, X from a start and a step in the header (Rigaku `.asc`, Bruker `.uxd`), as the
-  same measurement's `.ras` or `.xy` checks them; until then they come in as columns, and the finding says so.
+  same measurement's `.ras` or `.xy` checks them; until then they come in as columns of counts.
 - **F.6 Andor SIF** (decision 6), with pairs of `.sif` and `.asc` from the user's camera; then others asked for (Renishaw WDF,
   WITec, Horiba's own, Ocean's `.ProcSpec`, Avantes `.raw8`), each when its files arrive.
 - **9.1 to 9.5**, as PARITY_SPEC lists them: MATLAB, NetCDF classic, HDF5 (a subset), JSON and HTML tables, the digitiser.

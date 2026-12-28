@@ -2,7 +2,7 @@
    The app has no build step, so this pulls the parser block straight out of
    the HTML between the ==PARSER:START==/==PARSER:END== markers and runs it.
    Usage: node tools/parser-test.mjs [path/to/kurve.html]                   */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import zlib from "node:zlib";
@@ -13,7 +13,7 @@ const m = html.match(/==PARSER:START==[\s\S]*?\*\/([\s\S]*?)\/\* ==PARSER:END==/
 if (!m) { console.error("Could not find the parser block in kurve.html"); process.exit(1); }
 
 // checkColumns formats numbers with the app's fmt(); a plain stub is enough here.
-const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,guessUnit,decodeText,fieldValue,dateOrder,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
+const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {readingCheck,readingOf,readingRead,globOk,analyzeFile,guessUnit,decodeText,fieldValue,dateOrder,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
 const P = new Function(src)();
 
 let pass = 0, fail = 0;
@@ -766,6 +766,34 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
     const c = P.analyzeFile("t,V\n" + R(i => `12/08/2026 10:${z(i)},${i}`)), d = P.analyzeFile("t,V\n" + R(i => `12/08/2026 10:${z(i)},${i}`), { order: "mdy" });
     check("…12/08/2026 on every line: the day first, said not to be sure, the month when chosen", c.dates[0].amb && c.cols[0][0] === Date.UTC(2026, 7, 12, 10) / 1000 && d.cols[0][0] === Date.UTC(2026, 11, 8, 10) / 1000, JSON.stringify([c.dates, d.dates]));
     const e = P.analyzeFile("Sample,Mass\n" + R(i => `Probe ${i} May,${i}`)); check("…names with a month's word in them stay names", e.tkind[0] === null && e.txt[0][0] === "Probe 0 May", JSON.stringify(e.tkind)); }
+  // Import settings kept by name (F.4): a file read, its settings kept, and other files read by them or refused in words.
+  { const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("\n"), keep = (res, use, o = {}) => P.readingCheck(JSON.parse(JSON.stringify(Object.assign(P.readingOf(Object.assign({ res, use, opt: {}, fixes: {} }, o)), { name: "T", files: "*.asc", id: "r1" })))).ok;
+    const andor = (dx, dec) => row(30, i => `${(637.1 + i / 4 + dx).toFixed(2).replace(".", dec)}\t${1000 + i}`) + "\n\nExposure Time (secs):\t1.09\n";
+    const a = P.analyzeFile(andor(0, ".")), R = keep(a, ["x", "y"]); R.columns[0].name = "Wavelength"; R.columns[0].unit = "nm"; R.columns[1].name = "Counts";
+    check("settings kept: tab, each file's own decimal mark, X and Y, a pattern", R.delimiter === "tab" && R.decimal === "auto" && R.seen === "point" && R.columns.map(c => c.use).join() === "x,y" && R.firstLine === null, JSON.stringify(R));
+    const b = P.readingRead(andor(5, ","), "Nr4.asc", R);
+    check("…another file, with decimal commas: read by them, its columns named", !b.fail && b.res.cols[0][1] === 642.35 && b.res.headerRow.join("|") === "Wavelength (nm)|Counts" && b.use.join() === "x,y" && b.res.meta["Exposure Time (secs)"] === "1.09", JSON.stringify([b.fail, b.res && b.res.headerRow]));
+    const why = t => P.readingRead(t, "x.asc", R).fail;
+    check("…three columns refused", why(row(30, i => `${i}.5\t${i}\t${i * 2}`)) === "3 columns, not 2", why(row(30, i => `${i}.5\t${i}\t${i * 2}`)));
+    check("…another delimiter refused", why(row(30, i => `${i}.5;${i}`)) === "its columns are set apart by a semicolon, not a tab", why(row(30, i => `${i}.5;${i}`)));
+    check("…no numbers refused", why("only words here\nand here\n") === "no rows of numbers in it", why("only words here\nand here\n"));
+    const n = P.analyzeFile("Wavelength (nm),Dark,Signal,Err\n" + row(30, i => `${400 + i},${i % 3},${i * i},1`)), N = keep(n, ["x", "skip", "y", "e"]);
+    const m = P.readingRead("Time (s),Signal,Err,Wavelength (nm),Dark,Temperature (K)\n" + row(30, i => `${i},${i * 2},1,${500 + i},0,300`), "m.csv", N);
+    check("columns moved and added are found by their names, the unknown kept as data and said", !m.fail && m.use.join() === "data,y,e,x,skip,data" && m.note === "2 columns the settings do not name are kept as data", JSON.stringify([m.fail, m.use, m.note]));
+    const c2 = P.readingRead("Time (s),Dark,Signal,Err\n" + row(30, i => `${i},0,${i},1`), "t.csv", N), c3 = P.readingRead("Wavelength (um),Dark,Signal,Err\n" + row(30, i => `${i / 100},0,${i},1`), "u.csv", N), c4 = P.readingRead("Wavelength (nm),Dark,Sample 7,Err\n" + row(30, i => `${i},0,${i},1`), "s.csv", N);
+    check("another X or X in another unit refused; a curve named after another sample taken", c2.fail === "column A is Time (s), not Wavelength (nm)" && c3.fail === "X is in um, not nm" && !c4.fail && c4.res.headerRow[2] === "Sample 7", JSON.stringify([c2.fail, c3.fail, c4.fail]));
+    const T = Object.assign({}, R, { firstLine: 3, columns: [{ use: "x" }, { use: "y" }] }), t1 = P.readingRead(andor(0, "."), "a.asc", T), t2 = P.readingRead("a\nb\nc d\n" + andor(0, "."), "a.asc", T);
+    check("a first line that was typed: kept to, and refused where no numbers are", !t1.fail && t1.res.rows.length === 28 && t2.fail === "line 3, where its data should start, holds no numbers", JSON.stringify([t1.fail, t1.res && t1.res.rows.length, t2.fail]));
+    const h = P.analyzeFile(row(20, i => `${i};${i},125`)), H = keep(h, ["x", "y"]), h2 = P.readingRead(row(20, i => `${i};${i + 1},50${i % 10}`), "h.txt", keep(P.analyzeFile(row(20, i => `${i};${i},5`)), ["x", "y"]));
+    check("a mark that could be either is read as the settings' first file showed it", !h2.fail && h2.res.cols[1][0] === 1.5, JSON.stringify([h2.fail, h2.res && h2.res.cols[1].slice(0, 2)]));
+    const bad = o => (P.readingCheck(o).fail || "").slice(0, 200), base = { columns: [{ use: "x" }, { use: "y" }] };
+    check("settings written by hand: what is wrong is said with what it can be", !P.readingCheck(base).fail && /“delimiter” is "tabs"; it can be auto, tab, semicolon, comma, pipe or spaces/.test(bad({ ...base, delimiter: "tabs" })) && /column 2 is used as "z"/.test(bad({ columns: [{ use: "x" }, { use: "z" }] })) && /names? no columns/.test(bad({})) && /“firstLine” is 0/.test(bad({ ...base, firstLine: 0 })) && /“steps” is \["fft"\]/.test(bad({ ...base, steps: ["fft"] })) && bad(null) && bad([]) && bad({ columns: [null] }), JSON.stringify([bad({ ...base, delimiter: "tabs" }), bad({})]));
+    check("patterns of names: * and ?, several, capitals alike, brackets as they are", P.globOk("*.asc", "NV_1.ASC") && P.globOk("Nr*_BG.asc; x?.txt", "x7.txt") && !P.globOk("x?.txt", "x77.txt") && P.globOk("a (1).*", "a (1).dat") && !P.globOk("*.asc", "a.asc.txt") && !P.globOk("", "a") && P.globOk("Nr*", "Nr1_BG.asc"));
+    // Every instrument's file of the corpus by its own settings: the same reading again.
+    const F = JSON.parse(readFileSync(join(here, "ref", "fixtures", "files.json"), "utf8")).cases, off = [];
+    for (const c of F) { const p = join(here, "ref", "files", c.file); if (!existsSync(p)) continue; const text = P.decodeText(new Uint8Array(readFileSync(p))).text, r = P.analyzeFile(text, { fname: c.file }), use = r.cols.map((v, i) => !v.some(q => q != null) ? "skip" : r.roles[i] === "x" ? "x" : r.roles[i] === "e" ? "e" : "y"), k = keep(r, use); if (!k) { off.push(c.file + ": not kept"); continue; }
+      const q = P.readingRead(text, c.file, k); if (q.fail || q.use.join() !== use.join() || JSON.stringify(q.res.cols) !== JSON.stringify(r.cols)) off.push(`${c.file}: ${q.fail || q.use.join()}`); }
+    check(`the ${F.length} instruments' files each read again by their own settings, alike`, !off.length, off.slice(0, 6).join("; ")); }
   { const t = "a: 1\n__proto__: 2\nconstructor: 3\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), r = P.analyzeFile(t); check("a header's names that are JavaScript's own (__proto__, constructor) are fields like any", r.meta.proto === "2" && r.meta.constructor === "3" && Object.keys(r.meta).length === 3, JSON.stringify(r.meta)); }
   { const t = Array.from({ length: 2500 }, (_, i) => `Field ${i}: ${i}`).join("\n") + "\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), t0 = Date.now(), r = P.analyzeFile(t); check("2500 fields: 2000 kept, and 500 counted as left out", Object.keys(r.meta).length === 2000 && r.hdr.dropped === 500 && Date.now() - t0 < 1500, JSON.stringify([Object.keys(r.meta).length, r.hdr.dropped, Date.now() - t0])); }
 }

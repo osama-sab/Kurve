@@ -991,7 +991,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   than fought; the user's report of 15.12: a run of lines whose first cell is text (a header's names and values, let in by
   the text-column rule) beside lines all of numbers, three of each at least, is two runs, and lines all of numbers win over a
   longer run that is not when there are three of them and a tenth as many; `afterKeys` says the data follow such lines, so the
-  line above is not the columns' names), `parseMeta`, `detectRoles` (X is the first column that rises or falls steadily,
+  line above is not the columns' names), `readHeader` and `tableHead` (below), `detectRoles` (X is the first column that rises or falls steadily,
   unless it is an index (`isIndexCol`: whole numbers stepping by one; unnamed or named by `INDEX_NAME`, pixel, index, point,
   row, column, frame, channel…) with three columns or more and a later column running one way that is not whole numbers: that
   one is X, the index role `d` (kept as data; Pixel, Wavelength, Intensity; LightField's Frame, Row, Column, Wavelength);
@@ -1011,7 +1011,32 @@ graph first, with the taskbar kept at the bottom of the screen.
   thousands separator can be, 1.5, 0.25, 22900.53, 2.35e+06) and never the file's: Andor writes the wavelength with the
   computer's decimal comma and the counts with a point; `decProof` the proofs counted; `opt.decHint` a mark to start from with
   each column still its own), and `checkColumns`
-  which reports findings without applying them. `numNorm` reads numbers as documents write
+  which reports findings without applying them.
+  **The header** (FILES_SPEC F.1, 28.12; before `analyzeFile`): every line that is not data, before it and after it. `readHeader(before, after, {delim, dec,
+  heads})` → `{meta, cols (a Map: column → its own fields), names, before, after, other (lines of numbers not in the table), dropped (past `HD_MAX`, 2000), dec
+  (the header's decimal mark)}`: `hdSplit(s)` the first `:` or `=` that is a separator (not 10:37, C:\\, http://), `hdFields` a name and its value in the
+  file's own cells, sections (*Laser › Temperature*), a name twice (*Temperature (2)*), sentences under *Notes*, a part headed by a column's name that
+  column's, what every such part says alike the file's. `tableHead(lines, start, ncol, …)` → `{row, at, unitsAt, rows, labels, heads}`: names, units, the
+  samples' names over names that repeat, labelled rows (*Concentration, 0.1, 0.2*: a field of each column). `fmtSample(lines)` is what `detectFormat` looks
+  at (the first 200 lines and 400 through the rest). `analyzeFile` gives `meta`, `colMeta` (per column), `hdr {before, after, other, dropped, names}`, `hdec`,
+  `dates`; a Y column's `meta` is the file's with its own over it, `mdec` "," when the header is written with commas. The tests' real files are in
+  `tools/ref/files/` (`SOURCES.md`: where from, their licences), what each must read as in `fixtures/files.json` (`tools/ref/file_fixtures.py`), people's own
+  in `tools/ref/private/` (never committed). `tools/flows/headers.mjs` the story.
+  **Characters** (F.2): `encodingOf(u)`, `decodeText(u, enc)` → `{text, enc, plain}`, `ENCODINGS`; every file is read as bytes (`readAny0`), the dialog's list
+  `#impEnc` (`im.enc`, `im.enc0` the one found).
+  **What a field says** (F.3): `fieldValue(text, {dec, order})` → `{kind: "num", v, u}` | `{kind: "date", t (ms UTC), clock, tod, day, amb}` | `{kind: "text", n
+  (its first number)}`, the one reader for the series (`metaParse`, `metaSeries`, whose `amb` says a date's order was not certain, `metaAmbSay`), a scan's time,
+  the live time, the slices' positions; `dateOf(s, order)`, `dateOrder(list)` ("dmy", "mdy" or null, by the part past 12), `numOf` (the value's own mark, else
+  the file's). A column of dates written so is dates (`analyzeFile`'s `dates`, `opt.order`, the dialog's *Month first*).
+  **Import settings** (F.4): `readingCheck(o)` → `{ok}` | `{fail}` in words (the plain form, also for one written by hand or by a program: `{name, files, kind,
+  delimiter, decimal, seen, dates, characters, firstLine, timesFirst, columns [{use, found, foundUnit, name, unit}], errors, firstChannel, steps}`), `readingOf(im)`
+  what a dialog holds, `readingRead(text, fname, R)` → `{res, opt, use, fixes, sqrt, ch0, note}` | `{fail}` (`readingFit`: by the columns' names when the file has
+  each one, else by their places; another X, unit, delimiter or number of columns refused), `globOk(pattern, name)`. The page: `p.readings` (in `UNDO_KEYS`,
+  `UNDO_BYID`) and `kurve.readings` (`rdLib`, `projReadings`, `allReadings`), `impReadings(f)` (the first kept for its name that fits, or why not),
+  `impByReading(f, R)`, `impAutoAll(files, R)` (R chosen: one that does not fit left out; `null`: as found; none: by their names), a file's `by` and `unfit`; the
+  dialog's *Read as* (`#impRd`, `im.rd`, `im.rch` changed by hand, `impTake`, `impUseReading`), *Save…* (`saveReading`), many files' `#biRd`, *File › Import
+  settings…* (`openReadings`). `tools/flows/readings.mjs` the story. An Excel workbook's several sheets and qudi's scans do not go by them.
+  `numNorm` reads numbers as documents write
   them (a minus sign −, superscript exponents 5×10⁻³, thousands set off by no-break spaces, or
   by plain spaces in a comma-decimal number, full-width digits and signs as an input method
   types them, １２，５) and refuses `0x`, `0b`, `0o` literals; `toNumber`
@@ -4869,7 +4894,7 @@ the user's report of 10.12 (Samples › Day 1 and Day 2 from the Explorer, the s
 plotted and its background subtracted on its graph, Every column from Day 2's sheet, Average and Line up on Day 1's graph, the
 graphs combined with Stay and a step on one, Plot setup from a sheet opened in the Explorer and into a graph that draws it, a
 reload; a graph duplicated into the other folder, its curve replaced by that folder's sample keeping the processing); `books.mjs` the workbooks' (two samples, a workbook each, a sheet moved between them,
-last week's project opened with its sheets where they were); `import.mjs` the import of many files' (a run of six files into last
+last week's project opened with its sheets where they were); `headers.mjs` files' headers (FILES_SPEC F.1 to F.3: an Andor file's settings after its data, a Cary's log of each sample, a plate reader's concentrations, six instruments' files at once, characters, dates and a series over them); `readings.mjs` files read the same way every time (F.4: kept by name, used by themselves, refused by name and reason, *Import settings…*); `import.mjs` the import of many files' (a run of six files into last
 week's project by their names, a workbook each, a folder typed once for two rows ticked, undone and redone; a folder of subfolders;
 files onto a sheet that holds data, sharing its X; Read by itself…; files dropped on a folder); `subject.mjs` one subject's (a curve
 clicked, a column of another sheet clicked with the graph in front staying, a graph opened, the arrow keys, nothing to undo);
@@ -7352,6 +7377,11 @@ apart. Asked for the wrong thing on purpose, a scan of another place, the first 
 Then, 27.12, the user's *Yes, make sure … I can take out the line scan graph to analyse the data as a graph in kurve itself … Once done, build the local threshold*: the X–Y lines' row and column could only be copied as text; *Plot it* now stands beside each (IMAGE_SPEC I.8, 13;
 `tools/flows/linescans.mjs`). Then F.8c, tried on simulated glows before it was planned: Fiji's rules as published mark a third to a half of a dark scan, so a cell has to be past its level by 3 times the shot noise. `tools/flows/localthr.mjs` the story. Next, on the user's word: Coloc 2.
 
+Then, 28.12, the user's *Files, then the loop*: files read as instruments write them (FILES_SPEC), worked out first on some 90 real files published with papers,
+of whose headers almost none had been kept. F.1 to F.4 done the same day: headers whole (before and after the data, any script, sections, each column's own),
+characters found, a value of a header read one way for everyone (dates as instruments write them), and how files are read kept by name and used by itself for
+the next ones. `tools/flows/headers.mjs` and `readings.mjs` the stories. Next: the loop (DESKTOP_SPEC D.13).
+
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
@@ -7973,17 +8003,18 @@ tree and dragged threw (a drag that starts on text; the random user, once it had
   sub-columns); several sheets come in with the automatic choices (one at a time for the dialog's);
   the export writes values, names, units and comments, frozen, and nothing of the graphs; an HTML
   table pasted is the first table on the clipboard, a nested table's text joined to its cell
-- Reading a file's columns (15.12): a header of more than 300 lines hides the data from the delimiter's choice; a header of
+- Reading a file's columns (15.12): a header of
   numbers and numbers ("1\t0", "2\t3") longer than the data is taken for the data; an X in no order at all (not one way, not
   swept) is not taken as X; a column of a point before exactly three digits in a file of decimal commas, with no other proof,
   is read as thousands; a tab file of whole numbers with thousands commas and no decimal point anywhere is read as decimal
   commas (the dialog's Decimal setting puts either right); a file's siblings are found by its delimiter, columns, names and
   header fields, so bare two-column files of two sources are siblings (their decimal mark is still taken only from files that
   write the same marks)
-- A file's header (measured 12.12, FILES_SPEC §1): only the lines before the data are read; a field whose name has a letter
-  outside ASCII (°, µ, ¹, ä) is dropped, as is a name past 48 characters or a field past the 40th, silently (a key and value
-  split by a tab on the line just before the data are a field since 15.12, not the columns' names); the same name in two sections keeps the
-  first; text is read as UTF-8 (a byte-order mark honoured), so Windows-1252's ° is lost and UTF-16 without a mark unreadable
+- A file's header: of a file with several tables the longest is read, the others counted and said; a table whose counts run on in a line with X
+  from a start and a step (Rigaku `.asc`, Bruker `.uxd`) comes in as columns of counts (FILES_SPEC F.5); a heading that is only a word or two on a
+  line of its own is told from a note by what follows it; the worksheet's Header fields rows show eight at most
+- Import settings read text, one Excel sheet, analysers' and JCAMP-DX files; not a whole workbook, SPC's, OPUS's or qudi's own formats; a first line
+  typed is a line number (not "after the line that says…")
 - Binary instrument formats other than SPC, OPUS and Princeton's SPE are not read, nor SPC's old
   format (before 1996) or its log block, nor an OPUS file's other blocks (one spectrum is read, the
   first of absorbance, single channel, interferogram), nor an SPE file's regions of interest or
