@@ -1,0 +1,479 @@
+Baseline 100%T,,Fe2 No Tamp,,Dark1 Short1,,Dark2 Short,,Dark3 Short,,Dark1 Long,,Dark2 Long,,Dark3 Long3,,Light1,,Light2,,Light3,,
+Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,Wavelength (nm),Abs,
+800,0.2475135922,800,0.06357664615,800,0.02851880342,800,0.02912740037,800,0.02503329515,800,0.01605209894,800,0.01529469807,800,0.06103333086,800,1.643526316,800,1.964084148,800,1.613382459,
+799,0.2477170378,799,0.06308780611,799,0.0274860505,799,0.02879294194,799,0.02502723597,799,0.01599913277,799,0.01470963936,799,0.06020798534,799,1.643762589,799,1.968830347,799,1.614140511,
+798,0.247317329,798,0.06281471997,798,0.02799222246,798,0.02879664861,798,0.02521212399,798,0.01532103028,798,0.01497924048,798,0.0607843399,798,1.645898342,798,1.968377233,798,1.615926504,
+797,0.2467761785,797,0.0623693727,797,0.02826566808,797,0.02813760936,797,0.02526452392,797,0.0159822125,797,0.0151605159,797,0.06145813316,797,1.647217512,797,1.971003413,797,1.617346764,
+796,0.2472645342,796,0.06248151138,796,0.02761441469,796,0.02874686196,796,0.02403937466,796,0.01553617045,796,0.01465595327,796,0.06064707041,796,1.6475178,796,1.975517511,796,1.618347526,
+795,0.2468668371,795,0.0626610145,795,0.02778655291,795,0.02858584374,795,0.02529728413,795,0.01539370604,795,0.01474217512,795,0.06093136594,795,1.650177598,795,1.974572897,795,1.618611217,
+794,0.2468921244,794,0.06208625808,794,0.02727687359,794,0.02816630714,794,0.02475658618,794,0.01597815752,794,0.01437255833,794,0.06083076447,794,1.653215647,794,1.975817084,794,1.618994713,
+793,0.2465575933,793,0.06204143539,793,0.02806097455,793,0.02893295325,793,0.02480166964,793,0.01536120195,793,0.01488970313,793,0.06115123257,793,1.653449535,793,1.978941917,793,1.622168303,
+792,0.2458301038,792,0.06172824651,792,0.02838857099,792,0.02873062715,792,0.02560528181,792,0.01617997512,792,0.0152028976,792,0.06182809919,792,1.656060219,792,1.97997582,792,1.623781919,
+791,0.24612692,791,0.06169885397,791,0.02785673738,791,0.02913470939,791,0.02474641986,791,0.01592608728,791,0.01518852822,791,0.06126279011,791,1.656571507,791,1.979891658,791,1.624682426,
+790,0.2459525913,790,0.06197061017,790,0.02824312635,790,0.02859612741,790,0.02517218143,790,0.01567060314,790,0.01467142906,790,0.06158703566,790,1.658961415,790,1.985822797,790,1.62682116,
+789,0.245692715,789,0.06168143079,789,0.02797452547,789,0.02914074436,789,0.02574292384,789,0.01640935801,789,0.01499622874,789,0.06176283211,789,1.661536574,789,1.985692859,789,1.62823391,
+788,0.246135816,788,0.06145777553,788,0.02718796022,788,0.02801834233,788,0.02469550632,788,0.01501825545,788,0.01465054508,788,0.06118610129,788,1.662625551,788,1.984811068,788,1.630749583,
+787,0.2449459583,787,0.06113165617,787,0.02894955501,787,0.02963003144,787,0.02568214387,787,0.01610961184,787,0.0156954024,787,0.06238085032,787,1.666265726,787,1.987334847,787,1.63320148,
+786,0.2449420989,786,0.06128550321,786,0.02834264375,786,0.02928471752,786,0.02645517141,786,0.01613448747,786,0.01562168263,786,0.06249962747,786,1.667015553,786,1.989364028,786,1.633324027,
+785,0.2450945973,785,0.06090387329,785,0.02800787799,785,0.02904015779,785,0.02564957365,785,0.01594045386,785,0.01522442512,785,0.06245198101,785,1.66810143,785,1.991044521,785,1.634095073,
+784,0.2445139736,784,0.06104408577,784,0.02889117412,784,0.03019700758,784,0.02631015331,784,0.01654301211,784,0.01522118133,784,0.0629170388,784,1.671912313,784,1.992654681,784,1.63601923,
+783,0.2451377511,783,0.06053984165,783,0.02762820758,783,0.02827688493,783,0.02560072392,783,0.0160681624,783,0.01521375496,783,0.06263484806,783,1.670933485,783,1.998070359,783,1.636713266,
+782,0.2436873913,782,0.06071747094,782,0.0290297512,782,0.03013965115,782,0.02632555366,782,0.01707971282,782,0.01638543233,782,0.06346905231,782,1.672787189,782,1.996736646,782,1.6407727,
+781,0.243544966,781,0.06121649966,781,0.03002743237,781,0.03047237359,781,0.0265779458,781,0.01751844957,781,0.01674482226,781,0.06385204196,781,1.676443696,781,1.998520017,781,1.642381549,
+780,0.2442039102,780,0.06076397747,780,0.02859319746,780,0.02962071821,780,0.02622649819,780,0.01660341397,780,0.01587335207,780,0.06319746375,780,1.676319599,780,2.000768661,780,1.642315388,
+779,0.2431165874,779,0.06134575233,779,0.02979662269,779,0.03084786795,779,0.02673571743,779,0.01759362407,779,0.01678125188,779,0.06486055255,779,1.681676865,779,2.003666878,779,1.643619776,
+778,0.2436766475,778,0.06069032475,778,0.02968047187,778,0.03068592958,778,0.02690183558,778,0.01672924682,778,0.01606483012,778,0.0635419786,778,1.682061195,778,2.004234791,778,1.644170284,
+777,0.2432371229,777,0.06107164547,777,0.02937876806,777,0.02956654318,777,0.027386453,777,0.01718788035,777,0.01624121144,777,0.06444244087,777,1.683624625,777,2.005601645,777,1.64849937,
+776,0.2424161881,776,0.06063010544,776,0.0309940204,776,0.03171126544,776,0.0271700751,776,0.01794120111,776,0.01764821447,776,0.06543403119,776,1.685691833,776,2.010528803,776,1.650840402,
+
+Baseline 100%T,
+Baseline 100%T
+Collection Time: 4/1/2020 2:37:38 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        700.000
+Stop (nm)                         250.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\20200401_HRP_newbat
+Baseline Std Ref File Name
+Cycle Mode                        On
+Cycle Count                       10
+Cycle Time (min)                  1.00
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\20200401_HRP_newbatch\20200401_HRP_H2O2_10to20min.BSW
+Date/Time stamp: 4/1/2020 2:24:37 PM
+Method Modifications:
+Zero Mode Changed: 4/1/2020 2:37:20 PM, Old:OFF, New:Reading
+Zero Mode Changed: 4/1/2020 2:37:22 PM, Old:Reading, New:ON
+Zero Mode Changed: 4/1/2020 2:37:35 PM, Old:ON, New:OFF
+End Method Modifications
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+<Cycle Count> , 10
+<Cycle Time> , 0:00
+
+Fe2 No Tamp,
+Fe2 No Tamp
+Collection Time: 4/1/2020 1:53:00 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         300.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               Off
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : Default
+Date/Time stamp: 4/1/2020 1:51:00 PM
+Method Modifications:
+Zero Mode Changed: 4/1/2020 1:52:00 PM, Old:OFF, New:Reading
+Zero Mode Changed: 4/1/2020 1:52:05 PM, Old:Reading, New:ON
+Zero Mode Changed: 4/1/2020 1:52:19 PM, Old:ON, New:Reading
+Zero Mode Changed: 4/1/2020 1:52:21 PM, Old:Reading, New:ON
+End Method Modifications
+<SBW (nm)> , 2.00
+<Energy> , 31.62
+<Slit height> , Full
+<Current Wavelength> , 300.000
+
+Dark1 Short1,
+Dark1 Short1
+Collection Time: 4/1/2020 2:50:34 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications: None
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 200.000
+
+Dark2 Short,
+Dark2 Short
+Collection Time: 4/1/2020 2:58:35 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications: None
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+
+Dark3 Short,
+Dark3 Short
+Collection Time: 4/1/2020 3:05:27 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications: None
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+
+Dark1 Long,
+Dark1 Long
+Collection Time: 4/1/2020 3:29:33 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications: None
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 200.000
+
+Dark2 Long,
+Dark2 Long
+Collection Time: 4/1/2020 3:33:33 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications: None
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 200.000
+
+Dark3 Long3,
+Dark3 Long3
+Collection Time: 4/1/2020 3:46:13 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications:
+Zero Mode Changed: 4/1/2020 3:45:42 PM, Old:OFF, New:Reading
+Zero Mode Changed: 4/1/2020 3:45:44 PM, Old:Reading, New:ON
+End Method Modifications
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+
+Light1,
+Light1
+Collection Time: 4/1/2020 3:51:54 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications:
+Zero Mode Changed: 4/1/2020 3:45:42 PM, Old:OFF, New:Reading
+Zero Mode Changed: 4/1/2020 3:45:44 PM, Old:Reading, New:ON
+End Method Modifications
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+
+Light2,
+Light2
+Collection Time: 4/1/2020 3:57:27 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications:
+Zero Mode Changed: 4/1/2020 3:45:42 PM, Old:OFF, New:Reading
+Zero Mode Changed: 4/1/2020 3:45:44 PM, Old:Reading, New:ON
+End Method Modifications
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+
+Light3,
+Light3
+Collection Time: 4/1/2020 4:01:16 PM
+Operator Name  :
+Scan Software Version: 02.00(25)
+Parameter List :
+Instrument                        Cary 500
+Instrument Version                8.01
+Start (nm)                        800.000
+Stop (nm)                         200.000
+X Mode                            Nanometers
+Y Mode                            Abs
+UV-Vis Scan Rate (nm/min)         600.000
+UV-Vis Data Interval (nm)         1.000
+UV-Vis Ave. Time (sec)            0.100
+UV-Vis SBW (nm)                   2.000
+Slit Height                       Full
+Beam Mode                         Double
+Signal-to-noise Mode              Off
+UV Source                         On
+Vis Source                        On
+Third Source                      Off
+Source Changeover (nm)            350.00
+Detector Changeover (nm)          800.00
+Baseline Correction               On
+Baseline Type                     Baseline correction
+Baseline File Name                C:\Documents and Settings\cary\Desktop\user\AG H2O BL.CSW
+Baseline Std Ref File Name
+Cycle Mode                        Off
+Comments
+Method Log     :
+Method Name    : C:\Documents and Settings\cary\Desktop\user\UV H2O BL.MSW
+Date/Time stamp: 4/1/2020 2:40:07 PM
+Method Modifications:
+Zero Mode Changed: 4/1/2020 3:45:42 PM, Old:OFF, New:Reading
+Zero Mode Changed: 4/1/2020 3:45:44 PM, Old:Reading, New:ON
+End Method Modifications
+<SBW (nm)> , 2.00
+<Energy> , 302.00
+<Slit height> , Full
+<Current Wavelength> , 198.000
+

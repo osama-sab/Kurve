@@ -1,0 +1,41 @@
+Line_014
+
+General:
+System ID:	100-1100-964
+Time:	5:03:17 PM
+Date:	Monday, December 14, 2015
+User Name:	user
+Sample Name:	
+Configuration:	Raman 532
+
+Line Scan:
+Start Point [µm]:	(-100.00, -100.00, 0.00)
+End Point [µm]:	(100.00, 50.00, 0.00)
+Number of Points:	25
+Used Actuator:	Scan Table
+
+UHTS300:
+Excitation Wavelength [nm]:	532.060
+Grating:	G2: 1800 g/mm BLZ=500nm
+Center Wavelength [nm]:	549.605
+Spectral Center [rel. 1/cm]:	600.001
+
+DU401_BV:
+Width [Pixels]:	1024
+Height [Pixels]:	127
+Temperature [°C]:	-59
+Integration Time [s]:	1.09595
+Camera Serial Nr.:	17207
+AD Converters:	AD1 (16Bit)
+Vertical Shift Speed [µs]:	[8.25]
+Horizontal Shift Speed [MHz]:	0.033
+Preamplifier Gain:	1
+ReadMode:	Single Track (Row 55 -> 75)
+
+Number Of Accumulations:	2
+Integration Time [s]:	1.09595
+
+Sample Positioner:
+Position X [µm]:	0.000
+Position Y [µm]:	0.000
+

@@ -2,7 +2,7 @@
    The app has no build step, so this pulls the parser block straight out of
    the HTML between the ==PARSER:START==/==PARSER:END== markers and runs it.
    Usage: node tools/parser-test.mjs [path/to/kurve.html]                   */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import zlib from "node:zlib";
@@ -13,7 +13,7 @@ const m = html.match(/==PARSER:START==[\s\S]*?\*\/([\s\S]*?)\/\* ==PARSER:END==/
 if (!m) { console.error("Could not find the parser block in kurve.html"); process.exit(1); }
 
 // checkColumns formats numbers with the app's fmt(); a plain stub is enough here.
-const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
+const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,guessUnit,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
 const P = new Function(src)();
 
 let pass = 0, fail = 0;
@@ -721,6 +721,33 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
   const dat = readFileSync(join(dir, cases.find(c => c.gen === "classic" && c.want.kind === "data").file), "utf8").split("\n"), hd = dat.filter(l => l.startsWith("#")), rows = dat.filter(l => l && !l.startsWith("#"));
   check("qudi: a data file whose pixels are not a grid comes in as a table", (P.qudiFile(hd.concat([rows[1], rows[0]], rows.slice(2)).join("\n"), "d.dat") || {}).table === true);
   check("qudi: Python reprs as qudi-core writes them", JSON.stringify([P.qudiRepr("'x'"), P.qudiRepr("(-5e-06, 5e-06)"), P.qudiRepr("100"), P.qudiRepr("500.0"), P.qudiRepr("None"), P.qudiRepr("{'x': 0.0}")]) === JSON.stringify(["x", [-5e-06, 5e-06], 100, 500, null, "{'x': 0.0}"]));
+}
+
+/* ---------- instruments' files (FILES_SPEC F.1): real ones published with papers, cut to a few rows (tools/ref/files/SOURCES.md), and
+   made ones; what each must read as is from tools/ref/file_fixtures.py, which reads each by its own format. People's own files, when
+   there are any, in tools/ref/private/, never committed, each with its reading beside it (<file>.json, a case as the fixture's). ---------- */
+{
+  const dir = join(here, "ref", "files"), cases = JSON.parse(readFileSync(join(here, "ref", "fixtures", "files.json"), "utf8")).cases.map(c => Object.assign(c, { dir }));
+  const priv = join(here, "ref", "private"); let own = []; try { own = readdirSync(priv).filter(f => f.endsWith(".json")); } catch (e) {}
+  own.forEach(f => cases.push(Object.assign(JSON.parse(readFileSync(join(priv, f), "utf8")), { dir: priv })));
+  const same = (a, b) => a === b || (a != null && b != null && Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b)));
+  for (const c of cases) {
+    const text = new TextDecoder(c.enc).decode(readFileSync(join(c.dir, c.file))), r = P.analyzeFile(text, { fname: c.file }), tag = `file ${c.file}`;
+    if (c.rows != null) check(`${tag}: ${c.rows} rows${c.first ? ", the first and the last as written" : ""}`, r.rows.length === c.rows && (!c.first || (r.ncol === c.first.length && c.first.every((v, j) => same(r.cols[j][0], v)) && c.last.every((v, j) => same(r.cols[j][c.rows - 1], v)))), JSON.stringify([r.rows.length, r.ncol, r.rows[0], c.first]).slice(0, 300));
+    if (c.names !== undefined) { const g = r.headerRow && r.headerRow.map(h => { const q = P.splitColName(h); return [q.long, q.unit]; }), w = c.names, plain = s => s.replace(/^<(.*)>$/, "$1");
+      check(`${tag}: ${w ? "its columns' names and units" : "no names, and none made up"}`, w ? !!g && w.every((q, j) => (g[j][0] === q[0] || plain(g[j][0]) === q[0]) && (g[j][1] === q[1] || (!q[1] && P.guessUnit(q[0]) === g[j][1]))) : !g, JSON.stringify(g).slice(0, 300)); }
+    if (c.roles) check(`${tag}: what each column is`, r.roles.join() === c.roles, r.roles.join());
+    if (c.meta) { const g = Object.assign({}, r.meta), n = g.Notes; delete g.Notes; const w = c.meta, ks = [...new Set([...Object.keys(g), ...Object.keys(w)])], bad = ks.filter(k => g[k] !== w[k]);
+      check(`${tag}: ${Object.keys(w).length ? `every one of its ${Object.keys(w).length} header fields, and no other` : "no header fields made up"}`, !bad.length, bad.slice(0, 6).map(k => `${k}: ${JSON.stringify(g[k])}, not ${JSON.stringify(w[k])}`).join("; "));
+      check(`${tag}: ${c.notes ? "its sentences kept as notes" : "no notes"}`, (n || null) === (c.notes || null), `${n}, not ${c.notes}`);
+      const cols = {}; (r.colMeta || []).forEach((m, k) => { if (m) cols[k] = m; }); const kk = [...new Set([...Object.keys(cols), ...Object.keys(c.cols)])], bc = [];
+      kk.forEach(k => { const a = cols[k] || {}, b = c.cols[k] || {}; [...new Set([...Object.keys(a), ...Object.keys(b)])].forEach(q => { if (a[q] !== b[q]) bc.push(`${k} ${q}: ${JSON.stringify(a[q])}, not ${JSON.stringify(b[q])}`); }); });
+      if (kk.length) check(`${tag}: the fields of each of ${Object.keys(c.cols).length} columns`, !bc.length, bc.slice(0, 5).join("; ")); }
+    if (c.some) { const bad = Object.entries(c.some).filter(([k, v]) => (r.meta[k] === undefined ? null : r.meta[k]) !== v); check(`${tag}: ${Object.keys(c.some).length} of its fields as written`, !bad.length, bad.map(([k, v]) => `${k}: ${JSON.stringify(r.meta[k])}, not ${JSON.stringify(v)}`).join("; ")); }
+  }
+  results.push(["note", `${cases.length - own.length} instruments' files, and ${own.length} of people's own`, ""]);
+  { const t = "a: 1\n__proto__: 2\nconstructor: 3\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), r = P.analyzeFile(t); check("a header's names that are JavaScript's own (__proto__, constructor) are fields like any", r.meta.proto === "2" && r.meta.constructor === "3" && Object.keys(r.meta).length === 3, JSON.stringify(r.meta)); }
+  { const t = Array.from({ length: 2500 }, (_, i) => `Field ${i}: ${i}`).join("\n") + "\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), t0 = Date.now(), r = P.analyzeFile(t); check("2500 fields: 2000 kept, and 500 counted as left out", Object.keys(r.meta).length === 2000 && r.hdr.dropped === 500 && Date.now() - t0 < 1500, JSON.stringify([Object.keys(r.meta).length, r.hdr.dropped, Date.now() - t0])); }
 }
 
 for (const [state, name, detail] of results) {

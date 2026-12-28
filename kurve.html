@@ -1238,7 +1238,9 @@ table.ptab{width:100%;border-collapse:collapse;font-size:var(--fs-tab)}
 .steps li span{flex:1}
 .metatbl{width:100%;border-collapse:collapse;font-size:var(--fs-tab)}
 .metatbl td{padding:var(--sp-1) var(--sp-3);border-bottom:1px solid var(--rule-2);vertical-align:top;overflow-wrap:anywhere}
-.metatbl td:first-child{color:var(--muted);white-space:nowrap;width:1%}
+.metatbl td:first-child{color:var(--muted);width:40%;min-width:9em}
+.metatbl th{padding:var(--sp-3) var(--sp-3) var(--sp-1);text-align:left;font-weight:600;border-bottom:1px solid var(--rule-2)}
+.metabox{max-height:300px;overflow:auto;border:1px solid var(--rule-2);border-radius:var(--r-s);margin-bottom:var(--sp-5)}
 
 /* Results drawer */
 .rhead{display:flex;align-items:flex-start;gap:var(--sp-5);margin-bottom:var(--sp-4);flex-wrap:wrap}
@@ -17307,15 +17309,22 @@ function modalCols(lines,delim,minCols){
 /* A comma that cannot be a thousands separator — "0,051", "12,3", "1,23456" —
    is proof the file uses a decimal comma. One such value settles the whole
    file, which is what stops a three-decimal column being multiplied by 1000. */
+/* The lines the format is judged on: a file's first 200 and 400 from all through the rest. Its first 300 alone were the header
+   of a file with a long one (Rigaku's .ras: 370 lines), and 40 of its lines came in as the data (FILES_SPEC F.1). */
+function fmtSample(lines){ const L=lines.filter(l=>l.trim()!==""); if(L.length<=600) return L;
+  const out=L.slice(0,200), n=L.length-200; for(let k=0;k<400;k++) out.push(L[200+Math.floor(k*n/400)]); return out; }
 function detectFormat(lines){
-  const sample=lines.slice(0,300).filter(l=>l.trim()!=="");
+  const sample=fmtSample(lines.length>200000?lines.slice(0,3000).concat(lines.slice(3000).filter((_,i)=>i%Math.floor(lines.length/20000)===0)):lines);
   let best={delim:"ws",dec:".",score:-1,ncol:1};
   if(!sample.length) return best;
   for(const d of DELIMS){
     if(d.id!=="ws"&&!sample.some(l=>l.includes(d.id))) continue;
     const single=d.id==="ws";
-    const {value:ncol}=modalCols(sample,d.id,single?1:2);
-    if(!ncol||ncol<(single?1:2)) continue;
+    // The numbers of columns the lines have, the most frequent four: a short table under a long header of names and values
+    // ("port1;0", 88 lines over 30 rows of twelve columns) is judged beside the header, not outvoted by it.
+    const cn=new Map(); sample.forEach(l=>{ const n=splitLine(l,d.id).length; if(n>=(single?1:2)) cn.set(n,(cn.get(n)||0)+1); });
+    const cand=[...cn.entries()].filter(e=>e[1]>=2).sort((a,b)=>b[1]-a[1]||b[0]-a[0]).filter((e,k,all)=>k===0||(k<4&&e[1]>=3&&e[1]>=0.05*all[0][1])).map(e=>e[0]);
+    for(const ncol of cand){
     const rows=sample.filter(l=>splitLine(l,d.id).length===ncol).slice(-200);
     // A comma delimiter rules out a comma decimal, so only try "." there.
     for(const dec of (d.id===","?["."]:[".",","])){
@@ -17337,9 +17346,11 @@ function detectFormat(lines){
       // 2.3548e+06): both readings take every value, and the point's small edge made a wavelength written to three
       // decimals a thousand times too large. With tabs, semicolons or spaces between the fields the comma is the decimal mark.
       const cmEdge=dec===","&&!usEu&&colCm.some((n,j)=>n>0&&!colPt[j])?0.02:0;
-      const score=explained*3+purity*2+Math.min(ncol,12)*0.04+(dec==="."?0.01:0)+cmEdge-zeroPenalty;
+      // Rows held together by tabs are not split on spaces too: a date and its time in one cell were two columns (BioLogic's .mpt).
+      const tabbed=d.id==="ws"&&rows.filter(l=>l.trim().includes("\t")).length>0.9*rows.length?0.1:0;
+      const score=explained*3+purity*2+Math.min(ncol,12)*0.04+(dec==="."?0.01:0)+cmEdge-zeroPenalty-tabbed;
       if(score>best.score) best={delim:d.id,dec,score,ncol};
-    }
+    } }
   }
   return best;
 }
@@ -17379,31 +17390,172 @@ function findBlock(lines,delim,dec,ncol){
   // The line above data that follow name-value lines is one of them, not the columns' names.
   return {start:pick[0],end:pick[1],afterKeys:parts.some(q=>!q[2]&&q[1]===pick[0])};
 }
-function parseMeta(lines){
-  const meta={};
-  const FIELD=/^#{0,2}\s*([A-Za-z][\w .%/()+-]{0,48}?)\s*[:=\t]\s*(.+)$/;
-  const MULTI=/;\s*[A-Za-z][\w .%/()+-]{0,48}\s*[:=]/;
-  for(const raw of lines){
-    const l=raw.trim(); if(!l||l.length>400) continue;
-    // "##XUNITS= 1/cm; YUNITS= ABSORBANCE" is two fields, not one.
-    const parts=MULTI.test(l)?l.split(";"):[l];
-    for(const part of parts){
-      const m=part.trim().match(FIELD);
-      if(!m) continue;
-      const k=m[1].trim(), v=m[2].trim().replace(/^"|"$/g,"");
-      if(!k||!v||v.length>200) continue;
-      if(!(k in meta)&&Object.keys(meta).length<40) meta[k]=v;
-    }
-  }
-  return meta;
-}
+/* ---- A file's header (FILES_SPEC F.1) ---------------------------------------------------------------------------
+   Every line that is not data, before it and after it, read into fields. A field is a name and a value: "name: value",
+   "name = value" (hdSplit), a name and its value in the file's own cells ("Exposure;10", "Holder,25.0,°C"), a name and a value
+   set apart by three spaces or more, several on one line, 'Operator: "Lab Manager" Anode: "Cu"', *KEY "value", <name> value.
+   A name is any text with a letter in it, in any script; under a heading ([Laser], --- Laser ---, "Laser:" after an empty
+   line) it is "Laser › Temperature". The same name again with another value is "Temperature (2)". A line that says something in
+   words and is no field is kept under Notes. A part headed by a column's name (Cary's log of each sample) is that column's, and
+   what every column's part says alike is the file's. Lines of numbers that are not the data are counted (other), never
+   dropped without a word. */
+const HD_NAME=200, HD_VAL=2000, HD_MAX=2000, HD_NOTES=2000, NOTES="Notes";
+const hdHas=s=>/\p{L}/u.test(s), hdTidy=s=>String(s).replace(/\s+/g," ").trim();
+const hdBare=s=>{ s=String(s).trim(); return s.length>1&&s[0]==='"'&&s[s.length-1]==='"'?s.slice(1,-1).replace(/""/g,'"').trim():s; };
+const hdName=s=>{ s=hdTidy(hdBare(s)).replace(/^<(.*)>$/,"$1").replace(/\s*[:=]\s*$/,"").trim(); return hdHas(s)&&s.length<=HD_NAME&&s.split(" ").length<=16?s:""; };
+// The first ":" or "=" that sets a name apart from its value: [name, value], or null. Not one in 10:37, C:\, http:// or >=.
+function hdSplit(s){
+  for(let i=1;i<s.length;i++){ const c=s[i]; if(c!==":"&&c!=="=") continue;
+    const a=s.slice(0,i), b=s[i+1]||"";
+    if(c===":"&&((/\d$/.test(a)&&/\d/.test(b))||(b==="/"&&s[i+2]==="/")||(/(^|[\s,;"])[A-Za-z]$/.test(a)&&(b==="\\"||b==="/")))) continue;
+    if(c==="="&&(/[<>!=]$/.test(a)||b==="=")) continue;
+    if(!hdHas(a)||(a.split("(").length>a.split(")").length&&s.indexOf(")",i)>i)) continue;   /* tE (h:m:s) */
+    const nm=hdName(a); return nm?[nm,hdBare(s.slice(i+1))]:null; }
+  return null; }
+// The fields of one line: [[name, value]…] (a value may be empty), or null when it is none.
+function hdFields(l,delim,dec){
+  const q=[...l.matchAll(/(\p{L}[\p{L}\p{N} _.\/()\[\]-]*?)\s*[:=]\s*"([^"]*)"/gu)]; if(q.length>1) return q.map(m=>[hdTidy(m[1]),m[2].trim()]);
+  let m=/^([A-Z][A-Z0-9_\-]{2,})\s+"(.*)"\s*$/.exec(l); if(m) return [[m[1],m[2].trim()]];
+  m=/^<([\w:.-]+)[^<>]*>([^<>]*)<\/\1>$/.exec(l); if(m) return hdName(m[1])?[[hdName(m[1]),m[2].trim()]]:null;
+  m=/^<([^<>\/?!][^<>]*)>\s*[,;:=]?\s*([^<>]+)$/.exec(l); if(m&&hdName(m[1])) return [[hdName(m[1]),hdBare(m[2].replace(/[,;\s]+$/,""))]];
+  const d=delim!=="ws"&&l.includes(delim)?delim:l.includes("\t")?"\t":null;
+  // A comma is prose as often as a delimiter: a name and a colon before any comma come first.
+  if(d===","){ const w=hdSplit(l.replace(/[,\s]+$/,"")); if(w&&!w[0].includes(",")&&w[1]) return [w]; }
+  // Several fields on one line, tabs or semicolons between them: each part a name and a value.
+  for(const e of d&&d!==","&&d!==";"?[d,";"]:[";"]){ const c=splitLine(l,e).map(s=>s.trim()).filter(Boolean); if(c.length<2) continue; const w=c.map(hdSplit); if(w.every(v=>v&&v[1])) return w; }
+  if(d){ const c=splitLine(l,d).map(hdBare); while(c.length&&!c[c.length-1]) c.pop(); const i=c.findIndex(Boolean); if(i<0) return [];
+    if(c.length-i===1) l=c[i];
+    else { if(classify(c[i],dec)!==-1) return null; const w=hdSplit(c[i]), nm=hdName(w?w[0]:c[i]); if(!nm) return null;
+      const v=(w&&w[1]?[w[1]]:[]).concat(c.slice(i+1).filter(Boolean));
+      if(/^(item|parameter|name|field|key|property|setting)s?$/i.test(nm)&&/^values?$/i.test(v[0])) return [];
+      return [[nm,v.length===2&&classify(v[0],dec)!==-1&&(isUnitWord(v[1])||/^[^\s\d]\S{0,11}$/.test(v[1]))?v.join(" "):v.join(", ")]]; } }
+  const w=hdSplit(l), g=/^(\S(?:.*?\S)?)\s{3,}([^\s:=].*)$/.exec(l);
+  if(g&&(!w||l.search(/\s{3,}/)<l.search(/[:=]/))&&hdName(g[1])&&classify(g[1],dec)===-1&&!/[.,;!?]$/.test(g[1])) return [[hdName(g[1]),hdBare(g[2]).split(/\s{3,}/).join(", ")]];
+  return w?[w]:null; }
+// Gamry's header: a key, the kind of its value, the value, and what it is called on the screen ("&Scan Rate (mV/s)").
+function hdGamry(raw){ const c=raw.split("\t").map(s=>s.trim()); if(c.length<4||!/^(LABEL|QUANT|IQUANT|POTEN|TOGGLE|SELECTOR|PSTAT|NOTES|TWOPARAM)$/.test(c[1])) return null;
+  const nm=hdName((c[1]==="TWOPARAM"?c[5]||c[0]:c[c.length-1]).replace(/&/g,"").replace(/:$/,"")); return nm?[[nm,c[1]==="TWOPARAM"?c.slice(2,5).join(", "):c[2]]]:null; }
+// A heading that says only that this is the header, or the data, is no part of a field's name.
+const HD_PLAIN=/^(header|data|meta\s*-?data|general|info(rmation)?|parameters?|settings?|properties|file|main|spectrum|measurement)$/i;
+function readHeader(before,after,o){
+  const delim=o.delim, dec=o.dec, heads=o.heads||new Map(), names=new Set(), H={meta:{},cols:new Map(),names,before:0,after:0,other:0,dropped:0};
+  const gamry=before.slice(0,3).some(l=>l.trim()==="EXPLAIN");
+  let total=0; const mk=()=>({f:{},n:new Map(),notes:[]}), file=mk(), parts=new Map();
+  const put=(T,k,v)=>{ if(k==="__proto__") k="proto"; names.add(k); if(!v) return false; if(v.length>HD_VAL) v=v.slice(0,HD_VAL-1)+"…";
+    const c=T.n.get(k)||0; for(let i=1;i<=c;i++) if(T.f[i>1?`${k} (${i})`:k]===v) return true;
+    if(total>=HD_MAX){ H.dropped++; return true; } total++; T.n.set(k,c+1); T.f[c?`${k} (${c+1})`:k]=v; return true; };
+  const cells=l=>delim==="ws"?l.split(/\s+/):splitLine(l,delim), nums=l=>{ const c=cells(l.trim()).map(s=>s.trim()).filter(Boolean); const k=c.filter(s=>classify(s,dec)===1).length;
+    return k&&(c.every(s=>classify(s,dec)!==-1)||(c.length>3&&classify(c[0],dec)===1&&k>=c.length/2))?c.length:0; };
+  [before,after].forEach((L,side)=>{ let sec="", loose=false, T=file;
+    for(let i=0;i<L.length;i++){ const raw=L[i]; let l=raw.trim();
+      if(!l){ if(loose){ sec=""; loose=false; } continue; }
+      if(!/[\p{L}\p{N}]/u.test(l)) continue;
+      if(nums(l)){ H.other++; continue; }
+      let j=i+1; while(j<L.length&&!L[j].trim()) j++;
+      // Marks between the parts (">>>>>Begin Spectral Data<<<<<", "***End_of_Header***", "*RAS_INT_START"), and headings.
+      let m=/^([>*=\-<#~_+]{2,})\s*(.*?)\s*[>*=\-<#~_+]{2,}$/.exec(l);
+      if(m||/^[*#$]?[A-Z0-9_]*(_START|_END|_BEGIN)$/.test(l)||/^[*#$]?(BEGIN|END|EOF)\b[^:=\t]*$/i.test(l)){ if(m&&!/\b(begin|end|start|header|data)\b|_/i.test(m[2])&&hdName(m[2])){ sec=HD_PLAIN.test(m[2])?"":hdName(m[2]); loose=false; } continue; }
+      l=l.replace(/^(?:#+|%+(?=[\s\p{L}])|\/\/+|!+|\*(?=[\p{L}_])|\$(?=[A-Z_])|@(?=\p{L})|'+)\s*/u,""); if(delim!==";") l=l.replace(/^;+\s*/,"");
+      if(!l||!/[\p{L}\p{N}]/u.test(l)) continue;
+      m=/^\[([^\]=]+)\]$/.exec(l.replace(/[,;\s]+$/,""))||/^<\s*section\b[^>]*\bname\s*=\s*"([^"]+)"[^>]*>$/i.exec(l);
+      if(m&&hdName(m[1])){ sec=HD_PLAIN.test(m[1].trim())?"":hdName(m[1]); loose=false; continue; }
+      m=/^\[([^\]=]+)\]\s+(\S.*)$/.exec(l); if(m&&hdName(m[1])&&hdSplit(m[2])){ sec=hdName(m[1]); loose=false; l=m[2]; }
+      // A column's name on a line of its own: what follows is that column's.
+      const bare=hdTidy(hdBare(l.replace(/[,;\t|\s]+$/,""))).toLowerCase();
+      if(heads.has(bare)){ if(!parts.has(bare)) parts.set(bare,mk()); T=parts.get(bare); sec=""; continue; }
+      const f=(gamry&&hdGamry(raw))||hdFields(l,delim,dec);
+      if(f){ if(f.length===1&&!f[0][1]&&/:$/.test(l)&&!/\t\s*$/.test(raw)&&(i===0||!L[i-1].trim())&&j===i+1&&j<L.length&&(hdFields(L[j].trim(),delim,dec)||[]).length){ sec=HD_PLAIN.test(f[0][0])?"":f[0][0]; loose=true; continue; }
+        // The names over another table are not a field: the line under them is numbers, as many as they are.
+        const nc=cells(l).map(s=>s.trim()).filter(Boolean).length, over=q=>{ const k=q<L.length?nums(L[q]):0; return k>1&&k>=nc-1&&k<=nc+1; };
+        if(f.length===1&&nc>1&&(over(j)||(nc>3&&over(j+1)&&cells(L[j].trim()).length>=nc-1))){ H.other++; continue; }
+        let any=false; f.forEach(([k,v])=>{ if(put(T,sec?sec+" › "+k:k,v)) any=true; }); if(any) H[side?"after":"before"]++; continue; }
+      // A name with nothing after it ("OWNER" and a tab) or a mark (XYDATA) says nothing.
+      const nt=hdTidy(hdBare(l.replace(/[,;\t|\s]+$/,""))); if(!/^([Cc]omments?|[A-Z]+)$/.test(nt)&&!(/[;\t]$/.test(raw)&&!/\s/.test(nt))){ T.notes.push(nt); H[side?"after":"before"]++; } } });
+  const note=T=>{ if(T.notes.length){ const s=[...new Set(T.notes)].join(" · "); T.f[NOTES]=s.length>HD_NOTES?s.slice(0,HD_NOTES-1)+"…":s; } };
+  // What every column's part says alike is the file's.
+  if(parts.size&&parts.size===heads.size){ const P=[...parts.values()]; Object.keys(P[0].f).forEach(k=>{ if(P.every(T=>T.f[k]===P[0].f[k])){ if(!(k in file.f)) file.f[k]=P[0].f[k]; P.forEach(T=>{ delete T.f[k]; }); } });
+    const nt=P[0].notes.filter(s=>P.every(T=>T.notes.includes(s))); file.notes.push(...nt); P.forEach(T=>{ T.notes=T.notes.filter(s=>!nt.includes(s)); }); }
+  note(file); H.meta=file.f;
+  parts.forEach((T,k)=>{ note(T); if(Object.keys(T.f).length) heads.get(k).forEach(c=>H.cols.set(c,Object.assign({},H.cols.get(c)||{},T.f))); });
+  return H; }
+/* The rows above the data that have the table's own shape (FILES_SPEC decision 1): the columns' names, the units under them,
+   the samples' names over names that repeat (Cary: "Fe2 No Tamp" over "Wavelength (nm), Abs" is the curve "Fe2 No Tamp (Abs)"),
+   and labelled rows ("Concentration, 0.1, 0.2, 0.5"), a field of each column with its own value. */
+// Origin's own marks in a label row, as LaTeX: \+(-1) raised, \-(3) lowered, \g(m) Greek; \i(k), \b(k) and \u(k) as they are.
+const OGREEK="abgdezhqiklmnxoprstufcywABGDEZHQIKLMNXOPRSTUFCYW", OGREEK2="αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ";
+const originEsc=s=>/\\[+\-gibu]\(/.test(s)?s.replace(/\\g\(([^()]*)\)/g,(m,a)=>[...a].map(c=>{ const i=OGREEK.indexOf(c); return i<0?c:[...OGREEK2][i]; }).join("")).replace(/\\[ibu]\(([^()]*)\)/g,"$1").replace(/\\\+\(([^()]*)\)/g,"^{$1}").replace(/\\-\(([^()]*)\)/g,"_{$1}"):s;
+function hdRow(l,delim,ncol,lastEmpty){
+  const tidy=a=>a.map(s=>originEsc(s.trim().replace(/^"|"$/g,""))); let f=tidy(splitLine(l,delim));
+  if(f.length===ncol) return f;
+  if(f.length===ncol+1&&(f[0]==="#"||f[0]==="%")) return f.slice(1);
+  if(f.length>ncol&&f.slice(ncol).every(c=>c==="")) return f.slice(0,ncol);
+  if(f.length===ncol-1&&lastEmpty&&ncol>2) return f.concat("");
+  const h=f.filter(c=>c!==""); if(f.length>ncol&&h.length===ncol&&delim!=="ws") return h;
+  if(delim==="ws"&&ncol>1) for(const re of [/\t+/,/\s{2,}|\t/,/\s*[,;]\s*/]){ const g=tidy(l.trim().split(re)); if(g.length===ncol&&g.every(Boolean)) return g; }
+  return null; }
+const NAMES_LIKE=/^\s*(y|intensity|int\.?|counts?|cts|cps|signal|abs(orbance)?|transmi\w*|reflect\w*|current|voltage|amplitude|values?|pl|power|phase|magnitude|height)(?![\p{L}])/iu;
+function tableHead(lines,start,ncol,delim,dec,o){
+  const out={row:null,at:-1,unitsAt:-1,rows:[],labels:[],heads:new Map(),top:start}; if(o.header===false) return out;
+  const row=i=>i>=0&&lines[i].trim()?hdRow(lines[i],delim,ncol,o.lastEmpty):null, num=c=>toNumber(c,dec)!==null, text=f=>f.some(c=>c!==""&&!num(c));
+  const above=(i,k)=>{ for(let j=i-1;j>=0&&j>=i-k;j--) if(lines[j].trim()) return j; return -1; };
+  const two=i=>{ if(i<0||!lines[i].trim()) return false; const f=splitLine(lines[i],delim).map(s=>s.trim()).filter(Boolean); return f.length===2&&classify(hdBare(f[0]),dec)===-1; };
+  if(o.at!=null&&o.at>=0){ out.at=o.at; out.row=row(o.at)||splitLine(lines[o.at]||"",delim).map(s=>s.trim().replace(/^"|"$/g,"")); out.rows=[o.at]; out.top=o.at; return out; }
+  if(o.afterKeys) return out;
+  let i=above(start,3); if(i<0) return out; let f=row(i);
+  // Units for fewer columns than the data has ("[nm];[counts];[counts]" over four, Avantes).
+  if(!f&&delim!=="ws"){ const c=splitLine(lines[i],delim).map(s=>s.trim()); if(c.length>1&&c.length<ncol&&isUnitsRow(c)) f=c.concat(new Array(ncol-c.length).fill("")); }
+  if(!f) return out;
+  // A row of numbers with nothing over the first column: a time, a temperature or a place for each column.
+  const places=g=>ncol>2&&g[0]===""&&g.slice(1).filter(Boolean).length>=2&&g.slice(1).every(c=>c===""||num(c));
+  if(places(f)){ const j=above(i,2), g=row(j); if(g&&text(g)&&!places(g)){ out.labels.push(["Label",f]); out.rows.push(i); i=j; f=g; } else { out.row=f; out.at=i; out.rows=[i]; out.top=i; return out; } }
+  // A labelled row between the names and the data: "Concentration, 0.1, 0.2, 0.5" under names that are all text.
+  if(ncol>3&&classify(f[0],dec)===-1&&f.slice(1).filter(Boolean).length>=2&&f.slice(1).every(c=>c===""||num(c))){ const j=above(i,1), g=row(j); if(g&&g.filter(Boolean).length>=ncol-1&&g.every(c=>c===""||!num(c))){ out.labels.push([hdName(f[0]),f]); out.rows.push(i); i=j; f=g; } }
+  // Rows of names in tiers with nothing under the X's (Origin's long names, units and comments): the fullest row is the names,
+  // a row of units its units, the others a comment of each column.
+  if(f[0]===""&&!o.firstEmpty){ const T=[]; for(let q=i;q>=0&&T.length<5;q--){ const g=row(q); if(!g||!(text(g)||isUnitsRow(g))) break; T.push([q,g]); }
+    const U=T.find(([,g])=>isUnitsRow(g)), R=T.filter(z=>z!==U), full=g=>g.filter(Boolean).length;
+    if(T.length>1&&R.length){ const N=R.reduce((a,z)=>full(z[1])>full(a[1])?z:a), top=T.indexOf(N), use=T.filter((z,k)=>z===U||k<=top||full(z[1])<=full(N[1]));
+      out.row=N[1].map((nm,k)=>{ const u=U?U[1][k].replace(/^[\(\[]\s*|\s*[\)\]]$/g,""):""; return u?`${nm} (${u})`.trim():nm; }); out.at=N[0]; if(U) out.unitsAt=U[0];
+      use.forEach(z=>{ out.rows.push(z[0]); if(z!==N&&z!==U) out.labels.push(["Comments",z[1]]); }); out.top=Math.min(...use.map(z=>z[0])); return out; } }
+  // A header's name and value is not the columns' names: a first cell ending in = or : ("#Date=", "Exposure:"), each cell a
+  // name with its value, or the last of a list of names and values, unless it reads as names do ("Wavelength  Intensity").
+  const like=g=>NAMES_LIKE.test(g[1]||"")||X_NAME.test(g[0])||/[\(\[].*[\)\]]\s*$|\/\s*\S+$/.test(g[1]||"")||ERR_NAME.test(g[1]||"");
+  if(/[:=]\s*$/.test(f[0])||(f.filter(Boolean).length>1&&f.filter(Boolean).every(c=>{ const w=hdSplit(c); return w&&w[1]; }))) return out;
+  if(ncol-(o.lastEmpty?1:0)===2&&two(i-1)&&(num(f[1])||(two(i-2)&&!like(f)))) return out;
+  if(!text(f)) return out;
+  out.row=f; out.at=i; out.rows.push(i); out.top=i;
+  // Units under the names ("h;OD600;OD600"; "#, s, V vs. Ref., V"): each name takes its unit, as "Sample A (OD600)" (UX_SPEC 3.7).
+  const share=g=>{ const c=g.filter(Boolean); return c.length?c.filter(s=>isUnitWord(s)||s==="#"||/^\S+ vs\.? /.test(s)).length/c.length:0; };
+  if(isUnitsRow(f)||(ncol>2&&f.every(c=>!num(c))&&share(f)>=0.5)){ const j=above(i,3), g=row(j);
+    if(g&&text(g)&&!isUnitsRow(g)&&share(g)<0.5&&!/[:=]\s*$/.test(g[0])){ out.unitsAt=i; out.at=out.top=j; out.rows.push(j);
+      out.row=g.map((nm,k)=>{ const u=(f[k]||"").replace(/^[\(\[]\s*|\s*[\)\]]$/g,""); return u&&u!=="#"&&!/[\(\[].*[\)\]]\s*$/.test(nm)?(nm?nm+" ("+u+")":u):nm; }); } }
+  out.row=out.row.map(c=>/^(#\s*|%\s+)(?!of\b)\p{L}/u.test(c)?c.replace(/^[#%]\s*/,""):c);
+  // The row over the names: the samples', each over its columns, when the names under it repeat.
+  let j=above(out.top,1), g=j>=0?hdRow(lines[j],delim,ncol,o.lastEmpty):null; const nm=out.row;
+  if(!g&&j>=0&&delim!=="ws"){ const c=splitLine(lines[j],delim).map(s=>s.trim().replace(/^"|"$/g,"")); if(c.length>1&&c.length<ncol&&c.length>=ncol/2) g=c.concat(new Array(ncol-c.length).fill("")); }
+  const cnt=new Map(); nm.forEach(c=>{ if(c) cnt.set(c,(cnt.get(c)||0)+1); });
+  const twice=(c,k)=>k&&c!==nm[0]&&!X_NAME.test(c)&&cnt.get(c)>1;
+  const alone=g&&g[0]&&g.slice(1).every(c=>c===""), again=alone&&(o.after||[]).some(l=>hdTidy(hdBare(l.replace(/[,;\t|\s]+$/,"")))===g[0]);
+  if(g&&text(g)&&!(g.filter(Boolean).length>1&&hdSplit(g[0])&&hdSplit(g[0])[1])&&((nm.some(twice)&&new Set(g.filter(Boolean)).size>1)||again)){
+    let cur=""; for(let k=0;k<ncol;k++){ if(g[k]) cur=g[k]; if(!cur||!nm[k]||(X_NAME.test(nm[k])&&(k===0||nm[k]===nm[0]))||(nm[k]===nm[0]&&k)) continue;
+      const u=splitColName(nm[k]), key=hdTidy(cur).toLowerCase(); out.row[k]=`${cur} (${u.unit||u.long})`; if(!out.heads.has(key)) out.heads.set(key,[]); out.heads.get(key).push(k); }
+    out.rows.push(j); out.top=j; }
+  else { nm.forEach((c,k)=>{ if(k&&c){ const key=hdTidy(splitColName(c).long).toLowerCase(); if(key&&!out.heads.has(key)) out.heads.set(key,[k]); } });
+    // Names without the X's ("", "sample a", "sample b") under "Wavelength (nm), Intensity (a.u.)": the X takes its own.
+    if(j>=0&&!nm[0]&&ncol>2){ const c=splitLine(lines[j],delim).map(s=>s.trim().replace(/^"|"$/g,"")); if(c[0]&&!num(c[0])&&c.filter(Boolean).length<=4&&X_NAME.test(c[0])){ out.row[0]=c[0]; out.rows.push(j); out.top=j; } } }
+  // Labelled rows over the names, each value over its column (over the X of a pair, it is the Y's).
+  for(;ncol>3;){ j=above(out.top,1); g=j>=0?hdRow(lines[j],delim,ncol,o.lastEmpty):null; if(!g||!hdName(g[0])||classify(g[0],dec)!==-1||(hdSplit(g[0])||[])[1]||g.slice(1).filter(Boolean).length<Math.max(2,(ncol-1)/2/(cnt.get(nm[0])>1?2:1))) break;
+    out.labels.push([hdName(g[0]),g]); out.rows.push(j); out.top=j; }
+  return out; }
 const UNIT_HINTS=[[/raman\s*shift|wavenumber|wave\s*number/i,"cm⁻¹"],[/binding\s*energy/i,"eV"],[/wavelength/i,"nm"],
   [/\b2\s*theta|2θ/i,"°"],[/absorbance/i,""],[/transmit/i,"%"],[/\bcounts?\b/i,"counts"],[/chemical\s*shift/i,"ppm"]];
 function guessUnit(name){ for(const [re,u] of UNIT_HINTS) if(re.test(name)) return u; return ""; }
 function splitColName(h){
-  const m=String(h||"").trim().match(/^(.*?)\s*[\(\[]\s*(.*?)\s*[\)\]]\s*$/);
-  if(m) return {long:m[1].slice(0,60),unit:m[2].slice(0,30)};
   const t=String(h||"").trim();
+  // The brackets that end it, with what they hold ("MesAcr (10 mM) (Abs)": the unit is Abs).
+  if(/[\)\]]$/.test(t)){ let k=0, i=t.length-1; for(;i>=0;i--){ if(/[\)\]]/.test(t[i])) k++; else if(/[\(\[]/.test(t[i])&&--k===0) break; } if(i>=0) return {long:t.slice(0,i).trim().slice(0,60),unit:t.slice(i+1,-1).trim().slice(0,30)}; }
+  // "freq/Hz", "E / V", "|Z|/Ohm", as physicists and BioLogic write a quantity over its unit; not "counts/s", a unit itself.
+  const m=/^(.*[^\s\/])\s*\/\s*([^\s\/]+)$/.exec(t); if(m&&hdHas(m[1])&&!isUnitWord(t)&&!/^(counts?|cts|events?|hits|photons?|clicks?|photocounts?)$/i.test(m[1])&&m[2]&&(isUnitWord(m[2])||/^[pnuµμmkM]?[FHSC]$/.test(m[2]))) return {long:m[1].slice(0,60),unit:m[2].slice(0,30)};
   return {long:t.slice(0,60),unit:guessUnit(t)};
 }
 /* A row of units as people write them under a column's name: "nm", "cm-1", "°C",
@@ -17411,7 +17563,7 @@ function splitColName(h){
    least must be there. */
 const UNIT_BASE="m|s|g|l|L|M|mol|Hz|eV|J|W|V|A|Pa|bar|N|T|K|Ω|Ohm|ohm|rad|sr|Bq|Gy|Sv|cal|min|h|hr|d|counts?|cts|cps|AU|au|mAU|OD|ppm|ppb|deg|°C|°F|°|%|‰|cm⁻¹";
 const UNIT_RE=new RegExp(`^[pnuµμmcdkMGT]?(?:${UNIT_BASE})(?:\\^?[-−⁻]?[0-9¹²³⁰⁴-⁹]+)?(?:\\s*[/·*.]\\s*[pnuµμmcdkMGT]?(?:${UNIT_BASE})(?:\\^?[-−⁻]?[0-9¹²³⁰⁴-⁹]+)?)*$`);
-function isUnitWord(t){ t=String(t||"").trim(); if(!t) return true; if(t.length>24) return false;
+function isUnitWord(t){ t=String(t||"").trim().replace(/\^\{([^{}]*)\}/g,"^$1"); if(!t) return true; if(t.length>24) return false;
   if(/^[\(\[].{0,20}[\)\]]$/.test(t)) return true;
   return UNIT_RE.test(t)||/^(a\.?\s?u\.?|arb\.?\s*(units?|u\.?)|1\s*\/\s*[a-zµμ]+|hours?|days?|seconds?|minutes?|years?)$/i.test(t); }
 function isUnitsRow(f){ return f.some(c=>String(c||"").trim()!=="")&&f.every(isUnitWord); }
@@ -17447,6 +17599,7 @@ const X_NAME=/^\s*(x|t|time|elapsed|wavelength|wave\s*number|wavenumber|raman\s*
 const ERR_NAME=/(^|[\s_.(-])(err|error|errors|sd|std|stdev|sigma|σ|dev|unc|uncertainty|fehler|messfehler|stabw|stdabw|std\.?\s?abw|unsicherheit|erreur|incertitude|errore|incertezza|incertidumbre)([\s_.)-]|$)/i;
 /* An index: a pixel's, a point's or a frame's number, whole numbers stepping by one. */
 const INDEX_NAME=/^\s*(pixels?|px|index|idx|no\.?|nr\.?|num(ber)?|#|points?|pt|rows?|columns?|cols?|frames?|id|channels?|chan|ch|n|i)\s*([\(\[].*[\)\]])?\s*$/i;
+const SPEC_AXIS=/^\s*(wave\s*length|wave\s*number|raman\s*shift|(photon\s*)?energy|frequency|pixels?|channel)(?![\p{L}\p{N}_])/iu;
 function isIndexCol(a){ const v=a.filter(x=>x!=null); if(v.length<3||!Number.isInteger(v[0])) return false;
   for(let i=1;i<v.length;i++) if(Math.abs(v[i]-v[i-1])!==1) return false; return true; }
 /* A sweep there and back (a field swept up and down, a potential cycled, a temperature raised and lowered): values that run
@@ -17476,6 +17629,10 @@ function detectRoles(header,cols){
   if(header) header.forEach((h,i)=>{ if(i!==xi&&ERR_NAME.test(String(h))) roles[i]="e"; });
   if(xi<0) return {roles,xi:-1};
   roles[xi]="x"; idx.forEach(i=>{ roles[i]="d"; });
+  // Another column of the X's own name that runs one way is an X too, for the columns after it (Time, A, Time, B).
+  if(header&&nm(xi).trim()) cols.forEach((c,i)=>{ if(i>xi&&roles[i]==="y"&&nm(i).trim()===nm(xi).trim()&&isMonotonic(c)!==0) roles[i]="x"; });
+  // The axis written another way (Wavelength, Wavenumber, Raman Shift, Pixel side by side) is not a curve: kept as data.
+  if(header&&SPEC_AXIS.test(nm(xi))) cols.forEach((c,i)=>{ if(roles[i]==="y"&&SPEC_AXIS.test(nm(i))&&isMonotonic(c)!==0) roles[i]="d"; });
   // A column of one value (a frame's or a row's number written on every line) is not a curve beside others: kept as data.
   if(n>=3){ const one=cols.map((c,i)=>{ if(roles[i]!=="y") return false; let a=null, k=0; for(const v of c){ if(v==null) continue; if(a==null) a=v; else if(v!==a) return false; k++; } return k>=2; });
     if(roles.some((r,i)=>r==="y"&&!one[i])) one.forEach((o,i)=>{ if(o) roles[i]="d"; }); }
@@ -17784,7 +17941,7 @@ function analyzeFile(raw,opt){
   const auto=detectFormat(lines);
   // decHint: the decimal mark the other files of a run were read with (impAutoAll), each column still read with its own.
   const delim=opt.delim||auto.delim, dec=opt.dec||opt.decHint||auto.dec;
-  const ncol=opt.delim?(modalCols(lines.slice(0,300),delim,1).value||auto.ncol):auto.ncol;
+  const ncol=opt.delim?(modalCols(fmtSample(lines.slice(0,200000)),delim,1).value||auto.ncol):auto.ncol;
   const blk=findBlock(lines,delim,dec,ncol);
   let start=opt.start!=null?opt.start:blk.start;
   const end=opt.end!=null?opt.end:blk.end;
@@ -17797,32 +17954,18 @@ function analyzeFile(raw,opt){
     if(a!=null&&b!=null&&a>0&&b>0&&(opt.tka||b>=a)){ tka={live:a,real:b,at}; if(opt.start==null) start=at+2; }
   }
 
-  // A names row is the last non-blank line above the data with the same shape.
-  let headerRow=null, headerAt=-1;
-  if(opt.header===false){ /* user said none */ }
-  else if(opt.headerAt==null&&blk.afterKeys&&start===blk.start){ /* the line above is a header's name and value */ }
-  else if(opt.headerAt!=null&&opt.headerAt>=0){ headerAt=opt.headerAt; headerRow=splitLine(lines[headerAt]||"",delim).map(s=>s.trim().replace(/^"|"$/g,"")); }
-  else for(let i=start-1;i>=0&&i>=start-3;i--){
-    if(lines[i].trim()==="") continue;
-    const f=splitLine(lines[i],delim);
-    // A header's name and value is not the columns' names: a first cell ending in = or : ("#Date=", "Exposure:"), or a
-    // name and numbers under another line of the same shape ("Parameter 79\t97.5" over "Parameter 80\t98.75").
-    const kv=g=>g.length===ncol&&classify(g[0].trim(),dec)===-1&&g.slice(1).some(c=>classify(c.trim(),dec)===1)&&g.slice(1).every(c=>classify(c.trim(),dec)!==-1);
-    let up=-1; for(let k=i-1;k>=0;k--) if(lines[k].trim()!==""){ up=k; break; }
-    if(f.length===ncol&&(/[:=]\s*$/.test(f[0].trim().replace(/^"|"$/g,""))||(kv(f)&&up>=0&&kv(splitLine(lines[up],delim))))) break;
-    if(f.length===ncol&&f.some(c=>c.trim()!==""&&toNumber(c,dec)===null)){ headerRow=f.map(s=>s.trim().replace(/^"|"$/g,"")); headerAt=i; }
-    else if(ncol===1&&f.length===1&&f[0].trim()!==""&&toNumber(f[0],dec)===null){ headerRow=[f[0].trim().replace(/^"|"$/g,"")]; headerAt=i; }
-    break;
-  }
-  // A last header line of units ("h;OD600;OD600") under a line of names is the Units
-  // row: each name takes its unit, as "Sample A (OD600)" (UX_SPEC 3.7).
-  let unitsAt=-1;
-  if(headerRow&&headerAt>0&&opt.headerAt==null&&isUnitsRow(headerRow)){
-    for(let i=headerAt-1;i>=0&&i>=headerAt-3;i--){ if(lines[i].trim()==="") continue;
-      const f=splitLine(lines[i],delim).map(s=>s.trim().replace(/^"|"$/g,""));
-      if(f.length===ncol&&f.some(c=>c!==""&&toNumber(c,dec)===null)&&!isUnitsRow(f)){ unitsAt=headerAt;
-        headerRow=f.map((nm,j)=>{ const u=headerRow[j].replace(/^[\(\[]\s*|\s*[\)\]]$/g,""); return u&&!/[\(\[].*[\)\]]\s*$/.test(nm)?(nm?nm+" ("+u+")":u):nm; }); headerAt=i; }
-      break; } }
+  // The data's first line can be the places of its columns (a time, a wavelength over each, nothing over the first).
+  if(opt.start==null&&ncol>2&&end-start>3){ const c=i=>splitLine(lines[i],delim).map(s=>s.trim()), f=c(start);
+    if(f.length===ncol&&f[0]===""&&f.slice(1).filter(s=>classify(s,dec)===1).length>=ncol-2&&[1,2,3].every(k=>classify(c(start+k)[0],dec)===1)) start++; }
+  // The columns' names and the other rows of the table's own shape over the data, then the header: every other line that is
+  // not the data, before it and after it.
+  let lastEmpty=end>start, firstEmpty=lastEmpty; for(let i=start;i<end&&i<start+200;i++){ const f=splitLine(lines[i],delim); if(f.length!==ncol) continue; if(f[ncol-1].trim()!=="") lastEmpty=false; if(f[0].trim()!=="") firstEmpty=false; }
+  const TH=ncol===1?null:tableHead(lines,start,ncol,delim,dec,{header:opt.header,at:opt.headerAt,afterKeys:blk.afterKeys&&start===blk.start&&opt.headerAt==null,lastEmpty,firstEmpty,after:lines.slice(end,end+4000)});
+  let headerRow=TH?TH.row:null, headerAt=TH?TH.at:-1; const unitsAt=TH?TH.unitsAt:-1, hdrRows=TH?TH.rows:[];
+  // One column: a line of text just over the counts is its name.
+  if(ncol===1&&opt.header!==false&&!(blk.afterKeys&&start===blk.start&&opt.headerAt==null)){ let i=opt.headerAt!=null?opt.headerAt:-1; if(i<0) for(let k=start-1;k>=0&&k>=start-3;k--) if(lines[k].trim()!==""){ i=k; break; }
+    if(i>=0){ const f=splitLine(lines[i],delim), s=f[0].trim().replace(/^"|"$/g,""), w=hdSplit(s); if(opt.headerAt!=null||(f.length===1&&s!==""&&toNumber(s,dec)===null&&!(w&&w[1]))){ headerRow=[s]; headerAt=i; hdrRows.push(i); } } }
+  const used=new Set(hdrRows), HD=readHeader(lines.slice(0,start).filter((_,i)=>!used.has(i)),lines.slice(end),{delim,dec,heads:TH?TH.heads:null});
 
   // A decimal mark for each column (the user's report of 15.12): Andor writes the wavelength with the decimal comma of the
   // computer's language and the counts with a point (22900.53, 2.3548e+06), and read with the file's comma, a point before
@@ -17852,18 +17995,22 @@ function analyzeFile(raw,opt){
   const paired=detectPaired(cols);
   const det=detectRoles(headerRow,cols);
   const roles=opt.roles||det.roles;
-  const metaLines=lines.slice(0,headerAt>=0?headerAt:start); let meta=parseMeta(metaLines), LN=lines;
+  let meta=HD.meta, LN=lines;
+  // What belongs to a column: a labelled row's value over it, the part of the header headed by its name.
+  const colMeta=cols.map((_,k)=>HD.cols.has(k)?HD.cols.get(k):null);
+  if(TH) TH.labels.forEach(([nm,g])=>g.forEach((v,k)=>{ if(!k||v===""||!nm) return; if(headerRow&&headerRow[k]&&headerRow[k]===headerRow[0]&&k+1<ncol&&g[k+1]==="") k++; const m=colMeta[k]||(colMeta[k]={}); let key=nm; for(let i=2;key in m;i++) key=`${nm} (${i})`; m[key]=v; }));
   if(tka){ meta["Live time"]=tka.live+" s"; meta["Real time"]=tka.real+" s";
     if(tka.real>=tka.live) meta["Dead time"]=(+((1-tka.live/tka.real)*100).toFixed(2))+" %"; }
   // The marks that kept a workbook's text as text come off everything shown and kept.
   if(xl){ const un=s=>typeof s==="string"&&s.indexOf(XL_TXT)>=0?s.split(XL_TXT).join(""):s;
     if(headerRow) headerRow=headerRow.map(un); LN=lines.map(un); txt.forEach(t=>{ if(t) for(const k in t) t[k]=un(t[k]); });
-    const m2={}; Object.keys(meta).forEach(k=>{ m2[un(k)]=un(meta[k]); }); meta=m2; if(xl.sheet&&!meta["Excel sheet"]) meta["Excel sheet"]=String(xl.sheet).slice(0,100); }
+    const m2={}; Object.keys(meta).forEach(k=>{ m2[un(k)]=un(meta[k]); }); meta=m2; colMeta.forEach(m=>{ if(m) for(const k in m) m[k]=un(m[k]); }); if(xl.sheet&&!meta["Excel sheet"]) meta["Excel sheet"]=String(xl.sheet).slice(0,100); }
   return {
     text,lines:LN,delim,dec,ncol,start,end,headerRow,headerAt,unitsAt,rows,cols,roles,paired,tka,single:ncol===1,tkind,txt,xl,cdec,decProof,
     auto:{delim:auto.delim,dec:auto.dec},
-    meta,
-    metaLineCount:metaLines.filter(l=>l.trim()!=="").length,
+    meta,colMeta,hdrRows,
+    // What came of the header: the lines read before and after the data, the lines of numbers that are not in it, and the fields past the limit.
+    metaLineCount:HD.before+HD.after, hdr:{before:HD.before,after:HD.after,other:HD.other,dropped:HD.dropped,names:[...HD.names]},
     footerCount:lines.slice(end).filter(l=>l.trim()!=="").length,
     skipped
   };
@@ -27918,14 +28065,16 @@ function wsRowsMenu(btn){ const pr=wsRowsPref();
     {label:"Sparklines",checked:!!pr.spk,run:()=>wsRowsSet("spk",!pr.spk)},
     ...(wsMetaAll().length?[{label:"Header fields",checked:!!pr.meta,note:String(wsMetaAll().length),title:"A row for each field of the files' headers: a temperature, a time, an exposure. Click a field's name to use it as the series",run:()=>wsRowsSet("meta",!pr.meta)}]:[])],{label:"Rows"}); }
 /* The files' header fields as rows (roadmap 7, slice 2): under the label rows, a row for each field
-   the sheet's columns carry (c.meta, from the file each came from), the most common first, eight at
+   the sheet's columns carry (c.meta, from the file each came from), those that differ first, eight at
    most, each column's value as written (read only: the header is what the file said). A field's
    name gives its menu: use it as the series (the Batch window, trend graphs, maps and a parameter
    that follows the series run over it), copy the row, hide the rows. */
 const WS_META_MAX=8;
 function wsMetaAll(m){ m=m||S.wsm; if(!m||m.kind!=="raw") return []; const n=new Map();
-  m.cols.forEach(q=>{ const mt=q.col&&q.col.meta; if(mt) Object.keys(mt).forEach(k=>{ if(String(mt[k]).trim()) n.set(k,(n.get(k)||0)+1); }); });
-  return [...n.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([k])=>k); }
+  const v=new Map(), at=new Map();
+  m.cols.forEach(q=>{ const mt=q.col&&q.col.meta; if(mt) Object.keys(mt).forEach((k,i)=>{ if(!String(mt[k]).trim()) return; n.set(k,(n.get(k)||0)+1); if(!v.has(k)){ v.set(k,new Set()); at.set(k,i); } if(v.get(k).size<2) v.get(k).add(String(mt[k])); }); });
+  // First what differs between the columns, then what most have, then as the header lists them.
+  return [...n.entries()].sort((a,b)=>v.get(b[0]).size-v.get(a[0]).size||b[1]-a[1]||at.get(a[0])-at.get(b[0])).map(([k])=>k); }
 function wsMetaVal(q,k){ const mt=q&&q.col&&q.col.meta; return mt&&mt[k]!=null?String(mt[k]):""; }
 function wsMetaItems(k){
   const s=seriesOf(), can=metaKeys(yCols()).some(z=>z.k===k), on=s.mode==="meta"&&s.key===k, ro=S.readOnly;
@@ -35491,13 +35640,18 @@ function impFindings(){
   if(r.mca&&r.mca.cal){ const c=r.mca.cal.co, nf6=v=>String(+(+v).toPrecision(6)); out.push({id:"ecal",level:"good",text:`Its energy calibration: E = ${nf6(c[0])} + ${nf6(c[1])}·ch${c[2]?` + ${nf6(c[2])}·ch²`:""} ${r.mca.cal.unit}, as an Energy calibration step on the counts.`,fix:"ecal",fixLabel:"Calibrate to energy"}); }
   else if(r.tka) out.push({id:"tka",level:"good",text:`Live time ${r.tka.live} s and real time ${r.tka.real} s, read from the first two lines. The counts are kept as recorded.`,fix:"rate",fixLabel:"Counts per second"});
   else if(r.single&&!r.mca) out.push({id:"single",level:"info",text:"One column: each line is a channel, plotted against its number. Calibrate it to energy afterwards (Analyze › Spectroscopy) or with a formula in the worksheet."});
-  if(r.metaLineCount&&!r.tka&&!r.mca) out.push({id:"meta",level:"good",text:`${Object.keys(r.meta).length} metadata field${Object.keys(r.meta).length===1?"":"s"} read from ${r.metaLineCount} header line${r.metaLineCount===1?"":"s"} and kept with the project.`});
-  if(r.footerCount) out.push({id:"foot",level:"info",text:`${r.footerCount} line${r.footerCount===1?"":"s"} after the data ignored.`});
+  if(r.hdr&&!r.tka&&!r.mca){ const n=Object.keys(r.meta).length, q=r.hdr, cf=(r.colMeta||[]).filter(Boolean).length;
+    const what=[n?`${n} header field${n===1?"":"s"}`:"",cf?`fields of ${cf===1?"one column of its":`${cf} columns of their`} own`:""].filter(Boolean).join(", and ");
+    if(what) out.push({id:"meta",level:"good",text:`${capFirst(what)}${q.after?q.before?", from before and after the data":", from after the data":""}: kept with the columns.`});
+    if(q.other) out.push({id:"foot",level:"info",text:`${fmtCount(q.other)} line${q.other===1?"":"s"} of numbers outside the table (another table, or its totals) ${q.other===1?"was":"were"} not read.`});
+    if(q.dropped) out.push({id:"hdmax",level:"warn",text:`The header has more than ${fmtCount(HD_MAX)} fields: ${fmtCount(q.dropped)} of them were not kept.`}); }
   if(r.skipped.length) out.push({id:"ragged",level:"warn",text:`${r.skipped.length} row${r.skipped.length===1?"":"s"} inside the data block had the wrong number of columns and were skipped.`});
   // Each column read with its own decimal mark, an index or a column of one value kept as data, and no X: said, as found.
   const cd=(r.cdec||[]).map((d,j)=>d!==r.dec?j:-1).filter(j=>j>=0), mk=d=>d===","?"comma":"point", lets=js=>js.map(impLetter).join(", ");
   if(cd.length) out.push({id:"cdec",level:"info",text:`${cd.length>1?"Columns":"Column"} ${lets(cd)} ${cd.length>1?"are":"is"} written with a decimal ${mk(r.cdec[cd[0]])}, the rest with a decimal ${mk(r.dec)}: each is read with its own.`});
-  const dd=(r.roles||[]).map((q,j)=>q==="d"&&S.imp.use[j]==="data"?j:-1).filter(j=>j>=0);
+  const nmOf=j=>splitColName((r.headerRow||[])[j]||"").long, xj=(r.roles||[]).indexOf("x"), again=j=>xj>=0&&SPEC_AXIS.test(nmOf(xj))&&SPEC_AXIS.test(nmOf(j))&&!isIndexCol(r.cols[j]);
+  const all=(r.roles||[]).map((q,j)=>q==="d"&&S.imp.use[j]==="data"?j:-1).filter(j=>j>=0), ax=all.filter(again), dd=all.filter(j=>!again(j));
+  if(ax.length) out.push({id:"axes",level:"info",text:`${ax.length>1?"Columns":"Column"} ${lets(ax)} (${ax.map(nmOf).join(", ")}) ${ax.length>1?"are":"is"} the axis written another way: X is ${nmOf(xj)}, ${ax.length>1?"they are":"it is"} kept as data.`});
   if(dd.length) out.push({id:"idx",level:"info",text:`${dd.length>1?"Columns":"Column"} ${lets(dd)} ${dd.length>1?"number the points or hold one value on every line, so they are":"numbers the points or holds one value on every line, so it is"} kept as data, not ${dd.length>1?"curves":"a curve"}.`});
   if(!r.single&&ny&&!S.imp.use.includes("x")) out.push({id:"nox",level:"info",text:"No column runs one way or is named as an axis, so none is taken as X: the columns are plotted against their row numbers. Make one X in the list of columns if it is."});
   if(r.paired&&S.imp.use.join()===impPairs(r).join()) out.push({id:"paired",level:"info",text:"X,Y pairs: each Y is plotted against the X to its left."});
@@ -35518,7 +35672,7 @@ function openImport(text,fname,o){
   S.impReplace=null;
   $("#impTitle").textContent="Import "+S.imp.fname+(S.imp.sname?" › "+S.imp.sname:"");
   renderImport();
-  if(!wasOpen){ m._cancel=closeImport; openModal(m,$("#impGo")); }
+  if(!wasOpen){ m._cancel=closeImport; openModal(m,$("#impGo")); impAtData(); }
 }
 function closeImport(){ S.imp=null; closeModal($("#impModal"),$("#importBtn")); }
 function impRecalc(patch){
@@ -35536,6 +35690,9 @@ function impWhat(cols,ys,rows){
   const parts=[ys.length?`${ys.length} Y column${ys.length===1?"":"s"}`:"",nd?`${nd} data column${nd===1?"":"s"}`:""].filter(Boolean);
   return `${n} column${n===1?"":"s"}${rows?` of ${fmtCount(rows)} row${rows===1?"":"s"}`:""}${parts.length?` (${parts.join(" and ")})`:""}`;
 }
+// The file beside the settings opens where its data begin.
+function impAtData(){ const box=$("#impRaw"), tr=box&&box.querySelector("tr.hdr,tr.data"); if(tr&&box.clientHeight) box.scrollTop=Math.max(0,tr.offsetTop-box.clientHeight/3); }
+const metaRows=m=>Object.keys(m).map(k=>`<tr><td>${esc(k)}</td><td>${esc(m[k])}</td></tr>`).join("");
 function renderImport(){
   const im=S.imp; if(!im) return;
   const r=im.res, {x,y,xi}=impCols(), u=im.use, ys=impYs(), pv=impPv(), noX=!u.includes("x");
@@ -35545,16 +35702,17 @@ function renderImport(){
   // Raw file with the detected regions marked.
   // An analyser's own file is shown as it is, its counts marked; its format is its own.
   const mca=r.mca, LN=mca?String(im.raw).replace(/\r\n?/g,"\n").split("\n"):r.lines, d0=mca&&mca.at?mca.at[0]:r.start;
-  const lim=Math.min(LN.length,Math.max(400,d0+250));
+  const lim=Math.min(LN.length,Math.max(400,d0+250)), hdrs=new Set(r.hdrRows||[]), skips=new Set(r.skipped);
   let rows="";
-  for(let i=0;i<lim;i++){
-    const cls=mca?(mca.at&&i>=mca.at[0]&&i<mca.at[1]?"data":"meta"):i===r.headerAt?"hdr":r.skipped.includes(i)?"skip":(i>=r.start&&i<r.end)?"data":"meta";
-    rows+=`<tr class="${cls}"><td class="ln">${i+1}</td><td>${esc(LN[i].slice(0,400))||" "}</td></tr>`;
-  }
-  if(lim<LN.length) rows+=`<tr class="meta"><td class="ln">…</td><td>${LN.length-lim} more lines</td></tr>`;
+  const line=i=>{
+    const cls=mca?(mca.at&&i>=mca.at[0]&&i<mca.at[1]?"data":"meta"):i===r.headerAt||hdrs.has(i)?"hdr":skips.has(i)?"skip":(i>=r.start&&i<r.end)?"data":"meta";
+    rows+=`<tr class="${cls}"><td class="ln">${i+1}</td><td>${esc(LN[i].slice(0,400))||" "}</td></tr>`; };
+  for(let i=0;i<lim;i++) line(i);
+  // What comes after the data is header too: shown past the rows left out.
+  const tail=mca||r.end>=LN.length||!r.hdr.after?LN.length:Math.max(lim,r.end-3), tend=Math.min(LN.length,tail+400), more=n=>{ if(n>0) rows+=`<tr class="meta"><td class="ln">…</td><td>${fmtCount(n)} more line${n===1?"":"s"}</td></tr>`; };
+  more(tail-lim); for(let i=tail;i<tend;i++) line(i); if(tail<LN.length) more(LN.length-tend);
   $("#impRaw").innerHTML=`<table>${rows}</table>`;
-  const firstData=$("#impRaw").querySelector("tr.data,tr.hdr");
-  if(firstData&&d0>6) firstData.scrollIntoView({block:"center"});
+  impAtData();
 
   // Controls. Auto is the default everywhere: what it chose is tinted (the
   // design system's ImportDialog, a "Detected" key below), and a choice of
@@ -35620,10 +35778,10 @@ function renderImport(){
       return `<li class="${f.level}"><span class="ico" aria-hidden="true">${ic}</span><span>${esc(f.text)}</span>${btn}</li>`;
     }).join("")+`</ul>`;
   }
-  const mk=Object.keys(r.meta);
-  if(mk.length) h+=`<div class="sect" style="margin-top:4px">Metadata kept with the project</div>
-    <table class="metatbl">${mk.slice(0,12).map(k=>`<tr><td>${esc(k)}</td><td>${esc(r.meta[k])}</td></tr>`).join("")}</table>
-    ${mk.length>12?`<div class="impcap" style="margin-top:6px">and ${mk.length-12} more</div>`:""}`;
+  // Every field of the header, then those of the column shown in the preview alone.
+  const mk=Object.keys(r.meta), cm=pv>=0&&r.colMeta&&r.colMeta[pv]||null, ck=cm?Object.keys(cm):[];
+  if(mk.length||ck.length) h+=`<div class="sect" style="margin-top:4px">Header fields <span class="lab">${mk.length+ck.length}</span></div>
+    <div class="metabox" id="impMeta" tabindex="0" role="region" aria-label="The file's header fields"><table class="metatbl">${metaRows(r.meta)}${ck.length?`<tr><th colspan="2">Of column ${impLetter(pv)}${r.headerRow&&r.headerRow[pv]?", "+esc(splitColName(r.headerRow[pv]).long):""}</th></tr>${metaRows(cm)}`:""}</table></div>`;
   side.innerHTML=h;
 
   const nIn=u.filter((k,i)=>k!=="skip"&&r.cols[i].some(v=>v!=null)).length, nd=u.filter(k=>k==="data").length;
@@ -35664,7 +35822,7 @@ function impBuild(){
   u.forEach((k,i)=>{ if(k==="skip") return; const d=(r.cols[i]||[]).slice(); trimTail(d);
     if(k==="x"){ const n=name(i,""); cols.push(at[i]=makeCol("x",n.long,n.unit||(r.tkind&&r.tkind[i]==="time"?"s":""),d)); if(r.tkind&&r.tkind[i]) at[i].tfmt=r.tkind[i]; }
     else if(k==="y"){ const n=name(i,r.tka?"Counts":ny===1&&r.single?base:""); if(r.tka&&!n.unit) n.unit="counts";
-      const yc=Object.assign(makeCol("y",n.long,n.unit,d),{pipe:fixSteps(),mask:[]},colMetaOf(r.meta,im.fname)); cols.push(at[i]=yc); ys.push(yc); }
+      const yc=Object.assign(makeCol("y",n.long,n.unit,d),{pipe:fixSteps(),mask:[]},colMetaOf(r.colMeta&&r.colMeta[i]?Object.assign({},r.meta,r.colMeta[i]):r.meta,im.fname)); if(r.colMeta&&r.colMeta[i]&&r.colMeta[i].Comments&&!r.xl) yc.comm=String(r.colMeta[i].Comments).slice(0,200); cols.push(at[i]=yc); ys.push(yc); }
     else if(k==="data"){ const n=name(i,""); cols.push(at[i]=makeCol("ignore",n.long,n.unit,d)); if(r.tkind&&r.tkind[i]) at[i].tfmt=r.tkind[i]; }
     else if(k==="text"){ const n=name(i,""), T={}; colFields(r,i).forEach((s,j)=>{ if(s) T[j]=s.slice(0,TXT_MAX); });
       const c=Object.assign(makeCol("ignore",n.long,n.unit,[]),{fmt:"text"}); if(Object.keys(T).length){ c.txt=T; c.data=new Array(txtLen(c)).fill(null); } cols.push(at[i]=c); }
@@ -35837,7 +35995,7 @@ const impSortFiles=fs=>fs.slice().sort((a,b)=>{ const pa=String(a._kpath||a.webk
   const da=pa.split("/").slice(0,-1).join("/"), db=pb.split("/").slice(0,-1).join("/"); return da===db?pa.localeCompare(pb,undefined,{numeric:true}):da.localeCompare(db,undefined,{numeric:true}); });
 function batchFail(fname,why){ return [{fname,name:baseName(fname),fail:why}]; }
 // The file a spectrum came from and its header's fields, kept with the spectrum.
-function colMetaOf(meta,fname){ const o={}; if(fname) o.file=String(fname).slice(0,200); const ks=Object.keys(meta||{}); if(ks.length){ o.meta={}; ks.slice(0,200).forEach(k=>{ o.meta[k]=String(meta[k]).slice(0,400); }); } return o; }
+function colMetaOf(meta,fname){ const o={}; if(fname) o.file=String(fname).slice(0,200); const ks=Object.keys(meta||{}); if(ks.length){ o.meta={}; ks.slice(0,HD_MAX).forEach(k=>{ o.meta[k]=String(meta[k]).slice(0,HD_VAL); }); } return o; }
 // The spectra in one file, as columns of numbers (the older way in, which the tests and a series of spectra use): its Y
 // column, or every Y column when asked.
 function batchFile(fname,text,opt){
@@ -35877,7 +36035,7 @@ function impAutoAll(files){
   const nOf=res=>res.cols.reduce((s,c)=>s+c.reduce((t,v)=>t+(v!=null),0),0);
   const rd=files.map(f=>{ if(!f||f.fail||looksBinary(f.text)) return null; const res=analyzeFile(f.text,{fname:f.name||"file"});
     return res.jdxFail||!res.rows.length?null:{f,res,use:impUseDefault(res)}; });
-  const key=r=>r.res.mca||r.res.xl||r.res.jdx||r.res.single?null:[r.res.delim,r.res.ncol,r.res.headerRow?r.res.headerRow.map(s=>String(s).trim().toLowerCase()).join("\u0001"):"",Object.keys(r.res.meta||{}).join("\u0001")].join("\u0002");
+  const key=r=>r.res.mca||r.res.xl||r.res.jdx||r.res.single?null:[r.res.delim,r.res.ncol,r.res.headerRow?r.res.headerRow.map(s=>String(s).trim().toLowerCase()).join("\u0001"):"",(r.res.hdr?r.res.hdr.names:Object.keys(r.res.meta||{})).join("\u0001")].join("\u0002");
   const groups=new Map(); rd.forEach(r=>{ const k=r&&key(r); if(k==null) return; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(r); });
   groups.forEach(g=>{ if(g.length<2) return;
     const shows=r=>{ const q=r.res.decProof; return !q?null:q.cm&&!q.pt?",":q.pt&&!q.cm?".":q.pt||q.cm?"?":""; };
@@ -42433,7 +42591,7 @@ function flowInspectorBody(n){
     h+=`<div class="actions">${ok===false?btn("rawrecord","Record the current data","lock",{primary:true}):""}${btn("rawcsv","Export the original data","download",{view:true})}${btn("sheet","Open the worksheet","table",{view:true})}</div>`;
     h+=`<div class="gh">Record <span class="cnt">${(raw.hist||[]).length}</span></div><ul class="log rawlog">${(raw.hist||[]).slice().reverse().map(e=>`<li><span class="when" title="${esc(logWhen(e.t))}">${esc(ago(e.t))}</span><span>${esc(e.text)} <code>${esc(fpLab(e.fp,e.fpq))}</code></span></li>`).join("")||`<li class="nothing">Nothing recorded yet.</li>`}</ul>`;
     const mk=Object.keys(p.meta||{});
-    if(mk.length) h+=`<details class="grp" data-fopen="meta"${S.fOpen&&S.fOpen.meta?" open":""}><summary>From the source file <span class="sum">${mk.length} field${mk.length===1?"":"s"}</span></summary><div class="gb"><table class="metatbl">${mk.slice(0,60).map(k=>`<tr><td>${esc(k)}</td><td>${esc(p.meta[k])}</td></tr>`).join("")}</table></div></details>`;
+    if(mk.length) h+=`<details class="grp" data-fopen="meta"${S.fOpen&&S.fOpen.meta?" open":""}><summary>From the source file <span class="sum">${mk.length} field${mk.length===1?"":"s"}</span></summary><div class="gb"><div class="metabox" tabindex="0"><table class="metatbl">${metaRows(p.meta)}</table></div></div></details>`;
     return h;
   }
   if(n.kind==="graph"){
@@ -42488,7 +42646,7 @@ function flowInspectorBody(n){
     h+=`<div class="actions">${btn("overview","Overview","info",{view:true})}${btn("sheet","Open the worksheet","table",{view:true})}${btn("rename","Rename…","edit")}${n.kind==="src"?btn("deldrv","Delete this column","x",{ghost:true}):""}</div>`;
     if(n.kind==="raw") h+=`<p class="lab">${ICON("lock","sm")} Locked. Type over a value in the Original view to correct it.</p>`;
     const mk=Object.keys(c.meta||{});
-    if(n.kind==="raw"&&(c.file||mk.length)) h+=`<details class="grp" data-fopen="cmeta"${S.fOpen&&S.fOpen.cmeta?" open":""}><summary>From ${c.file?esc(c.file):"its file"} <span class="sum">${mk.length} field${mk.length===1?"":"s"}</span></summary><div class="gb">${mk.length?`<table class="metatbl">${mk.slice(0,80).map(k=>`<tr><td>${esc(k)}</td><td>${esc(c.meta[k])}</td></tr>`).join("")}</table>`:`<p class="lab">The file had no header fields.</p>`}</div></details>`;
+    if(n.kind==="raw"&&(c.file||mk.length)) h+=`<details class="grp" data-fopen="cmeta"${S.fOpen&&S.fOpen.cmeta?" open":""}><summary>From ${c.file?esc(c.file):"its file"} <span class="sum">${mk.length} field${mk.length===1?"":"s"}</span></summary><div class="gb">${mk.length?`<div class="metabox" tabindex="0"><table class="metatbl">${metaRows(c.meta)}</table></div>`:`<p class="lab">The file had no header fields.</p>`}</div></details>`;
     return h;
   }
   if(n.kind==="final"){

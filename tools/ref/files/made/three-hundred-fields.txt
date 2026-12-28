@@ -1,0 +1,361 @@
+Setting AA: 0.0
+Setting AB: 1.5
+Setting AC: 3.0
+Setting AD: 4.5
+Setting AE: 6.0
+Setting AF: 7.5
+Setting AG: 9.0
+Setting AH: 10.5
+Setting AI: 12.0
+Setting AJ: 13.5
+Setting AK: 15.0
+Setting AL: 16.5
+Setting AM: 18.0
+Setting AN: 19.5
+Setting AO: 21.0
+Setting AP: 22.5
+Setting AQ: 24.0
+Setting AR: 25.5
+Setting AS: 27.0
+Setting AT: 28.5
+Setting AU: 30.0
+Setting AV: 31.5
+Setting AW: 33.0
+Setting AX: 34.5
+Setting AY: 36.0
+Setting AZ: 37.5
+Setting BA: 39.0
+Setting BB: 40.5
+Setting BC: 42.0
+Setting BD: 43.5
+Setting BE: 45.0
+Setting BF: 46.5
+Setting BG: 48.0
+Setting BH: 49.5
+Setting BI: 51.0
+Setting BJ: 52.5
+Setting BK: 54.0
+Setting BL: 55.5
+Setting BM: 57.0
+Setting BN: 58.5
+Setting BO: 60.0
+Setting BP: 61.5
+Setting BQ: 63.0
+Setting BR: 64.5
+Setting BS: 66.0
+Setting BT: 67.5
+Setting BU: 69.0
+Setting BV: 70.5
+Setting BW: 72.0
+Setting BX: 73.5
+Setting BY: 75.0
+Setting BZ: 76.5
+Setting CA: 78.0
+Setting CB: 79.5
+Setting CC: 81.0
+Setting CD: 82.5
+Setting CE: 84.0
+Setting CF: 85.5
+Setting CG: 87.0
+Setting CH: 88.5
+Setting CI: 90.0
+Setting CJ: 91.5
+Setting CK: 93.0
+Setting CL: 94.5
+Setting CM: 96.0
+Setting CN: 97.5
+Setting CO: 99.0
+Setting CP: 100.5
+Setting CQ: 102.0
+Setting CR: 103.5
+Setting CS: 105.0
+Setting CT: 106.5
+Setting CU: 108.0
+Setting CV: 109.5
+Setting CW: 111.0
+Setting CX: 112.5
+Setting CY: 114.0
+Setting CZ: 115.5
+Setting DA: 117.0
+Setting DB: 118.5
+Setting DC: 120.0
+Setting DD: 121.5
+Setting DE: 123.0
+Setting DF: 124.5
+Setting DG: 126.0
+Setting DH: 127.5
+Setting DI: 129.0
+Setting DJ: 130.5
+Setting DK: 132.0
+Setting DL: 133.5
+Setting DM: 135.0
+Setting DN: 136.5
+Setting DO: 138.0
+Setting DP: 139.5
+Setting DQ: 141.0
+Setting DR: 142.5
+Setting DS: 144.0
+Setting DT: 145.5
+Setting DU: 147.0
+Setting DV: 148.5
+Setting DW: 150.0
+Setting DX: 151.5
+Setting DY: 153.0
+Setting DZ: 154.5
+Setting EA: 156.0
+Setting EB: 157.5
+Setting EC: 159.0
+Setting ED: 160.5
+Setting EE: 162.0
+Setting EF: 163.5
+Setting EG: 165.0
+Setting EH: 166.5
+Setting EI: 168.0
+Setting EJ: 169.5
+Setting EK: 171.0
+Setting EL: 172.5
+Setting EM: 174.0
+Setting EN: 175.5
+Setting EO: 177.0
+Setting EP: 178.5
+Setting EQ: 180.0
+Setting ER: 181.5
+Setting ES: 183.0
+Setting ET: 184.5
+Setting EU: 186.0
+Setting EV: 187.5
+Setting EW: 189.0
+Setting EX: 190.5
+Setting EY: 192.0
+Setting EZ: 193.5
+Setting FA: 195.0
+Setting FB: 196.5
+Setting FC: 198.0
+Setting FD: 199.5
+Setting FE: 201.0
+Setting FF: 202.5
+Setting FG: 204.0
+Setting FH: 205.5
+Setting FI: 207.0
+Setting FJ: 208.5
+Setting FK: 210.0
+Setting FL: 211.5
+Setting FM: 213.0
+Setting FN: 214.5
+Setting FO: 216.0
+Setting FP: 217.5
+Setting FQ: 219.0
+Setting FR: 220.5
+Setting FS: 222.0
+Setting FT: 223.5
+Setting FU: 225.0
+Setting FV: 226.5
+Setting FW: 228.0
+Setting FX: 229.5
+Setting FY: 231.0
+Setting FZ: 232.5
+Setting GA: 234.0
+Setting GB: 235.5
+Setting GC: 237.0
+Setting GD: 238.5
+Setting GE: 240.0
+Setting GF: 241.5
+Setting GG: 243.0
+Setting GH: 244.5
+Setting GI: 246.0
+Setting GJ: 247.5
+Setting GK: 249.0
+Setting GL: 250.5
+Setting GM: 252.0
+Setting GN: 253.5
+Setting GO: 255.0
+Setting GP: 256.5
+Setting GQ: 258.0
+Setting GR: 259.5
+Setting GS: 261.0
+Setting GT: 262.5
+Setting GU: 264.0
+Setting GV: 265.5
+Setting GW: 267.0
+Setting GX: 268.5
+Setting GY: 270.0
+Setting GZ: 271.5
+Setting HA: 273.0
+Setting HB: 274.5
+Setting HC: 276.0
+Setting HD: 277.5
+Setting HE: 279.0
+Setting HF: 280.5
+Setting HG: 282.0
+Setting HH: 283.5
+Setting HI: 285.0
+Setting HJ: 286.5
+Setting HK: 288.0
+Setting HL: 289.5
+Setting HM: 291.0
+Setting HN: 292.5
+Setting HO: 294.0
+Setting HP: 295.5
+Setting HQ: 297.0
+Setting HR: 298.5
+Setting HS: 300.0
+Setting HT: 301.5
+Setting HU: 303.0
+Setting HV: 304.5
+Setting HW: 306.0
+Setting HX: 307.5
+Setting HY: 309.0
+Setting HZ: 310.5
+Setting IA: 312.0
+Setting IB: 313.5
+Setting IC: 315.0
+Setting ID: 316.5
+Setting IE: 318.0
+Setting IF: 319.5
+Setting IG: 321.0
+Setting IH: 322.5
+Setting II: 324.0
+Setting IJ: 325.5
+Setting IK: 327.0
+Setting IL: 328.5
+Setting IM: 330.0
+Setting IN: 331.5
+Setting IO: 333.0
+Setting IP: 334.5
+Setting IQ: 336.0
+Setting IR: 337.5
+Setting IS: 339.0
+Setting IT: 340.5
+Setting IU: 342.0
+Setting IV: 343.5
+Setting IW: 345.0
+Setting IX: 346.5
+Setting IY: 348.0
+Setting IZ: 349.5
+Setting JA: 351.0
+Setting JB: 352.5
+Setting JC: 354.0
+Setting JD: 355.5
+Setting JE: 357.0
+Setting JF: 358.5
+Setting JG: 360.0
+Setting JH: 361.5
+Setting JI: 363.0
+Setting JJ: 364.5
+Setting JK: 366.0
+Setting JL: 367.5
+Setting JM: 369.0
+Setting JN: 370.5
+Setting JO: 372.0
+Setting JP: 373.5
+Setting JQ: 375.0
+Setting JR: 376.5
+Setting JS: 378.0
+Setting JT: 379.5
+Setting JU: 381.0
+Setting JV: 382.5
+Setting JW: 384.0
+Setting JX: 385.5
+Setting JY: 387.0
+Setting JZ: 388.5
+Setting KA: 390.0
+Setting KB: 391.5
+Setting KC: 393.0
+Setting KD: 394.5
+Setting KE: 396.0
+Setting KF: 397.5
+Setting KG: 399.0
+Setting KH: 400.5
+Setting KI: 402.0
+Setting KJ: 403.5
+Setting KK: 405.0
+Setting KL: 406.5
+Setting KM: 408.0
+Setting KN: 409.5
+Setting KO: 411.0
+Setting KP: 412.5
+Setting KQ: 414.0
+Setting KR: 415.5
+Setting KS: 417.0
+Setting KT: 418.5
+Setting KU: 420.0
+Setting KV: 421.5
+Setting KW: 423.0
+Setting KX: 424.5
+Setting KY: 426.0
+Setting KZ: 427.5
+Setting LA: 429.0
+Setting LB: 430.5
+Setting LC: 432.0
+Setting LD: 433.5
+Setting LE: 435.0
+Setting LF: 436.5
+Setting LG: 438.0
+Setting LH: 439.5
+Setting LI: 441.0
+Setting LJ: 442.5
+Setting LK: 444.0
+Setting LL: 445.5
+Setting LM: 447.0
+Setting LN: 448.5
+A name of a setting that goes a good way past forty-eight characters: 7
+500.00	1000
+500.50	1000
+501.00	1000
+501.50	1000
+502.00	1000
+502.50	1000
+503.00	1000
+503.50	1000
+504.00	1000
+504.50	1000
+505.00	1000
+505.50	1000
+506.00	1000
+506.50	1000
+507.00	1000
+507.50	1000
+508.00	1000
+508.50	1000
+509.00	1000
+509.50	1000
+510.00	1000
+510.50	1000
+511.00	1000
+511.50	1000
+512.00	1000
+512.50	1001
+513.00	1001
+513.50	1003
+514.00	1005
+514.50	1010
+515.00	1019
+515.50	1032
+516.00	1051
+516.50	1077
+517.00	1110
+517.50	1150
+518.00	1192
+518.50	1234
+519.00	1268
+519.50	1292
+520.00	1300
+520.50	1292
+521.00	1268
+521.50	1234
+522.00	1192
+522.50	1150
+523.00	1110
+523.50	1077
+524.00	1051
+524.50	1032
+525.00	1019
+525.50	1010
+526.00	1005
+526.50	1003
+527.00	1001
+527.50	1001
+528.00	1000
+528.50	1000
+529.00	1000
+529.50	1000

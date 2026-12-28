@@ -1,0 +1,70 @@
+_FILEVERSION=2	
+_SAMPLE='_______________'	
+_+SAMPLE='Old SAG-free format style for compatibility purposes'	
+_SITE='____________'	
+_GONIOMETER_CODE=1	
+; ______ Theta/2Theta; Reflection Rotation	
+_SAMPLE_CHANGER_CODE=0	
+_ATTACHMENTS_CODE=0	
+_GONIOMETER_RADIUS=217.5
+_FIXED_DIVSLIT=0.000000	
+_FIXED_SAMPLESLIT=0.000000	
+_SOLLER_SLITS='Y'	
+_FIXED_DETSLIT=0.00000	
+_MONOCHROMATOR=0	
+; None	
+_SOLLER_SLITS_2='Y'	
+_THIN_FILM='N'	
+_BETA_FILTER='N'	
+_FIXED_ANTISLIT=0.000000	
+_ANALYZER_CODE=0	
+; None	
+_DATEMEASURED='07-Jun-2023 12:00:00'	
+_RUNTIME=0.000000	
+_WL1=1.540600
+_WL2=1.544390
+_WL3=0.00000	
+_WLRATIO=0.500000
+_ANODE='Cu'	
+; (Data for Range number 1)	
+_DRIVE='COUPLED'	
+_STEPTIME=977.992
+_STEPSIZE=0.029978
+_STEPMODE='C'	
+_START=10.000000
+_THETA=1.000000	
+_2THETA=1.000000	
+_PHI=0.000000	
+_DIVERGENCE=0.000000	
+_ANTISCATTER=0.000000	
+_DETECTOR=0	
+; None	
+_HV=0.0000000	
+_GAIN=0.000000	
+_LLD=0.000000	
+_ULD=0.000000	
+_DETECTORSLIT='out'	
+_AUX1=0.000000	
+_AUX2=0.000000	
+_AUX3=0.000000	
+_TIMESTARTED=0.0000	
+_ROTATION_SPEED=0.000000	
+_TEMP_RATE=0.000000	
+_TEMP_DELAY=0.000000	
+_KV=40	
+_MA=50	
+_RANGE_WL=1.5405600	
+_3DPLANE=1	
+_COUNTS
+      1393      1403      1392      1377      1347      1368      1402      1361
+      1350      1387      1355      1334      1315      1354      1373      1337
+      1353      1377      1316      1363      1318      1294      1356      1344
+      1327      1383      1357      1312      1321      1350      1304      1338
+      1367      1286      1257      1262      1336      1297      1344      1287
+      1314      1286      1267      1269      1279      1286      1254      1270
+      1278      1254      1330      1213      1301      1291      1236      1243
+      1296      1254      1281      1211      1302      1251      1212      1201
+      1250      1180      1268      1241      1214      1172      1228      1192
+      1190      1176      1148      1178      1208      1268      1198      1257
+      1080      1198      1184      1199      1224      1186      1178      1229
+      1124      1151      1166      1153      1196      1176      1166      1233
