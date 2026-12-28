@@ -5097,7 +5097,7 @@ files alone, so a newer NumPy does not rewrite the rest) and `tools/ref/diff-fuz
 written by Kurve, every cell read back by openpyxl and pandas; both need Python 3.13 and the packages in `$PYREF`,
 see the README; `tools/ref/run.mjs` is the pure blocks under node, any function by name).
 `node tools/loop-test.mjs [path] [--write]` (node) checks the loop's format: every step and setting named and none of the names in `tools/ref/loop-names.json` changed, random steps written and read back, a step run with and without the settings that do not apply, files into groups,
-labels holding any value, mistakes of every kind said in words, damaged files, the description. `node tools/loop-drive.mjs [path]` (Playwright; `ONLY="words"`) makes 21 kinds of graph, saves each as a loop, runs it on the same files and compares the drawings character by
+labels holding any value, mistakes of every kind said in words, damaged files, the description. `node tools/loop-drive.mjs [path]` (Playwright; `ONLY="words"`) makes 23 kinds of graph, saves each as a loop, runs it on the same files and compares the drawings character by
 character, then other files and what each is left out for. Run both after touching the pipeline's settings, a graph's settings, the import or the loop.
 `node tools/safe-test.mjs [path]` (Playwright; a minute) gives every setting of a graph, a curve, an axis and an annotation markup, attributes that close early and values of the wrong kind, then every kind of text in a project file, seen in every window, the menus and the report.
 Run it after adding a setting, a window or a place that shows something out of the document.

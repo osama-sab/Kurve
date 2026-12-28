@@ -110,7 +110,7 @@ in the page as it stood, that ran a script. Settings are cleaned where every pro
 
 *Done 28.12.* What came out otherwise than planned:
 
-- **The figure is the one that was made, to the last character.** `tools/loop-drive.mjs` makes 21 kinds of graph as a person does, saves each as a loop, runs it on the files it came
+- **The figure is the one that was made, to the last character.** `tools/loop-drive.mjs` makes 23 kinds of graph as a person does, saves each as a loop, runs it on the files it came
   from and compares the drawings. This is the test the plan's sentence *what a loop draws and what the person draws by hand cannot differ* asked for, and it found several differences on its
   first runs: colours and dashes that went by the column's place in the table (written down now), names that depend on what else is in the project, titles of other kinds of graph.
 - **Titles nobody typed are written into the loop as they are drawn**, so the dialog shows them: a Y axis called after its file says `file`, and is there to be changed to *Counts*.
