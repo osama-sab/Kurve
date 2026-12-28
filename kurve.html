@@ -21152,6 +21152,12 @@ function fmtTick(v,step,ax){
   return tickLabel(v,step);
 }
 /* The Y range of some points between two X values, for panels and the right axis. */
+const axTyped=a=>!!a&&((a.min!=null&&a.min!=="")||(a.max!=null&&a.max!==""));
+// The values between two Xs, with their errors, and the room the automatic view leaves about them; null with none there.
+function yFitIn(pts,x0,x1,logY,he){ const lo=Math.min(x0,x1), hi=Math.max(x0,x1); let a=Infinity, b=-Infinity;
+  for(const q of pts){ if(!(q.x>=lo&&q.x<=hi)) continue; const e=q.e&&he?q.e:0, l=logY?q.y:q.y-e; if(l<a) a=l; if(q.y+e>b) b=q.y+e; }
+  if(!(b>=a)) return null; if(a===b){ a-=1; b+=1; }
+  if(logY){ a=Math.max(a,1e-300); const la=Math.log10(a), lb=Math.log10(b), d=(lb-la)*0.06||0.5; return [10**(la-d),10**(lb+d)]; } const d=(b/2-a/2)*0.14; return [a-d,b+d]; }
 function yRangeFor(pts,x0,x1,logY){
   let a=Infinity,b=-Infinity; const lo=Math.min(x0,x1), hi=Math.max(x0,x1);
   pts.forEach(q=>{ if(q.x<lo||q.x>hi) return; if(q.y<a) a=q.y; if(q.y>b) b=q.y; });
@@ -21768,6 +21774,22 @@ function richText(str,o){
   if(!texNeeds(s)) return `<text${o.attrs||""}${o.tf?` transform="${o.tf}"`:` x="${f1(o.x)}" y="${f1(o.y)}"`} text-anchor="${anc}"${tAt(st,o.fill)}>${esc(s)}</text>`;
   const b=texBox(s,st), dx=anc==="end"?-b.w:anc==="middle"?-b.w/2:0;
   return `<g data-rt="1"${o.attrs||""} transform="${o.tf?o.tf:`translate(${f1(o.x)},${f1(o.y)})`}"${tAt(st,o.fill)}>${texSvgOf(b,st.color||o.fill,dx,0)}</g>`; }
+/* A graph's title set to fit its width (LOOP_SPEC 6): on one line while it does; else on two or three, broken at spaces as evenly
+   as they go (never inside braces or $…$); else smaller too, to 60 % at the least. {lines, st, w, h: the room it takes at the top}. */
+function titleFit(str,st,w){
+  const s=String(str), one=richW(s,st), out=(lines,q)=>({lines,st:q,w:Math.max(...lines.map(l=>richW(l,q))),h:lines.length*q.size*1.25+6}); if(!(w>0)||one<=w) return {lines:[s],st,w:one,h:st.size*1.25+6};
+  const words=[""]; let d=0, m=false; for(let i=0;i<s.length;i++){ const c=s[i]; if(c==="\\"){ words[words.length-1]+=c+(s[++i]||""); continue; } if(c==="$") m=!m; else if(c==="{") d++; else if(c==="}") d=Math.max(0,d-1);
+    if(c===" "&&!d&&!m){ if(words[words.length-1]) words.push(""); } else words[words.length-1]+=c; }
+  const ws=words.filter(Boolean), W1=ws.map(q=>richW(q,st)), sp=richW("a a",st)-richW("aa",st);
+  // The narrowest measure at which the words go on n lines.
+  const lay=n=>{ const fill=lim=>{ const L=[]; let cur=-1, x=0; ws.forEach((q,i)=>{ if(cur<0||x+sp+W1[i]>lim){ L.push([q]); cur=L.length-1; x=W1[i]; } else { L[cur].push(q); x+=sp+W1[i]; } }); return L; };
+    let lo=Math.max(...W1), hi=W1.reduce((a,b)=>a+b+sp,0); for(let k=0;k<24;k++){ const c=(lo+hi)/2; if(fill(c).length<=n) hi=c; else lo=c; } return fill(hi+0.01).map(l=>l.join(" ")); };
+  let last=null; for(let n=2;n<=3&&n<=ws.length;n++){ const o=out(lay(n),st); if(o.w<=w) return o; last=o; }
+  if(!last) last=out([s],st); return out(last.lines,Object.assign({},st,{size:Math.max(st.size*0.6,st.size*w/last.w)})); }
+// Drawn from its first baseline down; one line as any text, several as one thing to drag and type over.
+function titleSvg(t,o){ return t.lines.length===1?richText(t.lines[0],Object.assign({},o,{st:t.st})):`<g${o.attrs||""}>${t.lines.map((l,k)=>richText(l,{x:o.x,y:o.y+k*t.st.size*1.25,anchor:o.anchor,st:t.st,fill:o.fill})).join("")}</g>`; }
+// An axis's title longer than the figure has room for beside its axis: smaller, to 60 % at the least.
+function axisFit(str,st,len){ const w=richW(str,st); return len>20&&w>len?Object.assign({},st,{size:Math.max(st.size*0.6,st.size*len/w)}):st; }
 function richW(str,st){ const s=texUni(str); return texNeeds(s)?texBox(s,st).w:textW(s,st); }
 // How a text with LaTeX will look, beside the field it is typed in (in the interface's font).
 function texPreview(s,size,ts){ s=String(s==null?"":s); if(!texNeeds(s)) return "";
@@ -22394,8 +22416,8 @@ function pieSvg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, f1=v=>(+v).t
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
   const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
   let T=10, L=10, R=10, B=10;
-  if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
-    s+=richText(cfg.title,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  if(cfg.title){ const ta=TS.title.align||"center", tf=titleFit(cfg.title,TS.title,W-L-R); T+=tf.h;
+    s+=titleSvg(tf,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+tf.st.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",fill:pal.ink}); }
   // The legend: the slices' names, listed when the labels do not already say them.
   const LS=TS.legend, lfs=LS.size, lh=lfs*numOr(cfg.legendSp,1)+5, lpad=6, legTitle=cfg.legendTitle||"";
   const ents=R0.names.map(n=>({label:n,color:colOf(n)})), legOn=cfg.legend!=="off"&&ents.length>0&&(cfg.legend!=="auto"&&cfg.legend!=null||!po.labs.includes("name")||po.pos==="none");
@@ -22509,8 +22531,8 @@ function polarSvg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, f1=v=>(+v)
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
   const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
   let T=10, L=10, R=10, B=10;
-  if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
-    s+=richText(cfg.title,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  if(cfg.title){ const ta=TS.title.align||"center", tf=titleFit(cfg.title,TS.title,W-L-R); T+=tf.h;
+    s+=titleSvg(tf,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+tf.st.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",fill:pal.ink}); }
   // The legend: every curve, at the right, when there are two or more (or asked).
   const LS=TS.legend, lfs=LS.size, lh=lfs*numOr(cfg.legendSp,1)+5, lpad=6, styles=cur.map(z=>Object.assign(serStyle(z.c.id,z.act,pal,forExport,cfg),{name:curveName(z.c)}));
   const ents=MAT?[]:cur.map((z,i)=>({label:styles[i].label||styles[i].name,st:styles[i]})).filter((e,i)=>styles[i].leg), legOn=cfg.legend!=="off"&&ents.length>(cfg.legend==="auto"||cfg.legend==null?1:0);
@@ -22624,8 +22646,8 @@ function ternarySvg(o){ const {W,H,pal,colEx,cfg,TS,forExport}=o, f1=v=>(+v).toF
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
   const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
   let T=10, L=10, R=10, B=10;
-  if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
-    s+=richText(cfg.title,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  if(cfg.title){ const ta=TS.title.align||"center", tf=titleFit(cfg.title,TS.title,W-L-R); T+=tf.h;
+    s+=titleSvg(tf,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+tf.st.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",fill:pal.ink}); }
   const LS=TS.legend, lfs=LS.size, lh=lfs*numOr(cfg.legendSp,1)+5, lpad=6, styles=o.curves.map(z=>Object.assign(serStyle(z.c.id,z.act,pal,forExport,cfg),{name:curveName(z.c)}));
   const ents=o.curves.map((z,i)=>({c:z.c,label:styles[i].label||styles[i].name,st:styles[i]})).filter((e,i)=>styles[i].leg), legOn=cfg.legend!=="off"&&ents.length>(cfg.legend==="auto"||cfg.legend==null?1:0);
   const legW=lpad*2+ents.reduce((m,e)=>Math.max(m,richW(e.label,LS)),20)+30, legH=ents.length*lh+lpad;
@@ -22707,8 +22729,8 @@ function radarRange(vals,r0,r1){ let lo=Infinity, hi=-Infinity; vals.forEach(v=>
 function radarSvg(o){ const {W,H,pal,colEx,cfg,TS,forExport}=o, f1=v=>(+v).toFixed(1), f2=v=>(+v).toFixed(2), ro=radarOpts(cfg);
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
   let T=10, L=10, R=10, B=10;
-  if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
-    s+=richText(cfg.title,{attrs:forExport?"":` data-axtitle="title" style="cursor:move"`,x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  if(cfg.title){ const ta=TS.title.align||"center", tf=titleFit(cfg.title,TS.title,W-L-R); T+=tf.h;
+    s+=titleSvg(tf,{attrs:forExport?"":` data-axtitle="title" style="cursor:move"`,x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+tf.st.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",fill:pal.ink}); }
   // The spokes and the polygons, by rows or by curves.
   const cur=o.curves, c0=cur[0]&&cur[0].c, rows=[], seen=new Set(), byRow=cur.map(z=>{ const m=new Map(); z.pts.forEach(q=>{ if(q.i==null) return; m.set(q.i,q.y); if(!seen.has(q.i)){ seen.add(q.i); rows.push(q); } }); return m; });
   rows.sort((a,b)=>a.i-b.i);
@@ -23024,8 +23046,8 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
   const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
   let T=10, L=10, R=10, B=10;
-  if(cfg.title){ const ta=TS.title.align||"center"; T+=TS.title.size*1.25+6;
-    s+=richText(cfg.title,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+TS.title.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  if(cfg.title){ const ta=TS.title.align||"center", tf=titleFit(cfg.title,TS.title,W-L-R); T+=tf.h;
+    s+=titleSvg(tf,{attrs:ed("title"),x:(ta==="left"?L:ta==="right"?W-R:W/2)+numOr(cfg.titleDx,0),y:6+tf.st.size*0.95+numOr(cfg.titleDy,0),anchor:ta==="left"?"start":ta==="right"?"end":"middle",fill:pal.ink}); }
   // The colour bar's room: its numbers' widest.
   const TK=TS.ticks, clo=cfg.matRng?cfg.matRng[0]:kbar?zcr[0]:zr.lo, chi=cfg.matRng?cfg.matRng[1]:kbar?zcr[1]:zr.hi;
   const CB=(MAT&&zr.n)||kbar?{w:14,lw:Math.max(24,...niceTicks(clo,chi,5).ticks.map(v=>textW(fmt(v,4),TK)))+8}:null; if(CB) R+=CB.w+CB.lw+12;
@@ -23265,6 +23287,8 @@ function buildPlot0(W,H,pal,colEx,opt){
     const ax=cfg.ax; v=Object.assign({},v);
     if(ax.x.min!=null&&ax.x.min!=="") v.x0=+ax.x.min; if(ax.x.max!=null&&ax.x.max!=="") v.x1=+ax.x.max;
     if(ax.y.min!=null&&ax.y.min!=="") v.y0=+ax.y.min; if(ax.y.max!=null&&ax.y.max!=="") v.y1=+ax.y.max;
+    // Y fitted to what is in the X range typed (ax.y.fitx), an end of Y that is typed kept.
+    if(ax.y.fitx&&axTyped(ax.x)&&(layout==="overlay"||layout==="offset"||layout==="stack"||layout==="dy")){ const r=yFitIn(allForView,v.x0,v.x1,logY,ps.final&&hasErr()); if(r){ if(ax.y.min==null||ax.y.min==="") v.y0=r[0]; if(ax.y.max==null||ax.y.max==="") v.y1=r[1]; } }
     if(logY&&!(v.y0>0)) v.y0=Math.max(1e-300,v.y1/1e6); if(logX&&!(v.x0>0)) v.x0=Math.max(1e-300,v.x1/1e6);
   }
   /* Stacked columns (cfg.colStack "stack", or "pct" to 100 %): the column curves of an overlaid graph
@@ -23466,7 +23490,7 @@ function buildPlot0(W,H,pal,colEx,opt){
   else { const mo=(XA.mirror?tkOut(XA.mdir,XA.len):0)+(XA.mlabs&&!heat?4+(xlh||TK.size*1.05):0); if(mo){ if(xpM==="top") B+=mo; else T+=mo; } }
   if(yoBlock){ if(yoRight) R+=yoBlock; else L+=yoBlock; }
   else if(!dy){ const mo=(YA.mirror?tkOut(YA.mdir,YA.len):0)+(YA.mlabs&&!heat?5+(ylw||0)+6:0); if(mo){ if(ypM==="right") L+=mo; else R+=mo; } }
-  if(cfg.title) T+=TS.title.size*1.25+6;
+  const titleT=cfg.title?titleFit(cfg.title,TS.title,(TS.title.align||"center")==="center"?2*Math.min((L+W-R)/2,W-(L+W-R)/2)-8:W-8-(TS.title.align==="right"?R:L)):null; if(titleT) T+=titleT.h;
   if(dy&&yR){ const t2=axisTicks(yR.y0,yR.y1,Math.max(60,H-110)/(55*tkDen),cfg.ax.y2||{},logY); let w2=0; if(Y2A.labs) t2.ticks.forEach(t=>{ w2=Math.max(w2,labW(t.lab,TK)); });
     R+=Y2A.off+tkOut(Y2A.dir,Y2A.len)+5+(Y2A.labs?w2+6:1)+(Y2A.tshow?AT("y2").size+2:0)+6; }
   // Each further axis takes a block of margin on its side, beyond what is there (e.d its distance from the plot's edge).
@@ -23534,9 +23558,9 @@ function buildPlot0(W,H,pal,colEx,opt){
   if(showRes) s+=`<clipPath id="clipR"><rect x="${L}" y="${T+mhAll+gap}" width="${pw}" height="${resH}"/></clipPath>`;
   s+=`</defs>`;
   // Titles drag to move, and a double click types over them.
-  const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`;
-  if(cfg.title){ const ta=TS.title.align||"center", tx=(ta==="left"?L:ta==="right"?L+pw:L+pw/2)+numOr(cfg.titleDx,0), ty=6+TS.title.size*0.95+numOr(cfg.titleDy,0);
-    s+=richText(cfg.title,{attrs:ed("title"),x:tx,y:ty,anchor:ta==="left"?"start":ta==="right"?"end":"middle",st:TS.title,fill:pal.ink}); }
+  const ed=k=>forExport?"":` data-axtitle="${k}" style="cursor:move"`, roomX=2*Math.min(L+pw/2,W-L-pw/2)-6, roomY=2*Math.min(T+mh/2,H-T-mh/2)-6;
+  if(cfg.title){ const ta=TS.title.align||"center", tx=(ta==="left"?L:ta==="right"?L+pw:L+pw/2)+numOr(cfg.titleDx,0), ty=6+titleT.st.size*0.95+numOr(cfg.titleDy,0);
+    s+=titleSvg(titleT,{attrs:ed("title"),x:tx,y:ty,anchor:ta==="left"?"start":ta==="right"?"end":"middle",fill:pal.ink}); }
   const xLw=q=>XA.rot===90?TK.size*1.3:labW(q.lab,TK)*(XA.rot===45?0.75:1);
   const xT=SX.segs.length>1?mergeTicks(SX.segs.map(g=>xTicks(g.a,g.b,Math.max(30,pw*(g.t1-g.t0)))),X,xLw,8):xTicks(v.x0,v.x1,pw);
   const yT=yCatsAll.length?(()=>{ const yc=yCatsAll.filter(q=>q[0]>=Math.min(v.y0,v.y1)&&q[0]<=Math.max(v.y0,v.y1)); return {ticks:yc.map(q=>({v:q[0],lab:q[1]})),minor:[],step:1}; })():heat?(mapS?axisTicks(v.y0,v.y1,mh/(55*tkDen),cfg.ax.y,false):{ticks:[],minor:[]}):fY?scaleTicks(v.y0,v.y1,mh,fY,cfg.ax.y,{lw:()=>TK.size,rot:90,size:TK.size}):SY.segs.length>1?mergeTicks(SY.segs.map(g=>axisTicks(g.a,g.b,Math.max(1,mh*(g.t1-g.t0)/(55*tkDen)),cfg.ax.y,logY)),Y,()=>TK.size*1.05,4):axisTicks(v.y0,v.y1,mh/((stack?40:55)*tkDen),cfg.ax.y,logY);
@@ -23939,7 +23963,7 @@ function buildPlot0(W,H,pal,colEx,opt){
     if(!forExport){ const by=Math.max(10,o2+(w2?w2+2:0)); s+=`<rect data-axis="y2" x="${f1(ax2)}" y="${f1(T)}" width="${f1(by)}" height="${f1(mh)}" fill="transparent" style="cursor:ew-resize"/>`; }
     if(Y2A.tshow){ const o0=gR[0], d0=o0?finalOf(o0.c):null, t2=(cfg.ax.y2||{}).title||(d0?axisLabel(gR.length===1?(serStyle(o0.c.id,o0.c===act,pal,colEx,cfg).label||d0.yn):"Other curves",d0.yu,"Y"):"");
       const al=axAlign(Y2A,AT("y2")), tx=ax2+o2+(Y2A.labs?w2:0)+6+AT("y2").size*0.22+Y2A.tdx, ty=(al==="start"?T+mh:al==="end"?T:T+mh/2)+Y2A.tdy;
-      s+=richText(t2,{attrs:ed("y2"),tf:`translate(${f1(tx)},${f1(ty)}) rotate(90)`,anchor:al==="start"?"end":al==="end"?"start":"middle",st:AT("y2"),fill:Y2A.col||axR||pal.ink}); } }
+      s+=richText(t2,{attrs:ed("y2"),tf:`translate(${f1(tx)},${f1(ty)}) rotate(90)`,anchor:al==="start"?"end":al==="end"?"start":"middle",st:axisFit(t2,AT("y2"),roomY),fill:Y2A.col||axR||pal.ink}); } }
   // The third and fourth axes: a line, ticks and numbers outward, a title, in their curve's colour when they have one curve.
   yX.forEach(e=>{ const A=e.A, sg=e.side==="r"?1:-1, ax=e.side==="r"?L+pw+e.d+8+A.off:L-e.d-8-A.off, yt=axisTicks(e.y0,e.y1,mh/(55*tkDen),cfg.ax[e.k]||{},e.log), sp=tkSpan(A.dir,A.len), msp=tkSpan(A.dir,A.mlen), o2=tkOut(A.dir,A.len)+5;
     const c1=e.cs.length===1?serStyle(e.cs[0].c.id,false,pal,colEx,cfg).color:null, col=esc(A.col||c1||fcol), lab=TK.color||A.col||c1||pal.ink;
@@ -23951,7 +23975,7 @@ function buildPlot0(W,H,pal,colEx,opt){
     if(!forExport){ const by=Math.max(10,o2+(w?w+2:0)); g+=`<rect data-axis="${e.k}" x="${f1(sg>0?ax:ax-by)}" y="${f1(T)}" width="${f1(by)}" height="${f1(mh)}" fill="transparent" style="cursor:context-menu"/>`; }
     if(A.tshow){ const o0=e.cs[0], d0=finalOf(o0.c), tt=(cfg.ax[e.k]||{}).title||axisLabel(e.cs.length===1?(serStyle(o0.c.id,false,pal,colEx,cfg).label||d0.yn):"Other curves",d0.yu,"Y"), al=axAlign(A,AT(e.k));
       const tx=ax+sg*(o2+(A.labs?w:0)+6+AT(e.k).size*(sg>0?0.22:0.78))+A.tdx, ty=(al==="start"?T+mh:al==="end"?T:T+mh/2)+A.tdy;
-      g+=richText(tt,{attrs:ed(e.k),tf:`translate(${f1(tx)},${f1(ty)}) rotate(${sg>0?90:-90})`,anchor:sg>0?(al==="start"?"end":al==="end"?"start":"middle"):(al==="start"?"start":al==="end"?"end":"middle"),st:AT(e.k),fill:A.col||c1||pal.ink}); }
+      g+=richText(tt,{attrs:ed(e.k),tf:`translate(${f1(tx)},${f1(ty)}) rotate(${sg>0?90:-90})`,anchor:sg>0?(al==="start"?"end":al==="end"?"start":"middle"):(al==="start"?"start":al==="end"?"end":"middle"),st:axisFit(tt,AT(e.k),roomY),fill:A.col||c1||pal.ink}); }
     s+=g+`</g>`; });
   if(!forExport) geo.yAxes=yX.map(e=>({k:e.k,y0:e.y0,y1:e.y1,log:e.log,side:e.side,ids:e.cs.map(o=>o.c.id)}));
   /* each curve off the left axis with its own mapping and range: its points placed and found through them (geo.YF, toDataOf) */
@@ -24047,7 +24071,7 @@ function buildPlot0(W,H,pal,colEx,opt){
     s+=richText(yl,{attrs:ed("y"),tf:`translate(${f1(tx)},${f1(ty)}) rotate(${ys0<0?-90:90})`,anchor:anc,st:AT("y"),fill:YA.col||axL||pal.ink}); }
   if(XA.tshow){ const lab=drawn.xAy!=null, xa=lab?drawn.xAy:drawn.xMainAy, sg=lab?drawn.xSide:(drawn.xMainSide||1), band=tkOut(XA.dir,XA.len)+(lab?4+drawn.xH:0)+6;
     const al=axAlign(XA,AT("x")), tx=(al==="start"?L:al==="end"?L+pw:L+pw/2)+XA.tdx, ty=(sg>0?xa+band+AT("x").size*0.8:xa-band-AT("x").size*0.25)+XA.tdy;
-    s+=richText(xl,{attrs:ed("x"),x:tx,y:ty,anchor:al==="start"?"start":al==="end"?"end":"middle",st:AT("x"),fill:XA.col||pal.ink}); }
+    s+=richText(xl,{attrs:ed("x"),x:tx,y:ty,anchor:al==="start"?"start":al==="end"?"end":"middle",st:axisFit(xl,AT("x"),roomX),fill:XA.col||pal.ink}); }
   // Text and labels on the graph, then the legend over them.
   if(!heat&&!dist) s+=annoSvg("inset",annoCtx);
   s+=bandsSvg("top",Object.assign({layout},annoCtx,{Y:Ya}));
@@ -25342,7 +25366,9 @@ function pdSet(path,val){
   if(k[0]==="series"){ wk.series=Object.assign({},wk.series||{}); wk.series[k[1]]=Object.assign({},wk.series[k[1]]||{},{[k[2]]:val}); }
   else if(k[0]==="allser"){ if(val===""||val==="-") return; wk.series=Object.assign({},wk.series||{}); pdCurves().forEach(c=>{ wk.series[c.id]=Object.assign({},wk.series[c.id]||{},{[k[1]]:val}); }); }
   else if(k[0]==="ax"&&k[2]==="brk"&&k.length===5){ wk.ax=Object.assign({},wk.ax||{}); const nb=(((wk.ax[k[1]]||{}).brk)||[]).map(q=>q.slice()); if(nb[+k[3]]) nb[+k[3]][+k[4]]=val; wk.ax[k[1]]=Object.assign({},wk.ax[k[1]]||{},{brk:nb}); }
-  else if(k[0]==="ax"){ wk.ax=Object.assign({},wk.ax||{}); wk.ax[k[1]]=Object.assign({},(wk.ax||{})[k[1]]||{},{[k[2]]:val}); }
+  else if(k[0]==="ax"){ wk.ax=Object.assign({},wk.ax||{}); wk.ax[k[1]]=Object.assign({},(wk.ax||{})[k[1]]||{},{[k[2]]:val});
+    // An X range typed takes Y with it, unless Y has a range of its own or was told not to.
+    if(k[1]==="x"&&(k[2]==="min"||k[2]==="max")&&val!=null&&val!==""){ const y=wk.ax.y||{}; if(y.fitx==null&&!axTyped(y)) wk.ax.y=Object.assign({},y,{fitx:true}); } }
   else if(k[0]==="axscale"){ const kind=val; wk.ax=Object.assign({},wk.ax||{}); wk.ax[k[1]]=Object.assign({},wk.ax[k[1]]||{});
     if(kind==="lin"||kind==="log10") delete wk.ax[k[1]].scale; else { wk.ax[k[1]].scale=kind; wk.ax[k[1]].brk=null; } wk[k[1]==="x"?"logX":"logY"]=kind==="log10"; S.view=null; setTimeout(()=>{ if(fmtOpen()) renderPlotDetails(); },0); }
   else if(k[0]==="allax"){ wk.ax=Object.assign({},wk.ax||{}); AX_ALL.forEach(a=>{ wk.ax[a]=Object.assign({},wk.ax[a]||{},{[k[1]]:val}); }); }
@@ -25567,6 +25593,7 @@ function renderPlotDetails(o){
       +`<label>Font</label>`+txtBarHtml("axt:"+k,a.tst||{},Object.assign({color:pal.ink},txtStyle(cfg,"axis",txtAuto(cfg,"axis"),KSERIF)),{inheritLabel:"Every axis title's font"})+note(`This axis's own. Every axis title's style is on <button type="button" class="lnk" data-pdpage="text">Text</button>.`)+(a.tst&&Object.keys(a.tst).length?wide(`<button type="button" class="pd-rst" data-pdtxreset="axt:${k}"${ro}>Like every axis title</button>`):""));
     if(k==="y3"||k==="y4") h+=grp("Where it is",`<label>Side</label>${seg(b+".side",[["l","Left"],["r","Right"]],a.side==="l"||a.side==="r"?a.side:(k==="y3"?"r":"l"),"Which side of the plot")}<label for="pd${k}off">Set off</label><div class="pair">${num("pd"+k+"off",a.off,b+".off","0",70)}<span class="lab">px outward</span></div>`+chk("pd"+k+"lg",b+".log",!!a.log,"Logarithmic"));
     if(!k2&&!ky) h+=grp(cs?"Range":"Scale",`<label for="pd${k}a">From</label><div class="pair">${num("pd"+k+"a",a.min,b+".min",null,92)}<label for="pd${k}b">to</label>${num("pd"+k+"b",a.max,b+".max",null,92)}</div>`
+      +(k==="y"&&!cs&&["overlay","offset","stack","dy"].includes(cfg.layout)?chk("pdyfx","ax.y.fitx",!!a.fitx,`<span class="tipd" title="With an X range typed, Y takes in the values between its limits, not every one">Fitted to the X range</span>`):"")
       +(cs?"":`<label for="pd${k}s">Ticks every</label>${num("pd"+k+"s",a.step,b+".step")}`)
       +(k==="x"||(k==="y"&&!heat)?`<label for="pd${k}sc">Type</label>${sel("pd"+k+"sc",AX_SCALES,scaleKind(cfg,k),"axscale."+k)}`+(scaleKind(cfg,k)==="orecip"?`<label for="pd${k}c">c</label><div class="pair">${num("pd"+k+"c",a.c,b+".c","273.15",90)}<span class="lab">1/(x + c)</span></div>`:""):"")
       +(isX?chk("pdRev","revX",!!cfg.revX,"Reversed (high to low)"):""));
@@ -40114,10 +40141,11 @@ function figName(){ const p=P(); return projName(p)+(multiGraph()?" "+graphName(
    refuses goes (\ / : * ? " < > | and control characters), and leading dots,
    which would hide the file. "日本語データ" used to become ".csv", a hidden file
    with no name, and "Δ-spectrum α/β" "-spectrum.csv". */
-function safeName(base,ext){
+// sp: a name somebody typed keeps its spaces.
+function safeName(base,ext,sp){
   let s=String(base||"").normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g," ").replace(/\s+/g," ").trim().replace(/^[.\s]+/,"").replace(/[.\s]+$/,"");
   if(/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s)) s+="_";
-  s=[...s].slice(0,100).join("").trim().replace(/ /g,"_");
+  s=[...s].slice(0,100).join("").trim(); if(!sp) s=s.replace(/ /g,"_");
   return (s||"kurve")+ext; }
 async function copyText(text,what){
   // what is a thing ("Results table") or a whole sentence ending in a full stop.
@@ -40643,10 +40671,13 @@ function expDress(svg,o,W,H){
 }
 // crc32 is the PARSER block's (a zip and a PNG check their bytes with the same one).
 // A PNG that says its resolution: a pHYs chunk after IHDR, so a word processor places it at its size.
-async function pngWithDpi(blob,dpi){
+// The resolution, and with text {key: words} an iTXt chunk each (UTF-8, not packed), before the picture's own chunks.
+async function pngWithDpi(blob,dpi,text){
   const a=new Uint8Array(await blob.arrayBuffer()), ppm=Math.round(dpi/0.0254), ch=new Uint8Array(21), dv=new DataView(ch.buffer);
   dv.setUint32(0,9); ch.set([0x70,0x48,0x59,0x73],4); dv.setUint32(8,ppm); dv.setUint32(12,ppm); ch[16]=1; dv.setUint32(17,crc32(ch.subarray(4,17)));
-  const out=new Uint8Array(a.length+21); out.set(a.subarray(0,33),0); out.set(ch,33); out.set(a.subarray(33),54); return new Blob([out],{type:"image/png"});
+  const te=new TextEncoder(), more=Object.keys(text||{}).map(k=>{ const key=te.encode(k.slice(0,79)), v=te.encode(String(text[k])), n=key.length+5+v.length, q=new Uint8Array(n+12), d=new DataView(q.buffer);
+    d.setUint32(0,n); q.set([0x69,0x54,0x58,0x74],4); q.set(key,8); q.set(v,8+key.length+5); d.setUint32(8+n,crc32(q.subarray(4,8+n))); return q; }), extra=more.reduce((s,q)=>s+q.length,0);
+  const out=new Uint8Array(a.length+21+extra); out.set(a.subarray(0,33),0); out.set(ch,33); let at=54; more.forEach(q=>{ out.set(q,at); at+=q.length; }); out.set(a.subarray(33),at); return new Blob([out],{type:"image/png"});
 }
 function packBits(row){
   const n=row.length, out=new Uint8Array(n+Math.ceil(n/128)+2); let i=0, o=0;
@@ -40705,6 +40736,7 @@ function renderExportFigure(){
     <label>Lines and symbols</label><div class="seg mini" role="group" aria-label="Lines and symbols">${[["scale","Scale with text"],["fixed","As drawn"]].map(([k,l])=>`<button type="button" data-explines="${k}" aria-pressed="${(o.lines||"scale")===k}">${l}</button>`).join("")}</div>
     <label>Background</label><div class="seg mini" role="group" aria-label="Background">${[["white","White"],["none","Transparent"]].map(([k,l])=>`<button type="button" data-expbg="${k}" aria-pressed="${o.bg===k}">${l}</button>`).join("")}</div>
     ${multiGraph()?`<label>Graphs</label><div class="seg mini" role="group" aria-label="Which graphs">${[["this","This graph"],["all","All, as one figure"]].map(([k,l])=>`<button type="button" data-expwhich="${k}" aria-pressed="${o.which===k}">${l}</button>`).join("")}</div>`:""}
+    <label for="expName">File name</label><div class="pair"><input id="expName" type="text" maxlength="120" spellcheck="false" autocomplete="off" value="${esc(o.name||"")}" placeholder="${esc(expName(o))}"><span class="lab">.${o.fmt==="tiff"?"tif":o.fmt}</span></div>
     </div><div id="expBig"></div>`;
   f.innerHTML=h;
   clearTimeout(expT); expT=setTimeout(()=>{ const r=expBuild(o), pv=$("#expPrev"); if(!r||!pv) return;
@@ -40715,29 +40747,31 @@ function renderExportFigure(){
     let s=expDress(r.svg,o,r.W,r.H).replace(/\bid="([^"]+)"/g,'id="ex-$1"').replace(/url\(#([^)]+)\)/g,"url(#ex-$1)").replace(/^<svg([^>]*?) width="[^"]+" height="[^"]+"/,`<svg$1`);
     pv.innerHTML=`<div class="exp-page${o.bg==="none"?" clear":""}" style="aspect-ratio:${r.W}/${r.H}">${s}</div>`; },60);
 }
-async function doExportFigure(){
-  const o=S.exp, p=P(); if(!o||!p) return; const r=expBuild(o); if(!r) return; expKeep(o); closeModal($("#expModal"));
-  const tag=o.size==="custom"||o.size==="screen"?"":`_${o.size}`, base=safeName((o.which==="all"&&multiGraph()?p.name+"_graphs":figName())+tag,"");
-  if(o.fmt==="pdf"||o.fmt==="eps"){ const toPt=v=>o.unit==="mm"?v/25.4*72:o.unit==="in"?v*72:v*0.75;
-    try{ const res=await svgToVector(expDress(r.svg,o,r.W,r.H),{kind:o.fmt,wPt:toPt(+o.w),hPt:toPt(+o.h),title:p.name||"Figure"}), nm=base+"."+o.fmt, okk=await saveFile(nm,res.blob,o.fmt==="pdf"?"application/pdf":"application/postscript");
-      if(okk) toast((okk==="dialog"?"Figure saved.":`Sent ${nm} to your downloads.`)+vecFontNote(res)+vecMissNote(res.miss)+d3Note()); }
-    catch(e){ toast(`The figure could not be written as ${o.fmt.toUpperCase()}: ${e.message}`); }
-    return; }
-  let svg=expDress(await embedFonts(r.svg),o,r.W,r.H);
-  if(o.fmt==="svg"){ const nm=base+".svg", okk=await saveFile(nm,new Blob([svg],{type:"image/svg+xml"})); if(okk) toast(okk==="dialog"?"Figure saved.":`Sent ${nm} to your downloads.`); return; }
-  const k=o.unit==="px"?1:(+o.dpi||300)/96, dpi=o.unit==="px"?96:+o.dpi, cw=Math.round(r.W*k), ch=Math.round(r.H*k);
+// An export's name when none is typed: the project's and the graph's, and the size it is for.
+function expName(o){ return safeName((o.which==="all"&&multiGraph()?P().name+"_graphs":figName())+(o.size==="custom"||o.size==="screen"?"":`_${o.size}`),""); }
+/* A figure as a file (LOOP_SPEC L.2): the graph in hand (withGraph puts another there) at the settings o of the export dialog,
+   {blob, name, mime, w, h (pixels, a raster's), notes}; throws in words what went wrong. o.text: what a PNG carries about itself,
+   {key: text}. Saving it is the caller's: the export dialog downloads it, a loop's run puts it in a folder or a zip. */
+async function figureFile(o,base){
+  const r=expBuild(o); if(!r) throw new Error("there is nothing to draw");
+  if(o.fmt==="pdf"||o.fmt==="eps"){ const toPt=v=>o.unit==="mm"?v/25.4*72:o.unit==="in"?v*72:v*0.75; let q; try{ q=await svgToVector(expDress(r.svg,o,r.W,r.H),{kind:o.fmt,wPt:toPt(+o.w),hPt:toPt(+o.h),title:P().name||"Figure"}); }catch(e){ throw new Error(`the figure could not be written as ${o.fmt.toUpperCase()}: ${e.message}`); }
+    return {blob:q.blob,name:base+"."+o.fmt,mime:o.fmt==="pdf"?"application/pdf":"application/postscript",notes:vecFontNote(q)+vecMissNote(q.miss)+d3Note()}; }
+  const svg=expDress(await embedFonts(r.svg),o,r.W,r.H);
+  if(o.fmt==="svg") return {blob:new Blob([svg],{type:"image/svg+xml"}),name:base+".svg",mime:"image/svg+xml",notes:""};
+  const k=o.unit==="px"?1:(+o.dpi||300)/96, dpi=o.unit==="px"?96:+o.dpi||300, w=Math.round(r.W*k), h=Math.round(r.H*k);
   const url=URL.createObjectURL(new Blob([svg.replace(/^<svg([^>]*?) width="[^"]+" height="[^"]+"/,`<svg$1 width="${r.W}" height="${r.H}"`)],{type:"image/svg+xml;charset=utf-8"}));
   try{ const img=new Image(); await new Promise((res,rej)=>{ img.onload=res; img.onerror=()=>rej(new Error("render")); img.src=url; });
-    const c=document.createElement("canvas"); c.width=cw; c.height=ch; const g=c.getContext("2d");
-    if(o.bg!=="none"){ g.fillStyle="#FFFFFF"; g.fillRect(0,0,cw,ch); } g.drawImage(img,0,0,cw,ch);
-    let blob, nm;
-    if(o.fmt==="tiff"){ blob=tiffEncode(g.getImageData(0,0,cw,ch).data,cw,ch,dpi,o.bg==="none"); nm=base+".tif"; }
-    else { blob=await new Promise(q=>c.toBlob(q,"image/png")); if(!blob) throw new Error("encode"); blob=await pngWithDpi(blob,dpi); nm=base+".png"; }
-    const okk=await saveFile(nm,blob,o.fmt==="tiff"?"image/tiff":"image/png");
-    if(okk) toast(okk==="dialog"?"Figure saved.":`Sent ${nm}, ${cw} × ${ch} px, to your downloads.`); }
-  catch(e){ toast("Too large an image for this browser. Try a lower resolution, or SVG."); }
-  finally{ URL.revokeObjectURL(url); }
-}
+    const c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d");
+    if(o.bg!=="none"){ g.fillStyle="#FFFFFF"; g.fillRect(0,0,w,h); } g.drawImage(img,0,0,w,h);
+    if(o.fmt==="tiff") return {blob:tiffEncode(g.getImageData(0,0,w,h).data,w,h,dpi,o.bg==="none"),name:base+".tif",mime:"image/tiff",w,h,notes:""};
+    let blob=await new Promise(q=>c.toBlob(q,"image/png")); if(!blob) throw new Error("encode"); blob=await pngWithDpi(blob,dpi,o.text); return {blob,name:base+".png",mime:"image/png",w,h,notes:""}; }
+  catch(e){ throw new Error("too large an image for this browser: try a lower resolution, or SVG"); }
+  finally{ URL.revokeObjectURL(url); } }
+async function doExportFigure(){
+  const o=S.exp, p=P(); if(!o||!p||!expBuild(o)) return; expKeep(Object.assign({},o,{name:""})); closeModal($("#expModal"));
+  const base=String(o.name||"").trim()?safeName(String(o.name).trim().replace(/\.(png|tiff?|svg|pdf|eps)$/i,""),"",true):expName(o);
+  let f; try{ f=await figureFile(o,base); }catch(e){ toast(capFirst(e.message)+"."); return; }
+  const ok=await saveFile(f.name,f.blob,f.mime); if(ok) toast((ok==="dialog"?"Figure saved.":`Sent ${f.name}${f.w?`, ${f.w} × ${f.h} px,`:""} to your downloads.`)+f.notes); }
 function setupExportFigure(){
   const m=$("#expModal"); if(!m) return; const f=$("#expForm");
   const sizeOf=k=>EXP_SIZES.find(s=>s[0]===k);
@@ -40748,6 +40782,7 @@ function setupExportFigure(){
       else if(s&&s[2]!=null){ o.unit=s[4]; o.w=s[2]; o.h=s[3]!=null?s[3]:+(s[2]*0.68).toFixed(o.unit==="in"?2:1); } }
     else if(id==="expU"){ const px=toPx(+o.w,o.unit), py=toPx(+o.h,o.unit); o.unit=v; const back=q=>v==="mm"?q/96*25.4:v==="in"?q/96:q; o.w=+back(px).toFixed(v==="in"?3:1); o.h=+back(py).toFixed(v==="in"?3:1); o.size="custom"; }
     else if(id==="expW"||id==="expH"){ const q=parseNum(v); if(!(q>0)){ toast("Type a size."); renderExportFigure(); return; } o[id==="expW"?"w":"h"]=q; if(o.size!=="screen") o.size="custom"; }
+    else if(id==="expName"){ o.name=v; return; }
     else if(id==="expPt") o.pt=v;
     else if(id==="expDpi") o.dpi=+v;
     renderExportFigure(); });
@@ -44518,7 +44553,8 @@ ${TIP("Annotations are drawn only on data in the units they were placed in: a la
  body:`<h2 id="paper">A figure for a paper or slides</h2>
 <p>${MP("Export › Export figure…")} makes the figure at the size it will be printed, with a preview:</p>
 ${DL([["Size","One column (85 mm), one and a half (114 mm) or two (174 mm); Nature's 89 and 183 mm; ACS's 3.25 and 7 in; a 1920 × 1080 slide; as on screen; or your own width and height in mm, inches or pixels. <em>As on screen</em> takes the graph's proportions."],["Tick numbers","Their size in points at the printed size; every other text keeps its size beside them, so 8 pt numbers come out as 8 pt on the page."],["Lines and symbols","<em>Scale with the text</em>: the whole figure keeps the proportions it has on screen, lines and symbols as thick beside the text as there (best for slides). <em>As drawn</em>: lines keep their width in points whatever the text size."],["Format","SVG, vector, at that size in mm or inches, its web fonts embedded; PDF and EPS, vector at that size, for journals and LaTeX (below); PNG at 150 to 1200 dpi, which it records so a word processor places it at its size; TIFF, lossless, with its resolution, for journals that ask for it."],["Background","White, or transparent for PNG, TIFF and SVG."],["Graphs","With several graphs, this one or all of them as one figure."]])}
-<p>The settings are remembered in this browser.</p>
+<p>The settings are remembered in this browser, but for the <em>File name</em>: left empty, it is the project's and the graph's.</p>
+<p>A long title is set on two or three lines, then smaller, so that all of it is in the figure.</p>
 <h2>Everything else</h2>
 ${DL([["Copy the graph as a picture","A PNG on the clipboard (Edit, and the graph's right-click menu), to paste straight into a document or slides; a panel copies its whole figure. A browser that will not put a picture there says so, and the PNG export does the same job."],["Graph as SVG","Vector, for papers: exactly what is on screen, at any size."],["Graph as PDF, Graph as EPS","Vector, at the size the graph has on screen (the dialog above for any other size)."],["Graph as PNG","An image at 2.5 times the screen's resolution, for slides."],["All graphs as one figure","With several graphs: every graph in one SVG or PNG, lettered (a), (b)… as they are on the desk."],["Processed data and fit as CSV","Every column with units, the mask, the fit, residuals, baseline and each peak's curve, followed by commented blocks: metadata, check code, processing steps with their warnings, marked peaks with labels, band integrals and fit statistics."],["Every column's processed data as CSV","With several columns: each one's processed X and Y side by side, and how each was processed."],["Batch results as CSV","After a batch fit: the Batch window's table with each value's error, how the fit was made, and the straight line through the trend. "+DA("batch","Fitting every column")],["Original data as CSV","The original data under a header that says how to verify its check code. "+DA("rawdata","Original data")],["Data as Excel (.xlsx)","Every sheet of the project as a sheet of a workbook: names, units and comments frozen at the top, then numbers, text and dates as Excel keeps them. "+DA("import#excel","Excel workbooks")],["Matrix for ImageJ (.tif)","The matrix in front as a 32-bit TIFF that ImageJ opens with its calibration: each pixel's centre the cell's position, in its units. "+DA("matrices#imagej","Matrices")],["Processing steps as JSON","The recipe: every step with its settings."],["Report","One self-contained HTML file: the figure, the notes on anything that makes the numbers less certain, the parameter table with t, p, confidence intervals and dependency, statistics, peaks, bands, the original-data record, every processing step with a filmstrip, the fit history, the method, every discussion thread and the log."],["Copy the results table","In Edit: tab-separated, to paste into a spreadsheet."]])}
 <h2 id="pdf">PDF and EPS</h2>

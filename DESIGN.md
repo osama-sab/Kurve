@@ -3469,3 +3469,11 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Names for what has none.** A camera writes two columns of numbers. Asked once, where the settings are saved, *Wavelength (nm)* and *Counts* are on every graph after.
 - **One list with everything kept** (*File › Import settings…*): typed in place, no second dialog. Its changes are made at once, so it has *Done* and no *Cancel*, as *Your functions*
   now too.
+
+### 2026-12-28: a graph ready for a paper (LOOP_SPEC, section 6)
+
+- **A range typed for X takes Y with it.** Whoever types 600 to 800 nm wants to see what is there, not a flat line under a laser peak outside it. The switch on the Y axis's page says so
+  and turns it off. Graphs whose range was typed before keep the Y they had: a figure that is already in a paper does not change by itself.
+- **A title is never cut off.** A label made of a file's settings is a sentence. It goes on lines, as even as they can be, and is set smaller only when three are not enough. What fits on one
+  line looks as it did.
+- **A file name of one's own** is typed where the figure is made; the next export starts from the graph's name again, as a name typed once is that figure's.
