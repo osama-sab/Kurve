@@ -46,6 +46,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Changes, newest first
 
+### 28.12
+
+- **Reading files' headers, worked out on real files** (your *Files, then the loop*). About 90 files published with papers were read as Kurve reads them: most tables came in right, but almost no header did, a Cary spectrophotometer's curves lost their samples' names, and one X-ray file was read as 40 lines of its header. The first slice is made precise from what they show. [Read](ux/spec/FILES_SPEC.md#1-real)
+
 ### 27.12
 
 - **Local threshold, done.** *Image › Adjust › Local threshold…* holds each cell against the cells about it, for spots on an uneven glow. Eight rules stand side by side as pictures of your scan, the one chosen in red on the image; the mask follows the scan. *Analyze particles* now takes its values from the scan when it is given a mask. In simulation 94 % of the emitters are found, each in its own area, against 44 % with one level for the whole scan. [Read](ux/spec/FIJI_SPEC.md#f8c-done) · [Read (the reasons)](DESIGN.md#2026-12-27-a-local-threshold-fiji_spec-f8c) · [Diff](https://github.com/osama-sab/Kurve/commit/ed81e9a)

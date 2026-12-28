@@ -39,15 +39,39 @@ Each column now takes its own decimal mark (`cdec`), which is part of F.3; the f
 reading kept by name will do for files read on different days. Still open: a header of more than 300 lines, a header of numbers and
 numbers longer than the data, an X in no order at all.
 
-## 2. Decisions (proposed 12.12)
+<a id="1-real"></a>**Real files, measured 28.12.** The cases above were written by hand. Some 90 files published with papers under open licences (Zenodo:
+Raman, photoluminescence, UV-Vis, infrared, X-ray diffraction, electrochemistry, circuit simulation) were then read as Kurve reads
+them. Most tables without a header came in right. Of those with one, almost none kept it:
+
+| File | Read | Lost or wrong |
+|---|---|---|
+| B&W Tek Raman (`intigration times(ms);10000`, 88 lines) | 2048 rows | **every field** (a name and a value split by the file's own delimiter); wavenumber and Raman shift taken for curves |
+| Cary UV-Vis and fluorescence (a method log for each sample after the data, 840 lines) | the rows | **every field**; **the samples' names**, one row above *Wavelength (nm), Abs*: eleven curves all called *Abs* |
+| Rigaku `.ras` (370 header lines) | **40 rows of the header** | the data (6 000 points): only the first 300 lines were looked at |
+| Rigaku `.asc` (`*DATE⇥⇥=  19-Jul-24`) | four columns of counts | every field; X, which the header gives by its start and step |
+| Gamry `.DTA`, BioLogic `.mpt` | the rows | the names (*Pt, T, Vf* over *#, s, V vs. Ref.*; one name fewer than the data's cells) |
+| WITec (`Integration Time [s]:` under two headings) | | the headings, the second time, the units (Windows-1252) |
+| A LabRAM file with its sample described in sentences (`#sample under flux of He + 1350 Pa D2O`) | the rows | the sentences |
+| A particle sizer (`Temperature of the Holder,25.0,°C`) | the longest of its three tables | every field; the other two tables, without a word |
+
+## 2. Decisions (proposed 12.12, 1 and 2 made precise 28.12)
 
 1. **A header is every line that is not data**, before the data and after it, each line a field when it reads as `name: value`,
    `name = value`, `name⇥value` or `##NAME=value`. A line just before the data is the columns' names only when it has as many
    parts as the data has columns and none of them is a name followed by `:` or `=` with a value, or when the data's columns
    then have no names at all and the parts read as names (*Wavelength⇥Intensity*).
+   Made precise by the real files (28.12): a field is `name: value` or `name = value` (a colon between two digits, *10:37*, is no
+   separator, nor one in *C:\* or *http://*); a name and its value in the file's own cells (`Exposure;10`, `Holder,25.0,°C`: the
+   unit joins the number); a name and a value set apart by three spaces or more; several on one line, tab or semicolon between them.
+   A line that is none of these but says something in words is kept too, under *Notes*. **A row of the table's own shape above the
+   data belongs to the columns**: the names; the units under them; the samples' names over names that repeat (*Fe2 No Tamp* over
+   *Abs*: the curve is *Fe2 No Tamp*, in Abs); a labelled row (*Concentration, 0.1, 0.2, 0.5*), a field of each column with its own
+   value. A part of the header headed by a column's name (Cary's log of each sample) is that column's; what every column's part
+   says alike is the file's. What is not read (another table after the data) is counted and said.
 2. **A name is any text**, in any script, up to 200 characters; a value up to 2000. A section (`[Laser]`, `#[Detector]`,
-   `<Section name="Laser">`) is kept: the field is *Laser › Temperature*. The same name twice in one section: the second is
-   *Temperature (2)*. No silent limit: past 2000 fields the rest are dropped and the import's findings say how many.
+   `<Section name="Laser">`, a heading with a colon after an empty line) is kept: the field is *Laser › Temperature*; one that only says that
+   this is the header (*Header*, *General*) is not. The same name twice in one section: the second is
+   *Temperature (2)*, unless it says the same. No silent limit: past 2000 fields the rest are dropped and the import's findings say how many.
 3. **A value is kept as written and read once, one way, for everyone** (`fieldValue(text, dec)`): a number when the whole value
    reads as one by the file's own decimal mark (`toNumber`), with a unit after it kept apart (*1,09 s*: 1.09 and *s*); a date
    and time in the forms instruments write (ISO; *Tue Dec 8 10:37:21.408 2026*; *08.12.2026 10:37*, dots meaning day first;
@@ -64,8 +88,8 @@ numbers longer than the data, an X in no order at all.
 6. **Instruments' own files, as people ask for them, each with the maker's own export beside it**: a native file is read only
    when the same acquisition exported as text by the maker's software gives the same numbers and fields. Andor's `.sif` first
    (the user's camera).
-7. **A corpus of real files read on every change.** `tools/ref/files/`: files that may be published (written from the makers'
-   documentation, or given for it), each with what it must read as (rows, columns, names, units, every field and its value).
+7. **A corpus of real files read on every change.** `tools/ref/files/`: files that may be published (published already under an open
+   licence, each with its source and licence in `SOURCES.md`, long tables cut to a few rows; or written from the makers' documentation), each with what it must read as (rows, columns, names, units, every field and its value).
    `tools/ref/private/`, never committed (`.gitignore`): people's own files, read by the same test when they are there, their
    expected readings kept beside them. `parser-test.mjs` reads both.
 
@@ -79,11 +103,13 @@ numbers longer than the data, an X in no order at all.
   not sure. A decimal mark for each column of the data, done 15.12 ([the columns](#1-columns)); the header's values to follow.
 - **F.4 A reading kept** (decision 5): *Save this reading…* in the dialog, the readings in File › Import's submenu, a drop on a
   folder using the folder's, refusals in words. D.13's loop holds one.
-- **F.5 Andor SIF** (decision 6), with pairs of `.sif` and `.asc` from the user's camera; then others asked for (Renishaw WDF,
+- **F.5 Files whose counts are written in a run**, X from a start and a step in the header (Rigaku `.asc`, Bruker `.uxd`), as the
+  same measurement's `.ras` or `.xy` checks them; until then they come in as columns, and the finding says so.
+- **F.6 Andor SIF** (decision 6), with pairs of `.sif` and `.asc` from the user's camera; then others asked for (Renishaw WDF,
   WITec, Horiba's own, Ocean's `.ProcSpec`, Avantes `.raw8`), each when its files arrive.
 - **9.1 to 9.5**, as PARITY_SPEC lists them: MATLAB, NetCDF classic, HDF5 (a subset), JSON and HTML tables, the digitiser.
 
-F.1 to F.3 are fixes every user gets; F.4 is what the loop needs; F.5 waits for files. Each slice is checked by the corpus
+F.1 to F.3 are fixes every user gets; F.4 is what the loop needs; F.6 waits for files. Each slice is checked by the corpus
 (decision 7) and by a flow through the dialog (QUALITY_SPEC §3).
 
 ## 4. What is asked of the user
