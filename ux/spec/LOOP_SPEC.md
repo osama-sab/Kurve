@@ -86,8 +86,8 @@ A loop carries its version; an older one is upgraded when read, a newer one refu
 - *Asked at each run*: the ranges and the steps' settings, a tick each, none ticked.
 - *Figures*: one for each group, all in one, or both; size, format, resolution, file names.
 
-**The loop's window**, a page: its name and ⋯ (*Save file…*, *Rename…*, *Delete*); a drop area with *Choose files…*; the table (a row a group: its files, its fields' values, what is wrong);
-files that match nothing under it, each with a list to put it where it belongs; the asked settings; the figures as they will be written; at the foot the folder and *Make n figures*. A
+**The loop's window**, a page: its name and ⋯ (*Save file…*, *Copy AI description*, *Rename…*, *Change…*, *Delete*); a drop area with *Choose files…*; the table (a row a group: its files, its fields' values, what is wrong);
+a tick a group; files that match nothing under it, each with a list to put it where it belongs; the asked settings; the figures as they will be written; at the foot the folder and *Make n figures*. A
 group's figure has *Open in Kurve*: a project of its own in the browser, with everything in it.
 
 ## 6. The three gaps first, for everyone
@@ -119,6 +119,9 @@ in the page as it stood, that ran a script. Settings are cleaned where every pro
 - **Columns the graph reads beside its curves** (colours, sizes, labels, a ternary's parts) come with it; values typed over since the import are noticed by a sum kept with each column (`fs`) and said.
 - **A run opened again** puts by-hand choices back by each file's check code, wherever it lies now, and says which files are missing or have changed. The figures are the same to the byte.
 - **A hundred samples**: read and worked out in 0.3 s, drawn in 4.5 s, 101 figures at 600 dpi written in 5 s.
+- **Three things D.13 had decided and this page had left out**, found by reading the decisions again once it was built: a tick on each group (Nr1 to Nr3 at one range, then Nr4 and Nr5 at
+  another, in the same window; the run file says who was not ticked); *Change…*, the loop in the dialog it was saved by, its steps' settings as fields and its first group's figure beside it; and a
+  field whose header has another name, chosen in the table from that file's own header and kept in the loop.
 - *Copy a description for an AI* is *Copy AI description* (two or three words, FRAME_SPEC): 18 000 characters with every step, setting, choice, limit and default, made from the program itself.
 
 - **L.1** the three gaps (section 6).
