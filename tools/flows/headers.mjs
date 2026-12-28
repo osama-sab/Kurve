@@ -80,6 +80,25 @@ await page("More tables than one, and six files at once", async p => {
   check("…every curve with its own header: the Raman's 87 settings, the sample described in sentences, Rigaku's keys", of("intigration times(ms)").length && of("intigration times(ms)")[0].meta["laser_wavelength"] === "785" && c.some(q => /flux of He \+ 1350 Pa D2O/.test(q.meta.Notes || "")) && of("HW_GONIOMETER_NAME").length > 0, JSON.stringify(c.map(q => [q.name, Object.keys(q.meta).length])).slice(0, 400));
 });
 
+await page("The characters older software writes", async p => {
+  await imp(p, "made/german-1252.txt");
+  const enc = () => p.locator("#impEnc").inputValue(), names = async () => (await fields(p)).map(r => r[0]);
+  check("a German file of the old kind: read as Western, its °, µ and ä right", await enc() === "windows-1252" && (await names()).join("|") === "Messung|Belichtungszeit (s)|Temperatur (°C)|Länge des Spalts (µm)|Datum", (await names()).join("|"));
+  check("…and said so", /not in UTF-8: its characters are read as Western \(Windows-1252\)/.test(await p.locator("#impSide .find").innerText()));
+  await p.selectOption("#impEnc", "windows-1251"); await W(p, 400);
+  check("another choice reads them again, to be seen at once", (await names()).some(n => /[А-я]/.test(n)), (await names()).join("|"));
+  await p.click("#impEncAuto"); await W(p, 400);
+  check("Auto goes back", await enc() === "windows-1252" && (await names()).includes("Temperatur (°C)"));
+  await p.click("#impGo"); await W(p, 900);
+  const c = (await cols(p)).filter(q => q.n);
+  check("imported: Wellenlänge and Intensität, with their units", c[0].name === "Wellenlänge" && c[1].name === "Intensität" && c[1].unit === "a.u.", JSON.stringify(c.map(q => [q.name, q.unit])));
+  await imp(p, "rigaku.ras"); let f = await fields(p);
+  check("a Japanese instrument's keys in Shift-JIS", await enc() === "shift_jis" && f.some(r => /検出器モノクロメータ/.test(r[1] || "")), JSON.stringify(f.slice(28, 32)));
+  await p.keyboard.press("Escape"); await W(p, 300);
+  await imp(p, "made/oceanview.txt");
+  check("a file of plain letters has nothing to choose", !(await p.locator("#impEnc").count()));
+});
+
 for (const [w, h] of [[1024, 760], [390, 800]]) await page(`The dialog at ${w} px`, async p => {
   await imp(p, "made/three-hundred-fields.txt");
   const box = await p.locator("#impMeta").boundingBox(), dlg = await p.locator("#impModal .sheet").boundingBox();

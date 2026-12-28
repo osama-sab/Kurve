@@ -180,7 +180,23 @@ def made():
     put("oscilloscope.csv", "Model,MDO3024\nFirmware Version,1.26\n\nPoint Format,Y,\nHorizontal Units,S,\nSample Interval,4e-10,\nVertical Units,V,\n\nTIME,CH1\n" + body(x, Y, ","), [["TIME", ""], ["CH1", ""]], T(x, Y), {"Model": "MDO3024", "Firmware Version": "1.26", "Point Format": "Y", "Horizontal Units": "S", "Sample Interval": "4e-10", "Vertical Units": "V"}, roles="x,y")
     return C
 
+# ---- a file's characters: headers as people write them, in the encodings their software writes, by Python's own encoders ----
+def encodings():
+    import base64
+    de = "Temperatur (°C): 21,3\nLänge des Spalts (µm): 50\nGröße: 3 cm²\nPrüfer: „Müller“ – Gerät läuft\n"; en = "Note: don’t open the shutter, it’s set at 5 µm\nThe sample’s holder: “A7” – 21 °C ± 0.5\n"
+    fr = "Durée d’acquisition: 10 s\nÉchantillon: référence n° 3\nLongueur d’onde: 532 nm\n"; deg = "Temperature (°C)\t21.5\n400\t1\n401\t2\n"
+    ru = "Образец: НВ центры в алмазе\nВремя накопления: 10 с\nТемпература: 21\n"; ja = "試料名: ダイヤモンド\n測定日: 2026年12月8日\n露光時間: 10 秒\nモード: 標準\n"; ja1 = "*NAME-1 \"標準入射光学ユニット|Standard\"\n"
+    zh = "样品名称: 金刚石\n曝光时间: 10 秒\n温度: 室温\n操作员: 王\n"; ko = "시료: 다이아몬드\n노출 시간: 10\n"; cs = "Vzorek: diamant č. 3\nVlnová délka: 532 nm\nŽádný filtr\n"
+    rows = "".join(f"{400 + i}\t{1000 + i}\n" for i in range(40)); out = []
+    def add(name, text, py, enc, found=True): t = text + rows; out.append(dict(name=name, enc=enc, found=found, text=t, b64=base64.b64encode(t.encode(py)).decode()))
+    add("plain letters", "Exposure: 10\n", "ascii", "utf-8")
+    for n, t in (("German", de), ("English", en), ("French", fr), ("one degree sign", deg)): add(n, t, "cp1252", "windows-1252"); add(n, t, "utf-8", "utf-8")
+    add("German", de, "utf-8-sig", "utf-8"); add("German", de, "utf-16", "utf-16le"); add("German", de, "utf-16-le", "utf-16le"); add("German", de, "utf-16-be", "utf-16be")
+    add("Russian", ru, "cp1251", "windows-1251"); add("Russian", ru, "utf-8", "utf-8"); add("Japanese", ja, "shift_jis", "shift_jis"); add("one line of Japanese", ja1, "shift_jis", "shift_jis"); add("Japanese", ja, "utf-8", "utf-8"); add("Chinese", zh, "gb18030", "gb18030")
+    for n, t, py, e in (("German", de.replace("²", "2"), "mac_roman", "macintosh"), ("Czech", cs, "cp1250", "windows-1250"), ("Korean", ko, "euc_kr", "euc-kr"), ("Chinese", "樣品: 鑽石\n", "big5", "big5")): add(n, t, py, e, False)
+    return out
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if "--cut" in sys.argv: cut(sys.argv[sys.argv.index("--cut") + 1]); print("cut", len(os.listdir(OUT))); sys.exit()
-    C = real() + made(); json.dump({"cases": C}, open(os.path.join(HERE, "fixtures", "files.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1); print(len(C), "files")
+    C = real() + made(); json.dump({"cases": C, "encodings": encodings()}, open(os.path.join(HERE, "fixtures", "files.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1); print(len(C), "files")

@@ -17219,6 +17219,32 @@ function makeExample(kind){
 const MISSING=/^(nan|n\/?a|null|none|nil|-+|\?+|#n\/a|#div\/0!|#value!|#name\?|[+-]?inf(inity)?)$/i;
 const DELIMS=[{id:"\t",label:"Tab"},{id:";",label:"Semicolon"},{id:",",label:"Comma"},{id:"|",label:"Pipe"},{id:"ws",label:"Whitespace"}];
 
+/* ---- A file's characters (FILES_SPEC F.2) ----------------------------------------------------------------------
+   A text file is bytes, and what they mean is found, not assumed: a byte-order mark; UTF-16 without one (every second byte of
+   its first lines a NUL); UTF-8 when the bytes are UTF-8; else what older software wrote, by the shape of the bytes past ASCII:
+   Shift-JIS and GB 18030 (characters of two bytes), Windows-1251 (Cyrillic words), and otherwise Windows-1252, in which °, µ, ²
+   and ä stand alone among plain letters. decodeText(u) gives {text, enc, plain (nothing past ASCII)}; an encoding given is taken. */
+const ENCODINGS=[["utf-8","Unicode (UTF-8)"],["utf-16le","Unicode (UTF-16)"],["utf-16be","Unicode (UTF-16, big-endian)"],["windows-1252","Western (Windows-1252)"],["macintosh","Western (Mac)"],["windows-1250","Central European (Windows-1250)"],["windows-1251","Cyrillic (Windows-1251)"],["shift_jis","Japanese (Shift-JIS)"],["gb18030","Chinese (GB 18030)"],["big5","Chinese, traditional (Big5)"],["euc-kr","Korean (EUC-KR)"]];
+const encName=k=>(ENCODINGS.find(e=>e[0]===k)||[k,k])[1];
+function encodingOf(u){
+  if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF) return "utf-8"; if(u[0]===0xFF&&u[1]===0xFE) return "utf-16le"; if(u[0]===0xFE&&u[1]===0xFF) return "utf-16be";
+  const n=Math.min(u.length&~1,4000), pr=c=>(c>31&&c<127)||c===9||c===10||c===13; let z0=0, z1=0; for(let i=0;i<n;i+=2){ if(!u[i]&&pr(u[i+1])) z0++; if(!u[i+1]&&pr(u[i])) z1++; }
+  if(n>=8){ if(z1>0.45*n) return "utf-16le"; if(z0>0.45*n) return "utf-16be"; if(z1>0.2*n&&!z0) return "utf-16le"; if(z0>0.2*n&&!z1) return "utf-16be"; }
+  const fits=e=>{ try{ return new TextDecoder(e,{fatal:true}).decode(u); }catch(x){ return null; } };
+  if(fits("utf-8")!==null) return "utf-8";
+  // The runs of bytes past ASCII, in at most the first 40 000 of them.
+  let hi=0, runs=0, even=0, word=0, len=0, two=0, kana=0, pair=0, gbLead=0;
+  for(let i=0;i<=u.length&&hi<40000;i++){ const b=i<u.length?u[i]:0; if(b>=0x80){ hi++; len++; if(b>=0xC0) word++; continue; } if(len){ runs++; if(len%2===0) even++; len=0; } }
+  for(let i=0;i+1<u.length&&two<20000;){ const a=u[i], b=u[i+1]; if(a<0x80||(a>=0xA0&&a<=0xDF)){ i++; continue; } two++; if(b>=0x80) pair++; if(a===0x82||a===0x83) kana++; i+=2; }
+  for(let i=0;i+1<u.length&&i<200000;){ if(u[i]<0x80){ i++; continue; } if(u[i]>=0xB0&&u[i]<=0xD7&&u[i+1]>=0xA1) gbLead++; i+=2; }
+  const mean=hi/Math.max(1,runs);
+  // An apostrophe of Windows-1252 before a letter ("don’t") is a pair of Shift-JIS too: a good part of the pairs have both bytes past ASCII.
+  if(two>=2&&pair>=0.3*two&&(kana||two>=4)&&hi-word>=0.4*hi&&fits("shift_jis")!==null) return "shift_jis";
+  if(mean>=1.9&&even>=0.97*runs&&gbLead>=0.3*hi/2&&!(word>=0.97*hi&&mean>4.5)&&fits("gb18030")!==null) return "gb18030";
+  if(mean>=2.5&&word>=0.8*hi) return "windows-1251";
+  return "windows-1252"; }
+function decodeText(u,enc){ const e=enc&&ENCODINGS.some(q=>q[0]===enc)?enc:encodingOf(u); let plain=e==="utf-8"; if(plain) for(let i=0;i<u.length;i++) if(u[i]>127){ plain=false; break; }
+  return {text:new TextDecoder(e).decode(u),enc:e,plain}; }
 /* Numbers as documents and typeset tables write them: a minus sign (−, not
    -), superscript exponents (5×10⁻³), and thousands set off by spaces
    (1 234 567,5, with the no-break spaces spreadsheets use). A column of
@@ -35632,6 +35658,7 @@ function impFindings(){
   const {x,y}=impCols(), out=[], r=S.imp.res, ny=impYs().length;
   if(r.xl){ const nf=Object.keys(r.xl.fx||{}).length, fr=r.xl.frozen;
     out.push({id:"xlsx",level:"good",text:`The sheet ${r.xl.sheet||""} of an Excel workbook: ${fmtCount(r.rows.length)} row${r.rows.length===1?"":"s"} of its cells${fr?`, the ${fr>2?"names, units and comments":fr>1?"names and units":"names"} from its ${fr} frozen row${fr===1?"":"s"}`:""}${nf?`; ${nf} column${nf===1?"":"s"} computed by one formula in Excel, its values as Excel last worked them out (the formula in the column's comment)`:""}.`}); }
+  if(S.imp.bytes&&S.imp.enc&&S.imp.enc!=="utf-8"&&!S.imp.plain) out.push({id:"enc",level:"info",text:`The file is not in UTF-8: its characters are read as ${encName(S.imp.enc)}.`});
   if(/\.spe$/i.test(S.imp.fname||"")&&!r.mca) out.push({id:"spe",level:"good",text:`A Princeton Instruments SPE file, decoded from its bytes: ${fmtCount(r.rows.length)} points${r.ncol>2?` in ${r.ncol-1} rows`:""}, X ${/Wavelength/.test((r.headerRow||[])[0]||"")?"in wavelength from its calibration":"by pixel (it has no calibration)"}.`});
   if(binName(S.imp.fname)&&r.meta.Block) out.push({id:"opus",level:"good",text:`A Bruker OPUS file, decoded from its bytes: ${fmtCount(r.rows.length)} points of its ${r.meta.Block} block. Its ${Object.keys(r.meta).length} fields are kept with the column.`});
   else if(/\.spc$/i.test(S.imp.fname||"")) out.push({id:"spc",level:"good",text:`An SPC file, decoded from its bytes: ${fmtCount(r.rows.length)} points in ${r.ncol-1} column${r.ncol===2?"":"s"} besides X. Its header's ${Object.keys(r.meta).length} fields are kept with the columns.`});
@@ -35668,7 +35695,7 @@ function openImport(text,fname,o){
   if(!res.rows.length){ toast(o.sname?`No rows of numbers were found in the sheet ${o.sname}.`:"No rows of numbers were found in that file."); logError(`Import of ${fname||"pasted data"}${o.sname?" › "+o.sname:""}: no rows of numbers`,"import"); return; }
   const m=$("#impModal"), wasOpen=!m.hidden;
   // A workbook's sheet keeps its name: the sheet it goes on is called so.
-  S.imp=Object.assign({raw:text,fname:fname||"pasted data",opt:{fname:fname||""},res,use:impUseDefault(res),pv:-1,sqrt:false,mode:S.impReplace?"replace":null,sname:o.sname||null},impStart(res));
+  S.imp=Object.assign({raw:text,fname:fname||"pasted data",opt:{fname:fname||""},res,use:impUseDefault(res),pv:-1,sqrt:false,mode:S.impReplace?"replace":null,sname:o.sname||null,bytes:o.bytes||null,enc:o.enc||null,enc0:o.enc||null,plain:!!o.plain},impStart(res));
   S.impReplace=null;
   $("#impTitle").textContent="Import "+S.imp.fname+(S.imp.sname?" › "+S.imp.sname:"");
   renderImport();
@@ -35721,6 +35748,9 @@ function renderImport(){
   let h=mca?`<p class="lab">Read as ${mca.kind==="N42"?"an N42 file":"a .Spe file"} of a multichannel analyser: its counts, times and calibration from their own tags.</p>`:r.xl?`<p class="lab">Read from the cells of the sheet ${esc(r.xl.sheet||"")}: numbers, text and dates as Excel keeps them.</p><div class="grid2">
     <label for="impStart" class="tipd" title="${r.headerAt>=0?`Names on line ${r.headerAt+1}`:"No row of names found"}">Data starts at line</label><div class="pair">
       <input id="impStart"${det("start")} type="number" min="1" max="${r.lines.length}" value="${r.start+1}" style="width:88px"></div></div>`:`<div class="grid2">
+    ${im.bytes&&!im.plain?`<label for="impEnc" class="tipd" title="How the file writes the characters past plain letters: °, µ, ², ä. Change it when they look wrong">Characters</label><div class="pair">
+      <select id="impEnc"${im.enc===im.enc0?` class="det" title="Detected"`:""}>${ENCODINGS.map(([k,l])=>`<option value="${k}"${k===im.enc?" selected":""}>${l}</option>`).join("")}</select>
+      ${im.enc!==im.enc0?`<button class="btn ghost sm" id="impEncAuto">Auto</button>`:""}</div>`:""}
     <label for="impDelim">Delimiter</label><div class="pair">
       <select id="impDelim"${det("delim")}>${DELIMS.map(d=>`<option value="${d.id}"${d.id===r.delim?" selected":""}>${d.label}</option>`).join("")}</select>
       ${im.opt.delim?`<button class="btn ghost sm" id="impDelimAuto">Auto</button>`:""}</div>
@@ -35789,6 +35819,8 @@ function renderImport(){
   $("#impGo").textContent=!nIn?"Nothing to import":`Import ${nIn+(noX?1:0)} column${nIn+(noX?1:0)===1?"":"s"}`;
 
   const on=(id,ev,fn)=>{ const el=$(id); if(el) el.addEventListener(ev,fn); };
+  const enc=k=>{ const d=decodeText(im.bytes,k); im.raw=d.text; im.enc=k; impRecalc({}); };
+  on("#impEnc","change",e=>enc(e.target.value)); on("#impEncAuto","click",()=>enc(im.enc0));
   on("#impDelim","change",e=>impRecalc({delim:e.target.value}));
   on("#impDec","change",e=>impRecalc({dec:e.target.value}));
   on("#impDelimAuto","click",()=>{ delete im.opt.delim; impRecalc({}); });
@@ -35951,17 +35983,17 @@ function sameAxis(a,b){
   const span=Math.abs((a[n-1]??0)-(a[0]??0))||1;
   return worst/span<1e-6;
 }
-function importText(text,fname){
+function importText(text,fname,rd){
   // A binary instrument file read as text is mostly control characters and
   // replacement marks; better to say so than to show a wizard full of noise.
   if(looksBinary(text)){ toast(`${fname||"That file"} is a binary instrument file. Export it as text from the instrument first.`); logError(`Import of ${fname||"a file"}: a binary instrument file`,"import"); return; }
   // a qudi confocal scan becomes a matrix with its positions (QUDI_SPEC Q.1); a 1D scan, or a data file that is no grid, a table
   const qd=qudiFile(text,fname); if(qd&&qd.fail){ toast(qd.fail+"."); logError(`Import of ${fname}: ${qd.fail}`,"import"); return; }
   if(qd&&!qd.table){ const r=qudiTake([{name:fname,text,q:qd}]); if(r.tables.length) openImport(r.tables[0].text,fname); return; }
-  openImport(text,fname);
+  openImport(text,fname,rd&&rd.bytes?{bytes:rd.bytes,enc:rd.enc,plain:rd.plain}:null);
 }
 function looksBinary(text){ const head=String(text).slice(0,4096); let bad=0;
-  for(let i=0;i<head.length;i++){ const c=head.charCodeAt(i); if(c===0xFFFD||c<9||(c>13&&c<32)) bad++; }
+  for(let i=0;i<head.length;i++){ const c=head.charCodeAt(i); if(c===0xFFFD||c<9||(c>13&&c<32)||(c>126&&c<160)) bad++; }
   return head.length>0&&bad/head.length>0.05; }
 /* ---- Many files at once (IMPORT_SPEC, QUALITY_SPEC S.4) ------------------------------------------------------
    Several files chosen together, a folder of files, or files dropped: each is read as the import dialog reads it with its
@@ -35982,7 +36014,7 @@ function readFilesIn(files,o){
   if(files.length>IMP_MAX){ toast(`Importing the first ${IMP_MAX} of ${files.length} files.`); files=files.slice(0,IMP_MAX); }
   // qudi's confocal scans become matrices first (QUDI_SPEC Q.1); a 1D scan comes back as a table, with the rest.
   // An Excel workbook among them comes in as a workbook of its own, after the others.
-  Promise.all(files.map(readAny)).then(async rs=>{ const qs=[], rest=[], books=[];
+  Promise.all(files.map(readAny)).then(async rs=>{ rs.forEach(r=>{ if(r.bytes&&r.bytes.length>2e6) r.bytes=null; }); const qs=[], rest=[], books=[];
     rs.forEach(r=>{ if(r.book){ books.push(r); return; } const q=!r.fail&&typeof r.text==="string"?qudiFile(r.text,r.name):null;
       if(q&&q.fail) rest.push({name:r.name,fail:q.fail}); else if(q&&!q.table) qs.push({name:r.name,text:r.text,q}); else rest.push(r); });
     const t=qs.length?qudiTake(qs):{tables:[]}; t.tables.forEach(x=>rest.push({name:x.name,text:x.text}));
@@ -36023,7 +36055,7 @@ function impAuto(f,rd){
   const res=rd&&rd.res||analyzeFile(f.text,{fname}); if(res.jdxFail) return {fname,fail:res.jdxFail}; if(!res.rows.length) return {fname,fail:"no rows of numbers"};
   const keep=S.imp; S.imp=Object.assign({raw:f.text,fname,opt:{fname},res,use:rd&&rd.use||impUseDefault(res),pv:-1,sqrt:false},impStart(res));
   try{ const b=impBuild(); if(!b.cols.some(c=>hasVals(c))) return {fname,fail:"no numbers"};
-    return Object.assign(b,{fname,text:f.text,res,path:impDirs(f.path)}); }
+    return Object.assign(b,{fname,text:f.text,bytes:f.bytes||null,enc:f.enc||null,plain:!!f.plain,res,path:impDirs(f.path)}); }
   finally{ S.imp=keep; } }
 /* Files of one layout read alike (the user's report of 15.12: some of a run's files came in with a column of row numbers
    where their siblings had their X). Files with the same delimiter, the same number of columns and the same names (or none)
@@ -36300,7 +36332,7 @@ async function batchImport(items,o){
   later(); return !!done; }
 // The files taken out of the list, each read in the one-file dialog in turn, the next when the last is closed.
 function impReadLater(list){ if(!list.length) return; const [b,...rest]=list;
-  setTimeout(()=>{ openImport(b.text,b.fname); const m=$("#impModal"); if(!rest.length) return;
+  setTimeout(()=>{ openImport(b.text,b.fname,b); const m=$("#impModal"); if(!rest.length) return;
     const wait=()=>{ if(m.hidden) impReadLater(rest); else setTimeout(wait,300); }; setTimeout(wait,300); },50); }
 // The tree as it will be after the import: the folders, workbooks and sheets the files go into, new ones marked.
 function impTreeHtml(plan){ const root={kids:new Map(),books:[]};
@@ -36381,7 +36413,7 @@ async function autoImport(files,o){
   // One spectrum plotted: the Overview says what it is like, as after any import that plots one.
   if(ids.length===1) setTimeout(autoOverview,250);
   toast(`${nm} from ${what} ${ids.length===1?"is":"are"} plotted in ${graphName(S.gid)}${bad.length?`. Skipped: ${bad.join("; ")}`:""}.`,
-    good.length===1&&!bad.length?{action:"Read it differently",run:()=>{ undo(); openImport(good[0].text,good[0].fname); }}:{action:"Undo",run:undo});
+    good.length===1&&!bad.length?{action:"Read it differently",run:()=>{ undo(); openImport(good[0].text,good[0].fname,good[0]); }}:{action:"Undo",run:undo});
   return {sheets:sks,gid:S.gid};
 }
 /* ---- The Project Explorer --------------------------------------------------------
@@ -36957,27 +36989,24 @@ function readAny0(f){ return new Promise(res=>{
   // SPE: Princeton's binary one by its header, Maestro's text one read as text. An Excel workbook: its sheets,
   // and as its text the first that holds anything (what a batch of files reads).
   const rd=new FileReader(), spc=/\.spc$/i.test(f.name||""), spe=/\.spe$/i.test(f.name||""), xl=isXlsx(f.name), bin=spc||spe||xl||binName(f.name);
-  rd.onload=()=>{ if(!bin){ res({name:f.name,text:String(rd.result)}); return; }
-    const u=new Uint8Array(rd.result);
+  rd.onload=()=>{ const u=new Uint8Array(rd.result), asText=()=>{ const t=decodeText(u); res({name:f.name,text:t.text,enc:t.enc,plain:t.plain,bytes:u}); };
+    if(!bin){ asText(); return; }
     if(xl){ let b; try{ b=xlsxRead(u); }catch(e){ b={fail:"damaged (it could not be read)"}; }
       if(b.fail){ res({name:f.name,fail:b.fail}); return; } const used=xlUsed(b);
       res(used.length?{name:f.name,text:xlsxSheetText(used[0].s),book:b}:{name:f.name,fail:"a workbook with no cells that hold anything"}); return; }
     const sp=spc?spcFile(u):spe?speBinFile(u):opusFile(u);
-    if(!sp){ res({name:f.name,text:new TextDecoder().decode(u)}); return; }
+    if(!sp){ asText(); return; }
     res(sp.fail?{name:f.name,fail:sp.fail}:{name:f.name,text:spcTable(sp),bin:sp.kind}); };
   rd.onerror=()=>res({name:f.name,fail:"could not be read"});
-  if(bin) rd.readAsArrayBuffer(f); else rd.readAsText(f); }); }
+  rd.readAsArrayBuffer(f); }); }
 const binName=n=>/\.(\d{1,4}|opus)$/i.test(String(n||""));
 function readFileIn(f){
   if(!f) return;
   if(isProjFile(f)){ openProjectFile(f); return; }
   if(isXlsx(f.name)){ readAny(f).then(r=>{ if(r.fail){ toast(`${f.name} is ${r.fail}.`); logError(`Import of ${f.name}: ${r.fail}`,"import"); } else xlsxOpen(r.book,f.name); }); return; }
-  if(/\.(spc|spe)$/i.test(f.name||"")||binName(f.name)){ readAny(f).then(r=>{ if(r.fail){ toast(`${f.name} is ${r.fail}.`); logError(`Import of ${f.name}: ${r.fail}`,"import"); } else importText(r.text,f.name); }); return; }
+  if(/\.(spc|spe)$/i.test(f.name||"")||binName(f.name)){ readAny(f).then(r=>{ if(r.fail){ toast(`${f.name} is ${r.fail}.`); logError(`Import of ${f.name}: ${r.fail}`,"import"); } else importText(r.text,f.name,r); }); return; }
   if(f.size>60e6){ toast(`${f.name} is too large: ${Math.round(f.size/1e6)} MB.`); return; }
-  const rd=new FileReader();
-  rd.onload=()=>importText(String(rd.result),f.name);
-  rd.onerror=()=>toast(`Couldn't read ${f.name}.`);
-  rd.readAsText(f);
+  readAny(f).then(r=>{ if(r.fail) toast(`Couldn't read ${f.name}.`); else importText(r.text,f.name,r); });
 }
 
 /* ---- Excel workbooks (SHEET_SPEC 3.7) ------------------------------------------------------
@@ -41220,7 +41249,7 @@ async function editLineList(id){
   // The dialog's own elements, not its body, which the next dialog reuses.
   const ta=$("#llText"), cnt=$("#llCount"), count=()=>{ const q=parseLineList(ta.value); cnt.textContent=q.items.length?`${q.items.length} line${q.items.length===1?"":"s"}${q.skipped?`, ${q.skipped} without a number`:""}`:""; };
   ta.addEventListener("input",count); count();
-  $("#llFile").addEventListener("click",async()=>{ const take=fl=>{ if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ ta.value=String(rd.result).slice(0,200000); ta.dispatchEvent(new Event("input",{bubbles:true})); }; rd.readAsText(fl); };
+  $("#llFile").addEventListener("click",async()=>{ const take=fl=>{ if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ ta.value=decodeText(new Uint8Array(rd.result)).text.slice(0,200000); ta.dispatchEvent(new Event("input",{bubbles:true})); }; rd.readAsArrayBuffer(fl); };
     const fs=await pickOpen("data",{types:[{description:"Lists of lines",accept:{"text/plain":[".csv",".txt",".tsv",".dat"]}}]});
     if(fs){ take(fs[0]); return; } if(fs===null) return;
     const inp=document.createElement("input"); inp.type="file"; inp.accept=".csv,.txt,.tsv,.dat,text/*";

@@ -13,7 +13,7 @@ const m = html.match(/==PARSER:START==[\s\S]*?\*\/([\s\S]*?)\/\* ==PARSER:END==/
 if (!m) { console.error("Could not find the parser block in kurve.html"); process.exit(1); }
 
 // checkColumns formats numbers with the app's fmt(); a plain stub is enough here.
-const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,guessUnit,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
+const src = `const fmt=(v)=>String(v);\n${m[1]}\nreturn {analyzeFile,guessUnit,decodeText,colFields,toNumber,detectFormat,checkColumns,splitLine,splitColName,detectRoles,nearOneWay,parseLineList,parseFillList,timeOf,spcFile,spcTable,opusFile,speBinFile,qudiFile,qudiRepr,xlsxRead,xlsxSheetText,xlsxParts,xlsxBytes,zipWrite,zipEntries,zipData,inflateRaw,crc32,xlsxDateFmt,xlsxSerialToUnix,htmlTable,xmlRead,XL_TXT};`;
 const P = new Function(src)();
 
 let pass = 0, fail = 0;
@@ -732,7 +732,8 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
   own.forEach(f => cases.push(Object.assign(JSON.parse(readFileSync(join(priv, f), "utf8")), { dir: priv })));
   const same = (a, b) => a === b || (a != null && b != null && Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b)));
   for (const c of cases) {
-    const text = new TextDecoder(c.enc).decode(readFileSync(join(c.dir, c.file))), r = P.analyzeFile(text, { fname: c.file }), tag = `file ${c.file}`;
+    const dt = P.decodeText(new Uint8Array(readFileSync(join(c.dir, c.file)))), text = dt.text, r = P.analyzeFile(text, { fname: c.file }), tag = `file ${c.file}`;
+    check(`${tag}: its characters read as ${c.enc}`, dt.enc === c.enc, dt.enc);
     if (c.rows != null) check(`${tag}: ${c.rows} rows${c.first ? ", the first and the last as written" : ""}`, r.rows.length === c.rows && (!c.first || (r.ncol === c.first.length && c.first.every((v, j) => same(r.cols[j][0], v)) && c.last.every((v, j) => same(r.cols[j][c.rows - 1], v)))), JSON.stringify([r.rows.length, r.ncol, r.rows[0], c.first]).slice(0, 300));
     if (c.names !== undefined) { const g = r.headerRow && r.headerRow.map(h => { const q = P.splitColName(h); return [q.long, q.unit]; }), w = c.names, plain = s => s.replace(/^<(.*)>$/, "$1");
       check(`${tag}: ${w ? "its columns' names and units" : "no names, and none made up"}`, w ? !!g && w.every((q, j) => (g[j][0] === q[0] || plain(g[j][0]) === q[0]) && (g[j][1] === q[1] || (!q[1] && P.guessUnit(q[0]) === g[j][1]))) : !g, JSON.stringify(g).slice(0, 300)); }
@@ -746,6 +747,9 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
     if (c.some) { const bad = Object.entries(c.some).filter(([k, v]) => (r.meta[k] === undefined ? null : r.meta[k]) !== v); check(`${tag}: ${Object.keys(c.some).length} of its fields as written`, !bad.length, bad.map(([k, v]) => `${k}: ${JSON.stringify(r.meta[k])}, not ${JSON.stringify(v)}`).join("; ")); }
   }
   results.push(["note", `${cases.length - own.length} instruments' files, and ${own.length} of people's own`, ""]);
+  for (const e of JSON.parse(readFileSync(join(here, "ref", "fixtures", "files.json"), "utf8")).encodings) { const u = new Uint8Array(Buffer.from(e.b64, "base64")), a = P.decodeText(u), g = P.decodeText(u, e.enc);
+    if (e.found) check(`characters, ${e.name}: found as ${e.enc}, each as Python wrote it`, a.enc === e.enc && a.text === e.text, `${a.enc} ${JSON.stringify(a.text.slice(0, 60))}`);
+    else check(`characters, ${e.name}: read as ${e.enc} when chosen, each as Python wrote it`, g.text === e.text, JSON.stringify(g.text.slice(0, 60))); }
   { const t = "a: 1\n__proto__: 2\nconstructor: 3\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), r = P.analyzeFile(t); check("a header's names that are JavaScript's own (__proto__, constructor) are fields like any", r.meta.proto === "2" && r.meta.constructor === "3" && Object.keys(r.meta).length === 3, JSON.stringify(r.meta)); }
   { const t = Array.from({ length: 2500 }, (_, i) => `Field ${i}: ${i}`).join("\n") + "\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), t0 = Date.now(), r = P.analyzeFile(t); check("2500 fields: 2000 kept, and 500 counted as left out", Object.keys(r.meta).length === 2000 && r.hdr.dropped === 500 && Date.now() - t0 < 1500, JSON.stringify([Object.keys(r.meta).length, r.hdr.dropped, Date.now() - t0])); }
 }
