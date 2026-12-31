@@ -124,6 +124,9 @@ fwhm | Objective test, Profile across a width, Profile with errors
 resolution of the objective | Objective test
 fit spots | Spots, Fit spots
 trackmate | Spots of a size, Detect spots
+coloc 2 | Colocalization
+manders | Colocalization
+compare two channels | Colocalization
 drift | Shift between scans, Scan shift, Follow spots
 adaptive threshold | Local threshold
 uneven background | Local threshold, Subtract background, Detect spots

@@ -3525,3 +3525,14 @@ and took 15 s to draw, again on every save; the page's start read every project'
   in which the frame jumps cannot be compared by eye. Scans of different shape keep their shapes, but share their scale and their middle.
 - **Space plays, the arrows go through the images.** The arrows moved a cell on the image before; hardly anybody uses that on a stack, and it still works as soon as something is selected. From the last the next is the first: with two
   images one key shows one and the other in turn, which is what comparing is.
+
+### 2026-12-31: the light two scans share (FIJI_SPEC F.8d)
+
+- **A number stands beside what chance gives.** 0.06 of the light shared means nothing alone: two unrelated scans give that. Each of the three numbers has its value by chance in the next column and how many of the shifts of the other scan reach it.
+  No words say whether two scans "colocalize".
+- **Three numbers, then the plugin's thirteen.** People will look for tM1 and Costes' P, so they are there, under the plugin's name. They come last, since on a scan that glows they mislead; Help says by how much.
+- **Two colours that stay the same.** A is magenta and B blue in the dialog's list, on both images, in the small graph and in the graph it makes, and both together amber. B's outline is dashed too, so the two can be told apart without the colours.
+- **Seen before it is worked out.** The outlines and the three numbers follow the settings as they are typed. A wrong spot size or a wrong threshold shows at once as outlines round nothing.
+- **What cannot be chosen is listed, with the reason.** A scan of other cells stands in the list greyed, *(other cells)*. Left out, it would be looked for.
+- **A dialog's height is known before it is placed.** The small graph grew after the dialog stood beside the image, and on a low screen its buttons fell off the bottom. Its room is kept from the start, rows that do not apply are not there when it is placed, and a dialog beside an
+  image is never higher than the window.

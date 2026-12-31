@@ -1184,6 +1184,42 @@ def local_post(c, out):
     if n or out["areas"] != w["areas"] or out["small"] != w["small"]: return float("inf"), f"{n} cells of the mask, {out['areas']} areas against {w['areas']}"
     return e, f"levels {e:.2e} of the range"
 POST["localThreshold"] = local_post
+# Two scans of the same cells (FIJI_SPEC F.8d), against tools/ref/coloc_fixtures.py: counts, rates or real numbers, cells of either shape and direction, empty ones, regions,
+# the three ways to say what is bright, spots shared or not, B moved.
+@gen("colocFit", 1e-9, 0.12)
+def _():
+    import coloc_fixtures as CLX
+    d0 = float(lognum(-2, 2)); dx, dy = d0 * (-1 if rng.random() < 0.3 else 1), d0 * float(rng.uniform(0.7, 1.4)); nx, ny = int(rng.integers(12, 24)), int(rng.integers(12, 24)); kind = str(rng.choice(["counts", "rate", "real"])); t = (0.01, 0.03) if kind == "rate" else (1.0, 1.0); bg = float(lognum(0.5, 2)) / t[0]
+    S = []
+    for _ in range(int(rng.integers(1, 7))):
+        a = bg * float(lognum(0.3, 1.3)); q = rng.random(); S.append(dict(x=dx * float(rng.uniform(0, nx - 1)), y=dy * float(rng.uniform(0, ny - 1)), A=a if q < 0.8 else 0, B=a * float(rng.uniform(0.3, 2)) if q > 0.3 else 0, w=d0 * float(rng.uniform(2.2, 4))))
+    M = CLX.pair(rng, nx, ny, dx, dy, S, bg, glow=(bg * float(rng.uniform(0, 3)), bg * float(rng.uniform(0, 3))), t=t, holes=tuple(int(rng.integers(0, 9)) for _ in "AB") if rng.random() < 0.4 else (0, 0), whole=kind != "real")
+    if rng.random() < 0.3: M[1]["w2"] = float(rng.uniform(0.25, 1))
+    o = dict(by=float(rng.integers(1, 6)), R=20); lev = rng.random()
+    if rng.random() < 0.25: o["dc"] = float(rng.uniform(2, 5))
+    else: o["d"] = d0 * float(rng.uniform(2, 5)) * (1.4 if dy > d0 else 1)
+    if lev < 0.25: o["lev"] = "costes"
+    elif lev < 0.5: o.update(lev="typed", la=bg * float(rng.uniform(1, 4)), lb=bg * float(rng.uniform(1, 4)))
+    if rng.random() < 0.35: f = lambda n, d: sorted((float(rng.uniform(-0.4, 0.3 * n)), float(rng.uniform(0.7 * n, n))), key=lambda v: v * d); (a, b), (c, e) = f(nx, 1), f(ny, 1); o["region"] = dict(kind="rect", x0=a * dx, x1=b * dx, y0=c * dy, y1=e * dy)
+    w = CLX.coloc(M[0], M[1], o) if o.get("lev") != "costes" or CLX.costes(*[np.array([p[i] for p in zip(M[0]["z"], M[1]["z"]) if None not in p]) for i in (0, 1)]) else None
+    return ([M[0], M[1], o], w, "colocFit") if w else None
+def coloc_post(c, out):
+    if not isinstance(out, dict) or out.get("fail") or out.get("c2") is None: return float("inf"), f"no answer: {str(out)[:90]}"
+    w = c["want"]; e, at = 0.0, ""
+    def tell(k, g, v, n=1.0):
+        nonlocal e, at
+        q = 0.0 if g is None and v is None else float("inf") if g is None or v is None else abs(g - v) / n
+        if q > e: e, at = q, k
+    for k in ("n", "na", "nb", "nab"): tell(k, out[k], w[k], 1e-9)
+    for k in ("r", "m1", "m2"): tell(k, out[k], w[k], max(1.0, abs(w[k] or 0)))
+    for i in range(3):
+        tell(f"error {i}", out["se"][i], w["se"][i], max(w["se"][i] or 1, 1e-3)); g, v = (out["chance"] or [None] * 3)[i], w["chance"][i]
+        if g is None or v is None: tell(f"chance {i}", None if g is None else 1, None if v is None else 1); continue
+        tell(f"shifts {i}", g["n"], v["n"], 1e-9); tell(f"chance {i}", g["mean"], v["mean"], max(1.0, abs(v["mean"]))); tell(f"spread {i}", g["sd"], v["sd"], max(1.0, v["sd"])); tell(f"reached {i}", g["ge"], v["ge"], 1e-9)
+    if w["best"]: tell("best r", out["best"]["r"], w["best"]["r"], max(1.0, abs(w["best"]["r"])))
+    for k, v in w["c2"].items(): tell("c2 " + k, out["c2"].get(k), v, max(1.0, abs(v or 0)))
+    return e, at
+POST["colocFit"] = coloc_post
 # The same spots from scan to scan (FIJI_SPEC F.8b), against tools/ref/follow_fixtures.py: links against scipy's linear_sum_assignment on Jaqaman's whole matrix, the
 # drift against lstsq on the design written out, scans of random grids laid on each other with every shift tried one by one, a scan moved.
 @gen("linkSpots", 0)

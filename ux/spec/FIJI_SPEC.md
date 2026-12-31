@@ -155,7 +155,7 @@ command where Fiji files it.
 - **F.8c Auto Local Threshold** (Image › Adjust; worked out 27.12: [below](#f8c-plan); **done 27.12**: [what came of it](#f8c-done)). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
   Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
   Particles.
-- **F.8d Coloc 2** (Analyze; worked out 31.12: [below](#f8d-plan)). <a id="f8d"></a> Two scans of the same cells (two detectors, two filters): how much of the light they share,
+- **F.8d Coloc 2** (Analyze; worked out 31.12: [below](#f8d-plan); **done 31.12**: [what came of it](#f8d-done)). <a id="f8d"></a> Two scans of the same cells (two detectors, two filters): how much of the light they share,
   with what chance gives beside it, and the numbers Coloc 2 prints.
 
 <a id="f9"></a>**F.9 Drawings on images** (your request of 28.12: *I currently want to draw something on the image stack to compare both of them, I
@@ -395,9 +395,25 @@ against the spread); a story on two channels made as qudi writes them, and on sc
 
 ## 5. The order <a id="5-order"></a>
 
-F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d.
+F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d. All done.
 
 ## 6. Done <a id="6-done"></a>
+
+**F.8d, 31.12** <a id="f8d-done"></a>: **Colocalization…** (Analyze, after Tools), as worked out above. The dialog starts from the scan in front and the other channel of its book; what is bright in A
+is outlined on the image in magenta, in B in blue dashes, in both filled, and a small graph shows A against B in the same colours, all as the settings are typed. Results lists the three numbers beside what
+chance gives, where B fits best, the bright cells, and Coloc 2's own numbers under its name.
+
+*What building it showed.* A scan laid on another by Align scans is read between its cells, which smooths its noise: with the noise of a scan as taken, r came out at 1.03 to 1.29, above what it can be. Align scans
+now keeps each scan's pixel time and says how much of the noise's variance its reading left (*Noise variance kept* among the header's fields); r is right to 0.006 with it, for a scan moved by half a cell. Without a
+pixel time the noise is told from the scatter, the bright spots left out, and r is then 1 to 3 % low, never high. A pixel time that is wrong shows: r past 1, or none at all, with the words to check it.
+
+*Checked.* Every number against NumPy and SciPy written from the definitions, B moved one shift at a time and every level of Costes' line tried (`tools/ref/coloc_fixtures.py`): the same to 2·10⁻¹² on twelve pairs and to 10⁻¹¹ on 480 at random. By simulation
+(`tools/img-test.mjs`): on 180 pairs with nothing shared, a glow in each or one in both, r and the two shares pass 95 % of the shifts in 4 to 6 % (Costes' P does in 43 % and 98 %); two detectors on the same emitters, a glow in each, give r 0.999 ± 0.005 where the values as they
+are give 0.60; half the emitters shared, the errors are 0.9 to 0.96 of the spread. On scans somebody took, their photons parted by chance as a beam splitter does: 0.996 for the structure that glows, 1.000 for the nanopillars; the nanopillars against their mirror image 0.03. 600 × 600 cells take 2.6 s
+in the worker. `tools/flows/coloc.mjs` is the story: two channels with half of the light in both, two that share nothing but a glow, a part of the scan, and a sample that moved between two scans.
+
+*What it does not do.* Two scans at a time. Light that leaks through the other's filter counts as shared. No separate answer for each emitter (Follow spots… lists which are in both). The standard errors speak for the sample, so with a handful of emitters they are wide
+and, as any error from few, a little too narrow. The plugin itself was not run beside it.
 
 **F.8c, 27.12** <a id="f8c-done"></a>: **Local threshold…** (Image › Adjust, and *Local…* beside the one level's settings), as worked out above. The dialog stands beside the image and nothing is dimmed:
 the rule chosen is in red on the scan at its full size, the eight rules as small pictures of the part of the scan about its brightest cell. The mask is a matrix of its own

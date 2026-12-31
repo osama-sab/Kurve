@@ -47,7 +47,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 31.12
 
-- **Coloc 2 for scans, planned** (your choice). How much of the light two scans of the same cells share: two detectors, or two filters. Tried on simulated scans first: on two unrelated scans that glow, Coloc 2's own test says "more than chance" about half the time and its levels call 56 % of the light shared. So each number stands beside what chance gives, with the glow and the shot noise taken out, and Coloc 2's own numbers are listed under them. [Read](ux/spec/FIJI_SPEC.md#f8d-plan) · Diff
+- **Coloc 2 for scans, done** (Analyze › *Colocalization…*). Choose two scans of the same cells: what is bright in each is outlined on the image as you set it, and three numbers say how much light they share, each with its error and with what chance gives. On two made scans that share half of their light, each with a glow of its own, it says 0.47 and 0.69 where 0.50 and 0.71 were put in; Coloc 2's Pearson says −0.09. Its own numbers are listed too. Scans moved by *Align scans…* now keep what is known of their noise. With this the four Fiji plugins you chose are done. [Read](ux/spec/FIJI_SPEC.md#f8d-done) · Diff
+- **Coloc 2 for scans, planned** (your choice). How much of the light two scans of the same cells share: two detectors, or two filters. Tried on simulated scans first: on two unrelated scans that glow, Coloc 2's own test says "more than chance" about half the time and its levels call 56 % of the light shared. So each number stands beside what chance gives, with the glow and the shot noise taken out, and Coloc 2's own numbers are listed under them. [Read](ux/spec/FIJI_SPEC.md#f8d-plan) · [Diff](https://github.com/osama-sab/Kurve/commit/22a5f3c)
 
 ### 28.12
 

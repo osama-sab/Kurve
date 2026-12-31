@@ -441,6 +441,16 @@ if (fixtures.local) {
     let e = 0, d = 0; w.T.forEach((t, i) => { const g = r.T[i]; e = Math.max(e, t == null ? (Number.isNaN(g) ? 0 : Infinity) : Number.isFinite(t) ? Math.abs(g - t) / (w.rg || 1) : g === t ? 0 : Infinity); if (r.mask[i] !== w.mask[i]) d++; });
     note(`localLevel.${c.o.rule}`, e, `${c.name} (against the scan's range)`); note("localThreshold.mask", d + Math.abs(r.areas - w.areas) + Math.abs(r.small - w.small) + Math.abs(r.inside - w.inside), `${c.name}: ${d} cells, ${r.areas} areas against ${w.areas}`); }
 }
+/* ---- Two scans of the same cells (FIJI_SPEC F.8d): colocFit's correlation and shares, their errors, what chance gives and the best shift, and the numbers Coloc 2 prints, against the
+   same definitions in NumPy and SciPy (tools/ref/coloc_fixtures.py: B moved one shift at a time, each piece left out in turn, every level of Costes' line tried) ---- */
+if (fixtures.coloc) {
+  const CF = get("colocFit"), off = (g, w, n) => (w == null || g == null ? (w == null && g == null ? 0 : Infinity) : Math.abs(g - w) / (n || Math.max(1e-9, Math.abs(w))));
+  for (const c of fixtures.coloc.cases) { const r = CF(c.A, c.B, c.o), w = c.want; if (r.fail) { refBad.push(`colocFit ${c.name}: ${r.fail}`); continue; }
+    note("colocFit.cells", ["n", "na", "nb", "nab"].reduce((e, k) => e + Math.abs(r[k] - w[k]), 0), c.name); note("colocFit.values", Math.max(off(r.r, w.r, 1), off(r.m1, w.m1, 1), off(r.m2, w.m2, 1)), c.name); note("colocFit.errors", Math.max(...w.se.map((v, i) => off(r.se[i], v))), c.name);
+    note("colocFit.chance", Math.max(...w.chance.map((v, i) => { const g = r.chance[i]; return v == null || g == null ? off(g, v) : g.n !== v.n || g.ge !== v.ge ? Infinity : Math.max(off(g.mean, v.mean, v.sd), off(g.sd, v.sd)); })), c.name);
+    note("colocFit.shift", w.best ? Math.max(Math.abs(Math.round(r.best.sx) - w.best.ix), Math.abs(Math.round(r.best.sy) - w.best.iy), off(r.best.r, w.best.r, 1)) : 0, c.name);
+    for (const k of Object.keys(w.c2)) note(["m", "q", "a", "b"].includes(k) ? "colocCostes.line" : k === "p" ? "colocFit.shuffles" : "colocFit.coloc2", k === "p" ? Math.abs(r.c2.p - w.c2.p) : off(r.c2[k], w.c2[k], ["m", "q", "a", "b"].includes(k) ? null : 1), `${c.name}, ${k}`); }
+}
 /* ---- The same spots from scan to scan (FIJI_SPEC F.8b): layScans, linkSpots, driftFit, followSpots and scanMoved against the same definitions in NumPy and
    SciPy (tools/ref/follow_fixtures.py: every shift tried one by one, linear_sum_assignment, lstsq) ---- */
 if (fixtures.follow) {

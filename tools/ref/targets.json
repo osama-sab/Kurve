@@ -111,6 +111,30 @@
  "localThreshold.mask": {
   "tol": 0
  },
+ "colocFit.cells": {
+  "tol": 0
+ },
+ "colocFit.values": {
+  "tol": 1e-13
+ },
+ "colocFit.errors": {
+  "tol": 1e-12
+ },
+ "colocFit.chance": {
+  "tol": 1e-10
+ },
+ "colocFit.shift": {
+  "tol": 1e-12
+ },
+ "colocCostes.line": {
+  "tol": 1e-12
+ },
+ "colocFit.coloc2": {
+  "tol": 1e-13
+ },
+ "colocFit.shuffles": {
+  "tol": 0
+ },
  "layScans.shift": {
   "tol": 1e-7
  },
