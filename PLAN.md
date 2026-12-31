@@ -45,6 +45,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Changes, newest first
 
+### 31.12
+
+- **Coloc 2 for scans, planned** (your choice). How much of the light two scans of the same cells share: two detectors, or two filters. Tried on simulated scans first: on two unrelated scans that glow, Coloc 2's own test says "more than chance" about half the time and its levels call 56 % of the light shared. So each number stands beside what chance gives, with the glow and the shot noise taken out, and Coloc 2's own numbers are listed under them. [Read](ux/spec/FIJI_SPEC.md#f8d-plan) · Diff
+
 ### 28.12
 
 - **Drawing on images as in Word, Paint and Photoshop, and a player that keeps still, done** (your two reports). *Draw* in the toolbar brings shapes, arrows, pen, highlighter and text: drag one and it is there, chosen, with handles; colours, fill and line are above it, and it is copied, turned, lined up and grouped as you are used to. Under a stack, Play has a fixed place, the image no longer jumps between scans of different sizes, Space plays and pauses, and ← → go back and forth. What you had drawn before is kept. [Read](ux/spec/FIJI_SPEC.md#f10) · [Diff](https://github.com/osama-sab/Kurve/commit/34f36e4)

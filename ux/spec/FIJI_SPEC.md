@@ -155,8 +155,8 @@ command where Fiji files it.
 - **F.8c Auto Local Threshold** (Image › Adjust; worked out 27.12: [below](#f8c-plan); **done 27.12**: [what came of it](#f8c-done)). <a id="f8c"></a> A cell against the cells within a radius of it: the published rules of
   Bernsen, Niblack, Sauvola, Phansalkar, and the mean, the median, the mid-grey and Otsu's within the circle; its mask for Analyze
   Particles.
-- **F.8d Coloc 2** (Analyze › Colocalization). <a id="f8d"></a> Two channels of a book over a region: Pearson's r, Manders' coefficients,
-  Costes' threshold and his randomisation, Li's ICQ, the scatter of the two.
+- **F.8d Coloc 2** (Analyze; worked out 31.12: [below](#f8d-plan)). <a id="f8d"></a> Two scans of the same cells (two detectors, two filters): how much of the light they share,
+  with what chance gives beside it, and the numbers Coloc 2 prints.
 
 <a id="f9"></a>**F.9 Drawings on images** (your request of 28.12: *I currently want to draw something on the image stack to compare both of them, I
 also want to export these images separately with the drawings*). Tried first as a person would, on a stack of two scans: a shape could be kept and,
@@ -349,6 +349,49 @@ counts a cell; 12 fields each; areas of four cells or more):
 
 *How it is checked.* Every rule against NumPy and SciPy written from the definitions with the same circle (min, max, median and mean by `scipy.ndimage` with that footprint; Otsu by
 brute force), and at random; the simulation above kept as a test; a story on the NV scan and on the real scan that glows.
+
+### F.8d, worked out (31.12) <a id="f8d-plan"></a>
+
+*What it is for.* Two pictures of the same cells: two detectors behind one objective, or one place through two filters (NV⁻ and NV⁰, or the NV light and something else). How much of the light in the one
+lies where the other is bright too, and is that more than two unrelated scans would give? One emitter followed from scan to scan is *Follow spots…*, which is there.
+
+*What the plugin does, and what is wrong with it for a scan.* It correlates the two pictures as they are, takes its levels from a line through their scatter (Costes, 2004), and asks whether shuffled blocks of
+the one picture would do as well. Tried before planning on simulated pairs (100 × 100 cells, 15 to 40 emitters of 30 to 300 counts, a dark field of 10 counts or glows of 5 to 60; 60 to 400 pairs each):
+
+| | nothing shared, dark field | nothing shared, a glow in each | nothing shared, one glow in both |
+|---|---|---|---|
+| Costes' test calls it more than chance (5 % would be right) | 9 % | 45 % | 100 % |
+| the light it says is shared, by Costes' levels (2 % is right) | 8 % | 56 % | 88 % |
+| the test proposed here | 4 % | 4 % | 5 % |
+| the light shared, as proposed here | 3 % | 3 % | 3 % |
+
+And where the two show the same emitters exactly, the shot noise brings r down to 0.95, a glow in each to 0.54. The literature found the first row too: shuffled blocks are less smooth than a picture is
+(Dunn, Kamocka and McDonald, 2011; Lavancier and others, 2020), and moving one picture against the other avoids it.
+
+*What it will be.*
+
+1. **Analyze › Colocalization…** in the scan's menus, one command where Fiji has a submenu. Two scans, A and B, of the same cells: B is the other channel of the book to begin with. Scans of one place taken one
+   after the other go through *Align scans…* first, and the refusal says so.
+2. **Three numbers first**: the correlation r, the share of A's light where B is bright, the share of B's light where A is bright (Manders' M1 and M2). Each with its standard error, and with what it is **by
+   chance**: the same number with B moved by every shift there is (past two spots' size, round the edges), their mean and spread, and how many of them reach it.
+3. **The glow and the noise taken out of r.** Each scan less the mean about each cell (a circle one and a half spots in radius), and the shot noise, which Kurve knows from the counts, taken out of the two
+   variances. On the simulated pairs it is the r of the light itself to 0.003 to 0.007.
+4. **What is bright**, three ways: *above its surroundings* by 3 times the noise, the same as Local threshold's first rule, to begin with; *Costes' line*, as Coloc 2; *levels typed*, filled in from the
+   thresholds set on the images.
+5. **The standard errors** by leaving out one piece of the sample at a time (6 × 6 pieces, as Align scans): what another piece of the sample would give. In the simulation they are the spread from sample to
+   sample to a tenth.
+6. **How far off B lies**: the shift at which r is highest, and r there. Two filters are rarely focused on quite the same place, and a shift of one spot takes r to nothing.
+7. **The numbers Coloc 2 prints**, together under its name: Pearson's r (all cells, above and below the levels), Costes' levels and line, Manders' tM1 and tM2, Spearman's ρ, Kendall's τ, Li's ICQ, Costes' P.
+   Written from the papers and not from the plugin's code (decision 8); the plugin was not run beside it.
+8. **Seen while it is set**: the dialog beside the image, what is bright in A and in B outlined on it in two colours, a small graph of A against B in the same colours, and the three numbers. The result has the
+   outlines on both scans, *Plot A against B* and *Plot r by shift* (van Steensel's curve: a peak at 0, or beside it).
+9. **A region**: the whole scan, or what is selected on the image.
+
+*What it will not say.* Light of one kind that leaks through the other's filter is shared light to every such number; only a sample with one kind alone shows how much. No words about whether something
+"colocalizes": the numbers and what chance gives.
+
+*How it is checked.* Every number against NumPy and SciPy written from the definitions, and at random; the simulation above kept as a test (the test's rate on unrelated scans, r of the light itself, the errors
+against the spread); a story on two channels made as qudi writes them, and on scans with a glow.
 
 ## 5. The order <a id="5-order"></a>
 
