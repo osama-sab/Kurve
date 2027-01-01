@@ -201,8 +201,9 @@ const argsOf=a=>process.defaultApp?a.slice(2):a.slice(1);
    (`handed.json`, the last starts heard). One that comes while the other is just ending finds nobody to take them: it tries again,
    for ten seconds, until it is the one that runs. Before the program is ready, so that two of them never work in one folder. */
 function tell(s){ try{ process.stdout.write(s+"\n"); }catch(e){} }
-// Everything said is out before the program is.
-function finish(code){ let n=0; const end=()=>{ if(!n++) app.exit(code); }; try{ process.stdout.write("",end); }catch(e){ end(); } setTimeout(end,1500); }
+/* Everything said is out before the program is. Not in its first second and a half: Chromium, still starting its other processes, can
+   crash on the way out, and a script reads that as the exit code (Windows: 3221225477). */
+const began=Date.now(); function finish(code){ let n=0; const end=()=>{ if(!n++) setTimeout(()=>app.exit(code),Math.max(0,1500-(Date.now()-began))); }; try{ process.stdout.write("",end); }catch(e){ end(); } setTimeout(end,1500); }
 /* The files a command names: as they are, a folder's own files, and * in the last part of a path, which Windows leaves to the program. */
 function named(list){ const out=[], lost=[]; for(const a of list){ const p=path.resolve(a), n=path.basename(p); if(/[*?]/.test(n)){ const re=new RegExp("^"+n.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$",process.platform==="win32"?"i":""); let es=[]; try{ es=fs.readdirSync(path.dirname(p),{withFileTypes:true}); }catch(e){} es=es.filter(e=>e.isFile()&&!e.name.startsWith(".")&&re.test(e.name)).map(e=>path.join(path.dirname(p),e.name)); if(es.length) out.push(...es); else lost.push(a); continue; }
     try{ const s=fs.statSync(p); if(s.isDirectory()) out.push(...fs.readdirSync(p,{withFileTypes:true}).filter(e=>e.isFile()&&!e.name.startsWith(".")).map(e=>path.join(p,e.name))); else out.push(p); }catch(e){ lost.push(a); } } return {files:[...new Set(out)].filter(p=>!isProj(p)&&!isLoop(p)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,2000),lost}; }

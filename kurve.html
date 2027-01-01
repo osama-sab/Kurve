@@ -6599,8 +6599,10 @@ function rawHashJob(arrs){ return {arrs, n:arrs.reduce((m,a)=>Math.max(m,a.lengt
 function rawHashRun(j,until){
   if(j.val!=null) return j.val;
   const A=j.arrs, n=j.n, k=A.length, sv=v=>v==null?"":String(v), now=typeof performance!=="undefined"?()=>performance.now():()=>Date.now();
+  // In slices, a stretch is a few milliseconds whatever the table's width: 2048 rows of 300 columns held the page for 200 ms.
+  const step=until===Infinity?2048:Math.max(8,Math.min(2048,Math.ceil(20000/Math.max(1,k))));
   while(j.i<n){
-    const e=Math.min(n,j.i+2048); let str="";
+    const e=Math.min(n,j.i+step); let str="";
     for(let i=j.i;i<e;i++){ let l=sv(A[0][i]); for(let c=1;c<k;c++) l+=","+sv(A[c][i]); str+=l+"\n"; }
     j.i=e;
     if(j.buf.length<str.length*3) j.buf=new Uint8Array(str.length*3);
@@ -46684,6 +46686,12 @@ ${bring.replace("lists your other projects and their columns.","lists the projec
 <h2 id="browser">From the browser page</h2>
 <p>A program cannot read what a browser keeps. In the browser page, <em>Back up all projects…</em> in its File menu writes them all into one file. Opened here, it lists them: each ticked one is written as a file of its own into a folder you choose, and read again to see that it is the same.</p>
 ${rest}`});
+  const lo=DOCS.find(d=>d.id==="loops"); lo.kw+=" command line script without window measurement python labview exit code"; lo.body=lo.body.replace('<h2 id="change">Change one</h2>',`<h2 id="line">From a script</h2>
+<p>A loop runs without a window too, for a script or a measurement program that wants its figures as soon as the files are there. <em>Copy command</em> in the ⋯ beside a loop's name gives the line, with Kurve's own place on this computer:</p>
+<p><code>"Kurve.exe" --loop "NV.kurveloop" --out "Figures" "Nr*.asc"</code></p>
+${DL([["<code>--loop</code>","The loop's file (<em>Save file…</em> in the same menu), or a run file, whose answers are then used again."],["<code>--out</code>","The folder for the figures and the run file, made if it is not there. A figure that is there already is an error unless <code>--replace</code> is given too."],["The rest","The files, a folder of them, or names with <code>*</code>."]])}
+<p>What is asked at each run is answered as the loop has it. Each figure made and each sample left out is a line of output. The exit code is 0 when all were made, 3 when some samples were left out, 1 when nothing was made. A Kurve that is open is not touched, and nothing is ever asked on the screen.</p>
+<h2 id="change">Change one</h2>`);
   const ky=DOCS.find(d=>d.id==="keys"); ky.kw+=" alt f10 menu access"; ky.body=ky.body.replace(/<dl class="keys">[\s\S]*?<\/dl>/,DL([[K("Alt")+" · "+K("F10"),"The menu bar; once more, back to where you were"],[K("Alt")+" with an underlined letter","That menu, "+K("Alt","F")+" for File"],[K("Ctrl","N"),"New project, in a window of its own"],[K("Ctrl","O"),"Open a project"],[K("Ctrl","I"),"Import files"],[K("Ctrl","S"),"Save the project to its file"],[K("Ctrl","Shift","S"),"Save it to another file and go on with that one"],[K("Ctrl","W"),"Close the tab in front"],[K("Ctrl","Tab"),"The document before this one, and back"],[K("Alt","←")+" · "+K("Alt","→"),"Back and forward through the documents worked on"],[K("Ctrl","K"),"Search: commands, documents and columns, by name"],[K("Ctrl","Z"),"Undo"],[K("Ctrl","Shift","Z")+" · "+K("Ctrl","Y"),"Redo"],[K("Ctrl","Enter"),"Run the fit · post a comment"],[K("Esc"),"Close a menu or dialog; back to the Zoom tool"],[K("F1"),"Help on the window in front"],[K("F11"),"Full screen"],[K("Ctrl",","),"Preferences"],[K("Ctrl","Shift","D"),"The window in front into a window of its own, for another display; there, back to the desk"],[K("?"),"This page"]],"keys"));
   ab.lead="Scientific data analysis: worksheets, graphs, fits and images."; ab.body=ab.body.replace("<p>Your data stay in the browser. Nothing is fetched from the network but fonts.</p>",`<p>Your data stay on this computer: projects are files where you save them, and unsaved work is in Kurve's own folder. Kurve asks nothing of the network but whether a newer version is out, once a day, of GitHub's public list; it sends nothing of you or your projects, and Preferences › Updates turns it off.</p><p>Version ${esc(hostBuild())}.</p>`).replace('<p id="docLocal"></p>',""); }
 /* Notes of each step's own, beyond its help and its settings. */

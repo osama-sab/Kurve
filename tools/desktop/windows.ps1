@@ -1,8 +1,8 @@
 # What only Windows itself can say or do, for installed.mjs and the workflow: the screen made as large as a person's, Kurve's windows
 # as the system sees them, the real mouse, a picture of the screen, a file opened as by a double-click.
 #   powershell -File windows.ps1 screen 1920 1080 | scale 150 | list | click X Y | shot FILE | open FILE | folder Desktop
-# Windows' own dialogs, of the program PID: dialog PID (waited for, described) | answer PID TEXT (a name typed, its default button
-# pressed) | press PID NAME (a button by its words) | tree PID. The clipboard: clip | clip-table. Keys to what is in front: keys "%f".
+# Windows' own dialogs, of the program PID: dialog PID (waited for, described) | answer PID TEXT (a name put in, its default button
+# pressed) | type PID TEXT (typed with the real keys, Enter) | press PID NAME (a button by its words) | tree PID. The clipboard: clip | clip-table. Keys to what is in front: keys "%f".
 # A session ending: session PID end | cancel. A file held by another program: hold FILE None 20. What Windows lists as recent: recent TEXT
 param([string]$what, [string]$a, [string]$b, [string]$c = '20')
 $ErrorActionPreference = 'Stop'
@@ -46,6 +46,7 @@ public static class K {
   public static string Text(IntPtr w) { var s = new StringBuilder(2000); IntPtr r; SendText(w, 0x0D, new IntPtr(2000), s, 2, 2000, out r); return s.ToString(); }
   public static List<string[]> Kids(IntPtr w) { var o = new List<string[]>(); EnumChildWindows(w, (q, p) => { if (!IsWindowVisible(q)) return true; var s = new StringBuilder(200); GetClassName(q, s, 200); o.Add(new string[] { q.ToInt64().ToString(), s.ToString(), GetDlgCtrlID(q).ToString(), Text(q), IsWindowEnabled(q) ? "1" : "" }); return true; }, IntPtr.Zero); return o; }
   public static void Type(IntPtr w, string t) { IntPtr r; SendString(w, 0x0C, IntPtr.Zero, t, 2, 3000, out r); }
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
   public static void Push(IntPtr w) { PostMessage(w, 0xF5, IntPtr.Zero, IntPtr.Zero); }
   // As Windows does when it shuts down: every window asked, then told that it ends, or that it does not after all.
   public static string Session(int pid, bool ends) { string said = ""; var L = Of(pid, null, false); foreach (var w in L) { IntPtr r; if (SendMessageTimeout(w, 0x11, IntPtr.Zero, IntPtr.Zero, 2, 5000, out r) != IntPtr.Zero && r == IntPtr.Zero) said += "no "; }
@@ -82,6 +83,7 @@ switch ($what) {
   'session' { [K]::Session([int]$a, $b -eq 'end') }
   'dialog' { $d = @(Dialogs ([int]$a)); if ($d.Count) { ConvertTo-Json -Compress -Depth 4 -InputObject (Say $d[0]) } else { 'null' } }
   'answer' { $d = @(Dialogs ([int]$a)); if (-not $d.Count) { throw 'no dialog' }; $k = @(Kids $d[0]); $n = NameBox $k; if (-not $n) { throw 'no place to type a name' }; [K]::Type([IntPtr]$n.h, $b); Start-Sleep -Milliseconds 400; $q = @($k | Where-Object { $_.cls -eq 'Button' -and $_.id -eq 1 }); if (-not $q.Count) { throw 'no default button' }; [K]::Push([IntPtr]$q[0].h); 'pressed ' + (Plain $q[0].text) }
+  'type' { $d = @(Dialogs ([int]$a)); if (-not $d.Count) { throw 'no dialog' }; [void][K]::SetForegroundWindow($d[0]); Start-Sleep -Milliseconds 500; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait(($b -replace '([+^%~(){}\[\]])', '{$1}')); Start-Sleep -Milliseconds 500; $n = NameBox @(Kids $d[0]); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); 'typed ' + $n.text }
   'press' { foreach ($w in @(Dialogs ([int]$a))) { $q = @(Kids $w | Where-Object { $_.cls -eq 'Button' -and (Plain $_.text) -eq $b }); if ($q.Count) { [K]::Push([IntPtr]$q[0].h); 'pressed ' + $b; exit } }; 'no such button' }
   'tree' { foreach ($w in @(Dialogs ([int]$a))) { '== ' + [K]::Text($w); Kids $w | ForEach-Object { $_.cls + ' ' + $_.id + ' ' + $_.text } } }
   'keys' { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait($a) }

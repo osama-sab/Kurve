@@ -55,6 +55,12 @@ jobs:
       - name: Among Windows' own things
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/native.mjs
+      - name: Several projects at once
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/many.mjs
+      - name: Days at random
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/day.mjs 50
   builds:
     name: The installer and the portable program
     runs-on: windows-2025
