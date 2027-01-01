@@ -118,10 +118,11 @@ async function openPath(p,from){ p=await F.real(p); know(p); const s=await F.sta
   openWindow({kind:"open",path:p}); return {opened:true}; }
 async function readMany(ps){ const out=[], bad=[]; for(const p of ps){ const f=await F.read(p,MAXDATA); if(f.error) bad.push(`${path.basename(p)} (${f.error})`); else out.push({name:f.name,mtime:f.mtime,bytes:f.bytes}); } return {files:out,bad}; }
 // Files handed over by the system: projects each in a window, loops in theirs, data files together into one new project.
-let waiting=[], waitT=0;
-function handOver(ps){ const data=[]; for(const p of ps){ if(isProj(p)) openFromSystem(p); else if(isLoop(p)) openWindow({kind:"loopfile",path:p}); else data.push(p); }
+let waiting=[], waitT=0, coming=0;   // coming: files taken whose window is not there yet; the program does not end over them
+const came=()=>{ coming--; if(!coming&&!W.size) leave(); };
+function handOver(ps){ const data=[]; for(const p of ps){ if(isProj(p)){ coming++; openFromSystem(p).catch(()=>{}).then(came); } else if(isLoop(p)) openWindow({kind:"loopfile",path:p}); else data.push(p); }
   // Several files selected and opened start the program once each, one after the other.
-  if(data.length){ waiting.push(...data); clearTimeout(waitT); waitT=setTimeout(()=>{ const q=waiting; waiting=[]; const f=front(); if(f&&f.st.free&&!f.start){ show(f); readMany(q).then(r=>send(f,"data",r)); } else openWindow({kind:"data",paths:q}); },600); } }
+  if(data.length){ if(!waiting.length) coming++; waiting.push(...data); clearTimeout(waitT); waitT=setTimeout(()=>{ const q=waiting; waiting=[]; setTimeout(came); const f=front(); if(f&&f.st.free&&!f.start){ show(f); readMany(q).then(r=>send(f,"data",r)); } else openWindow({kind:"data",paths:q}); },600); } }
 async function openFromSystem(p){ const f=front(), free=f&&f.st.free&&!f.start?f:null, r=await openPath(p,free); if(r.here){ show(free); send(free,"open",r.here); } else if(r.error){ const w=front(); if(w) { show(w); send(w,"say",r.error); } else { const q=openWindow({kind:"start"}); q.late=r.error; } } }
 function filesIn(argv,cwd){ return argv.filter(a=>a&&!a.startsWith("-")).map(a=>path.resolve(cwd||process.cwd(),a)).filter(p=>{ try{ return fs.statSync(p).isFile(); }catch(e){ return isProj(p)&&path.isAbsolute(p); } }); }
 
@@ -173,16 +174,22 @@ ipcMain.handle("kurve:call",async(e,name,arg)=>{ const w=winOf(e), u=e.senderFra
 /* ---- Leaving ----------------------------------------------------------------------------------- */
 function startQuit(w){ const L=list().filter(q=>!q.free); if(!w||[...W.values()].filter(q=>!q.loop).length<2||!L.some(q=>q.unsaved)){ quitting={save:new Set(),ask:true}; goOn(); return; } show(w); send(w,"quitting",L.filter(q=>q.unsaved).map(q=>Object.assign(q,{here:q.id===w.id}))); }
 // One window after the other, so that a dialog one of them shows is the only one.
-function goOn(){ const q=[...W.values()].filter(w=>!w.win.isDestroyed()); if(!q.length){ app.quit(); return; } const w=q[0]; if(w.loop){ w.sure=true; w.win.destroy(); goOn(); return; } if(quitting.ask) { show(w); askClose(w,null); } else askClose(w,quitting.save.has(w.id)?"save":"keep"); }
+function goOn(){ const q=[...W.values()].filter(w=>!w.win.isDestroyed()); if(!q.length){ quitting=null; if(!coming) leave(); return; } const w=q[0]; if(w.loop){ w.sure=true; w.win.destroy(); goOn(); return; } if(quitting.ask) { show(w); askClose(w,null); } else askClose(w,quitting.save.has(w.id)?"save":"keep"); }
 app.on("before-quit",e=>{ if(quitting==="session"||!W.size) return; if(!quitting){ e.preventDefault(); startQuit(front()); } });
-app.on("window-all-closed",()=>app.quit());
+let leaving=false; function leave(){ leaving=true; app.quit(); } app.on("window-all-closed",()=>{ if(!coming) leave(); }); app.on("will-quit",()=>{ leaving=true; });
 
 /* ---- Starting ----------------------------------------------------------------------------------- */
 const updates=new Updates({on:()=>prefs.updates!==false,last:()=>prefs.looked||0,looked:t=>{ prefs.looked=t; keepPrefs(); },version:app.getVersion(),tell:f=>tellAll("update",f)});
 const argsOf=a=>process.defaultApp?a.slice(2):a.slice(1);
-if(!app.requestSingleInstanceLock()){ app.exit(0); }
+/* Kurve runs once for a person: a start that finds it running hands its files over and ends, once it is told that they were taken
+   (`handed.json`, the last starts heard). One that comes while the other is just ending, or was killed a moment ago with its lock
+   still held, finds nobody to take them: it tries again, for ten seconds, until it is the one that runs. Before the program is
+   ready, so that two of them never work in one folder. */
+const HANDED=at("handed.json"), heardOf=[], nap=ms=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);
+function alone(){ const t=crypto.randomBytes(8).toString("hex"), end=Date.now()+10000; for(;;){ if(app.requestSingleInstanceLock({t})) return true; for(let i=0;i<12;i++){ if((readJson(HANDED,{}).t||[]).includes(t)) return false; nap(40); } if(Date.now()>end) return false; } }
+if(!alone()){ app.exit(0); }
 else {
-  app.on("second-instance",(e,argv,cwd)=>{ const fs_=filesIn(argv.slice(1),cwd).filter(p=>p!==path.resolve(__dirname)); if(fs_.length) handOver(fs_); else { const f=[...W.values()].find(w=>w.st.free); if(f) show(f); else openWindow({kind:"start"}); } });
+  app.on("second-instance",(e,argv,cwd,d)=>{ if(leaving) return; const t=d&&typeof d.t==="string"?d.t.slice(0,40):null; if(t){ const again=heardOf.includes(t); if(!again) heardOf.push(t); writeJson(HANDED,{t:heardOf.slice(-60)}); if(again) return; } const fs_=filesIn(argv.slice(1),cwd).filter(p=>p!==path.resolve(__dirname)); if(fs_.length) handOver(fs_); else { const f=[...W.values()].find(w=>w.st.free); if(f) show(f); else openWindow({kind:"start"}); } });
   let early=[]; app.on("open-file",(e,p)=>{ e.preventDefault(); if(app.isReady()) handOver([p]); else early.push(p); });
   app.on("web-contents-created",(e,c)=>{ c.on("will-attach-webview",x=>x.preventDefault()); });
   app.whenReady().then(()=>{ serve();

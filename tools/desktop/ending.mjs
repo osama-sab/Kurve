@@ -1,0 +1,12 @@
+/* A file double-clicked just as the last window closes (DESKTOP_SPEC D.2): the start finds a Kurve that is ending and takes nothing
+   any more; the file has to open all the same, in the one that ends or in a new one. Tried at moments spread over the ending, whose
+   place differs from computer to computer.   node tools/desktop/ending.mjs [how many moments: 8] [from] [to, ms] */
+import fs from "node:fs"; import path from "node:path"; import {spawn} from "node:child_process"; import {createRequire} from "node:module";
+import {start,check,done,wait,until,tmp,slay,ROOT,DESK} from "./lib.mjs";
+const docs=tmp("kurve-docs"), win=process.platform==="win32", bin=createRequire(path.join(DESK,"package.json"))("electron"), N=+process.argv[2]||8, from=+process.argv[3]||40, to=+process.argv[4]||(win?740:400), last=path.join(docs,"The last one.kurve"), lost=[], how=[]; fs.copyFileSync(path.join(ROOT,"tools/flows/fixtures/lived-in.kurve"),last);
+for(let i=0;i<N;i++){ const data=tmp("kurve-data"), f=path.join(docs,`At the end ${i}.kurve`); fs.copyFileSync(path.join(ROOT,"tools/flows/fixtures/lived-in.kurve"),f); const k=await start({data,docs,args:[last]}), p=k.app.process(); let ended=false; p.once("exit",()=>{ ended=true; }); const id=await k.main(({W})=>[...W.keys()][0]);
+  // The second start takes a moment to get as far as asking: the last window is closed around then.
+  const ms=Math.round(from+i*(to-from)/N), c=spawn(bin,[DESK,f],{env:Object.assign({},process.env,{KURVE_DATA:data}),stdio:"ignore",cwd:docs,detached:!win}); let gone=false; c.once("exit",()=>{ gone=true; }); await wait(ms); k.main(({W},id)=>{ const w=W.get(id); if(w) w.win.close(); },id).catch(()=>{});
+  // In the recent list once its window has it; and the program still there a moment later.
+  const open=()=>{ try{ return JSON.parse(fs.readFileSync(path.join(data,"recent.json"),"utf8")).some(q=>q.path===f); }catch(e){ return false; } }; let ok=await until(()=>open()||(ended&&gone&&"nobody"),14000).catch(()=>"nobody"); if(ok===true){ await wait(700); if(ended&&gone) ok="nobody"; } how.push(`${ms} ms: ${ok===true?ended?"a new one":"the same one":"lost"}`); if(ok!==true) lost.push(ms); slay(c); if(!ended) try{ p.kill("SIGKILL"); }catch(e){} await wait(win?500:150); }
+console.log("       "+how.join(", ")); check(`a file double-clicked while the last window closes opens all the same, at ${N} moments of it`,!lost.length,lost.map(m=>m+" ms")); done();

@@ -40,4 +40,5 @@ await k.main(({W},id)=>{ W.get(id).win.focus(); },(await wins()).find(w=>w.path=
   await b.locator("#formBody label",{hasText:"Untitled"}).locator("input").uncheck(); const ends=new Promise(r=>{ k.app.process().once("exit",()=>r(true)); setTimeout(()=>r(false),15000); }); await b.click("#formOk"); check("…then every window closes and the program ends",await ends); }
 const errs=k.errs.slice(), k2=await start({data,docs}); await until(()=>read(k2.win,()=>document.querySelectorAll(".sp-un").length===1)); { const t=await read(k2.win,()=>document.querySelector(".sp-un").innerText); check("the one not ticked waits on the start page; the ticked one is in its file",/Untitled project/.test(t)&&/1 matrix/.test(t),t); }
 await read(k2.win,p=>{ HOST.open({path:p}).then(hostOpened); },B); await until(()=>read(k2.win,()=>!!P())); check("…with the value typed",await read(k2.win,()=>sheetCols(curSheet())[1].data[2])===11);
-errs.push(...k2.errs); check("no error in any window",!errs.length,errs.slice(0,4)); await k2.close(); done();
+errs.push(...k2.errs); check("no error in any window",!errs.length,errs.slice(0,4));
+await k2.close(); done();

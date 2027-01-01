@@ -17,4 +17,9 @@ Then:
 The builds are unsigned, for testing: Windows says so before it runs one (*More info*, *Run anyway*).
 
 `node prepare.mjs` copies the page and the fonts into `app/`; the commands above do it, a test run by hand needs it after a change of
-the page. Tests, from the folder above: `node tools/desktop/files.mjs`, `windows.mjs`, `outside.mjs`, `packed.mjs`.
+the page. Tests, from the folder above: `node tools/desktop/files.mjs`, `windows.mjs`, `outside.mjs`, and on what `dist.mjs` built
+`packed.mjs`; on Windows also `installed.mjs`, which installs Kurve and removes it, and so does nothing where Kurve is installed.
+
+GitHub runs all of them on a real Windows after every push that touches the page, the program or its tests
+(`../.github/workflows/windows.yml`; the repository's *Actions* tab). Each run keeps the installer, the portable program and
+pictures of the screen for 14 days.

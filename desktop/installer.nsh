@@ -31,6 +31,19 @@
   !insertmacro kurveType "xlsm"
   !insertmacro kurveType "0"
 !macroend
+; The file type given back: electron-builder takes away what Kurve is, and leaves the ending pointing at it. Another program's since is left alone.
+!macro kurveLeaves EXT PROGID
+  ReadRegStr $R9 SHCTX "Software\Classes\.${EXT}" ""
+  ${if} $R9 == "${PROGID}"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
+  ${endif}
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${PROGID}"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}\OpenWithProgids"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}"
+!macroend
 !macro customUnInstall
+  !insertmacro kurveLeaves "kurve" "Kurve project"
+  !insertmacro kurveLeaves "kurveloop" "Kurve loop"
+  !insertmacro kurveLeaves "kurverun" "Kurve loop run"
   DeleteRegKey SHCTX "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}"
 !macroend
