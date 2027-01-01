@@ -15,12 +15,24 @@ app.setName("Kurve");
    The program's folder in the person's profile; a portable build (a file named `portable` beside the program) keeps it beside
    itself where it may write there. KURVE_DATA names another place (an institute's, or a test's). */
 let portable=false;
-(()=>{ let d=process.env.KURVE_DATA||null;
+/* A loop run without a window (DESKTOP_SPEC D.13), for a script or a measurement program: Kurve --loop NV.kurveloop --out FOLDER FILES…
+   It shares nothing with a Kurve that is open: a folder of its own for the moment, no place in the one program, no window seen. */
+const JOB=(()=>{ const a=process.argv.slice(process.defaultApp?2:1), i=a.indexOf("--loop"); if(i<0) return null; const j={loop:a[i+1]||"",out:"",replace:false,files:[],bad:[]}; for(let k=0;k<a.length;k++){ const x=a[k]; if(x==="--loop") k++; else if(x==="--out") j.out=a[++k]||""; else if(x==="--replace") j.replace=true; else if(k<i&&x.startsWith("-")) continue; else if(/^--(remote-debugging|force-device|no-sandbox|disable-|enable-|user-data)/.test(x)) continue; else if(x.startsWith("--")) j.bad.push(x); else j.files.push(x); } return j; })();
+(()=>{ if(JOB){ const top=path.join(require("node:os").tmpdir(),"Kurve loops"); try{ for(const n of fs.readdirSync(top)) try{ if(Date.now()-fs.statSync(path.join(top,n)).mtimeMs>36e5) fs.rmSync(path.join(top,n),{recursive:true,force:true}); }catch(e){} }catch(e){} const d=path.join(top,process.pid+"-"+Date.now().toString(36)); fs.mkdirSync(d,{recursive:true}); app.setPath("userData",d); return; }
+  let d=process.env.KURVE_DATA||null;
   if(!d&&fs.existsSync(path.join(exeDir,"portable"))){ const q=path.join(exeDir,"Kurve data"); try{ fs.mkdirSync(q,{recursive:true}); const t=path.join(q,".write"); fs.writeFileSync(t,""); fs.rmSync(t); d=q; portable=true; }catch(e){} }
   if(d){ fs.mkdirSync(d,{recursive:true}); app.setPath("userData",path.resolve(d)); } })();
 const DATA=app.getPath("userData"), PREV=path.join(DATA,"Previous saves"), at=n=>path.join(DATA,n);
 function readJson(f,or){ try{ const j=JSON.parse(fs.readFileSync(f,"utf8")); return j&&typeof j==="object"?j:or; }catch(e){ return or; } }
 function writeJson(f,o){ try{ fs.mkdirSync(DATA,{recursive:true}); fs.writeFileSync(f+".new",JSON.stringify(o)); fs.renameSync(f+".new",f); }catch(e){} }
+// What goes wrong in the program itself: written down (errors.log, the last of it), shown among the page's errors, and the program goes on. Before there is a window it is said and the program ends.
+let seen=0;   // windows opened so far
+function wrong(e){ const t=String(e&&e.stack||e).slice(0,2000), f=at("errors.log"); try{ fs.mkdirSync(DATA,{recursive:true}); let was=""; try{ was=fs.readFileSync(f,"utf8").slice(-60000); }catch(x){} fs.writeFileSync(f,was+new Date().toISOString()+"  "+t+"\n"); }catch(x){}
+  if(JOB){ tell("The program: "+t.split("\n")[0]); app.exit(1); return; }
+  if(seen) try{ tellAll("wrong",t.split("\n").slice(0,3).join(" ").slice(0,400)); }catch(x){} else { try{ dialog.showErrorBox("Kurve could not start",t.split("\n")[0]+"\n\nWritten down in "+f); }catch(x){} app.exit(1); } }
+process.on("uncaughtException",wrong); process.on("unhandledRejection",wrong);
+// Which build this is, as prepare.mjs wrote it: {commit, at}.
+const BUILD=readJson(path.join(__dirname,"app","build.json"),{});
 // {dirs: where each kind of file was last taken from or put, bounds: the last window's place, zoom, updates: false when switched off}
 const prefs=Object.assign({dirs:{},bounds:null,zoom:1},readJson(at("program.json"),{})); if(!prefs.dirs||typeof prefs.dirs!=="object") prefs.dirs={};
 const keepPrefs=()=>writeJson(at("program.json"),prefs);
@@ -79,12 +91,12 @@ function bounds(){ const b=prefs.bounds, d={width:1440,height:920}; let r=d; if(
   if(r.x!=null){ const a=screen.getDisplayMatching(r).workArea; r.width=Math.min(r.width,a.width); r.height=Math.min(r.height,a.height); r.x=Math.max(a.x,Math.min(r.x,a.x+a.width-r.width)); r.y=Math.max(a.y,Math.min(r.y,a.y+a.height-r.height)); }
   else { const a=screen.getPrimaryDisplay().workArea; r.width=Math.min(r.width,a.width); r.height=Math.min(r.height,a.height); } return r; }
 const SAFE=()=>({preload:path.join(__dirname,"preload.cjs"),sandbox:true,contextIsolation:true,nodeIntegration:false,nodeIntegrationInWorker:false,webviewTag:false,spellcheck:false,backgroundThrottling:false,navigateOnDragDrop:false,
-  additionalArguments:["--kurve="+encodeURIComponent(JSON.stringify({platform:process.platform,version:app.getVersion(),portable,zoom:prefs.zoom||1,bar:!isMac}))]});
+  additionalArguments:["--kurve="+encodeURIComponent(JSON.stringify({platform:process.platform,version:app.getVersion(),build:{commit:String(BUILD.commit||""),at:+BUILD.at||0},system:process.getSystemVersion(),portable,exe:process.env.APPIMAGE||process.execPath,zoom:prefs.zoom||1,bar:!isMac}))]});
 function openWindow(start){ const dark=nativeTheme.shouldUseDarkColors;
   const win=new BrowserWindow(Object.assign({minWidth:420,minHeight:360,show:false,title:"Kurve",icon:iconFile(),backgroundColor:dark?"#1b1e24":"#dfe3e9",webPreferences:SAFE()},bounds(),
     {titleBarStyle:"hidden"},isMac?{trafficLightPosition:{x:12,y:13}}:{titleBarOverlay:{color:dark?"#242830":"#eef0f4",symbolColor:dark?"#e8eaee":"#20242c",height:Math.round(BAR*(prefs.zoom||1))}}));
   const id=win.webContents.id, w={id,win,start,st:{free:start.kind==="start"},path:"",out:new Map(),n:++seq}; W.set(id,w); guard(w); if(prefs.max) win.maximize();
-  win.webContents.loadURL(PAGE); return w; }
+  win.webContents.loadURL(PAGE); seen++; return w; }
 function iconFile(){ const p=path.join(__dirname,"icons",process.platform==="win32"?"kurve.ico":"kurve-256.png"); return fs.existsSync(p)?p:undefined; }
 function guard(w){ const {win}=w, wc=win.webContents; let shown=false; const appear=()=>{ if(shown||win.isDestroyed()) return; shown=true; win.show(); };
   win.once("ready-to-show",appear); setTimeout(appear,4000);
@@ -104,7 +116,9 @@ function guard(w){ const {win}=w, wc=win.webContents; let shown=false; const app
   /* Closing asks the page (decision 3). It answers that it has heard at once; one that does not can be closed all the same: what
      it holds is in the cache up to its last change. */
   win.on("close",e=>{ if(w.sure||w.loop||quitting==="session") return; e.preventDefault(); askClose(w,null); });
-  for(const ev of ["query-session-end","session-end"]) win.on(ev,()=>{ quitting="session"; }); }
+  /* Windows shutting down asks first, and another program may still stop it: what is typed is entered and written now, and nothing
+     else changes. Once it says that it ends, so does Kurve, with no question: the cache has everything. */
+  win.on("query-session-end",()=>tellAll("ending")); win.on("session-end",()=>{ quitting="session"; app.quit(); }); }
 function askClose(w,answer){ w.asked=false; send(w,"closing",{answer});
   setTimeout(async()=>{ if(w.asked||w.sure||w.win.isDestroyed()) return; const r=await dialog.showMessageBox(w.win,{type:"warning",message:"This window does not answer",detail:"Its project is kept as it was at its last change, and can be opened again from the start page.",buttons:["Wait","Close it"],defaultId:0,cancelId:0}); if(r.response===1&&!w.win.isDestroyed()){ w.sure=true; w.win.destroy(); } },5000); }
 
@@ -129,6 +143,8 @@ function filesIn(argv,cwd){ return argv.filter(a=>a&&!a.startsWith("-")).map(a=>
 /* ---- What the page may ask ---------------------------------------------------------------------- */
 const PROJ=[{name:"Kurve project",extensions:["kurve"]}], ext=(a)=>Array.isArray(a)?a.filter(x=>/^[a-z0-9+]{1,15}$/i.test(x)).slice(0,80):[];
 const calls={
+  // A loop without a window: what it is to do, and how it went ({made, left, say, code}).
+  async job(w){ if(w.start==null||w.start.kind!=="job") throw new Error("Not allowed."); return Object.assign({},w.start.job); }, jobDone(w,a){ if(!JOB) return; for(const s of [].concat(a.say||[])) tell(String(s).slice(0,2000)); finish(Number.isInteger(a.code)?a.code:1); },
   async start(w){ const s=w.start||{kind:"start"}; w.start=null; if(w.late){ s.say=w.late; w.late=null; }
     if(s.kind==="open"){ const f=await F.read(s.path,MAXPROJ); if(f.error) return {kind:"start",say:`${path.basename(s.path)} could not be read: ${f.error}.`}; w.path=s.path; return {kind:"open",file:f}; }
     if(s.kind==="data") return Object.assign({kind:"data"},await readMany(s.paths)); if(s.kind==="loopfile") return Object.assign({kind:"loopfile"},await readMany([s.path])); return s; },
@@ -184,17 +200,32 @@ const argsOf=a=>process.defaultApp?a.slice(2):a.slice(1);
 /* Kurve runs once for a person: a start that finds it running hands its files over and ends, once it is told that they were taken
    (`handed.json`, the last starts heard). One that comes while the other is just ending finds nobody to take them: it tries again,
    for ten seconds, until it is the one that runs. Before the program is ready, so that two of them never work in one folder. */
+function tell(s){ try{ process.stdout.write(s+"\n"); }catch(e){} }
+// Everything said is out before the program is.
+function finish(code){ let n=0; const end=()=>{ if(!n++) app.exit(code); }; try{ process.stdout.write("",end); }catch(e){ end(); } setTimeout(end,1500); }
+/* The files a command names: as they are, a folder's own files, and * in the last part of a path, which Windows leaves to the program. */
+function named(list){ const out=[], lost=[]; for(const a of list){ const p=path.resolve(a), n=path.basename(p); if(/[*?]/.test(n)){ const re=new RegExp("^"+n.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$",process.platform==="win32"?"i":""); let es=[]; try{ es=fs.readdirSync(path.dirname(p),{withFileTypes:true}); }catch(e){} es=es.filter(e=>e.isFile()&&!e.name.startsWith(".")&&re.test(e.name)).map(e=>path.join(path.dirname(p),e.name)); if(es.length) out.push(...es); else lost.push(a); continue; }
+    try{ const s=fs.statSync(p); if(s.isDirectory()) out.push(...fs.readdirSync(p,{withFileTypes:true}).filter(e=>e.isFile()&&!e.name.startsWith(".")).map(e=>path.join(p,e.name))); else out.push(p); }catch(e){ lost.push(a); } } return {files:[...new Set(out)].filter(p=>!isProj(p)&&!isLoop(p)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,2000),lost}; }
+const USE="Kurve --loop LOOP.kurveloop --out FOLDER [--replace] FILES…  (files, folders, or names with *)";
+async function job(){ const no=s=>{ tell(s); tell(USE); finish(1); }; if(JOB.bad.length) return no(`Kurve does not know ${JOB.bad.join(", ")}`); if(!JOB.loop||JOB.loop.startsWith("--")) return no("No loop file named after --loop"); if(!JOB.out) return no("No folder named after --out"); if(!JOB.files.length) return no("No files named");
+  const l=await F.read(path.resolve(JOB.loop),5e7); if(l.error) return no(`${JOB.loop}: ${l.error}`); const q=named(JOB.files); if(q.lost.length) return no(`Not there: ${q.lost.join(", ")}`); const r=await readMany(q.files); if(!r.files.length) return no(r.bad.length?`Not read: ${r.bad.join(", ")}`:"No files found");
+  const out=path.resolve(JOB.out); try{ fs.mkdirSync(out,{recursive:true}); }catch(e){ return no(`${JOB.out}: ${F.why(e)}`); } for(const b of r.bad) tell(`Not read: ${b}`);
+  const win=new BrowserWindow({show:false,width:1180,height:820,webPreferences:SAFE()}), t=crypto.randomBytes(8).toString("hex"), w={id:win.webContents.id,win,start:{kind:"job",job:{loop:{name:l.name,bytes:l.bytes},files:r.files,token:t,folder:path.basename(out)||out,replace:JOB.replace}},st:{},path:"",out:new Map([[t,out]]),loop:true}; W.set(w.id,w); seen++;
+  win.webContents.on("render-process-gone",()=>{ tell("The page of the loop stopped working"); finish(1); }); win.webContents.setWindowOpenHandler(()=>({action:"deny"})); win.webContents.on("will-navigate",e=>e.preventDefault()); win.webContents.loadURL(PAGE+"#loop=job"); }
 const HANDED=at("handed.json"), heardOf=[], nap=ms=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);
 function alone(){ const t=crypto.randomBytes(8).toString("hex"), end=Date.now()+10000; for(;;){ if(app.requestSingleInstanceLock({t})) return true; for(let i=0;i<12;i++){ if((readJson(HANDED,{}).t||[]).includes(t)) return false; nap(40); } if(Date.now()>end) return false; } }
-if(!alone()){ app.exit(0); }
+if(JOB) app.whenReady().then(()=>{ serve(); job().catch(wrong); });
+else if(!alone()){ app.exit(0); }
 else {
-  app.on("second-instance",(e,argv,cwd,d)=>{ if(leaving) return; const t=d&&typeof d.t==="string"?d.t.slice(0,40):null; if(t){ const again=heardOf.includes(t); if(!again) heardOf.push(t); writeJson(HANDED,{t:heardOf.slice(-60)}); if(again) return; } const fs_=filesIn(argv.slice(1),cwd).filter(p=>p!==path.resolve(__dirname)); if(fs_.length) handOver(fs_); else { const f=[...W.values()].find(w=>w.st.free); if(f) show(f); else openWindow({kind:"start"}); } });
+  app.on("second-instance",(e,argv,cwd,d)=>{ if(leaving) return; const t=d&&typeof d.t==="string"?d.t.slice(0,40):null; if(t){ const again=heardOf.includes(t); if(!again) heardOf.push(t); writeJson(HANDED,{t:heardOf.slice(-60)}); if(again) return; } const fs_=filesIn(argv.slice(1),cwd).filter(p=>p!==path.resolve(__dirname)); if(fs_.length) handOver(fs_); else if(argv.includes("--new")) openWindow({kind:"new"}); else { const f=[...W.values()].find(w=>w.st.free); if(f) show(f); else openWindow({kind:"start"}); } });
   let early=[]; app.on("open-file",(e,p)=>{ e.preventDefault(); if(app.isReady()) handOver([p]); else early.push(p); });
   app.on("web-contents-created",(e,c)=>{ c.on("will-attach-webview",x=>x.preventDefault()); });
   app.whenReady().then(()=>{ serve();
     Menu.setApplicationMenu(isMac?Menu.buildFromTemplate([{role:"appMenu"},{role:"editMenu"},{role:"windowMenu"}]):null);
     if(process.platform==="win32") app.setAppUserModelId("app.kurve.desktop");
-    const fs_=filesIn(argsOf(process.argv).filter(a=>path.resolve(a)!==path.resolve(__dirname)),process.cwd()).concat(early); if(fs_.length) handOver(fs_); else openWindow({kind:"start"});
+    const fs_=filesIn(argsOf(process.argv).filter(a=>path.resolve(a)!==path.resolve(__dirname)),process.cwd()).concat(early); if(fs_.length) handOver(fs_); else openWindow({kind:process.argv.includes("--new")?"new":"start"});
+    // The right-click on its button in the taskbar: the projects Windows knows as recent, and a new one.
+    if(process.platform==="win32"&&app.isPackaged) try{ app.setJumpList([{type:"recent"},{type:"tasks",items:[{type:"task",title:"New project",description:"In a window of its own",program:process.execPath,args:"--new",iconPath:process.execPath,iconIndex:0}]}]); }catch(e){}
     app.on("activate",()=>{ if(!W.size) openWindow({kind:"start"}); }); setTimeout(()=>updates.look(),8000); });
 }
 // For the tests, through Playwright: what was refused, and the windows.

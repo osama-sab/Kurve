@@ -37,6 +37,16 @@ public static class K {
   public static List<IntPtr> Of(int pid, string cls, bool seen) { var o = new List<IntPtr>(); EnumWindows((w, p) => { uint q; GetWindowThreadProcessId(w, out q); if ((int)q != pid || seen && !IsWindowVisible(w)) return true;
       if (cls != null) { var s = new StringBuilder(200); GetClassName(w, s, 200); if (s.ToString() != cls) return true; } o.Add(w); return true; }, IntPtr.Zero); return o; }
   [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr w, uint m, IntPtr a, IntPtr b, uint f, uint ms, out IntPtr r);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr SendText(IntPtr w, uint m, IntPtr a, StringBuilder b, uint f, uint ms, out IntPtr r);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr SendString(IntPtr w, uint m, IntPtr a, string b, uint f, uint ms, out IntPtr r);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr w, Each f, IntPtr p);
+  [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr w);
+  [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr w);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+  public static string Text(IntPtr w) { var s = new StringBuilder(2000); IntPtr r; SendText(w, 0x0D, new IntPtr(2000), s, 2, 2000, out r); return s.ToString(); }
+  public static List<string[]> Kids(IntPtr w) { var o = new List<string[]>(); EnumChildWindows(w, (q, p) => { if (!IsWindowVisible(q)) return true; var s = new StringBuilder(200); GetClassName(q, s, 200); o.Add(new string[] { q.ToInt64().ToString(), s.ToString(), GetDlgCtrlID(q).ToString(), Text(q), IsWindowEnabled(q) ? "1" : "" }); return true; }, IntPtr.Zero); return o; }
+  public static void Type(IntPtr w, string t) { IntPtr r; SendString(w, 0x0C, IntPtr.Zero, t, 2, 3000, out r); }
+  public static void Push(IntPtr w) { PostMessage(w, 0xF5, IntPtr.Zero, IntPtr.Zero); }
   // As Windows does when it shuts down: every window asked, then told that it ends, or that it does not after all.
   public static string Session(int pid, bool ends) { string said = ""; var L = Of(pid, null, false); foreach (var w in L) { IntPtr r; if (SendMessageTimeout(w, 0x11, IntPtr.Zero, IntPtr.Zero, 2, 5000, out r) != IntPtr.Zero && r == IntPtr.Zero) said += "no "; }
     foreach (var w in L) { IntPtr r; SendMessageTimeout(w, 0x16, new IntPtr(ends ? 1 : 0), IntPtr.Zero, 2, 5000, out r); } return said == "" ? "nobody said no" : said; }
@@ -51,18 +61,14 @@ public static class K {
   public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(250); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
 }
 '@
-# Kurve's dialogs as somebody who cannot see them would be told of them (UI Automation).
-function Uia { Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes }
-function Find($e, [string]$type, [string]$id, [string]$name) { $c = @(); if ($type) { $c += [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::$type) }
-  if ($id) { $c += [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id) }; if ($name) { $c += [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $name) }
-  $q = if ($c.Count -gt 1) { [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.Condition[]]$c) } else { $c[0] }; $e.FindAll([System.Windows.Automation.TreeScope]::Descendants, $q) }
-# The dialogs open, the last one first; waited for up to 12 s.
-function Dialogs([int]$p) { $end = (Get-Date).AddSeconds(12); do { $L = @([K]::Of($p, '#32770', $true)); if ($L.Count) { Start-Sleep -Milliseconds 700; return @([K]::Of($p, '#32770', $true) | ForEach-Object { [System.Windows.Automation.AutomationElement]::FromHandle($_) }) }; Start-Sleep -Milliseconds 150 } while ((Get-Date) -lt $end); @() }
-function NameBox($d) { foreach ($q in @(@('Edit', '1148'), @('Edit', '1001'), @('Edit', '1152'), @('Edit', '1019'))) { $r = @(Find $d $q[0] $q[1] ''); if ($r.Count) { return $r[0] } }; $null }
-function ValueOf($e) { if (-not $e) { return $null }; $v = $null; if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$v)) { $v.Current.Value } else { $null } }
-function Push($b) { $v = $null; if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$v)) { $v.Invoke() } else { $r = $b.Current.BoundingRectangle; [K]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) } }
-function Say($d) { $w = @(Find $d 'ToolBar' '1001' '' | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match ':' }); $f = @(Find $d 'ComboBox' '' '' | Where-Object { $_.Current.AutomationId -in @('1136', 'FileTypeControlHost') } | ForEach-Object { ValueOf $_ })
-  [ordered]@{ title = $d.Current.Name; at = [string]($w | Select-Object -First 1); name = (ValueOf (NameBox $d)); type = [string]($f | Select-Object -First 1); buttons = @(Find $d 'Button' '' '' | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique); words = @(Find $d 'Text' '' '' | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique -First 8) } }
+# Windows' dialogs by the controls in them: {h, cls, id, text}, the ones in sight.
+function Kids($w) { [K]::Kids($w) | ForEach-Object { [pscustomobject]@{ h = [int64]$_[0]; cls = $_[1]; id = [int]$_[2]; text = $_[3]; on = $_[4] -eq '1' } } }
+# The dialogs open, the last one first; waited for up to 12 s, and then until their controls stand still.
+function Dialogs([int]$p) { $end = (Get-Date).AddSeconds(12); do { $L = @([K]::Of($p, '#32770', $true)); if ($L.Count) { $n = -1; for ($i = 0; $i -lt 20; $i++) { $L = @([K]::Of($p, '#32770', $true)); $m = @($L | ForEach-Object { Kids $_ }).Count; if ($L.Count -and $m -eq $n) { break }; $n = $m; Start-Sleep -Milliseconds 300 }; return $L }; Start-Sleep -Milliseconds 150 } while ((Get-Date) -lt $end); @() }
+function NameBox($k) { foreach ($i in 1148, 1001, 1152, 1019) { $e = @($k | Where-Object { $_.cls -eq 'Edit' -and $_.id -eq $i }); if ($e.Count) { return $e[0] } }; @($k | Where-Object { $_.cls -eq 'Edit' }) | Select-Object -First 1 }
+function Plain([string]$t) { $t.Replace('&', '') }
+function Say($w) { $k = @(Kids $w); $n = NameBox $k
+  [ordered]@{ title = [K]::Text($w); at = [string](@($k | Where-Object { $_.cls -eq 'ToolbarWindow32' -and $_.text -match '^Address: ' } | ForEach-Object { $_.text.Substring(9) }) -join '|'); name = $(if ($n) { $n.text } else { '' }); type = [string](@($k | Where-Object { $_.cls -eq 'ComboBox' -and $_.text } | ForEach-Object { $_.text }) -join '|'); buttons = @($k | Where-Object { $_.cls -eq 'Button' -and $_.text } | ForEach-Object { Plain $_.text }); words = @($k | Where-Object { $_.cls -eq 'Static' -and $_.text } | ForEach-Object { $_.text.Substring(0, [Math]::Min(160, $_.text.Length)) }) } }
 [K]::Aware()
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 switch ($what) {
@@ -74,10 +80,10 @@ switch ($what) {
   'folder' { [Environment]::GetFolderPath($a) }
   'scale' { [K]::Scale([int]$a) }
   'session' { [K]::Session([int]$a, $b -eq 'end') }
-  'dialog' { Uia; $d = @(Dialogs ([int]$a)); if ($d.Count) { ConvertTo-Json -Compress -Depth 4 -InputObject (Say $d[0]) } else { 'null' } }
-  'answer' { Uia; $d = @(Dialogs ([int]$a)); if (-not $d.Count) { throw 'no dialog' }; $n = NameBox $d[0]; if (-not $n) { throw 'no place to type a name' }; $v = $n.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern); $v.SetValue($b); Start-Sleep -Milliseconds 300; $k = @(Find $d[0] 'Button' '1' ''); if (-not $k.Count) { $k = @(Find $d[0] 'SplitButton' '1' '') }; Push $k[0]; 'pressed ' + $k[0].Current.Name }
-  'press' { Uia; $d = @(Dialogs ([int]$a)); foreach ($q in $d) { $k = @(Find $q 'Button' '' $b); if ($k.Count) { Push $k[0]; 'pressed ' + $b; exit } }; 'no such button among: ' + (($d | ForEach-Object { Find $_ 'Button' '' '' } | ForEach-Object { $_.Current.Name }) -join ' | ') }
-  'tree' { Uia; foreach ($q in @(Dialogs ([int]$a))) { '== ' + $q.Current.Name; $q.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 160 | ForEach-Object { $_.Current.ControlType.ProgrammaticName.Substring(12) + ' [' + $_.Current.AutomationId + '] ' + $_.Current.Name } } }
+  'dialog' { $d = @(Dialogs ([int]$a)); if ($d.Count) { ConvertTo-Json -Compress -Depth 4 -InputObject (Say $d[0]) } else { 'null' } }
+  'answer' { $d = @(Dialogs ([int]$a)); if (-not $d.Count) { throw 'no dialog' }; $k = @(Kids $d[0]); $n = NameBox $k; if (-not $n) { throw 'no place to type a name' }; [K]::Type([IntPtr]$n.h, $b); Start-Sleep -Milliseconds 400; $q = @($k | Where-Object { $_.cls -eq 'Button' -and $_.id -eq 1 }); if (-not $q.Count) { throw 'no default button' }; [K]::Push([IntPtr]$q[0].h); 'pressed ' + (Plain $q[0].text) }
+  'press' { foreach ($w in @(Dialogs ([int]$a))) { $q = @(Kids $w | Where-Object { $_.cls -eq 'Button' -and (Plain $_.text) -eq $b }); if ($q.Count) { [K]::Push([IntPtr]$q[0].h); 'pressed ' + $b; exit } }; 'no such button' }
+  'tree' { foreach ($w in @(Dialogs ([int]$a))) { '== ' + [K]::Text($w); Kids $w | ForEach-Object { $_.cls + ' ' + $_.id + ' ' + $_.text } } }
   'keys' { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait($a) }
   'clip' { Add-Type -AssemblyName System.Windows.Forms; $o = [System.Windows.Forms.Clipboard]::GetDataObject(); $i = if ([System.Windows.Forms.Clipboard]::ContainsImage()) { [System.Windows.Forms.Clipboard]::GetImage() } else { $null }; ConvertTo-Json -Compress -InputObject ([ordered]@{ formats = @($o.GetFormats($false)); text = [System.Windows.Forms.Clipboard]::GetText(); w = $(if ($i) { $i.Width } else { 0 }); h = $(if ($i) { $i.Height } else { 0 }) }) }
   # A block of cells as Excel puts it there: as text with tabs and as a web page's table, one cell over two columns.

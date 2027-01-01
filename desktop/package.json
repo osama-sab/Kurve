@@ -1,7 +1,7 @@
 {
   "name": "kurve",
   "productName": "Kurve",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Collaborative scientific data analysis: worksheets, graphs, fits and images",
   "author": "Kurve",
   "private": true,

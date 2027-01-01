@@ -22,14 +22,18 @@ async function put(p,bytes){ const tmp=path.join(path.dirname(p),`.${path.basena
   try{ const h=await fsp.open(tmp,"wx"); try{ await h.writeFile(bytes); await h.sync(); }finally{ await h.close(); } if(mode!=null) await fsp.chmod(tmp,mode).catch(()=>{});
     for(let i=0;;i++){ try{ await fsp.rename(tmp,p); return; }catch(e){ if(!["EPERM","EACCES","EBUSY"].includes(e.code)||i>=10) throw e; await sleep(200); } } }
   catch(e){ await fsp.rm(tmp,{force:true}).catch(()=>{}); if(["EPERM","EACCES","EBUSY"].includes(e.code)){ const h=await fsp.open(p,"r+"); try{ await h.truncate(0); await h.writeFile(bytes); await h.sync(); }finally{ await h.close(); } return; } throw e; } }
+const ours=f=>fsp.chmod(f,0o600).catch(()=>{});
 const keyOf=p=>crypto.createHash("sha256").update(process.platform==="win32"?p.toLowerCase():p).digest("hex").slice(0,32);
 /* A project saved. `expect` {size, mtime, sha} is the file as the project last knew it: another by now is said ({changed}) and nothing
-   written, unless `force`. The file as it was goes into `prevDir`, one a project. */
+   written, unless `force`. The file as it was goes into `prevDir`, one a project: taken beforehand, and in its place only once the new
+   one is written, so that a save that fails takes nothing from the one kept. A copy that is ours can be replaced, whatever the file allows. */
 async function save(p,bytes,{expect,force,prevDir}={}){ const now=await stat(p); if(now.error) return {error:now.error};
   if(!force&&expect){ if(now.missing) return {missing:true}; if(await moved(p,expect,now)) return {changed:true,mtime:now.mtime}; }
-  try{ if(prevDir&&!now.missing){ await fsp.mkdir(prevDir,{recursive:true}); const k=path.join(prevDir,keyOf(p)); await fsp.copyFile(p,k+".kurve"); await fsp.writeFile(k+".json",JSON.stringify({path:p,at:now.mtime,size:now.size})); } }
-  catch(e){ if(!force) return {error:`the save before could not be kept: ${why(e)}`}; }
-  try{ await put(p,bytes); }catch(e){ return {error:why(e)}; }
+  let k=null; const drop=()=>fsp.rm(k+".new",{force:true}).catch(()=>{});
+  try{ if(prevDir&&!now.missing){ await fsp.mkdir(prevDir,{recursive:true}); k=path.join(prevDir,keyOf(p)); await ours(k+".new"); await drop(); await fsp.copyFile(p,k+".new"); await ours(k+".new"); } }
+  catch(e){ if(!force) return {error:`the save before could not be kept: ${why(e)}`}; k=null; }
+  try{ await put(p,bytes); }catch(e){ if(k) await drop(); return {error:why(e)}; }
+  if(k) try{ await ours(k+".kurve"); await fsp.rename(k+".new",k+".kurve"); await fsp.writeFile(k+".json",JSON.stringify({path:p,at:now.mtime,size:now.size})); }catch(e){ await drop(); }
   const s=await stat(p); return s.error||s.missing?{error:s.error||"it is not there after writing it"}:{file:Object.assign(s,{sha:codeOf(bytes)})}; }
 async function previous(p,prevDir,withBytes){ const k=path.join(prevDir,keyOf(p)); try{ const m=JSON.parse(await fsp.readFile(k+".json","utf8")); if(!withBytes){ await fsp.access(k+".kurve"); return {at:m.at}; } return {at:m.at,bytes:await fsp.readFile(k+".kurve")}; }catch(e){ return null; } }
 // A file given another name where it is; a name that is taken refused.

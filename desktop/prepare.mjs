@@ -2,7 +2,7 @@
    (DESKTOP_SPEC, "No network"). The fonts are Fontsource's packages of Google's, in the page's own list (FONT_LIB) and the
    interface's: of each the regular and the bold, upright and italic, every script Kurve's users write in, and the medium weights
    the interface has; and their Latin faces as TrueType, which a PDF embeds. fonts.js answers for them. */
-import fs from "node:fs"; import path from "node:path"; import {createRequire} from "node:module"; import {fileURLToPath} from "node:url"; import vm from "node:vm";
+import fs from "node:fs"; import path from "node:path"; import {createRequire} from "node:module"; import {fileURLToPath} from "node:url"; import vm from "node:vm"; import {execFileSync} from "node:child_process";
 const here=path.dirname(fileURLToPath(import.meta.url)), require=createRequire(import.meta.url), woff2=require("wawoff2");
 const SUBSETS=["latin","latin-ext","greek","greek-ext","cyrillic","cyrillic-ext","vietnamese","extra","math","symbols","symbols2"], UI=["IBM Plex Sans","IBM Plex Mono","Geist","Geist Mono","Source Sans 3","Source Serif 4"];
 const out=path.join(here,"app"), fdir=path.join(out,"fonts"), stamp=path.join(fdir,"made.json");
@@ -16,6 +16,9 @@ const lack=[...fams].filter(f=>!fs.existsSync(pkg(f))); if(lack.length){ console
 const SAY=[[/\b(T|t)his browser\b/g,"$1his computer"],[/\b(a|that|another) browser window\b/g,"$1 window"],[/\b(T|t)he browser(?='s|[ .,:;)])/g,"$1he computer"]]; let words=0, said=html; for(const [a,b] of SAY) said=said.replace(a,(...m)=>{ words++; return b.replace("$1",m[1]); });
 for(const m of said.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
 fs.mkdirSync(fdir,{recursive:true}); fs.writeFileSync(path.join(out,"kurve.html"),said);
+// Which build this is, for About and for a report of something wrong: the commit, a + when the files are not exactly it, and now.
+const git=(...a)=>{ try{ return execFileSync("git",a,{cwd:here,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim(); }catch(e){ return ""; } };
+fs.writeFileSync(path.join(out,"build.json"),JSON.stringify({commit:git("rev-parse","--short=7","HEAD")+(git("status","--porcelain","--untracked-files=no","--","../kurve.html",".")?"+":""),at:Date.now()}));
 const key=JSON.stringify({v:3,fams:[...fams].sort().map(f=>[f,JSON.parse(fs.readFileSync(path.join(pkg(f),"package.json"),"utf8")).version])});
 if(fs.existsSync(stamp)&&fs.readFileSync(stamp,"utf8")===key){ console.log(`app/ is up to date: kurve.html (${words} times "computer" for "browser"), fonts as before`); process.exit(0); }
 fs.rmSync(fdir,{recursive:true,force:true}); fs.mkdirSync(fdir,{recursive:true});

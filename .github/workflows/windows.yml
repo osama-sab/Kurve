@@ -49,6 +49,9 @@ jobs:
       - name: In and out of the program
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/outside.mjs
+      - name: A loop without a window
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/loop.mjs
       - name: Among Windows' own things
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/native.mjs
@@ -80,6 +83,9 @@ jobs:
       - name: The portable program
         if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
         run: node tools/desktop/packed.mjs
+      - name: A loop without a window, by the portable program
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
+        run: node tools/desktop/loop.mjs desktop/dist/portable/Kurve/Kurve.exe
       - name: The installer
         if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
         run: node tools/desktop/installed.mjs
