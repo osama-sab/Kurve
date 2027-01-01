@@ -46,6 +46,9 @@ jobs:
       - name: A file opened while Kurve is closing
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/ending.mjs 14
+      - name: Windows ends with several projects open
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/shutdown.mjs
       - name: In and out of the program
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/outside.mjs

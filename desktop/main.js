@@ -118,7 +118,7 @@ function guard(w){ const {win}=w, wc=win.webContents; let shown=false; const app
   win.on("close",e=>{ if(w.sure||w.loop||quitting==="session") return; e.preventDefault(); askClose(w,null); });
   /* Windows shutting down asks first, and another program may still stop it: what is typed is entered and written now, and nothing
      else changes. Once it says that it ends, so does Kurve, with no question: the cache has everything. */
-  win.on("query-session-end",()=>tellAll("ending")); win.on("session-end",()=>{ quitting="session"; app.quit(); }); }
+  win.on("query-session-end",()=>tellAll("ending")); win.on("session-end",sessionOver); }
 function askClose(w,answer){ w.asked=false; send(w,"closing",{answer});
   setTimeout(async()=>{ if(w.asked||w.sure||w.win.isDestroyed()) return; const r=await dialog.showMessageBox(w.win,{type:"warning",message:"This window does not answer",detail:"Its project is kept as it was at its last change, and can be opened again from the start page.",buttons:["Wait","Close it"],defaultId:0,cancelId:0}); if(r.response===1&&!w.win.isDestroyed()){ w.sure=true; w.win.destroy(); } },5000); }
 
@@ -177,7 +177,7 @@ const calls={
   theme(w,a){ const hex=c=>/^#[0-9a-f]{6}$/i.test(c); if(!hex(a.bar)||!hex(a.ink)) return; w.win.setBackgroundColor(a.bar); if(!isMac&&!w.loop&&w.win.setTitleBarOverlay) try{ w.win.setTitleBarOverlay({color:a.bar,symbolColor:a.ink,height:Math.round(BAR*(prefs.zoom||1))}); }catch(e){} },
   zoom(w,a){ const z=Math.max(.5,Math.min(2,+a.f||1)); prefs.zoom=z; keepPrefs(); W.forEach(q=>{ q.win.webContents.setZoomFactor(z); send(q,"zoom",z); }); return z; },
   full(w){ w.win.setFullScreen(!w.win.isFullScreen()); },
-  heard(w){ w.asked=true; }, stay(w){ w.asked=true; if(quitting){ quitting=null; show(w); } }, closed(w){ w.asked=true; w.sure=true; w.win.destroy(); if(quitting&&quitting!=="session") goOn(); },
+  heard(w){ w.asked=true; }, written(w){ w.wrote=true; if(quitting==="session") sessionDone(); }, stay(w){ w.asked=true; if(quitting){ quitting=null; show(w); } }, closed(w){ w.asked=true; w.sure=true; w.win.destroy(); if(quitting&&quitting!=="session") goOn(); },
   quit(w){ startQuit(w); }, quitWith(w,a){ quitting={save:new Set(a.save||[]),by:w.id}; goOn(); },
   // Figures into a folder the person chose: files by plain names in it, and nowhere else.
   async outFolder(w,a){ const r=await dialog.showOpenDialog(w.win,{title:a.title||"Save into a folder",defaultPath:dirFor("export"),properties:["openDirectory","createDirectory"]}); if(r.canceled||!r.filePaths.length) return null; const p=r.filePaths[0], t=crypto.randomBytes(8).toString("hex"); w.out.set(t,p); keepDir("export",p,true); return {token:t,name:path.basename(p)||p}; },
@@ -190,6 +190,10 @@ const calls={
 ipcMain.handle("kurve:call",async(e,name,arg)=>{ const w=winOf(e), u=e.senderFrame&&e.senderFrame.url; if(!w||!u||u.split("#")[0]!==PAGE||!Object.hasOwn(calls,name)) throw new Error("Not allowed."); return calls[name](w,arg&&typeof arg==="object"?arg:{}); });
 
 /* ---- Leaving ----------------------------------------------------------------------------------- */
+// Windows ends: each window writes what was just typed and says when it is on the disk. The windows share one store, so the last of
+// them waits for the others; ended at once, its value was lost now and then. Three seconds at most, as Windows gives a program five.
+function sessionOver(){ if(quitting==="session") return; quitting="session"; W.forEach(w=>{ w.wrote=!!w.loop; }); tellAll("ending"); setTimeout(()=>app.quit(),3000); sessionDone(); }
+function sessionDone(){ if([...W.values()].every(w=>w.wrote||w.win.isDestroyed())) app.quit(); }
 function startQuit(w){ const L=list().filter(q=>!q.free); if(!w||[...W.values()].filter(q=>!q.loop).length<2||!L.some(q=>q.unsaved)){ quitting={save:new Set(),ask:true}; goOn(); return; } show(w); send(w,"quitting",L.filter(q=>q.unsaved).map(q=>Object.assign(q,{here:q.id===w.id}))); }
 // One window after the other, so that a dialog one of them shows is the only one.
 function goOn(){ const q=[...W.values()].filter(w=>!w.win.isDestroyed()); if(!q.length){ quitting=null; if(!coming) leave(); return; } const w=q[0]; if(w.loop){ w.sure=true; w.win.destroy(); goOn(); return; } if(quitting.ask) { show(w); askClose(w,null); } else askClose(w,quitting.save.has(w.id)?"save":"keep"); }

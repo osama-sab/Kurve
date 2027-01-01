@@ -81,7 +81,7 @@ if [ -x "$here/desktop/node_modules/electron/dist/electron" ]; then
   cp "$html" "$desk/kurve.html"; ln -s "$here/desktop/node_modules" "$desk/desktop/node_modules"; chmod -R a+rX "$desk"
   (cd "$desk/desktop" && node prepare.mjs) > "$logs/desk-prepare.log" 2>&1; echo $? > "$logs/desk-prepare.code"; names+=("desk-prepare")
   run desk-disk 60 node "$desk/tools/desktop/files-test.cjs"
-  for b in files windows outside ending loop many day; do run "desk-$b" 600 node "$desk/tools/desktop/$b.mjs"; done
+  for b in files windows outside ending shutdown loop many day; do run "desk-$b" 600 node "$desk/tools/desktop/$b.mjs"; done
 else echo "the desktop program not tested: its packages are not installed (npm ci in desktop/)"; fi
 # Where the commands are and what they are called (ux/spec/FRAME_SPEC.md).
 run menuwords 300 node tools/ux/words.mjs "$html"
