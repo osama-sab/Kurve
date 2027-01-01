@@ -1,9 +1,9 @@
-# AutoSave and versions, kept on this computer (proposed 1.1.2027)
+# AutoSave and versions, kept on this computer (proposed and taken 1.1.2027)
 
 The user's request of 1.1.2027: *Is it possible to create an auto-update functionality like that of microsoft office and use the same
 functionality as git to keep track of the changes made, we have built the foundation in history, make sure it is a preference. The save
 is only local. Review this idea, see how we could implement it and what should we look out for to avoid any inconveniences and errors that
-might occur down the line.* This is the review and the plan. Nothing is built before the decisions in §4 are taken.
+might occur down the line.* This is the review and the plan. Taken the same day (*I like this implementation of using versions and autosave*), with §4's defaults; nothing is built yet.
 
 *Auto-update* is read here as Office's **AutoSave**, since the sentence goes on about saving. Kurve putting a new version of itself in place is another
 matter: DESKTOP_SPEC decision 4, which needs a signed program first.
@@ -55,7 +55,11 @@ each change. *Whole files* keeps a `.kurve` for each. *Pieces* keeps each column
   needs only what changed.
 - The million-row project grew by 2 MB for one typed value, as its whole column is a new piece. Long columns are kept in blocks, so that one value costs one block.
 
-## 4. Decisions (proposed)
+<a name="4"></a>
+
+## 4. Decisions (taken 1.1.2027)
+
+The numbers in them (5 minutes, 7 days, 3 months, 2 GB) are settings in one place, so another wish changes a line until it is built and a preference after.
 
 1. **Two switches** in Preferences › *Saving*: *Keep versions*, on to begin with, and *AutoSave*, **off** to begin with.
    - AutoSave changes the user's own design of 10.12 (*the cache never writes to a file by itself*), so it is a choice a person makes. Office's users
@@ -132,6 +136,9 @@ each change. *Whole files* keeps a `.kurve` for each. *Pieces* keeps each column
   wave 11 takes it over, with its id for a project's file (11.6, 11.7).
 - **AutoSave** is `hostSave` in two halves: making the bytes without touching what the person is doing, and writing them with the check that is there.
 - **The program only.** The page in a browser keeps what it has. Loops keep no versions.
+
+**Its place:** next on the desktop's list, as D.14, before *The project at a glance* (D.9), signing and the first release: who gets Kurve then gets it with versions under it from the first day, and its
+*What changed* is the first half of wave 11.
 
 **Slices**, each a story driven in the real program first, and each useful by itself:
 

@@ -7535,7 +7535,7 @@ Then, the same day, the user's *photoshop, paint, word and every other software 
 drawings as things of their own with a bar in place of the measuring tools, used as in those programs (shapes, pen, text; handles, several at once, order, align, group), and a player whose button and image keep their places, with Space and the
 arrows. F.9 had been built the way Fiji does it and passed 60 checks; none of them asked whether it is how people draw. `tools/flows/drawings.mjs` and `player.mjs` the stories.
 
-Proposed 01.01.2027, the user's idea, waiting for decisions: **AutoSave and versions** (`ux/spec/VERSIONS_SPEC.md`): earlier states of a project kept by pieces named by their content, what changed between two of them
+Next, the user's idea of 01.01.2027 and agreed the same day, not built yet: **versions, then AutoSave** (`ux/spec/VERSIONS_SPEC.md`, DESKTOP_SPEC D.14, before D.9, signing and a release): earlier states of a project kept by pieces named by their content, what changed between two of them
 read by id, one thing or all of it brought back, and then the file written by itself, each a preference and local only. Found while reviewing it: an automatic save may not call `flushEdits` (it enters a half-typed value),
 `files.save`'s one previous copy would be a minute old, and the log keeps 80 lines.
 

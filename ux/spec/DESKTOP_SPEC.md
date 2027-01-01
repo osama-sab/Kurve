@@ -159,8 +159,8 @@ preference.
    - **Saving stays the person's act.** The cache never writes to a file by itself.
    - **The previous save.** Each save keeps the state before it in the cache, one only, so a save made by mistake can be taken
      back (*File › Go back to the previous save*; taken 10.12).
-   - **Proposed on 1.1.2027** ([VERSIONS_SPEC](VERSIONS_SPEC.md)), not decided: versions in place of the one previous save, and AutoSave as
-     a switch, off to begin with. Until then the two points above hold.
+   - **Taken on 1.1.2027** ([VERSIONS_SPEC](VERSIONS_SPEC.md), D.14): versions in place of the one previous save, and AutoSave as
+     a switch, off to begin with. Until they are built the two points above hold; with AutoSave off the first holds after, too.
 4. **The network: an update check, and nothing else** (taken 12.12, in place of *no network at all*).
    - The fonts are bundled. Their licences, the SIL Open Font License, allow it.
    - **The check:** the program's main process (never the page) asks GitHub's public list of Kurve's releases whether a newer
@@ -299,6 +299,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Tasks timed as a person does them: find sample B's fitted graph, compare two projects' graphs side by side, go back to the
     sheet a graph came from, put three graphs in a figure, recover after a crash.
   - Two lab days of 40 minutes.
+- <a name="d14"></a>**D.14 Versions, then AutoSave (L).** Taken 1.1.2027, next: [VERSIONS_SPEC](VERSIONS_SPEC.md), its slices V.1 to V.6.
 
 - <a name="d13"></a>**D.13 A recipe: from files to figures (L, proposed 11.12; looked into 12.12; done 28.12 as the *Loop*, [LOOP_SPEC](LOOP_SPEC.md), but for a double-click on its file, which waits for D.2).** The user's request: a saved recipe opens a small window, the
   files are dropped in and sorted (a signal and its background, for each of several colour centres), and Kurve writes a PNG
@@ -734,7 +735,7 @@ discards, leaves values half typed, kills the program, shuts Windows down, and c
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
 in the file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8
-and D.9 come last. D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before. Signing comes last, just
+and D.9 come last (D.14, versions and AutoSave, before D.9 since 1.1.2027). D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before. Signing comes last, just
 before the program is given out.
 
 ## 5. The desktop program's safety

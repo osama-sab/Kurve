@@ -20,7 +20,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12); D.1 to D.4,
   [the program itself](ux/spec/DESKTOP_SPEC.md#built), on 1.1.2027. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
-  instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). It runs on Windows, where GitHub builds and tests it after every push, and was gone through there as [a person meets it](ux/spec/DESKTOP_SPEC.md#home). D.8, [Related](ux/spec/FRAME_SPEC.md#related), done the same day; macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left).
+  instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). It runs on Windows, where GitHub builds and tests it after every push, and was gone through there as [a person meets it](ux/spec/DESKTOP_SPEC.md#home). D.8, [Related](ux/spec/FRAME_SPEC.md#related), done the same day.
+  **Next: [versions, then AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left), in that order.
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (its first piece, the loop, done 28.12), [9 more files](ux/spec/FILES_SPEC.md) (its first part done 28.12),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
@@ -37,8 +38,6 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
-- **AutoSave and versions** ([Read](ux/spec/VERSIONS_SPEC.md#4-decisions-proposed)), your idea of 1.1.2027, reviewed. Six decisions, above all: versions first and on, AutoSave
-  after them and off until you switch it on; how long versions are kept (all for a week, then one a day, then one a week) and how much space they may take (2 GB).
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
   (decision 8), and the order of the four chosen (decision 6).
@@ -49,6 +48,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 1.1.2027
 
+- **Versions, then AutoSave: agreed, and next** (your word: *I like this implementation*). Its place is before the project at a glance, signing and the first release, so that whoever gets Kurve has versions under it from the first day. Six slices: the store, versions made, seeing them and going back, bringing back one thing, AutoSave, the round on Windows. The defaults are as proposed: versions on, AutoSave off; all versions for 7 days, then one a day for 3 months, then one a week; 2 GB. [Read](ux/spec/VERSIONS_SPEC.md#4)
 - **AutoSave and versions, reviewed** (your idea). It can be done, and it is two things: *versions*, earlier states of a project with what changed between them, to go back to or to bring one graph or sheet back from; and *AutoSave*, the file written without Ctrl+S. Versions first, because they make AutoSave safe. Git itself does not suit Kurve's files (24 states of 20 scans take 25 MB in it), its idea does (1 MB). Tried on the program as it is: an automatic save while you type *1234* leaves *12* in the cell, and the History's log holds its last 80 lines only, so nothing can be brought back from it. Nothing is built yet. [Read](ux/spec/VERSIONS_SPEC.md) · [Diff](https://github.com/osama-sab/Kurve/commit/9c2be31)
 - **Related, done** (your *go ahead*). Under the project's tree, for the document in front: what it was made from, its fits, what was made of it, and what else reads the same data. Press a row to go there, Back to return. From a graph to its sheet, the columns it draws are selected. Alt+2 goes to the list; with the tree folded it is in the strip, and every tab's and row's right-click menu has it. Sheets and images copied out of a scan remember the scan from now on. Renaming a sheet, a workbook or a scan lists what is named after it, to be renamed with it in one step. [Read](ux/spec/FRAME_SPEC.md#related) · [Diff](https://github.com/osama-sab/Kurve/commit/3ceb309)
 - **Related, worked out** (your word: *go ahead*). Under the project's tree, for the document in front: what it was made from, its fits, what was made of it, and what reads the same data. One press from a graph to its sheet with the columns it draws selected. A sheet copied out of a scan remembers the scan from now on, and renaming a sheet offers to rename what is named after it. [Read](ux/spec/FRAME_SPEC.md#related) · [Diff](https://github.com/osama-sab/Kurve/commit/c6e0f2e)

@@ -584,7 +584,7 @@ comments and the log say no one. Comments cannot be put on a cell of the workshe
 graph's axis or annotation, a row of Results or an analysis's table. Nothing says what changed
 since the supervisor last looked, by whom, or lets a change be accepted or rejected. A file
 opens as a new project, so a reviewed copy cannot come back into the project it came from.
-Nothing compares two versions. (Proposed 1.1.2027: [VERSIONS_SPEC](VERSIONS_SPEC.md) gives a project's file an id and reads what
+Nothing compares two versions. (Taken 1.1.2027, to be built: [VERSIONS_SPEC](VERSIONS_SPEC.md) gives a project's file an id and reads what
 changed between two states of one; 11.6 and 11.7 build on both.)
 
 **Word's review, which this wave follows** (from Microsoft's pages as search engines read them:
