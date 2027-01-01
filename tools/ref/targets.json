@@ -279,6 +279,9 @@
  "emitterPower.heights": {
   "tol": 0.0001
  },
+ "emitterPower.far": {
+  "tol": 0.5
+ },
  "emitterPower.curve.values": {
   "tol": 0.0001
  },

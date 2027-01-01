@@ -1399,8 +1399,9 @@ def power_post(c, out):
     if not isinstance(out, dict) or out.get("fail"): return float("inf"), f"none: {str(out)[:80]}"
     e, at = 0.0, ""; top = max(q["P"] for q in c["args"][0])
     for m, w in zip(out["em"], c["want"]):
-        # far past saturation either side may have to start again, and a cell at the core's edge (0.9 FWHM) can then be counted on one side alone: 0.07 of an error of q, 0.33 of one height's, seen at 16 times Psat
-        far = 2e-3 if w["fit"]["q"] * top > 8 else 1.0
+        # far past saturation the two can come to the end by different roads, with a cell or two at the core's edge (0.9 FWHM) counted on one side alone: 0.62 of one height's error and 0.28 of q's, the largest
+        # of 66 such emitters (31.12). There one error is what is allowed (a size that stuck showed as 440 of them); elsewhere a thousandth of one
+        far = 1e-3 if w["fit"]["q"] * top > 8 else 1.0
         for k, h in enumerate(m["H"]):
             for n1, q in (("A", abs(h["A"] - w["A"][k]) / w["sA"][k]), ("sA", abs(h["sA"] / w["sA"][k] - 1)), ("b", abs(h["b"] / w["b"][k] - 1))):
                 q *= far

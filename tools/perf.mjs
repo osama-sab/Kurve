@@ -79,7 +79,7 @@ const BUDGET = {
   "Implicit: ellipse, 20 000 points": [1200, "a turned ellipse through 20 000 points by orthogonal distance, each point's foot by Eberly's root, from the algebraic ellipse (FIT2_SPEC 4.5)"],
   "Implicit: formula, 500 points": [500, "a parabola written as y − (a x² + b x + c) = 0 through 500 points by orthogonal distance, each foot by Newton's projection (FIT2_SPEC 4.5)"],
   "ANOVA: Tukey, 10 groups": [1100, "Tukey–Kramer's 45 pairs and its quantile (worked out in the worker in the app)"],
-  "FFT: 2^20 points": [200, "the transform of 1 048 576 real values, radix 2 (SIGNAL_SPEC 5.1)"],
+  "FFT: 2^20 points": [400, "the transform of 1 048 576 real values, radix 2 (SIGNAL_SPEC 5.1; 115 to 135 ms alone, 124 to 248 after the drives in 21 suite runs, the code of 20.11 as fast: 200 was no three times)"],
   "FFT: 1 000 003 points (prime)": [1500, "the transform of a prime length of a million by Bluestein's chirp, its plan made too (in the worker in the app; SIGNAL_SPEC 5.1)"],
   "Welch: 10^6 points": [300, "Welch's power spectral density of a million values, segments of 1024 (SIGNAL_SPEC 5.1)"],
   "Interpolate: PCHIP, 10^6 at 10^6": [500, "a million points read at a million others by PCHIP (SIGNAL_SPEC 5.7)"],

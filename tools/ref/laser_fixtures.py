@@ -3,7 +3,7 @@
 curve: A = a·P/(1 + q·P) by scipy.optimize.least_squares, the errors from its Jacobian (made larger by the root of chi²/dof where that is above 1), I∞ = a/q and Psat = 1/q by the
 delta method, Psat's interval the ends of q's.
 follow: the emitters of one scan through a series: each scan's shift the mean of the offsets of its emitters from theirs; the level under each the mean of the cells 2.25 to 4 FWHMs
-out (as far from any other); its height by the pattern g·(1 + s)/(1 + s·e), s = q·P, over the cells within 0.9 FWHM, place and size free where it is ten of its errors high (least_squares
+out (as far from any other); its height by the pattern g·(1 + s)/(1 + s·e), s = q·P, over the cells within 0.9 FWHM, the cells those of the place and size of the round before, from the 20th round on the same ones (else a cell on the edge goes in and out for ever); place and size free where it is ten of its errors high (least_squares
 with the weights of the counts expected), else held at the shift and the size the others give; the curve fitted to the heights, and again until q stays.
 Usage: PYREF=$SC/pyref python3.13 -I tools/ref/laser_fixtures.py   (writes fixtures/laser.json). The fuzzer's satFit and emitterPower take curve() and follow() from here.
 """
@@ -48,9 +48,9 @@ def follow(L, use, ref, pat):
                 if not c["free"]: c["p"][1:] = [c["at"][0], c["at"][1], kk]
                 def val(p, sel=slice(None)): return shape((c["x"][sel] - p[1]) / (p[3] * r["wx"]), (c["y"][sel] - p[2]) / (p[3] * r["wy"]), r["rho"], s)
                 def core(p): ex, ey = (c["x"] - p[1]) / (p[3] * r["wx"]), (c["y"] - p[2]) / (p[3] * r["wy"]); return ex * ex + ey * ey + 2 * r["rho"] * ex * ey <= 0.81
-                sel = core(c["p"]); h = val(c["p"], sel); w = 1 / var(c["b"] + c["l"][sel] + max(0, c["p"][0]) * h); y = c["z"][sel] - c["b"] - c["l"][sel]; A = float((w * h * y).sum() / (w * h * h).sum()); v = float(1 / (w * h * h).sum()); lev = float((w * h).sum() / (w * h * h).sum())
+                sel = c["on"] = c["on"] if it >= 20 else core(c["p"]); h = val(c["p"], sel); w = 1 / var(c["b"] + c["l"][sel] + max(0, c["p"][0]) * h); y = c["z"][sel] - c["b"] - c["l"][sel]; A = float((w * h * y).sum() / (w * h * h).sum()); v = float(1 / (w * h * h).sum()); lev = float((w * h).sum() / (w * h * h).sum())
                 if c["free"]:
-                    w = 1 / np.sqrt(var(c["b"] + c["l"][sel] + max(0, c["p"][0]) * h)); f = least_squares(lambda p: (y - p[0] * val(p, sel)) * w, [A] + c["p"][1:], x_scale=[abs(A), W[0] * 0.1, W[1] * 0.1, 0.1], ftol=1e-15, xtol=1e-15, gtol=1e-15, max_nfev=500, jac="3-point"); C = np.linalg.inv(f.jac.T @ f.jac); c["p"] = list(f.x); c["sk"] = math.sqrt(C[3, 3]); H.append((f.x[0], math.sqrt(C[0, 0] + (lev * c["sb"]) ** 2)))
+                    w = 1 / np.sqrt(var(c["b"] + c["l"][sel] + max(0, c["p"][0]) * h)); f = least_squares(lambda p: (y - p[0] * val(p, sel)) * w, [A] + c["p"][1:], x_scale=[abs(A), W[0] * 0.1, W[1] * 0.1, 0.1], ftol=1e-15, xtol=1e-15, gtol=1e-15, max_nfev=500, jac="3-point"); C = np.linalg.inv(f.jac.T @ f.jac); c["p"] = list(f.x[:3]) + [abs(f.x[3])]; c["sk"] = math.sqrt(C[3, 3]); H.append((f.x[0], math.sqrt(C[0, 0] + (lev * c["sb"]) ** 2)))
                 else: c["p"][0] = A; H.append((A, math.sqrt(v + (lev * c["sb"]) ** 2)))
             fr = [c for c in cs if c["free"]]
             if fr: ww = np.array([1 / c["sk"] ** 2 for c in fr]); kk = float((ww * [c["p"][3] for c in fr]).sum() / ww.sum())
@@ -74,4 +74,6 @@ if __name__ == "__main__":
     for name, P, Is, Ps, f in [("half a decade either side", [0.2, 0.5, 1, 2, 4, 8], 300, 1.2, 0.02), ("three powers", [0.5, 2, 8], 300, 1.2, 0.02), ("far from saturated", [0.1, 0.2, 0.3, 0.5], 300, 40, 0.03), ("scattering by more than its errors", [0.2, 0.5, 1, 2, 4, 8, 16], 3e4, 1.2e3, 0.2), ("in watts and kilocounts", [1e-4, 3e-4, 1e-3, 3e-3], 88.0, 6e-4, 0.02)]:
         P = np.array(P) * (1e3 if Ps > 1e3 else 1); A0 = Is * P / (P + Ps); S = np.maximum(A0 * 0.02, 1e-3 * Is); A = A0 + rng.standard_normal(len(P)) * A0 * f; cv.append(D(name=name, P=[float(v) for v in P], A=[float(v) for v in A], S=[float(v) for v in S], want=curve(P, A, S))); print(name, cv[-1]["want"])
     PP = [0.1, 0.4, 1, 3, 8]; S = [D(x=0.8 + 1.35 * (i % 3) + float(rng.uniform(-0.1, 0.1)), y=0.85 + 1.35 * (i // 3) + float(rng.uniform(-0.1, 0.1)), Is=float(rng.uniform(150, 400)), Ps=float(rng.uniform(0.8, 1.6))) for i in range(9)]; L = scans(rng, PP, S); use = [0, 2, 4, 7]; w = follow(L, use, 3, K); print("followed:", [(round(q["fit"]["Is"], 1), round(q["fit"]["Ps"], 3), round(q["w"], 4)) for q in w], "made", [(round(S[i]["Is"], 1), round(S[i]["Ps"], 3)) for i in use])
-    json.dump(D(curves=cv, series=D(L=plain(L), use=use, ref=3, pat=K, ke=KE, want=w, made=S)), open(os.path.join(here, "fixtures", "laser.json"), "w"), indent=0); print("wrote fixtures/laser.json", os.path.getsize(os.path.join(here, "fixtures", "laser.json")) // 1024, "KB")
+    # an emitter at 23 times its saturation power, found by the fuzzer on 31.12: the size of one scan's spot once stayed at 2.08 after a fit that failed, and Psat came out 20 times too low. The scans are kept as they were found.
+    st = json.load(open(os.path.join(here, "fixtures", "laser.json"))).get("stuck"); st["want"] = follow([dict(q, M=dict(q["M"])) for q in st["L"]], st["use"], st["ref"], st["pat"]); print("stuck:", st["want"][0]["fit"]["q"])
+    json.dump(D(stuck=dict(st, L=plain(st["L"])), curves=cv, series=D(L=plain(L), use=use, ref=3, pat=K, ke=KE, want=w, made=S)), open(os.path.join(here, "fixtures", "laser.json"), "w"), indent=0); print("wrote fixtures/laser.json", os.path.getsize(os.path.join(here, "fixtures", "laser.json")) // 1024, "KB")

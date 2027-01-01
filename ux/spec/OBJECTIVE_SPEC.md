@@ -361,3 +361,9 @@ after the other, each in its own scan's window.
 *Put right 26.12.* At powers over about ten times Psat about one emitter in ninety was given up (*no curve*): its spot, flat on top by then, was listed as two in that scan, and the second half
 was taken off as a neighbour's light, so its height came out half as high. Such a half now counts as the emitter's own. Of 429 emitters at 0.2 to 16 units of power with Psat 0.4 to 1.6 one is
 given up now, all its powers being over 6 times Psat, and it is said why: the heights no longer rise with the power, so scans at lower powers would tell.
+
+*Put right 31.12.* <a id="14-size"></a> Two things, found by the random check against the reference. At powers far above Psat the fit of one scan's spot could fail once, and its size, 2.08 times
+the pattern's in the case found, was then kept for good: Psat came out 6 to 20 times too low. It is rare: 1 emitter in 1433 simulated with the scan at the highest power in front (Psat 0.083 where 0.540 was put in; 0.535 now), none in 986 with one at a middle power.
+Another of the 1433 had no curve (0.34 now, 0.41 put in).
+After a fit that fails, the same scan is now fitted again at once from where the emitter was found. And two emitters in three never settled: a cell on the edge of the core was counted at one
+round and not at the next, until the 60th. The results were right all the same (off the truth by 0.96 of their errors, before and after), and it took twice the time. From the 20th round the cells stay.
