@@ -49,6 +49,9 @@ jobs:
       - name: In and out of the program
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/outside.mjs
+      - name: Among Windows' own things
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/native.mjs
   builds:
     name: The installer and the portable program
     runs-on: windows-2025
