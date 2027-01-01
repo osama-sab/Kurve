@@ -184,6 +184,8 @@ remove duplicates | Duplicate rows, Average duplicate X, Remove duplicates
 arrow | Arrow (drag on the graph), Arrow
 preferences | Preferences
 project explorer | Project Explorer
+where does this graph come from | Related
+source data | Related
 tile windows | Tile
 `, S2 = `
 zoom in | In, Zoom in

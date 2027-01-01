@@ -95,6 +95,9 @@ export async function reveal(f) {
   return f;
 }
 export async function openProjectFile(p, path) { await p.setInputFiles("#projFileIn", path); await W(p, 1500); }
+// The scans the newest sheet, and the newest matrix book, say they were copied out of (FRAME_SPEC 8.5), by their matrices' names.
+export const copiedFrom = p => read(p, () => { const nm = k => { for (const b of matBooks()) for (const s of b.sheets) if ("mxs:" + s.id === k) return b.name; return null; };
+  return { sheet: (sheetList().slice(-1)[0].of || []).map(nm), book: matBooks().length ? matBooks().slice(-1)[0].sheets.flatMap(s => s.of || []).map(nm) : [] }; });
 // A spectrum of a band on a slope, as an instrument writes it.
 export const spectrum = (n, x0, k, name = "Intensity") => "Wavenumber,Intensity\n".replace("Intensity", name) +
   Array.from({ length: n }, (_, i) => `${x0 + i},${(200 + 0.3 * i + 900 * k * Math.exp(-(((i - n / 2) / 9) ** 2)) + 4 * Math.sin(i * 1.7)).toFixed(3)}`).join("\n");

@@ -6,7 +6,7 @@
    Usage: node tools/flows/encircled.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, menu, here, reveal } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, here, reveal, copiedFrom } from "./lib.mjs";
 import { depth } from "./scans.mjs";
 
 const J = JSON.stringify, NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", readFileSync(join(here, "..", "ref", "qudi", "nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat"), "utf8")];
@@ -48,9 +48,9 @@ await page("An emitter of the NV scan: its projections, and the light within a r
   await ob(p).locator('[data-obs="k"]').selectOption("circle"); await W(p, 200); await type(p, "w", 2); await type(p, "cx", E.x); await type(p, "cy", E.y); await ob(p).locator('[data-oba="centre"]').click(); await W(p, 400);
   // taken out
   await ob(p).locator('[data-oba="copy"]').click(); await W(p, 300); check("Copy", /encircled energy/i.test(await toast(p) + await read(p, () => document.querySelector("#sbMsg") ? document.querySelector("#sbMsg").textContent : "")), await toast(p));
-  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1200); let s = await sheet(p); const rr = col(s, "Radius that holds it"), f = col(s, "Light within the radius");
+  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1200); check("the copy knows the scan it came from", (await copiedFrom(p)).sheet.length === 1 && (await copiedFrom(p)).sheet.every(n => n), JSON.stringify(await copiedFrom(p))); let s = await sheet(p); const rr = col(s, "Radius that holds it"), f = col(s, "Light within the radius");
   check(`Plot it: a sheet and a figure of two graphs, the curves, their errors, the theory and the radii (${rr && rr.map(v => v.toFixed(4)).join(", ")})`, s.name === "Dev1Ctr0 encircled" && s.figs === 1 && s.n === 2 && rr && Math.abs(rr[0] - h.m) < 0.002 && f[0] === 0 && Math.abs(f[f.length - 1] - 100) < 1e-9 && col(s, "Mean about the circle").length === f.length && col(s, "Theory's radius").length === 2 && s.comm.some(c => /does not follow the scan/.test(c)) && s.comm.some(c => /^assumed: /.test(c)), J(s.cols.map(c => c.slice(0, 2))));
-  await back(p); await show(p, "p"); await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1000); s = await sheet(p); const wd = col(s, "FWHM"), v = col(s, "Along x"), cl = col(s, "Cells");
+  await back(p); await show(p, "p"); await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1000); check("the projections too: the copy knows the scan it came from", (await copiedFrom(p)).sheet.length === 1 && (await copiedFrom(p)).sheet.every(n => n), JSON.stringify(await copiedFrom(p))); s = await sheet(p); const wd = col(s, "FWHM"), v = col(s, "Along x"), cl = col(s, "Cells");
   check("Plot it on Projections: the sums, how many cells in each, the fits, the widths", s.name === "Dev1Ctr0 projections" && s.n === 3 && wd && wd.length === 2 && v && cl && v.length === cl.length && cl.every(k => k > 0 && k < 20) && !s.cols.some(c => c[0] === "Averaged over"), J(s.cols.map(c => c.slice(0, 2))));
   // the scan changes, the copies do not
   await back(p); await win(p).locator('[data-mxv="cells"]').click(); await W(p, 400); await win(p).locator(".mxscroll").click({ position: { x: 120, y: 60 } }).catch(() => 0); await p.keyboard.type("77000"); await p.keyboard.press("Enter"); await W(p, 500);

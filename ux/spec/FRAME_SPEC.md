@@ -453,6 +453,8 @@ the drives of the search.
 <a name="related"></a>
 ## 8. What belongs together: *Related* (DESKTOP_SPEC D.8)
 
+Done 1.1.2027, as described here.
+
 **Asked**: *"Go ahead"* (1.1.2027), to DESKTOP_SPEC D.8's *Related*, *as Prism's family*.
 
 **Before.** A graph does not say which sheet it was plotted from, nor a sheet what was made of it. In a project of six files and a dozen graphs called *Graph 5* the
@@ -480,15 +482,16 @@ Flat lists, not a tree: a sheet under one of two graphs would say that the other
 1. **Under the project's tree**, a part of its own with its heading, *Related* and the document's name. Its height is set by dragging the line over it and is then the
    same for every document, so nothing moves from one to the next; the heading folds it away. Both are kept in the browser.
 2. **With the tree folded**: an icon in the strip, whose list is the same.
-3. **In the menu** of a tab, of a row of the tree and of a sheet's tab, *Related ›*, for that document; and *Window › Related ›* for the one in front, which the search finds.
+3. **In the right-click menu** of a tab, of a row of the tree and of a sheet's tab, *Related ›*, for that document, greyed when there is nothing.
+4. ***Window › Related*** and Alt+2 go to it: the tree shown, the list open, the keys in it; Esc gives them back to the document. The search finds it by *source data* or *where does this graph come from*.
 
 ### 8.3 What a row does
 
 - **It is a row of the tree**: the kind's icon, the name, its colour label; bold in sight, grey when closed; a picture on hover; the right-click menu it has there.
-- **A press opens it**, and *Back* returns. **From a graph to its sheet, the columns it draws are selected**, and their letters stand on the row (*A_02  B, C*): the values behind
-  a curve are one press away.
+- **A press opens it**, and *Back* returns. **From a graph to its sheet, the columns it draws are selected** (when they stand side by side, else the first), and their letters stand on the
+  row (*A_02  B, C*): the values behind a curve are one press away.
 - **Its tooltip says the link**: *Draws Intensity and Reference*, *One-way ANOVA of Yield*, *Copied from it, does not follow it*, *Through Statistics 1*.
-- **The keys**: Tab into the list, ↑ ↓ Home End, Enter, the menu key.
+- **The keys**: Tab or Alt+2 into the list, ↑ ↓ Home End, Enter, the menu key, Esc.
 
 ### 8.4 Renamed together
 
@@ -500,9 +503,16 @@ the old name in *Results*.
 
 - **The links are read, not kept**: from the graphs' curves, the steps, the formulas, the analyses' inputs and the figures. So they cannot be out of date, and a project from before has them.
   The one thing kept is a copy's source, on the sheet or the matrix that was made (`of`).
-- **Read once for each change of the project** and only while it is shown or asked for: within 10 ms with 2 000 columns, as the search.
+- **Read once for each change of the project** and only while it is shown or asked for: 3 ms with 2 000 columns and 400 graphs, 2 ms more to list a sheet's.
 
 ### 8.6 Checked by
 
 `tools/flows/related.mjs`, a person's story in the lived-in project: from a graph to the columns it draws and back, a result to its data, a figure, a scan and what was copied out of it, a background on
-another sheet, fits, renaming together and undone, at 1440, 1024 and 390 px, folded, on the floating desk. Every kind of analysis has its source (`tools/flows/related.mjs`, its last page), and the time with 2 000 columns (`tools/perf.mjs`).
+another sheet, fits, renaming together and undone, at 1440, 1024 and 390 px, folded, on the floating desk. That every analysis and every graph names its source is a rule of the document (`projCheck`),
+looked at after every save in every test; what is copied out of a scan knows the scan in the stories of each panel that copies. The time with 2 000 columns: `tools/perf.mjs`.
+
+### 8.7 Not built, and why
+
+- **The related rows marked in the tree** (Prism writes them bold): bold there says *in sight*. The list stands right under it.
+- **Copies from before**: a sheet taken out of a scan earlier has the scan's name in its columns' comments, and a name can be shared or changed. It is not guessed.
+- **Columns as rows of their own**: a graph of twelve curves would fill the list. Their letters are on the sheet's row, their names in its tooltip.

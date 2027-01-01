@@ -8,7 +8,7 @@
    Usage: node tools/flows/objective.mjs [kurve.html] */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start, read, W, pickFiles, here, reveal } from "./lib.mjs";
+import { start, read, W, pickFiles, here, reveal, copiedFrom } from "./lib.mjs";
 
 const Q = join(here, "..", "ref", "qudi"), file = (...a) => readFileSync(join(Q, ...a), "utf8");
 const NV = ["20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat", file("nv", "20261120-1405-31_confocal_xy_image_Dev1Ctr0.dat")];
@@ -75,7 +75,7 @@ await page("An emitter of the NV scan tested: a circle 2 µm across where it is 
   await (await reveal(ob(p).locator('[data-obn="na"]'))).fill("0.8"); await ob(p).locator('[data-obn="na"]').press("Enter"); await W(p, 400); T = await table(p);
   check(`NA 0.8 typed: the theory's width wider, ${T["Along x"].th} µm, kept with the scan and in the log`, T["Along x"].th === 0.339 && /Kept with this scan/.test(await ob(p).innerText()) && await read(p, () => /set the objective of .*NA 0.8/.test(P().log.slice(-1)[0].text)), JSON.stringify(T["Along x"]));
   // out of the scan, for further work
-  const g0 = await read(p, () => P().graphs.length); await ob(p).locator('[data-obl="a"]').click(); await W(p, 200); const seen = await table(p); await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1300);
+  const g0 = await read(p, () => P().graphs.length); await ob(p).locator('[data-obl="a"]').click(); await W(p, 200); const seen = await table(p); await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1300); check("the copy knows the scan it came from", (await copiedFrom(p)).sheet.length === 1 && (await copiedFrom(p)).sheet.every(n => n), JSON.stringify(await copiedFrom(p)));
   let r = await read(p, () => { const g = P().graphs.slice(-1)[0], cs = g.cols.map(id => colById(id)), sh = sheetList().slice(-1)[0], all = P().cols.filter(c => c.sheet === sh.id); return { n: P().graphs.length, names: cs.map(c => c.name), types: cs.map(c => g.plot.series[c.id].type), sheet: sh.name, comm: cs[0].comm, err: all.filter(c => c.role === "e").length, fw: all.find(c => c.name === "FWHM").data, th: all.find(c => c.name === "FWHM, theory").data, lines: Object.values(all.find(c => c.name === "Line").txt), ax: [g.plot.ax.x.title, g.plot.ax.y.title], v: cs[0].data.slice() }; });
   check("Plot it: the lines on a sheet of their own with their errors, the fits' curves, the widths a row each, and on a graph", r.n === g0 + 1 && JSON.stringify(r.names) === JSON.stringify(["Along x", "Along x, Gaussian", "Along y", "Along y, Gaussian"]) && JSON.stringify(r.types) === JSON.stringify(["scatter", "line", "scatter", "line"]) && r.err === 2 && r.lines.join() === "Along x,Along y" && Math.abs(r.fw[0] - seen["Along x"].w) < 1e-3 && Math.abs(r.th[0] - 0.339) < 1e-3 && r.ax[0] === "Distance from the centre (µm)" && /c\/s/.test(r.ax[1]), JSON.stringify(r));
   check("its comments say where it is from and that it does not follow the scan", /a circle 2 µm across at .* does not follow the scan/.test(r.comm), r.comm);

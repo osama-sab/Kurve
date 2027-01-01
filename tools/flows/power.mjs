@@ -4,7 +4,7 @@
    sheet and a graph; a power mistyped is refused, one corrected changes the numbers; undo, reload. Another scan of another place does not belong and is left out. An
    emitter far from saturated is said to be so. Then the curve measured with the laser parked on one emitter: a table of power and counts, fitted in the Fit window.
    In narrow windows. Usage: node tools/flows/power.mjs [kurve.html] */
-import { start, read, W, pickFiles, menu } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, copiedFrom } from "./lib.mjs";
 import { saturated, poisson } from "./scans.mjs";
 
 const J = JSON.stringify, rnd = poisson(5).rnd, E = Array.from({ length: 9 }, (_, i) => [1 + 1.6 * (i % 3) + 0.2 * rnd(), 1 + 1.6 * Math.floor(i / 3) + 0.2 * rnd(), 300 * (0.7 + 0.6 * rnd()), 1.2 * (0.8 + 0.4 * rnd())]), mean = k => E.reduce((s, e) => s + e[k], 0) / 9;
@@ -36,7 +36,7 @@ await page("Nine emitters at six laser powers: how many counts they give, and at
   await ob(p).locator('[data-obs="pwu"]').selectOption("µW"); await settled(p, 6); T = await tab(p); check(`told in µW: ${T.Ps.m} µW`, Math.abs(T.Ps.m - 1000 * mean(3)) < 80 && (await V())[5] === "8000", J(T)); await ob(p).locator('[data-obs="pwu"]').selectOption("mW"); await settled(p, 6); T = await tab(p);
   // taken out
   await ob(p).locator('[data-oba="copy"]').click(); await W(p, 300); check("Copy", /against the power/i.test(await toast(p) + await read(p, () => document.querySelector("#sbMsg") ? document.querySelector("#sbMsg").textContent : "")), await toast(p));
-  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1400); const s = await sheet(p), mt = col(s, "Over the emitters"), mm = col(s, "Mean");
+  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1400); check("the copy knows every scan of the series", (await copiedFrom(p)).sheet.length >= 3 && (await copiedFrom(p)).sheet.every(n => n), JSON.stringify(await copiedFrom(p))); const s = await sheet(p), mt = col(s, "Over the emitters"), mm = col(s, "Mean");
   check("Plot it: the powers, the counts of each emitter with errors, their curves, and the numbers on a sheet and a graph", / power$/.test(s.name) && s.n === 1 && J(col(s, "Laser power")) === J(PP) && col(s, "Emitter 9").length === 6 && col(s, "Emitter 9, curve").length === 81 && col(s, "I∞").length === 9 && mt.length === mm.length && /^I∞/.test(mt[0]) && Math.abs(mm[0] - T.Is.m) < 60 && col(s, "Scan").length === 6 && s.comm.some(c => /5 other scans.*does not follow the scans/.test(c)), J([s.name, s.cols.map(c => c.slice(0, 2)), mt, mm]));
   await p.locator("#undoBtn").click(); await W(p, 500); check("Undo: the sheet and the graph gone in one step", await read(p, () => drawGraphIds().length === 0 && sheetList().length === 1)); await p.locator("#redoBtn").click(); await W(p, 500);
   await p.reload(); await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj); await W(p, 1200); check("a reload: the copy and the powers kept", await read(p, () => drawGraphIds().length === 1 && P().mats.map(b => b.sheets[0].pw).filter(v => v != null).sort((a, b) => a - b).join() === "1,2,4,8"), J(await read(p, () => P().mats.map(b => b.sheets[0].pw))));

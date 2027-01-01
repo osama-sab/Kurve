@@ -4,7 +4,7 @@
    map, leave one out; take it out as a sheet and a graph; undo, reload. Someone else scans small fields finely at three places: one scan has too few emitters, so they
    add the other two. A depth scan of beads on a glass shows the focus bent across the field. In narrow windows.
    Usage: node tools/flows/field.mjs [kurve.html] */
-import { start, read, W, pickFiles, menu, reveal } from "./lib.mjs";
+import { start, read, W, pickFiles, menu, reveal, copiedFrom } from "./lib.mjs";
 import { plane, depth, poisson } from "./scans.mjs";
 
 const J = JSON.stringify, L4 = 4 * Math.log(2), rnd = poisson(3).rnd, C = [7, 6], q2 = (x, y) => ((x - C[0]) ** 2 + (y - C[1]) ** 2) / 49, wid = (x, y) => 0.3 * (1 + 0.35 * q2(x, y)), high = (x, y) => 400 * (1 - 0.35 * q2(x, y));
@@ -36,7 +36,7 @@ await page("A wide scan: how sharp, how bright and how even across the field", a
   check("looking changes nothing of the project", await read(p, () => P().log.length) === n0); T = await rows(p);
   // taken out
   await ob(p).locator('[data-oba="copy"]').click(); await W(p, 300); check("Copy", /map across the field/i.test(await toast(p) + await read(p, () => document.querySelector("#sbMsg") ? document.querySelector("#sbMsg").textContent : "")), await toast(p));
-  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1200); const s = await sheet(p), v = col(s, "FWHM, both axes"), tr = col(s, "Trend"), up = col(s, "Above the trend");
+  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1200); check("the copy knows the scan it came from", (await copiedFrom(p)).sheet.length === 1 && (await copiedFrom(p)).sheet.every(n => n), JSON.stringify(await copiedFrom(p))); const s = await sheet(p), v = col(s, "FWHM, both axes"), tr = col(s, "Trend"), up = col(s, "Above the trend");
   check("Plot it: the places, the widths, the trend and what is left of each on a sheet, and a graph of the places in the colours of the widths", s.name === "Dev1Ctr0 field" && s.n === 1 && s.z.includes("FWHM, both axes") && v.length === 25 && tr.length === 25 && v.every((q, i) => Math.abs(q - tr[i] - up[i]) < 1e-12) && col(s, "x position").length === 25 && col(s, "y position").length === 25 && s.comm.some(c => /does not follow the scan/.test(c)), J(s.cols.map(c => c.slice(0, 2))));
   check("with the changes, their errors and p, and the sharpest place", J(col(s, "Change across the field")) === J(["Along x", "Along y", "Middle to edge", "Lowest at, along x position", "Lowest at, along y position", "Lowest"]) && Math.abs(col(s, "Trend's")[2] - T.r.m) < 0.001 && col(s, "p").length === 3, J([col(s, "Change across the field"), col(s, "Trend's")]));
   await p.locator("#undoBtn").click(); await W(p, 500); check("Undo: the sheet and the graph gone in one step", await read(p, () => drawGraphIds().length === 0 && sheetList().length === 1)); await p.locator("#redoBtn").click(); await W(p, 500); await p.reload(); await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj); await W(p, 1000); check("a reload: the copy kept", await read(p, () => drawGraphIds().length === 1));
@@ -50,7 +50,7 @@ await page("Three small scans at three places of the field, laid together", asyn
   for (let k = 0; k < 2; k++) await S.locator("input[data-fds]").nth(k).check(); for (let k = 0; k < 80; k++) { await W(p, 150); if (/over 12 emitters/.test(await say(p))) break; }
   const T = await rows(p), A = place(await say(p)); check(`twelve emitters of three scans: ${T.r && T.r.m} ± ${T.r && T.r.e} µm to the edge, the sharpest place at ${A && A.x}, ${A && A.y}`, T.r && T.r.m > 0.02 && T.r.m > 4 * T.r.e && A && Math.hypot(A.x - 7, A.y - 6) < 1.5 && await ob(p).locator("[data-fdscan]").count() === 3 && await ob(p).locator('[data-fdp="1"]').count() === 12, J([T, A, await say(p)]));
   check("how many each gives, said beside it", (await S.locator("label.chk").allInnerTexts()).every(t => /4 counted/.test(t)) && /With 2 other scans/.test(await S.locator("summary").innerText()));
-  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1200); const s = await sheet(p); check("the copy says which scan each is from", new Set(col(s, "Scan")).size === 3 && col(s, "Scan").length === 12 && s.comm.some(c => /and 2 other scans/.test(c)), J([col(s, "Scan"), s.comm.filter(Boolean)]));
+  await ob(p).locator('[data-oba="plot"]').click(); await W(p, 1200); check("the copy knows the three scans", (await copiedFrom(p)).sheet.length === 3 && (await copiedFrom(p)).sheet.every(n => n), JSON.stringify(await copiedFrom(p))); const s = await sheet(p); check("the copy says which scan each is from", new Set(col(s, "Scan")).size === 3 && col(s, "Scan").length === 12 && s.comm.some(c => /and 2 other scans/.test(c)), J([col(s, "Scan"), s.comm.filter(Boolean)]));
   await p.locator(".tk", { hasText: /0950/ }).first().click().catch(() => 0); await W(p, 500); if (await ob(p).isVisible()) { await ob(p).locator("details.fdw input[data-fds]").first().uncheck(); await W(p, 400); check("one taken off again: eight", /over 8 emitters/.test(await say(p)), await say(p)); }
 }, { timeout: 150000 });
 

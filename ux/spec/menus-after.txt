@@ -442,6 +442,7 @@ Window
     Close other tabs
     Undo (what it takes back)
     Reset layout
+  Related  [Alt+2]
   Back  [Alt+←]
   Forward  [Alt+→]
   Move to new window  [Ctrl+Shift+D]
@@ -812,6 +813,7 @@ Window
     Close other tabs
     Undo (what it takes back)
     Reset layout
+  Related  [Alt+2]
   Back  [Alt+←]
   Forward  [Alt+→]
   Move to new window  [Ctrl+Shift+D]

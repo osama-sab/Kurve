@@ -48,6 +48,7 @@ const BUDGET = {
   "2000 columns: colour scales": [100, "the worksheet of 2000 columns drawn with a colour scale on each, after a value of one changed (SHEET_SPEC 3.4)"],
   "2000 columns: History": [150, "the History opened on 2000 columns"],
   "2000 columns: Statistics": [150, "the Statistics window opened on 2000 columns"],
+  "2000 columns: Related": [30, "what belongs to a sheet of 2000 columns, a graph on each of 400, read and listed (FRAME_SPEC 8)"],
   "ANOVA: 1M values": [1000, "one-way ANOVA of four groups of 250 000 values (the table, Welch's F, the groups)"],
   "Rank tests: 1M values": [2500, "Mann–Whitney of two samples of 500 000 and Kruskal–Wallis of four groups of 250 000"],
   "Correlation: 1M pairs": [6000, "Pearson's r, Spearman's ρ and Kendall's τ of a million pairs"],
@@ -165,6 +166,8 @@ await withPage(async (p) => {
   got["2000 columns: colour scales"] = await best(() => p.evaluate(() => { const c = sheetCols()[5], d = c.data.slice(); d[3] = Math.random() * 100; c.data = d; const a = performance.now(); renderWs(); const ms = performance.now() - a; return document.querySelector("#ws td[class*=cf-s]") ? ms : Infinity; }));
   got["2000 columns: History"] = await best(() => p.evaluate(() => { closeWin("flow"); const a = performance.now(); openWin("flow", { render: true }); return performance.now() - a; }));
   got["2000 columns: Statistics"] = await best(() => p.evaluate(() => { closeWin("stats"); const a = performance.now(); openWin("stats", { render: true }); return performance.now() - a; }));
+  await p.evaluate(() => { const g = P().graphs.concat(yCols().slice(1, 400).map((c, i) => ({ id: newGid(), name: "Graph " + (i + 2), cols: [c.id], plot: { shut: true } }))); save({ graphs: g }, "graphs"); });
+  got["2000 columns: Related"] = await best(() => p.evaluate(() => { RELW.delete(P()); const a = performance.now(), g = inRender(() => relGroups(["ws:" + curSheet()])); const ms = performance.now() - a; return g.length === 1 && g[0][1].length === 400 ? ms : Infinity; }));
 });
 
 // One-way ANOVA (STATS_SPEC 2.4): the kind run as the worker runs it.

@@ -3187,6 +3187,14 @@ graph first, with the taskbar kept at the bottom of the screen.
   `labSay` its words. `projCheck` holds each to a thing there.
   **The filter in a folder** (6.3, 8): `S.xplIn` the folder searched, set when typing begins from the folder selected; `xScopeF()`, `S.xplAll` how many there are in the project, `xHead()` the field's placeholder, the line `#xplScope` with `#xplWhole`, and the chip `#xplOnly`.
   A colour's name typed finds what has that label.
+  **Related, what belongs to a document** (FRAME_SPEC 8; before `wireXpl`): documents as keys `ws:<sheet>`, `g:<graph or figure>`, `t:<trend graph>`, `mxs:<matrix>`, `mx:<book>` for the book an
+  analysis made (`relMat(sid)`). `relLinks()` (kept per project object, `RELW`) is `relRead(p)`: `up`, `down` (document → document → the link `{how: draw|step|panel|ana|fx|copy|out, cols, aid, side}`), `reads`, `readers`,
+  `own` (a sheet's columns), `ord`, `fits`; read, never kept, but for a copy's source: **a command that copies something into a new sheet or matrix writes `of`** (`ofMx(…matrix ids)`, `["t:"+id]`; `ofClean`). `relOf(keys)` → `{up,
+  down, same}`, `relFits(keys)`, `relGroups(keys)` → `[[Made from|Fits|Used in|Same data, rows]]` (rows are the tree's `r`, with `say`, `cols`, `note` the letters, `relLetters`); `relDoc()` the document in front, `relOpen(r)` (a sheet
+  with its columns selected: `goColumn(...ids)`), `renderRel()` from `renderXpl` (`#xRel`, `#xRelH`, `#xRelL`, `#xRelSplit`; `XPL.rel` open, `XPL.rh` its height), `relItems`/`relMenu(keys)` for the strip (`[data-xrk="rel"]`) and
+  the right-click menus, `goRel()` Alt+2 and Window › Related. A new way to make a document of another adds its link to `relRead`: `projCheck` refuses an analysis or a graph with curves that names no source.
+  **Renamed together**: `relNamed(keys, old, self)` (what is made of it and named after it, `namedAfter`), `relNames(list, v)`, `relWithHtml`/`relWithShow` in the dialog (`#fdRn`, `#fdWith`), `relRenameSave(o)` the one save of every
+  rename of a sheet, a workbook, a matrix or its book (a result sheet's analysis takes its name).
 - **Graphs**: `p.graphs` (in `UNDO_KEYS`) is `[{id, name, cols, plot}]`, every graph the
   project has and none until something is plotted (a new project, `blankProject`, has
   `graphs:[]`); each shows its own list `cols`, in order, so a column made later joins no graph
@@ -4922,7 +4930,8 @@ person's task done through the interface alone (clicks, keys, the file picker, d
 `ctxItem`, `pickFiles`, `openProjectFile`), the state only read with `read()`, whose body may call only the functions that look
 (`READ`; `node tools/flows/lint.mjs` refuses anything else and any `evaluate`). A flow starts from a lived-in project
 (`tools/flows/fixtures/*.kurve`, made by `node tools/flows/make-fixtures.mjs`, which may use the app's internals): folders inside
-folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `samples.mjs` two samples kept apart (FRAME_SPEC 6.3: colour labels on rows, tabs and sheets, undone, deleted and back; one folder at a time by its menu, the chip, the strip and Window, a guest, a tab closed and a workbook made meanwhile, all
+folders, several files whose columns share their names, graphs filed with their sheets, a figure, steps, analyses. `related.mjs` what belongs to a document (FRAME_SPEC 8: from a graph to the columns it draws and back, statistics, a figure, several columns; a fit, a background of another sheet;
+a scan, what was copied out of it and made by Process, deleted and had back; renamed together and undone; the menus, the strip, the search, the keys, folded and sized; 1024 and 390 px, the floating desk); `samples.mjs` two samples kept apart (FRAME_SPEC 6.3: colour labels on rows, tabs and sheets, undone, deleted and back; one folder at a time by its menu, the chip, the strip and Window, a guest, a tab closed and a workbook made meanwhile, all
 back as they were; pins; the filter in a folder; a project file; 1024 and 390 px, the floating desk); `goto.mjs` one box to go anywhere (FRAME_SPEC §7: documents, sheets, columns, folders and projects by part of their names, the one before
 this one by Ctrl+K and Enter, a picture, Help for what is left; Back and Forward by the arrows, the keys and the mouse, over a closed and a deleted graph; a scan; 1024 and 390 px); `tree.mjs` the project tree beside them (FRAME_SPEC 6.3: what is open
 seen in it, its edge, folded for the Fit window and back, the strip's lists, over the documents, by hand, a picture of a graph, a sheet, a figure and a scan, what
@@ -7477,6 +7486,10 @@ every push that touches the page, the program or its tests. Its first run found 
 Then, the same day, *I don't have a Mac to test it on, for now let's keep going with the Windows build* (DESKTOP_SPEC, *At home on Windows*): everything a person meets on Windows tried on a real one, six faults put right (a shutdown called off, a read-only file, a change
 of somebody else's before a renaming, a file opened over a value just typed, typing into a wide table), Alt for the menus, a loop from a script, the version with its commit. Left: signing, a release, macOS once there is a Mac.
 
+Then, the same day, the user's *Go ahead* to *Related* (DESKTOP_SPEC D.8, FRAME_SPEC §8): for the document in front, under the tree, what it was made from, its fits, what was made of it and what reads the same data; a
+graph's sheet opens with the columns it draws selected; copies out of a scan remember it; what is named after a sheet is renamed with it. Read from the project, so older projects have it. `tools/flows/related.mjs` the
+story. D.9 (the project at a glance) and D.10's lab days are what is left of DESKTOP_SPEC's list, beside signing, a release and macOS.
+
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
@@ -7916,6 +7929,8 @@ arrows. F.9 had been built the way Fiji does it and passed 60 checks; none of th
 - Weights: counting is Neyman's χ² (σ² = y from the data, not the model), so it is biased a little
   low on counts of a few; a column's weights are not used with the X errors, nor by fits of every
   column; a global fit takes the Y error or counting only
+- Related: copies taken out of a scan before 1.1.2027 do not say which; peaks, bands, selections, comments and copies brought from another project are not in it; a sheet's columns are selected only when they stand side by side
+  (else the first); a trend graph's sources are the columns its fits, peaks or bands are on; the one document in front at a time
 - Tabs: Undo layout is this session's; a tab does not say that its document has unsaved work (a project is saved as a whole, DESKTOP_SPEC D.1); a
   second workbook in sight is a picture until pressed (one live grid); the pointer over a graph beside gives its values, not its points' tips or
   handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane;

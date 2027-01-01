@@ -3559,3 +3559,15 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Windows ending is not a question.** People shut down and walk away; a program that holds the shutdown up with a dialog is ended by force a minute later. The work is in the cache, and the start page says so next time.
 - **A command that runs by itself never asks.** A loop run from a script has nobody in front of it: what it cannot decide (a figure that is there already) is an error with the word that decides it, not a guess and not a window.
 - **Which Kurve?** The version, the day and the commit stand where one looks for them (About, the start page's corner, Preferences), and *Copy* beside the errors takes them along with Windows' version and the screen. "It does not work" is answered by this line more often than by anything else.
+
+### 2027-01-01, later still: what belongs to a document (FRAME_SPEC §8)
+
+- **Related stands under the tree, not in a window of its own.** The tree answers *what is there*; the list under it *what belongs to what I look at*. It follows the document in front without being asked,
+  which is what makes it worth its 190 px: a list that has to be opened first is slower than remembering.
+- **Its height is the same for every document.** As high as its list, it would move the tree's last rows with every tab pressed. It is set by hand, by the line over it.
+- **Flat, in four headings, the nearest first.** As a tree, a sheet drawn by both graphs of a figure could stand under one of them only, and the other looked as if it had no data.
+- **Made from · Fits · Used in · Same data.** Said from the document's side, in two words each. *Sources* and *dependents* are a programmer's words; Prism's *family* says nothing of the direction.
+- **The columns' letters on the row, and the columns selected behind it.** *A_01  B* is the whole answer to *where is this curve's data*; a press ends on the values, not on a sheet to search through.
+- **A press gives the keys to the document**, where a press in the tree keeps them there: nobody walks through this list, they go somewhere by it.
+- **One of an analysis's two outputs in the list.** What Process makes is an image with a sheet of settings beside it. The image is listed; its sheet stands in the image's own list. Ten steps of processing would be twenty rows otherwise.
+- **Renamed together: shown before it is done.** The dialog lists each name as it would become while the new one is typed. Renaming silently, as Prism does, changes names a person may have cited; asking afterwards is a second dialog.

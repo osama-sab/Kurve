@@ -284,6 +284,31 @@ body.treeside #xplBtn,body.treeside #xplBtn+.tsep{display:none}
 .xscope[hidden]{display:none}
 .xscope>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .xscope .lnk{flex:0 0 auto;margin-left:auto}
+/* Related: what belongs to the document in front, under the tree (FRAME_SPEC 8) */
+.xrel{flex:0 0 auto;max-height:calc(100% - 170px);min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--rule);background:var(--panel)}
+.xrel[hidden],.xrel-split[hidden]{display:none}
+.xrel-split{flex:0 0 5px;margin:-3px 0 -2px;cursor:ns-resize;position:relative;z-index:2;touch-action:none}
+.xrel-split:hover,.xrel-split:focus-visible{background:color-mix(in srgb,var(--accent) 40%,transparent);outline:none}
+.xrel-h{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 28px;height:28px;padding:0 var(--sp-4) 0 var(--sp-2);border:0;background:var(--chrome);color:var(--ink);font:var(--fs-tab)/1 var(--sans);text-align:left;cursor:pointer;min-width:0}
+.xrel-h b{font-weight:600;flex:0 0 auto}
+.xrel-h span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;line-height:1.3}
+.xrel-h .ic{color:var(--muted);flex:0 0 auto}
+.xrel-h:hover{background:var(--panel-3)}
+.xrel-h:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--focus)}
+.xrel-l{flex:1 1 auto;min-height:0;overflow:auto;padding:0 0 var(--sp-3)}
+.xgh{margin:0;padding:var(--sp-3) var(--sp-5) var(--sp-1);font:600 var(--fs-tab)/1.3 var(--sans);color:var(--ink)}
+.rnw{margin-top:var(--sp-4)}
+.rnw[hidden]{display:none}
+.rnw ul{list-style:none;margin:var(--sp-2) 0 0;padding:0;font-size:var(--fs-tab);display:grid;gap:var(--sp-1)}
+.rnw li{display:flex;gap:var(--sp-3);min-width:0}
+.rnw li>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.rnw li>span{color:var(--muted)}
+.rnw li>b{font-weight:600}
+.rnw li>b::before{content:"→";margin-right:var(--sp-3);color:var(--muted);font-weight:400}
+.xgm{margin:0;padding:var(--sp-1) var(--sp-5);font-size:var(--fs-tab);color:var(--muted)}
+button.xr{width:calc(100% - var(--sp-2)*2);border:0;background:transparent;font-family:var(--sans);line-height:inherit;text-align:left;padding:0 var(--sp-4);cursor:pointer}
+.xrel.relkeys .xr:focus,.xrel.relkeys .xrel-h:focus{box-shadow:inset 0 0 0 2px var(--focus)}
+button.xr .xnote{max-width:55%;overflow:hidden;text-overflow:ellipsis}
 .xempty{color:var(--muted);padding:var(--sp-4) var(--sp-5);margin:0;font-size:var(--fs-body)}
 .titlebar{display:flex;align-items:center;gap:var(--sp-2);height:40px;padding:0 var(--sp-4) 0 var(--sp-5);background:var(--chrome);border-bottom:1px solid var(--rule);min-width:0}
 .brand{display:flex;align-items:center;gap:var(--sp-4);font:600 var(--fs-head)/1 var(--serif);font-style:italic;letter-spacing:-.01em;margin-right:var(--sp-5);white-space:nowrap;user-select:none}
@@ -2977,6 +3002,7 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.2 1.2 0 0 1 0 1.7l-6.5 6.5a1.2 1.2 0 0 1-1.7 0z"/><circle cx="8" cy="8" r="1.4"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
   <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19"/><path d="M16 3l3 3-3 3"/><path d="M20 13v1.5A3.5 3.5 0 0 1 16.5 18H5"/><path d="M8 21l-3-3 3-3"/></symbol>
+  <symbol id="i-fitline" viewBox="0 0 24 24"><path d="M3 19c5.5 0 5-13 9-13s3.500 13 9 13"/><circle cx="6" cy="15.5" r="1.300"/><circle cx="12" cy="9" r="1.300"/><circle cx="18" cy="15" r="1.300"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.3 1.3"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.3-1.3"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
 </svg>
@@ -3058,6 +3084,8 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
     <input type="search" class="xpl-q" id="xplQ" placeholder="Filter by name" aria-label="Filter the project by name" autocomplete="off" spellcheck="false">
     <div class="xscope" id="xplScope" aria-live="polite" hidden><span></span><button type="button" class="lnk" id="xplWhole"></button></div>
     <div class="xpl-tree" id="xplTree" role="tree" aria-label="The project"></div>
+    <div class="xrel-split" id="xRelSplit" role="separator" aria-orientation="horizontal" aria-label="Height of Related" tabindex="0" hidden></div>
+    <section class="xrel" id="xRel" aria-label="Related" hidden></section>
   </aside>
   <div class="xpl-split" id="xplSplit" role="separator" aria-orientation="vertical" aria-label="Width of the Project Explorer" tabindex="0"></div>
   <main class="desk" id="desk" aria-label="Windows">
@@ -31115,7 +31143,7 @@ function surfToMatrix(id,kind){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly)
   const ms=sv.mat?matOf(sv.mat):null; if(sv.mat&&!ms){ toast("Its matrix has been deleted."); return; }
   const base=ms?matNew({nx:ms.nx,ny:ms.ny,x:clone(ms.x),y:clone(ms.y),v:null}):matNew({nx:101,ny:101,x:{a:sv.ext[0],b:sv.ext[1]},y:{a:sv.ext[2],b:sv.ext[3]},v:null});
   if(base.fail){ toast(base.fail); return; }
-  const src=kind==="res"?`${ms.name} - (${fx})`:fx, nm=sv.names||[], un=sv.units||[], extra={};
+  const src=kind==="res"?`${ms.name} - (${fx})`:fx, nm=sv.names||[], un=sv.units||[], extra={of:["ws:"+a.out.sheet]};
   [["xname",nm[0]],["xunit",un[0]],["yname",nm[1]],["yunit",un[1]],["zname",kind==="res"?"Residual":"Fitted "+(nm[2]||"z")],["zunit",un[2]]].forEach(([k,v])=>{ if(v) extra[k]=v; });
   const s=matSheetNew(base,matFreeName(kind==="res"?"Resid":"Fit"),extra), r=matFxParse(src,s.id,p); if(r.err){ toast(r.err); return; }
   s.fx={src,refs:r.refs}; const e=matFxEval(s,p); if(e.err) s.fx.err=e.err; else s.z=e.z; MATZ_OK.add(s.z);
@@ -32198,12 +32226,11 @@ function newSheet(o){ o=o||{}; const p=P(); if(!p||S.readOnly) return null;
   showSheet(id); return id; }
 // A name refused in a rename dialog says why under its field, rather than only greying Rename (S.6's bug bash).
 function nameRefused(id,t,taken,what){ const why=!t?"A name, please.":taken?`Another ${what} is called ${t}: names are one each in the project.`:""; const h=document.getElementById(id); if(h) h.textContent=why; return !why; }
-function renameSheet(sid){ const p=P(), s=sheetList().find(q=>q.id===sid); if(!p||!s||S.readOnly) return;
-  formDlg({title:"Rename the sheet",html:`<div class="grid2"><label for="fdSn">Name</label><input id="fdSn" type="text" maxlength="40" value="${esc(s.name)}"></div><p class="lab" id="fdSnWhy" aria-live="polite"></p>`,ok:"Rename",focus:"#fdSn",
-    valid:v=>{ const t=v.fdSn.trim(); return nameRefused("fdSnWhy",t,sheetList().some(q=>q.id!==sid&&q.name===t),"sheet"); }}).then(r=>{
+function renameSheet(sid){ const p=P(), s=sheetList().find(q=>q.id===sid); if(!p||!s||S.readOnly) return; const list=inRender(()=>relNamed(["ws:"+sid],s.name,"ws:"+sid));
+  formDlg({title:"Rename the sheet",html:`<div class="grid2"><label for="fdSn">Name</label><input id="fdSn" type="text" maxlength="40" value="${esc(s.name)}"></div><p class="lab" id="fdSnWhy" aria-live="polite"></p>${relWithHtml(list)}`,ok:"Rename",focus:"#fdSn",
+    valid:v=>{ const t=v.fdSn.trim(); relWithShow(list,t); return nameRefused("fdSnWhy",t,sheetList().some(q=>q.id!==sid&&q.name===t),"sheet"); }}).then(r=>{
     const q=P(); if(!r||!q) return; const v=r.fdSn.trim().slice(0,40); if(!v||v===s.name||sheetList(q).some(x=>x.id!==sid&&x.name===v)) return;
-    pushUndo("renaming the sheet"); stampSheets(q);
-    save({sheets:sheetList(q).map(x=>x.id===sid?Object.assign({},x,{name:v}):x),cols:q.cols},`renamed the sheet ${s.name} to ${v}`); renderWs(); renderXpl(); });
+    relRenameSave({t:"ws",id:sid,name:s.name,to:v,what:"sheet",list,with:r.fdWith}); syncSheetWins(); renderWs(); renderXpl(); });
 }
 function moveSheet(sid,dir){ const p=P(), ss=sheetList(p).slice(), i=ss.findIndex(s=>s.id===sid); if(!p||S.readOnly||i<0) return;
   // Within its workbook: past the next tab of that workbook.
@@ -32260,7 +32287,7 @@ function sheetMenuItems(sid){ const ro=S.readOnly||!P(), ss=bookSheets(bookOf(si
   return (a?anaMenuItems(a):[]).concat([{group:sheetName(sid),plain:true},
     {label:"Show it",enabled:sid!==curSheet(),run:()=>showSheet(sid)},
     ...bookMoveItems(sid),
-    {label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameSheet(sid)},labMenu(["ws:"+sid]),
+    {label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameSheet(sid)},labMenu(["ws:"+sid]),relMenu(["ws:"+sid]),
     {label:"Move left",enabled:!ro&&i>0,run:()=>moveSheet(sid,-1)},{label:"Move right",enabled:!ro&&i<ss.length-1,run:()=>moveSheet(sid,1)},
     "-",{label:"A new sheet",enabled:!ro,run:()=>newSheet({book:bookOf(sid)})},
     "-",{label:"Delete the sheet…",danger:true,enabled:!ro&&sheetList().length>1,title:sheetList().length>1?"Its columns go with it; Undo brings them back":"A project keeps one sheet",run:()=>deleteSheet(sid)}]); }
@@ -32317,7 +32344,7 @@ function matClean(p){ if(p.mats==null) return; if(!Array.isArray(p.mats)){ delet
       let nm=str(s.name).trim(); if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(nm)||names.has(nm.toLowerCase())){ let k=1; while(names.has(("M"+k).toLowerCase())) k++; nm="M"+k; } names.add(nm.toLowerCase());
       const o={id:s.id,name:nm,nx:s.nx,ny:s.ny,x:ax(s.x,s.nx),y:ax(s.y,s.ny),z};
       ["xname","xunit","yname","yunit","zname","zunit"].forEach(k=>{ if(typeof s[k]==="string"&&s[k]) o[k]=str(s[k]); });
-      if(typeof s.ana==="string"&&s.ana) o.ana=s.ana; if(typeof s.pw==="number"&&Number.isFinite(s.pw)&&s.pw>=0) o.pw=s.pw;   /* the laser's power it was taken at, in mW (OBJECTIVE_SPEC O.6) */
+      if(typeof s.ana==="string"&&s.ana) o.ana=s.ana; Object.assign(o,ofClean(s.of)); if(typeof s.pw==="number"&&Number.isFinite(s.pw)&&s.pw>=0) o.pw=s.pw;   /* the laser's power it was taken at, in mW (OBJECTIVE_SPEC O.6) */
       { const q=objClean(s.obj); if(q) o.obj=q; }   /* its own objective, when its book holds two (OBJECTIVE_SPEC O.7) */
       if(s.disp&&typeof s.disp==="object"){ const d=dispClean(s.disp); if(d) o.disp=d; }   /* how it is shown (IMAGE_SPEC I.3) */
       if(s.thr&&typeof s.thr==="object"){ const t=thrClean(s.thr); if(t) o.thr=t; }   /* its threshold (I.6) */
@@ -32427,6 +32454,8 @@ function matPut(sid,fn,o){ const p=P(); if(!p||S.readOnly) return false; const s
   pushUndo(o.undo); save(o.ana?{mats,ana:o.ana(anaList(p))}:{mats},o.log); return true; }
 function matSaveNew(books,o){ const p=P(); if(!p||S.readOnly) return; pushUndo(o.undo); save({mats:matBooks(p).concat(books)},o.log); }
 /* ---- Making matrices ---- */
+// What a copy was made of (FRAME_SPEC 8.5): a sheet copied out of a scan, a duplicate, a matrix made from columns. Keys of documents, on the copy; one since deleted is passed over.
+const ofMx=(...ids)=>[...new Set(ids.filter(Boolean))].map(i=>"mxs:"+i), ofClean=of=>{ const L=Array.isArray(of)?[...new Set(of.filter(k=>typeof k==="string"&&/^(ws|t|g|mxs):/.test(k)&&k.length<80))].slice(0,200):[]; return L.length?{of:L}:{}; };
 function matSheetNew(m,name,extra){ const s=Object.assign({id:matIdNew(),name,nx:m.nx,ny:m.ny,x:m.x,y:m.y,z:m.z},extra||{}); MATZ_OK.add(s.z); return s; }
 function matBookNew(sheet,name){ return {id:"b"+matIdNew(),name:name||matFreeBook(),sheets:[sheet]}; }
 // Data › Matrix › New matrix…: its size, X and Y from first to last, a value or a formula, its names.
@@ -32474,7 +32503,7 @@ async function matFromColsDlg(){ const p=P(); if(!p||S.readOnly) return; const m
   $("#mcH").addEventListener("change",sh); $("#mcNm").addEventListener("input",sh); sh();
   const q=await pr; if(!q) return; const r=matFromCols(block,q.mcH); if(r.fail){ toast(r.fail); return; }
   const c1=cols[r.xy?1:0]&&cols[r.xy?1:0].c, c0=cols[0].c, extra={}; if(c1&&c1.unit) extra.zunit=c1.unit; if(r.xy&&c0.name) extra.yname=c0.name; if(r.xy&&c0.unit) extra.yunit=c0.unit;
-  const s=matSheetNew(r,q.mcNm.trim(),extra); s.raw=matRecord(s,`read from ${what}${text?`; ${text} text cell${text===1?"":"s"} left empty`:""}`);
+  extra.of=["ws:"+curSheet()]; const s=matSheetNew(r,q.mcNm.trim(),extra); s.raw=matRecord(s,`read from ${what}${text?`; ${text} text cell${text===1?"":"s"} left empty`:""}`);
   const b=matBookNew(s); matSaveNew([b],{undo:"making a matrix from columns",log:`made the matrix ${s.name} from ${what}`});
   matOpen(b.id,s.id); if(text) toast(`${text} cell${text===1?" holds":"s hold"} text, left empty in ${s.name}.`); }
 // Data › Matrix › From picture…: a PNG or JPEG, its grey values or one channel, 0 to 255.
@@ -32623,7 +32652,7 @@ function matToSheet(sid,how){ const p=P(), s=matOf(sid); if(!p||!s||S.readOnly) 
   const sid2=newSheetId(), nm=sheetNameFor(s.name), comm=`from the matrix ${s.name}`, mk=(role,name,unit,data)=>Object.assign(makeCol(role,name,unit,data),{sheet:sid2,comm});
   const made=how==="block"?[mk("x",s.yname||"Y",s.yunit||"",r.cols[0])].concat(r.cols.slice(1).map((d,k)=>Object.assign(mk("y",`${s.zname||s.name} at ${s.xname||"X"} = ${fmt(r.xs[k],6)}`,s.zunit||"",d),{pipe:[],mask:[]})))
     :[mk("x",s.xname||"X",s.xunit||"",r.cols[0]),mk("ignore",s.yname||"Y",s.yunit||"",r.cols[1]),Object.assign(mk("y",s.zname||s.name,s.zunit||"",r.cols[2]),{pipe:[],mask:[]})];
-  p.cols=p.cols.concat(made); p.sheets=sheetList(p).concat([{id:sid2,name:nm}]);
+  p.cols=p.cols.concat(made); p.sheets=sheetList(p).concat([{id:sid2,name:nm,of:ofMx(s.id)}]);
   const raw=recordRaw(`added the sheet ${nm}, the values of the matrix ${s.name}`);
   save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`put the matrix ${s.name} on the sheet ${nm} as ${how==="block"?"a block":"X, Y and Z columns"}`);
   showSheet(sid2); focusWin(wsWinOf(sid2)); toast(`${s.name} is on the sheet ${nm}.`,{action:"Undo",run:undo}); }
@@ -32638,13 +32667,13 @@ async function matDeleteSheet(sid){ const b=matBookOf(sid), s=matOf(sid); if(!b|
   const one=b.sheets.length===1, mats=one?matBooks().filter(q=>q.id!==b.id):matBooks().map(q=>q.id===b.id?Object.assign({},q,{sheets:q.sheets.filter(t=>t.id!==sid)}):q);
   pushUndo("deleting a matrix"); save({mats:matRecalc(mats,[sid],P()),graphs:(P().graphs||[]).filter(g=>!(g.plot&&g.plot.mat===sid))},`deleted the matrix ${s.name}${one?` and its book ${b.name}`:""}`);
   toast(`${s.name} is deleted.`,{action:"Undo",run:undo}); }
-async function matRenameBook(bid){ const b=matBooks().find(q=>q.id===bid); if(!b) return;
-  const q=await formDlg({title:"Rename the matrix book",html:`<div class="grid2"><label for="mbNm">Name</label><input id="mbNm" type="text" value="${esc(b.name)}"></div>`,ok:"Rename",valid:q=>!!q.mbNm.trim()&&!matBooks().some(o=>o.id!==bid&&o.name===q.mbNm.trim())});
-  if(!q||q.mbNm.trim()===b.name) return; pushUndo("renaming a matrix book"); save({mats:matBooks().map(o=>o.id===bid?Object.assign({},o,{name:q.mbNm.trim()}):o)},`renamed the matrix book ${b.name} to ${q.mbNm.trim()}`); }
-async function matRenameSheet(sid){ const s=matOf(sid); if(!s) return;
-  const q=await formDlg({title:`Rename ${s.name}`,html:`<div class="grid2"><label for="mrNm">Name</label><input id="mrNm" type="text" value="${esc(s.name)}"></div><p class="note">Formulas that read it follow the new name.</p>`,ok:"Rename",valid:q=>!matNameWhy(q.mrNm,sid)});
+async function matRenameBook(bid){ const b=matBooks().find(q=>q.id===bid); if(!b) return; const list=inRender(()=>relNamed([...new Set(b.sheets.map(s=>relMat(s.id)))],b.name,"mx:"+bid));
+  const q=await formDlg({title:"Rename the matrix book",html:`<div class="grid2"><label for="mbNm">Name</label><input id="mbNm" type="text" value="${esc(b.name)}"></div>${relWithHtml(list)}`,ok:"Rename",valid:q=>relWithShow(list,q.mbNm)&&!!q.mbNm.trim()&&!matBooks().some(o=>o.id!==bid&&o.name===q.mbNm.trim())});
+  if(!q||q.mbNm.trim()===b.name) return; relRenameSave({t:"mx",id:bid,name:b.name,to:q.mbNm.trim(),what:"matrix book",list,with:q.fdWith}); }
+async function matRenameSheet(sid){ const s=matOf(sid); if(!s) return; const list=inRender(()=>relNamed([relMat(sid)],s.name,"mxs:"+sid));
+  const q=await formDlg({title:`Rename ${s.name}`,html:`<div class="grid2"><label for="mrNm">Name</label><input id="mrNm" type="text" value="${esc(s.name)}"></div><p class="note">Formulas that read it follow the new name.</p>${relWithHtml(list)}`,ok:"Rename",valid:q=>relWithShow(list,q.mrNm)&&!matNameWhy(q.mrNm,sid)});
   if(!q||q.mrNm.trim()===s.name) return; const nm=q.mrNm.trim();
-  matPut(sid,o=>Object.assign({},o,{name:nm}),{post:m=>matRenamed(m,sid,nm),undo:"renaming a matrix",log:`renamed the matrix ${s.name} to ${nm}`}); }
+  relRenameSave({t:"mxs",id:sid,name:s.name,to:nm,what:"matrix",list,with:q.fdWith}); }
 async function matDeleteBook(bid,o){ o=o||{}; const b=matBooks().find(q=>q.id===bid); if(!b||S.readOnly) return; const ids=new Set(b.sheets.map(s=>s.id));
   if(!o.quiet&&!await confirmDlg(`Delete ${b.name}?`,`Its ${b.sheets.length===1?"matrix goes":b.sheets.length+" matrices go"}, with the graphs drawing ${b.sheets.length===1?"it":"them"}. Undo brings ${b.sheets.length===1?"it":"them"} back.`,"Delete")) return;
   pushUndo("deleting a matrix book"); save({mats:matRecalc(matBooks().filter(q=>q.id!==bid),[...ids],P()),graphs:(P().graphs||[]).filter(g=>!(g.plot&&ids.has(g.plot.mat)))},`deleted the matrix book ${b.name}`);
@@ -33002,7 +33031,7 @@ function matImagesToStack(ids,o){ if(S.readOnly) return; const ss=ids.map(id=>ma
   const [W,H]=itsSize(ss,o.how), differ=ss.some(s=>s.nx!==W||s.ny!==H), name=o.name||"Stack";
   const moved=new Set(), scale=o.how==="small"||o.how==="large", interp=o.bicubic?"bicubic":"bilinear", ob=s=>s.obj||(matBookOf(s.id)||{}).obj||null, ob0=ob(ss[0]), one=ss.every(s=>jsonEq(ob(s),ob0)), obj=s=>!one&&ob(s)?{obj:ob(s)}:{}, sheets=ss.map(s=>{ if(!differ&&!o.keep&&!s.ana){ moved.add(s.id); const t=Object.assign({},s); delete t.obj; return Object.assign(t,obj(s)); }   /* each keeps its objective, the book's when it is one for all */
     const m=scale?(s.nx===W&&s.ny===H?{nx:W,ny:H,x:s.x,y:s.y,z:s.z.slice()}:matScaled(s,W,H,interp)):matOnto(s,W,H,o.how,o.empty), extra=obj(s); ["xname","xunit","yname","yunit","zname","zunit","disp","meta","pw"].forEach(k=>{ if(s[k]!=null) extra[k]=JSON.parse(JSON.stringify(s[k])); });
-    const t=matSheetNew(m,matFreeName(s.name+"_"),extra); t.raw=matRecord(t,`copied from ${s.name} into the stack ${name}${s.nx!==W||s.ny!==H?(scale?`, scaled to ${H} × ${W} cells (${interp}, as ImageJ's Images to Stack)`:`, onto ${H} × ${W} cells ${o.how==="center"?"centred":"at the top left"}, the new cells ${o.empty?"empty":"0"}`):""}`); return t; });
+    extra.of=ofMx(s.id); const t=matSheetNew(m,matFreeName(s.name+"_"),extra); t.raw=matRecord(t,`copied from ${s.name} into the stack ${name}${s.nx!==W||s.ny!==H?(scale?`, scaled to ${H} × ${W} cells (${interp}, as ImageJ's Images to Stack)`:`, onto ${H} × ${W} cells ${o.how==="center"?"centred":"at the top left"}, the new cells ${o.empty?"empty":"0"}`):""}`); return t; });
   const books=matBooks().map(b=>moved.size?Object.assign({},b,{sheets:b.sheets.filter(s=>!moved.has(s.id))}):b).filter(b=>b.sheets.length), rois=roisGather(ss), draw=drawGather(ss,sheets), nb=Object.assign(matBookNew(sheets[0],name),{sheets},one&&ob0?{obj:ob0}:{},rois.length?{rois}:{},draw.length?{draw}:{});
   pushUndo("making a stack"); save({mats:books.concat([nb])},`made the stack ${name} of ${ss.length} matrices (${andList(ss.map(s=>s.name))})${moved.size===ss.length?", moved into it":moved.size?`, ${moved.size} moved into it and the rest copied`:", copied"}${differ?(scale?` scaled to ${H} × ${W} cells`:` onto ${H} × ${W} cells`):""}`);
   matOpen(nb.id,sheets[0].id); toast(`The stack ${name}: ${ss.length} slices of ${H} × ${W}.`,{action:"Undo",run:undo}); }
@@ -33673,7 +33702,7 @@ function scanLinePlot(o,which){ const p=P(), s=o.s; if(!p||S.readOnly||o.tool!==
   const sid=newSheetId(), name=sheetNameFor(`${s.name} ${many?"lines":"line"}`), cols=[], mk=(role,nm,un,data,q)=>{ const c=Object.assign(makeCol(role,nm,un,data),{sheet:sid},q||{}); if(role==="y"){ c.pipe=[]; c.mask=[]; } cols.push(c); return c; };
   Q.forEach(q=>{ const V=Array.from(q.cut.v,v=>v!=null&&Number.isFinite(+v)?+v:null); mk("x",q.along[0],q.along[1],Array.from(q.cut.u)); q.id=mk("y",`Line at ${q.at}`,zu,V,{comm:`copied ${when} from ${matName(s.id)}; does not follow the scan`}).id;
     if(N.noise!=="scatter"){ mk("e","Error",zu,V.map(v=>v==null?null:spotSigma(v,N)),{of:q.id,comm:`shot noise${N.t?`, ${fmt(N.t,3)} s a cell`:""}`}); q.e=true; } });
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const what=`the line${many?"s":""} at ${Q.map(q=>q.at).join(" and ")} of ${matName(s.id)}`, raw=recordRaw(`added the sheet ${name}, ${what}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${what} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(s.id)}]); const what=`the line${many?"s":""} at ${Q.map(q=>q.at).join(" and ")} of ${matName(s.id)}`, raw=recordRaw(`added the sheet ${name}, ${what}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${what} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const G=Q.map(q=>{ const n=q.cut.u.length, gid=stGraph([colById(q.id)],{series:{[q.id]:Object.assign({type:n>120?"line":"linesym"},q.e&&n>120?{eb:"band"}:{})}}); stAxes(gid,{x:{title:q.along[2]},y:{title:mxAxTitle(s,"z")}}); return gid; }); if(many&&G[0]) activateGraph(G[0]);
   toast(`The line${many?"s are":" is"} on the sheet ${name} and plotted: a copy that does not follow the scan.`,{action:"Undo",run:undo}); }
 // A right-click on a small graph of a panel (the X–Y lines', the objective test's): the panel's own Plot it and Copy, where the graph is.
@@ -33973,7 +34002,7 @@ function emPlot(id){ const p=P(), st=mxSt(mxBid(id)), s=matOf(st.sid); if(!p||!s
   emCols(s).forEach(([nm,un,k])=>mk("ignore",nm,un,rows.map(q=>nn(q[k]))));
   const T={}; A.rows.forEach((r,i)=>{ T[i]=r.l+(r.k==="as"?" (a ratio, no unit)":""); }); TXT_OK.add(mk("ignore","FWHM of those counted","",A.rows.map(()=>null),{txt:T,fmt:"text",comm:`${A.n} of ${n} emitters`}).txt); emStatCols(u).forEach(([nm,un,k])=>{ if(k==="t"&&!A.rows.some(r=>r.t)) return; mk("ignore",nm,un,A.rows.map(r=>nn(r[k])),k==="t"?{comm:`${objOf(s.id).src==="basic"?"assumed: ":""}${objText(objOf(s.id).v)}`}:null); });
   const th=emTheory(s); if(th){ const z=emDeep(s), L=z?[["Theory, across",z==="x"?th.y:th.x],["Theory, along z",z==="x"?th.x:th.y]]:[["Theory",th.x]]; mk("x","Emitter","",[0.5,n+0.5],{comm:"the theory's line"}); L.forEach(([nm,v],j)=>{ const c=mk("y",nm,u,[v,v],{comm:`${objOf(s.id).src==="basic"?"assumed: ":""}${objText(objOf(s.id).v)}`}); ys.push(c.id); series[c.id]={type:"line",color:"#444444",dash:j?"dot":"dash"}; }); }
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const raw=recordRaw(`added the sheet ${name}, the ${n} emitters of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the ${n} emitters of ${matName(s.id)}, ${A.n} counted, to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(s.id)}]); const raw=recordRaw(`added the sheet ${name}, the ${n} emitters of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the ${n} emitters of ${matName(s.id)}, ${A.n} counted, to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const gid=stGraph(ys.map(k=>colById(k)),{series}); stAxes(gid,{x:{title:"Emitter, from the brightest"},y:{title:`FWHM${u?` (${u})`:""}`}});
   toast(`Widths of ${n} emitters plotted, on the sheet ${name}`,{action:"Undo",run:undo}); }
 function emCopy(id){ const st=mxSt(mxBid(id)), s=matOf(st.sid), E=s&&emRun(id), rows=E&&!E.old&&E.r.rows; if(!rows||!rows.length) return; const u=(n,un)=>un?`${n} (${un})`:n, v=x=>typeof x==="number"&&Number.isFinite(x)?x:"", A=emAvg(st,s,rows), C=emCols(s), xu=s.xunit||"", xn=obAxis(s,"x"), yn=obAxis(s,"y"), out=[`${matName(s.id)}: ${rows.length} emitters, ${A.n} counted, ${emHow(st,s)}`,"",["FWHM of those counted"].concat(emStatCols(xu).map(c=>u(c[0],c[1]))).join("\t")];
@@ -34067,7 +34096,7 @@ function cmPlot(id){ const p=P(), st=mxSt(mxBid(id)); if(!p||S.readOnly) return;
   num("A − B",r=>r.how==="diff"?r.est:null); num("SE of A − B",r=>r.how==="diff"?r.se:null); num("A ÷ B",r=>r.k==="as"?null:r.how==="diff"?r.a.mean/r.b.mean:r.est); num("95 % interval, from",r=>r.lo,"of A − B for a width, of A ÷ B for a height"); num("95 % interval, to",r=>r.hi,"of A − B for a width, of A ÷ B for a height; empty: no upper end"); num("p, t test",r=>r.p,"of no difference"); num("p, ranks",r=>r.pr,R.same?"of no difference, Wilcoxon's signed ranks":"of no difference, Mann–Whitney"); words("By",R.T.map(cmBy));
   if(R.M.pairs.length){ const M=R.M, P2=M.pairs, c2=(nm,un,f,comm)=>mk("ignore",nm,un,P2.map(([i,j])=>nn(f(R.A[i],R.B[j],i,j))),comm?{comm}:null); c2("Emitter in A","",(a,b,i)=>i+1,`the emitters in both scans, numbered from the brightest; in A they lie ${fmt(M.dx,4)}, ${fmt(M.dy,4)}${u?" "+u:""} from where they are in B${M.scale!=null?`, the distances between them ${fmtPM(M.scale,M.sscale)} times B's`:""}`); c2("Emitter in B","",(a,b,i,j)=>j+1); words("Counted in both",P2.map(([i,j])=>R.onA[i]&&R.onB[j]?"yes":"no"));
     [["wx",`FWHM along ${ax("x")}`,u],["wy",`FWHM along ${ax("y")}`,u]].concat(R.sameZ?[["A","Height",s.zunit||""]]:[]).forEach(([k,nm,un])=>{ c2(`In A: ${nm}`,un,a=>a[k]); c2(`In A: SE of ${nm}`,un,a=>a["s"+k]); c2(`In B: ${nm}`,un,(a,b)=>b[k]); c2(`In B: SE of ${nm}`,un,(a,b)=>b["s"+k]); }); }
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const raw=recordRaw(`added the sheet ${name}, ${nA} and ${nB} compared`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the comparison of ${nA} (A, ${R.pa.length} emitters) and ${nB} (B, ${R.pb.length}) to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(s.id,t.id)}]); const raw=recordRaw(`added the sheet ${name}, ${nA} and ${nB} compared`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the comparison of ${nA} (A, ${R.pa.length} emitters) and ${nB} (B, ${R.pb.length}) to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const gid=stGraph(ys.map(k=>colById(k)),{series}); stAxes(gid,{x:{title:`A: ${nA}, B: ${nB}`,cats,min:0.3,max:5.7},y:{title:`FWHM${u?` (${u})`:""}`}},{legend:"off"});
   toast(`The comparison is on the sheet ${name}, the widths plotted: a copy that does not follow the scans.`,{action:"Undo",run:undo}); }
 function cmCopy(id){ const R=cmRun(id); if(!R.t||R.busy||R.fail||!R.T||!R.T.length) return; const s=R.s, t=R.t, th=cmTheory(R), u=s.xunit||"", v=x=>typeof x==="number"&&Number.isFinite(x)?x:"", tk=r=>r.k==="wx"?"x":r.k==="wy"?"y":null;
@@ -34186,7 +34215,7 @@ function pwOut(id,copy){ const p=P(), st=mxSt(mxBid(id)), s=matOf(st.sid), Q=s&&
   mk("x","Laser power",u,ord.map(j=>Ps[j]),{comm:"typed beside each scan"}); shown.forEach((m,n)=>{ const y=mk("y",`Emitter ${m.i+1}`,zu,ord.map(j=>m.H[j]?nn(m.H[j].A):null),{comm:n?"":`copied ${when} from ${matName(s.id)} and ${R.ids.length-1} other scans: ${how}; does not follow the scans`}); mk("e","Error",zu,ord.map(j=>m.H[j]?nn(m.H[j].sA):null),{of:y.id}); ys.push(y.id); series[y.id]={type:"scatter",color:COL_TINTS_LIGHT[n%8]}; }); mk("ignore","Background",zu,lev,{comm:"the mean level about the emitters"}); text("Scan",ord.map(j=>cmNm(matOf(R.ids[j]))));
   mk("ignore","Emitter","",em.map(m=>m.i+1),{comm:`numbered from the brightest in ${matName(s.id)}`}); cols1.forEach(([n,k,f])=>mk("ignore",n,k,em.map(m=>nn(f(m))))); const L=T.filter(q=>q.S.n); text("Over the emitters",L.map(q=>q.nm+(q.u?` (${q.u})`:"")).concat(bg?[`Background per ${u}${zu?` (${zu})`:""}`,`Background at no power${zu?` (${zu})`:""}`]:[])); mk("ignore","Mean","",L.map(q=>q.S.mean).concat(bg?[bg.b,bg.d]:[])); mk("ignore","SE of mean","",L.map(q=>nn(q.S.se)).concat(bg?[nn(bg.sb),nn(bg.sd)]:[])); mk("ignore","SD","",L.map(q=>nn(q.S.sd)));
   const pm=Math.max(...Ps), X=Array.from({length:81},(_,j)=>pm*1.04*j/80); mk("x","Laser power",u,X,{comm:"the curves"}); shown.forEach((m,n)=>{ const y=mk("y",`Emitter ${m.i+1}, curve`,zu,X.map(v=>satAt(m.fit,v*c)),{comm:n?"":"a·P ÷ (1 + P ÷ Psat)"}); ys.push(y.id); series[y.id]={type:"line",color:COL_TINTS_LIGHT[n%8],leg:false,lw:1.2}; });
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const raw=recordRaw(`added the sheet ${name}, ${em.length} emitters of ${matName(s.id)} against the laser power`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${em.length} emitters of ${matName(s.id)} against the laser power to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(...R.ids)}]); const raw=recordRaw(`added the sheet ${name}, ${em.length} emitters of ${matName(s.id)} against the laser power`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${em.length} emitters of ${matName(s.id)} against the laser power to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const gid=stGraph(ys.map(k=>colById(k)),{series}); stAxes(gid,{x:{title:`Laser power (${u})`,min:0},y:{title:`Counts above the background${zu?` (${zu})`:""}`,min:0}}); toast(`${em.length} emitter${em.length===1?"":"s"} plotted against power, on the sheet ${name}`,{action:"Undo",run:undo}); }
 /* ---- Across the field (OBJECTIVE_SPEC O.6, the user's word of 25.12): the drawing of Every emitter that shows one quantity of the emitters counted at their places
    (st.emvw "f", the quantity st.fdq), each in the colour of its value over the trend fitted to them (fieldFit), with the change along each axis and from the middle to
@@ -34236,7 +34265,7 @@ function fdOut(id,copy){ const p=P(), st=mxSt(mxBid(id)), s=matOf(st.sid), E=s&&
   mk("ignore","Trend",un,on.map(q=>nn(fit(q)))); mk("ignore","Above the trend",un,on.map(q=>F.fail?null:q.v-fit(q))); mk("ignore","Emitter","",on.map(q=>q.no),{comm:"its number in its scan, from the brightest"}); if(many) text("Scan",on.map(nm));
   if(T.length){ text("Change across the field",T.map(q=>q[1]).concat(A?[A.top?"Highest at, along "+xn:"Lowest at, along "+xn].concat(A.y!=null?[(A.top?"Highest at, along ":"Lowest at, along ")+yn]:[],[A.top?"Highest":"Lowest"]):[]),{comm:fdSay(s,R)}); const pl=A?[[A.x,A.sx]].concat(A.y!=null?[[A.y,A.sy]]:[],[[A.v,A.sv]]):[]; mk("ignore","Trend's",un,T.map(q=>q[2]?q[2].d:null).concat(pl.map(q=>q[0])),{comm:A?`the places in ${u||"the scan's own unit"}`:""}); mk("ignore","SE of the trend's",un,T.map(q=>q[2]?nn(q[2].e):null).concat(pl.map(q=>nn(q[1])))); mk("ignore","Of the mean","%",T.map(q=>q[2]&&F.mean?100*q[2].d/Math.abs(F.mean):null)); mk("ignore","p","",T.map(q=>q[2]?nn(q[2].p):null)); }
   if(R.z&&!F.fail){ const X=Array.from({length:61},(_,i)=>F.xm+F.R*(i/30-1)); mk("x",xn,u,X,{comm:"the trend's line"}); const y=mk("y","Trend",un,X.map(x=>fieldAt(F,x)),{comm:"fitted to the emitters: a slope"+(F.bowl?" and a bowl":"")}); series[y.id]={type:"line",color:"#444444"}; ys.push(y); }
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const raw=recordRaw(`added the sheet ${name}, ${R.q[1]} of ${on.length} emitters across the field of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${R.q[1]} of ${on.length} emitters across the field of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(s.id,...on.filter(q=>q.s).map(q=>q.s.id))}]); const raw=recordRaw(`added the sheet ${name}, ${R.q[1]} of ${on.length} emitters across the field of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${R.q[1]} of ${on.length} emitters across the field of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const gid=stGraph(ys.map(c=>colById(c.id)),{series}); stAxes(gid,{x:{title:`${xn}${u?` (${u})`:""}`},y:{title:R.z?`${R.q[1]}${un?` (${un})`:""}`:`${yn}${u?` (${u})`:""}`}}); toast(`${on.length} emitters plotted at their places, on the sheet ${name}`,{action:"Undo",run:undo}); }
 /* The averaged spot taken out: its profiles with their errors and the theory's on a sheet and a graph, its widths, and the spot itself as a matrix, to be drawn or
    measured as any other. A copy of what the scan was then. One undo step. L [{m, g (to the unit of the axes), s, tag}], one scan or the two compared. */
@@ -34245,8 +34274,8 @@ function emMeanPlot(L,name0){ const p=P(); if(!p||S.readOnly||!L.length) return;
   L.forEach(({m,g,s:sc,tag},j)=>["x","y"].forEach((k,i)=>{ const q=m[k], c=two?COL_TINTS_LIGHT[j?6:2]:COL_TINTS_LIGHT[i], nm=`Along ${obAxis(sc,k)}${tag?`, ${tag}`:""}`, dash=two&&i; mk("x","Distance",u,q.d.map(v=>v*g),{comm:`from the centre, ${nm.toLowerCase()}`}); const y=mk("y",nm,"",nn(q.v),{comm:`copied ${when} from ${cmNm(sc)}: ${m.n} emitter${m.n===1?"":"s"} laid on their centres and averaged, ${m.cells} cells, 1 at the top; does not follow the scan`}); ys.push(y.id); series[y.id]={type:"line",color:c,dash:dash?"dashdot":"solid",eb:"band"};
     if(q.e&&q.e.some(v=>v>0)) mk("e","Error","",nn(q.e),{of:y.id,comm:m.how==="noise"?"the noise alone":"by leaving out an emitter at a time"}); if(q.th&&(two||i===0||emDeep(sc))){ const t=mk("y",`Theory${two||emDeep(sc)?`, ${nm[0].toLowerCase()+nm.slice(1)}`:""}`,"",nn(q.th),{comm:cmObj(sc)}); ys.push(t.id); series[t.id]={type:"line",color:two||emDeep(sc)?c:"#444444",dash:"dash",lw:1}; } }));
   const W=L.flatMap(({m,g,s:sc,tag})=>["x","y"].flatMap(k=>[["50","a half"],["10","a tenth"]].map(([w,l])=>({l:`Along ${obAxis(sc,k)}, at ${l}${tag?`, ${tag}`:""}`,v:m[k]["w"+w],e:m[k]["e"+w],t:m[k]["t"+w],g})).concat({l:`Asymmetry along ${obAxis(sc,k)}${tag?`, ${tag}`:""} (no unit)`,v:m[k].as,e:m[k].eas,t:m[k].t50!=null?0:null,g:1})).concat(m.enc?["50","80"].map(q=>({l:`Radius that holds ${q} % of the light${tag?`, ${tag}`:""}`,v:m.enc["r"+q],e:m.enc["e"+q],t:m.enc["t"+q],g})):[])), sc=(v,g)=>typeof v==="number"&&Number.isFinite(v)?v*g:null; words("Full width",W.map(q=>q.l)); mk("ignore","Averaged",u,W.map(q=>sc(q.v,q.g))); mk("ignore","SE",u,W.map(q=>sc(q.e,q.g))); if(W.some(q=>q.t!=null)) mk("ignore","Theory",u,W.map(q=>sc(q.t,q.g)),{comm:L.map(q=>`${q.tag?q.tag+" ":""}${cmObj(q.s)}`).join("; ")});
-  let free=name0; for(let i=2;matBooks().some(b=>b.name===free);i++) free=`${name0} ${i}`; const taken=[]; const mats=L.map(({m,g,s:sc,tag})=>{ const t=matSheetNew({nx:m.m,ny:m.m,x:{a:-m.R*m.w[0]*g,b:m.R*m.w[0]*g},y:{a:-m.R*m.w[1]*g,b:m.R*m.w[1]*g},z:m.img.slice()},(()=>{ let n=matFreeName(`${sc.name}_spot`); while(taken.includes(n)) n+="b"; taken.push(n); return n; })(),Object.assign({xname:`Distance along ${obAxis(sc,"x")}`,yname:`Distance along ${obAxis(sc,"y")}`,zname:"Averaged spot"},u?{xunit:u,yunit:u}:{})); t.raw=matRecord(t,`the averaged spot of ${m.n} emitters of ${cmNm(sc)}`); return t; }), book=Object.assign(matBookNew(mats[0],free),{sheets:mats});
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); p.mats=matBooks().concat([book]); const raw=recordRaw(`added the sheet ${name}, the averaged spot of ${L.map(q=>cmNm(q.s)).join(" and ")}`); save(Object.assign({cols:p.cols,sheets:p.sheets,mats:p.mats},raw?{raw}:{}),`copied the averaged spot of ${L.map(q=>`${q.m.n} emitters of ${cmNm(q.s)}`).join(" and ")} to the sheet ${name} and the matrix book ${book.name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  let free=name0; for(let i=2;matBooks().some(b=>b.name===free);i++) free=`${name0} ${i}`; const taken=[]; const mats=L.map(({m,g,s:sc,tag})=>{ const t=matSheetNew({nx:m.m,ny:m.m,x:{a:-m.R*m.w[0]*g,b:m.R*m.w[0]*g},y:{a:-m.R*m.w[1]*g,b:m.R*m.w[1]*g},z:m.img.slice()},(()=>{ let n=matFreeName(`${sc.name}_spot`); while(taken.includes(n)) n+="b"; taken.push(n); return n; })(),Object.assign({xname:`Distance along ${obAxis(sc,"x")}`,yname:`Distance along ${obAxis(sc,"y")}`,zname:"Averaged spot",of:ofMx(sc.id)},u?{xunit:u,yunit:u}:{})); t.raw=matRecord(t,`the averaged spot of ${m.n} emitters of ${cmNm(sc)}`); return t; }), book=Object.assign(matBookNew(mats[0],free),{sheets:mats});
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(...L.map(q=>q.s.id))}]); p.mats=matBooks().concat([book]); const raw=recordRaw(`added the sheet ${name}, the averaged spot of ${L.map(q=>cmNm(q.s)).join(" and ")}`); save(Object.assign({cols:p.cols,sheets:p.sheets,mats:p.mats},raw?{raw}:{}),`copied the averaged spot of ${L.map(q=>`${q.m.n} emitters of ${cmNm(q.s)}`).join(" and ")} to the sheet ${name} and the matrix book ${book.name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const gid=stGraph(ys.map(k=>colById(k)),{series}); stAxes(gid,{x:{title:`Distance from the centre${u?` (${u})`:""}`},y:{title:"Averaged spot"}}); toast(`Averaged spot${two?"s":""} plotted, on the sheet ${name}`,{action:"Undo",run:undo}); }
 function emMeanTake(id){ const st=mxSt(mxBid(id)); if(obMd(st)==="two"){ const R=cmRun(id); if(!R.t||R.busy||R.fail) return null; const [a,b]=cmMeans(id,R); return a&&b&&!a.old&&!b.old&&!a.r.fail&&!b.r.fail?{L:[{m:a.r,g:1,s:R.s,tag:"A"},{m:b.r,g:R.f,s:R.t,tag:"B"}],name:`${R.s.name} and ${R.t.name} spots`}:null; } const s=matOf(st.sid), Q=st.mnA; return s&&Q&&Q.sid===s.id&&!st.mnAJob&&!Q.r.fail?{L:[{m:Q.r,g:1,s,tag:""}],name:`${s.name} spot`}:null; }
 function emMeanOut(id,copy){ const T=emMeanTake(id); if(!T){ toast("The averaged spot is still being worked out."); return; } if(!copy){ emMeanPlot(T.L,T.name); return; } const s=T.L[0].s, u=s.xunit||"", v=x=>typeof x==="number"&&Number.isFinite(x)?x:"", out=[]; T.L.forEach(({m,g,s:sc,tag})=>{ out.push(`${tag?tag+": ":""}${cmNm(sc)}, ${m.n} emitters averaged, ${m.cells} cells; theory ${cmObj(sc)}`,["Full width"+(u?` (${u})`:""),"Averaged","SE","Theory"].join("\t")); ["x","y"].forEach(k=>[["50","a half"],["10","a tenth"]].forEach(([w,l])=>out.push([`Along ${obAxis(sc,k)}, at ${l}`,v(m[k]["w"+w]*g),m[k]["e"+w]!=null?v(m[k]["e"+w]*g):"",m[k]["t"+w]!=null?v(m[k]["t"+w]*g):""].join("\t")))); ["x","y"].forEach(k=>out.push([`Asymmetry along ${obAxis(sc,k)} (no unit)`,v(m[k].as),v(m[k].eas),m[k].t50!=null?0:""].join("\t"))); if(m.enc) ["50","80"].forEach(q=>out.push([`Radius that holds ${q} % of the light`,v(m.enc["r"+q]*g),m.enc["e"+q]!=null?v(m.enc["e"+q]*g):"",m.enc["t"+q]!=null?v(m.enc["t"+q]*g):""].join("\t"))); out.push("",["x","y"].flatMap(k=>[`Distance along ${obAxis(sc,k)}${u?` (${u})`:""}`,"Averaged","Error","Theory"]).join("\t")); m.x.d.forEach((_,i)=>out.push(["x","y"].flatMap(k=>[m[k].d[i]*g,v(m[k].v[i]),v(m[k].e[i]),m[k].th?v(m[k].th[i]):""]).join("\t"))); out.push(""); }); copyText(out.join("\n").trim(),"The averaged spot"); }
@@ -34281,7 +34310,7 @@ function obPlot(id){ const p=P(), st=mxSt(mxBid(id)), s=matOf(st.sid); if(!p||!s
     if(r.e.some(v=>v>0)) mk("e","Error",zu,nn(r.e),{of:y.id,comm:R.nz.noise==="scatter"?"the spread across the line":"shot noise"});
     if(r.fit){ const a=Math.max(l.chord[0],r.d[0]), b=Math.min(l.chord[1],r.d[r.n-1]), D=Array.from({length:201},(_,i)=>a+(b-a)*i/200); mk("x","Distance",u,D,{comm:"the fit's curve"}); const f=mk("y",`${l.label}, ${obFitName(r.fit.kind)}`,zu,D.map(d=>pj?projCurve(r,d):profCurve(r.fit,d)),{comm:`${from}: the ${obFitName(r.fit.kind)} fitted, ${r.fit.kind==="edge"?"10–90 %":"FWHM"} ${fmtPM(r.fit.kind==="edge"?r.fit.w1090:r.fit.fwhm,r.fit.kind==="edge"?r.fit.sw1090:r.fit.sfwhm)}${u?" "+u:""}`}); ys.push(f.id); series[f.id]={type:"line",color:col}; } });
   const F=Q.filter(l=>l.r.fit); if(F.length){ const T={}; F.forEach((l,i)=>{ T[i]=l.label; }); const c=mk("ignore","Line","",F.map(()=>null),{txt:T,fmt:"text",comm:where}); TXT_OK.add(c.txt); obNums(R,s).forEach(([n,un,g])=>mk("ignore",n,un,F.map(l=>{ const v=g(l,l.r.fit); return Number.isFinite(v)?v:null; }),n==="FWHM, theory"?{comm:`${objOf(s.id).src==="basic"?"assumed: ":""}${objText(R.obj)}`}:null)); }
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const what=pj?"the projections of":"the lines through", raw=recordRaw(`added the sheet ${name}, ${what} ${where} of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${what} ${where} of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(s.id)}]); const what=pj?"the projections of":"the lines through", raw=recordRaw(`added the sheet ${name}, ${what} ${where} of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${what} ${where} of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const gid=stGraph(ys.map(k=>colById(k)),{series}); stAxes(gid,{x:{title:`Distance from the centre${u?` (${u})`:""}`},y:{title:`${pj?"Sum of the cells":/c\/s|count|cps|hz/i.test(zu)?"Counts":s.zname||"Value"}${zu?` (${zu})`:""}`}});
   toast(`The ${pj?"projection":"line"}${Q.length===1?" is":"s are"} on the sheet ${name} and plotted: a copy that does not follow the scan.`,{action:"Undo",run:undo}); }
 // The light within a radius copied out: the counts by the radius and the share within it, with their errors and the theory's, on a sheet and as a figure of two graphs over
@@ -34291,7 +34320,7 @@ function obRingPlot(id){ const p=P(), st=mxSt(mxBid(id)), s=matOf(st.sid), R=obR
   mk("x","Radius",u,nn(E.r),{comm:`from the centre of ${where}`}); const f=mk("y","Light within the radius","%",nn(E.f.map(v=>100*v)),{comm:`${from}: of all within ${fmt(E.R,4)}${u?" "+u:""}, counted from ${lev}; does not follow the scan`}); mk("e","Error","%",nn(E.ef.map(v=>100*v)),{of:f.id}); const tf=E.tf?mk("y","Theory","%",nn(E.tf.map(v=>100*v)),{comm:obj}):null;
   const q=mk("y","Mean about the circle",zu,nn(E.p),{comm:`${from}: the counts by the radius`}); mk("e","Error",zu,nn(E.e),{of:q.id}); const tp=E.tp?mk("y","Theory, with as much light",zu,nn(E.tp),{comm:obj}):null;
   const T={0:"50 %",1:"80 %"}; TXT_OK.add(mk("ignore","Of the light","",[null,null],{txt:T,fmt:"text",comm:`${fmtPM(E.light,E.slight)}${zu?" "+zu:""} in all, summed over the cells`}).txt); mk("ignore","Radius that holds it",u,nn([E.r50,E.r80])); mk("ignore","SE of the radius",u,[E.e50,E.e80].map(v=>v>0?v:null)); if(E.t50!=null) mk("ignore","Theory's radius",u,nn([E.t50,E.t80]),{comm:obj});
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]); const raw=recordRaw(`added the sheet ${name}, the encircled energy of ${where} of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the encircled energy of ${where} of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:ofMx(s.id)}]); const raw=recordRaw(`added the sheet ${name}, the encircled energy of ${where} of ${matName(s.id)}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied the encircled energy of ${where} of ${matName(s.id)} to the sheet ${name}`); S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
   const c=COL_TINTS_LIGHT[2], look=(a,b)=>Object.assign({[a.id]:{type:"line",color:c,eb:"band"}},b?{[b.id]:{type:"line",color:"#444444",dash:"dash",lw:1}}:{}), xt=`Distance from the centre${u?` (${u})`:""}`, g1=stGraph([q,tp].filter(Boolean).map(k=>colById(k.id)),{series:look(q,tp)}); stAxes(g1,{x:{title:xt,min:0,max:E.R},y:{title:`${/c\/s|count|cps|hz/i.test(zu)?"Counts":s.zname||"Value"}${zu?` (${zu})`:""}`}}); const g2=stGraph([f,tf].filter(Boolean).map(k=>colById(k.id)),{series:look(f,tf)}); stAxes(g2,{x:{title:xt,min:0,max:E.R},y:{title:"Light within (%)",min:0,max:105}});
   stFigure([g1,g2],{rows:2,cols:1,shareX:true}); toast(`The encircled energy is on the sheet ${name} and plotted: a copy that does not follow the scan.`,{action:"Undo",run:undo}); }
 function obRingCopy(id){ const s=matOf(mxSt(mxBid(id)).sid), R=obRun(id), E=R&&R.ring; if(!E||E.fail) return; const u=s.xunit?` (${s.xunit})`:"", zu=s.zunit?` (${s.zunit})`:"", v=x=>x!=null&&Number.isFinite(x)?x:""; copyText([`${matName(s.id)}: the light within a radius of the centre of ${obWhere(R,s)}`,obLevSay(R,s),`Theory for ${objText(R.obj)}`,"",["Of the light",`Radius${u}`,"SE","Theory"].join("\t"),["50 %",v(E.r50),v(E.e50),v(E.t50)].join("\t"),["80 %",v(E.r80),v(E.e80),v(E.t80)].join("\t"),"",[`Radius${u}`,"Light within (%)","Error","Theory (%)",`Mean about the circle${zu}`,"Error",`Theory${zu}`].join("\t")].concat(Array.from(E.r,(r,i)=>[r,100*E.f[i],100*E.ef[i],E.tf?100*E.tf[i]:"",E.p[i],E.e[i],E.tp?E.tp[i]:""].join("\t"))).join("\n"),"The encircled energy"); }
@@ -35323,7 +35352,7 @@ function matMenuItems(sid){ const s=matOf(sid), ro=S.readOnly, on=!!s&&!ro, bk=s
     s&&s.fx?{label:"Keep values only",enabled:on,title:"The formula goes; the values stay, as original data",run:()=>matKeepValues(sid)}:null,
     {label:"Properties…",enabled:on,run:()=>matDimsDlg(sid)},{label:"Crop…",enabled:on,run:()=>matCropDlg(sid)},{label:"Duplicate…",enabled:on,run:()=>matDuplicateDlg(sid)},
     pick("image","Plot as graph"),{label:"To columns",enabled:on,sub:()=>[{label:"X, Y and Z columns",run:()=>matToSheet(sid,"xyz")},{label:"Z as a block",title:"A column for each X",run:()=>matToSheet(sid,"block")}]},pick("file","Save image as"),"-",
-    {label:"Rename…",enabled:on,run:()=>matRenameSheet(sid)},{label:"Delete matrix…",danger:true,enabled:on,run:()=>matDeleteSheet(sid)}].filter(Boolean); }
+    {label:"Rename…",enabled:on,run:()=>matRenameSheet(sid)},relMenu([relMat(sid)]),{label:"Delete matrix…",danger:true,enabled:on,run:()=>matDeleteSheet(sid)}].filter(Boolean); }
 /* ImageJ's Process menu (IMAGE_SPEC I.5): what needs no setting is worked out at once, the rest through its dialog; each a new matrix,
    a Process analysis that follows its input, opened in its window. */
 // Whether a matrix is made, through any chain of Process analyses, from the matrix of analysis `aid` (so it cannot be that analysis's input).
@@ -35399,7 +35428,7 @@ async function matDuplicateDlg(sid){ sid=sid||matFront(); const s=matOf(sid); if
   const r=await pr; if(!r) return; const nm=String(r.dpN).trim(); let m={nx:s.nx,ny:s.ny,x:s.x,y:s.y,z:s.z.slice()};
   if(sel&&r.dpS){ const {X,Y}=matXY(s); m=matCrop(m,{x0:X[q.c0],x1:X[q.c1],y0:Y[q.r0],y1:Y[q.r1]}); if(m.fail){ toast(m.fail); return; } }
   const extra={}; ["xname","xunit","yname","yunit","zname","zunit","disp","meta","pw"].forEach(k=>{ if(s[k]!=null) extra[k]=JSON.parse(JSON.stringify(s[k])); });
-  const t=matSheetNew(m,nm,extra); t.raw=matRecord(t,`duplicated from ${s.name}${sel&&r.dpS?`, its ${m.ny} × ${m.nx} cells selected`:""}`);
+  extra.of=ofMx(s.id); const t=matSheetNew(m,nm,extra); t.raw=matRecord(t,`duplicated from ${s.name}${sel&&r.dpS?`, its ${m.ny} × ${m.nx} cells selected`:""}`);
   const b=matBookNew(t), draw=JSON.parse(JSON.stringify(dwOf(matBookOf(sid),s))); draw.forEach(o=>{ delete o.on; }); if(draw.length) b.draw=draw; matSaveNew([b],{undo:"duplicating a matrix",log:`duplicated ${s.name} as ${nm} (${m.ny} × ${m.nx})`}); matOpen(b.id,t.id); }
 // Image › Transform's Rotate…, Translate…, Bin… and Image › Adjust › Canvas Size…: ImageJ's defaults (15°, bilinear; 15 and 15 cells, none;
 // 2 × 2, average; the matrix's own size, centred).
@@ -36027,12 +36056,11 @@ function newBook(o){ o=o||{}; const p=P(); if(!p||S.readOnly) return null; if(S.
 function blankFirstBook(p){ p=p||P(); const bs=bookList(p); if(bs.length!==1||!/^Book \d+$/.test(bs[0].name)||treeOf(p).at["wb:"+bs[0].id]) return null;
   const ss=bookSheets(bs[0].id,p); if(ss.length!==1||!/^Sheet \d+$/.test(ss[0].name)) return null;
   const cs=sheetCols(ss[0].id); return cs.every(c=>blankCol(c,p))&&!(p.cols||[]).some(c=>c.src&&cs.includes(rootOf(c)))?bs[0]:null; }
-function renameBook(bid){ const p=P(), b=bookList().find(x=>x.id===bid); if(!p||!b||S.readOnly) return;
-  formDlg({title:"Rename the workbook",html:`<div class="grid2"><label for="fdBn">Name</label><input id="fdBn" type="text" maxlength="40" value="${esc(b.name)}"></div><p class="lab" id="fdBnWhy" aria-live="polite"></p>`,ok:"Rename",focus:"#fdBn",
-    valid:v=>{ const t=v.fdBn.trim(); return nameRefused("fdBnWhy",t,bookList().some(q=>q.id!==bid&&q.name===t),"workbook"); }}).then(r=>{
+function renameBook(bid){ const p=P(), b=bookList().find(x=>x.id===bid); if(!p||!b||S.readOnly) return; const list=inRender(()=>relNamed(bookSheets(bid).map(s=>"ws:"+s.id),b.name,"wb:"+bid));
+  formDlg({title:"Rename the workbook",html:`<div class="grid2"><label for="fdBn">Name</label><input id="fdBn" type="text" maxlength="40" value="${esc(b.name)}"></div><p class="lab" id="fdBnWhy" aria-live="polite"></p>${relWithHtml(list)}`,ok:"Rename",focus:"#fdBn",
+    valid:v=>{ const t=v.fdBn.trim(); relWithShow(list,t); return nameRefused("fdBnWhy",t,bookList().some(q=>q.id!==bid&&q.name===t),"workbook"); }}).then(r=>{
     const q=P(); if(!r||!q) return; const v=r.fdBn.trim().slice(0,40); if(!v||v===b.name||bookList(q).some(x=>x.id!==bid&&x.name===v)) return;
-    pushUndo("renaming the workbook"); const {bs,ss}=booksExplicit(q);
-    save({books:bs.map(x=>x.id===bid?Object.assign({},x,{name:v}):x),sheets:ss},`renamed the workbook ${b.name} to ${v}`); syncSheetWins(); renderXpl(); });
+    relRenameSave({t:"wb",id:bid,name:b.name,to:v,what:"workbook",list,with:r.fdWith}); syncSheetWins(); renderXpl(); });
 }
 // A workbook deleted takes its sheets (as deleting each would), after asking when they hold values; a project keeps one.
 async function deleteBook(bid){ const p=P(), b=bookList().find(x=>x.id===bid); if(!p||!b||S.readOnly) return;
@@ -37685,8 +37713,8 @@ async function autoImport(files,o){
    a folder are imported and plotted into it. The folder of what is selected
    is the active folder: graphs and files made while the Explorer is open go
    into it, as Origin puts new windows in the active folder. */
-const XPL=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem("kurve.xpl")||"{}")||{}; }catch(e){} return {open:o.open!==false, w:Number.isFinite(+o.w)?Math.max(180,Math.min(520,+o.w)):220, over:o.over===true}; })();
-function xplSave(){ try{ localStorage.setItem("kurve.xpl",JSON.stringify({open:XPL.open,w:XPL.w,over:XPL.over})); }catch(e){} }
+const XPL=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem("kurve.xpl")||"{}")||{}; }catch(e){} return {open:o.open!==false, w:Number.isFinite(+o.w)?Math.max(180,Math.min(520,+o.w)):220, over:o.over===true, rel:o.rel!==false, rh:Number.isFinite(+o.rh)?Math.max(78,Math.min(900,+o.rh)):190}; })();
+function xplSave(){ try{ localStorage.setItem("kurve.xpl",JSON.stringify({open:XPL.open,w:XPL.w,over:XPL.over,rel:XPL.rel,rh:XPL.rh})); }catch(e){} }
 /* Where the tree is (FRAME_SPEC 6.3). Beside the documents from 1100 px (with the floating desk from 1600), unless Preferences ›
    Layout says over them. It gives way by itself: while a tool window in the dock would leave the documents less than 780 px, or two
    side by side less than 480 each, it is folded to the strip, and comes back when there is room again. Folded by hand (XPL.open
@@ -37723,7 +37751,7 @@ function toggleXpl(on,o){ on=on==null?!xplShown():!!on; const a=$("#xpl"), had=!
    strip's lists show. k: "t" workbooks, "g" graphs and trend graphs, "m" scans and matrices. */
 const xWin=r=>r.kind==="book"?bkWin(r.bid):r.kind==="graph"?winOfGraph(r.gid):r.kind==="mat"?mxWinId(r.bid):r.kind==="trend"?r.tid:r.kind==="ws"?bkWin(bookOf(r.sid)):null;
 function xState(r){ const w=xWin(r); if(!w) return null; const st=!WINS[w]?"closed":winAway(w)||winShown(w)?"sight":winOpen(w)?"open":"closed"; if(st!=="sight") return st;
-  return r.kind==="ws"&&bookShown(bookOf(r.sid))!==r.sid||r.panel&&r.gid!==S.gid?"open":"sight"; }
+  return r.kind==="ws"&&bookShown(bookOf(r.sid))!==r.sid||r.panel&&r.gid!==S.gid||r.kind==="mat"&&r.sid&&mxSt(r.bid).sid!==r.sid?"open":"sight"; }
 function xDocs(){ const p=P(); if(!p) return []; const t=treeOf(p), by=new Map(), out=[], put=(key,k,name,icon,r)=>{ const f=t.at[key]||null; if(!by.has(f)) by.set(f,[]); by.get(f).push(Object.assign({key,k,name,icon},r)); };
   bookList(p).forEach(b=>put("wb:"+b.id,"t",b.name,"table",{kind:"book",bid:b.id})); deskGraphIds().forEach(id=>put("g:"+id,"g",graphName(id),isFigId(id)?"tile":"chart",{kind:"graph",gid:id}));
   trendList().forEach(q=>put("t:"+q.id,"g",q.name,"sigma",{kind:"trend",tid:q.id})); matBooks(p).forEach(b=>put("mx:"+b.id,"m",b.name,"grid",{kind:"mat",bid:b.id}));
@@ -37734,11 +37762,12 @@ function xDocs(){ const p=P(); if(!p) return []; const t=treeOf(p), by=new Map()
 function xFollow(){ if(!P()||!tabsOn()||TAB.pid!==S.pid) return false; const f=frontDoc(), was=S.xplFront; S.xplFront=f; if(!f||f===was||!S.xplSel||S.xplSel==="root"||S.xplSel.startsWith("d:")||xMany().size>1) return false;
   const r=xRow(S.xplSel); if(r&&xWin(r)===f) return false; S.xplSel=tabKey(f); S.xplAnchor=S.xplSel; return true; }
 const X_KINDS=[["t","table","Workbooks"],["g","chart","Graphs"],["m","grid","Scans and matrices"]];
-function renderXRail(){ const el=$("#xplRail"); if(!el||el.hidden) return; const p=P(), has=p?new Set(xDocs().map(r=>r.k)):new Set(), on=!!S.xplNarrow, only=onlyF()?xFolderName(onlyF()):"", sig=[on,only,...X_KINDS.map(([k])=>has.has(k))].join();
+function renderXRail(){ const el=$("#xplRail"); if(!el||el.hidden) return; const p=P(), has=p?new Set(xDocs().map(r=>r.k)):new Set(), on=!!S.xplNarrow, only=onlyF()?xFolderName(onlyF()):"", sig=[on,only,!!relDoc(),...X_KINDS.map(([k])=>has.has(k))].join();
   if(el._sig===sig) return; el._sig=sig; const f=document.activeElement&&el.contains(document.activeElement)?document.activeElement.dataset.xrk:null;
   el.innerHTML=`<button type="button" class="tb icon" data-xrk="tree" aria-pressed="${on}" aria-controls="xpl" title="Project Explorer (Alt+1)" aria-label="Project Explorer">${ICON("tree")}</button>`
     +(only?`<button type="button" class="tb icon" data-xrk="only" aria-pressed="true" aria-haspopup="menu" aria-expanded="false" title="Only ${esc(only)}. Press for another folder, or all" aria-label="Only the folder ${esc(only)}: choose another, or all">${ICON("filter")}</button>`:"")
-    +X_KINDS.filter(([k])=>has.has(k)).map(([k,ic,nm])=>`<button type="button" class="tb icon" data-xrk="${k}" aria-haspopup="menu" aria-expanded="false" title="${nm}" aria-label="${nm}">${ICON(ic)}</button>`).join("");
+    +X_KINDS.filter(([k])=>has.has(k)).map(([k,ic,nm])=>`<button type="button" class="tb icon" data-xrk="${k}" aria-haspopup="menu" aria-expanded="false" title="${nm}" aria-label="${nm}">${ICON(ic)}</button>`).join("")
+    +(relDoc()?`<button type="button" class="tb icon" data-xrk="rel" aria-haspopup="menu" aria-expanded="false" title="Related" aria-label="Related">${ICON("link")}</button>`:"");
   if(f){ const b=el.querySelector(`[data-xrk="${f}"]`); if(b) b.focus({preventScroll:true}); } }
 // A strip icon's list: the documents of its kind, those in no folder first, then each folder's under its path; those in sight ticked.
 function xKindItems(k){ const out=[]; let at="";
@@ -37746,7 +37775,7 @@ function xKindItems(k){ const out=[]; let at="";
     out.push({label:r.name,icon:r.icon,lab:labOf(r.key),checked:st==="sight",note:st==="closed"&&!tabPut(w)?"closed":"",run:()=>{ xOpen(r); if(WINS[w]) tabGo(w); }}); }); return out; }
 function wireXRail(){ const el=$("#xplRail"); if(!el) return;
   el.addEventListener("click",e=>{ const b=e.target.closest("[data-xrk]"); if(!b) return; const k=b.dataset.xrk; if(k==="tree"){ toggleXpl(null,{focus:true}); return; }
-    if(S.xplNarrow) toggleXpl(false); if(k==="only"){ toggleMenu(b,onlyItems,{label:"Show folder",side:true,focus:"checked"}); return; } const L=xKindItems(k), nm=(X_KINDS.find(q=>q[0]===k)||[])[2]; toggleMenu(b,()=>L,{label:nm,side:true,search:L.filter(q=>q.label).length>12?"Find by name":null}); });
+    if(S.xplNarrow) toggleXpl(false); if(k==="only"){ toggleMenu(b,onlyItems,{label:"Show folder",side:true,focus:"checked"}); return; } if(k==="rel"){ const d=relDoc(); toggleMenu(b,()=>[{group:d?`Related to ${relName(d)}`:"Related",plain:true}].concat(d?relItems([d]):[]),{label:"Related",side:true}); return; } const L=xKindItems(k), nm=(X_KINDS.find(q=>q[0]===k)||[])[2]; toggleMenu(b,()=>L,{label:nm,side:true,search:L.filter(q=>q.label).length>12?"Find by name":null}); });
   el.addEventListener("keydown",e=>{ const L=[...el.querySelectorAll("[data-xrk]")], i=L.indexOf(e.target); if(i<0) return; const go=n=>{ e.preventDefault(); L[(n+L.length)%L.length].focus(); };
     if(e.key==="ArrowDown") go(i+1); else if(e.key==="ArrowUp") go(i-1); else if(e.key==="ArrowRight"&&e.target.dataset.xrk!=="tree"){ e.preventDefault(); e.target.click(); } }); }
 /* A document's picture (FRAME_SPEC 6.3), half a second after the pointer rests on its row or the keys reach it: a graph as it is
@@ -37754,9 +37783,9 @@ function wireXRail(){ const el=$("#xplRail"); if(!el) return;
 const XPK={t:0,key:null};
 function xPeekHide(){ clearTimeout(XPK.t); XPK.t=0; XPK.key=null; const el=$("#xPeek"); if(el) el.remove(); }
 function xPeekSoon(el){ const k=el&&el.dataset.xk; if(XPK.key===k) return; const quick=!!$("#xPeek"); xPeekHide(); if(!k) return; XPK.key=k;
-  XPK.t=setTimeout(()=>{ XPK.t=0; const row=[...document.querySelectorAll("#xplTree .xr")].find(q=>q.dataset.xk===k); if(row&&!menuOpen&&!S.ptrDown&&!S.xdrag&&!document.querySelector(".modal:not([hidden])")) xPeek(row); },quick?150:500); }
-function xPeek(row){ const r=xRow(row.dataset.xk); if(!r||!xWin(r)||xState(r)==="sight") return; const pv=xPicture(r); if(!pv) return; const el=document.createElement("div"); el.className="xpeek"; el.id="xPeek"; el.setAttribute("role","tooltip");
-  const say=[xAbout(r),labSay(labOf(r.key))].filter(Boolean).join(", "); el.innerHTML=`<div class="xpv${pv.cls?" "+pv.cls:""}"></div><div class="xpc"><b>${esc(r.name)}</b>${say?`<span>${esc(say)}</span>`:""}</div>`; const box=el.firstChild; if(pv.el) box.appendChild(pv.el); else if(pv.html) box.innerHTML=pv.html; else box.remove();
+  XPK.t=setTimeout(()=>{ XPK.t=0; const row=el.isConnected?el:[...document.querySelectorAll("#xplTree .xr")].find(q=>q.dataset.xk===k); if(row&&!menuOpen&&!S.ptrDown&&!S.xdrag&&!document.querySelector(".modal:not([hidden])")) xPeek(row); },quick?150:500); }
+function xPeek(row){ const r=xRowOf(row); if(!r||!xWin(r)||xState(r)==="sight") return; const pv=xPicture(r); if(!pv) return; const el=document.createElement("div"); el.className="xpeek"; el.id="xPeek"; el.setAttribute("role","tooltip");
+  const say=[r.say,xAbout(r),labSay(labOf(r.key))].filter(Boolean).join(r.say?". ":", "); el.innerHTML=`<div class="xpv${pv.cls?" "+pv.cls:""}"></div><div class="xpc"><b>${esc(r.name)}</b>${say?`<span>${esc(say)}</span>`:""}</div>`; const box=el.firstChild; if(pv.el) box.appendChild(pv.el); else if(pv.html) box.innerHTML=pv.html; else box.remove();
   document.body.appendChild(el); const b=row.getBoundingClientRect(), a=$("#xpl").getBoundingClientRect(), h=el.offsetHeight; el.style.left=Math.min(innerWidth-el.offsetWidth-6,a.right+6)+"px"; el.style.top=Math.max(6,Math.min(innerHeight-h-30,b.top-8))+"px"; }
 function xPicture(r){ const W=320, H=208, own=s=>s.replace(/\bid="([^"]+)"/g,'id="pk-$1"').replace(/url\(#([^)]+)\)/g,"url(#pk-$1)");
   try{
@@ -37935,6 +37964,11 @@ function projCheck(p){ p=p||P(); const out=[]; if(!p) return out; const bad=s=>{
   if(p.labels!=null){ if(typeof p.labels!=="object"||Array.isArray(p.labels)) bad("the colour labels do not read"); else { const lk=labKeys(p); Object.keys(p.labels).forEach(k=>{ if(!lk.has(k)) bad(`a colour label on ${k}, which is not in the project`); if(!LAB_OK.has(p.labels[k])) bad(`a colour label that is no colour: ${p.labels[k]}`); }); } }
   if(p===P()){ const nm=new Map(); cols.forEach(c=>{ if(c&&c.role==="y"&&c.name){ const n=specName(c); if(nm.has(n)) bad(`two columns are both shown as ${n}`); nm.set(n,1); } }); }
   if(p.readings!=null){ if(!Array.isArray(p.readings)) bad("the import settings are not a list"); else { const ri=new Set(); p.readings.forEach(q=>{ const c=readingCheck(q); if(c.fail) bad(c.fail); else if(ri.has(q.id)) bad(`two import settings have the id ${q.id}`); ri.add(q&&q.id); }); } }
+  // What belongs together (FRAME_SPEC 8): an analysis and a graph know what they are made from, and a copy's source is a list of documents.
+  ss.concat((Array.isArray(p.mats)?p.mats:[]).flatMap(b=>b.sheets)).forEach(s=>{ if(s.of!=null&&JSON.stringify(ofClean(s.of).of)!==JSON.stringify(s.of)) bad(`${s.name} was copied from something that does not read`); });
+  if(p===P()){ const L=relLinks(), from=k=>{ const m=L.up.get(k); return !!m&&m.size>0; };
+    anaList(p).forEach(a=>{ if(((a.in.cols||[]).some(id=>ids.has(id))||[a.in.mat,a.in.mat2].concat(a.in.mats||[]).some(id=>id&&matOf(id))||a.in.stack&&!anaStackOf(a,p).fail||a.in.res&&anaOf(a.in.res))&&!from("ws:"+a.out.sheet)) bad(`${a.name} does not say what it was made from`); });
+    gs.forEach(g=>{ if((g.cols||[]).some(k=>ids.has(k))&&!from("g:"+g.id)) bad(`${g.name||g.id} does not say what it was made from`); }); }
   // Templates (7.7): each readable, ids and names once, one default for a kind.
   if(p.templates!=null){ if(!Array.isArray(p.templates)) bad("the templates are not a list"); else { const ti=new Set(), tn=new Set(), td=new Set();
     p.templates.forEach(t=>{ if(!tplOk(t)){ bad("a template that does not read"); return; } if(ti.has(t.id)) bad(`two templates have the id ${t.id}`); ti.add(t.id); if(tn.has(t.name)) bad(`two templates are called ${t.name}`); tn.add(t.name);
@@ -37963,7 +37997,7 @@ function xAbout(r){
   if(r.kind==="col"){ const c=colById(r.cid), n=c?c.data.reduce((a,v)=>a+(v!=null?1:0),0):0; return c?`${n.toLocaleString("en").replace(/,/g,"\u202f")} value${n===1?"":"s"}${c.unit?`, ${c.unit}`:""}`:""; }
   return ""; }
 const gAbout=(id,cs)=>{ const mg=matGraph(id); return mg?`The matrix ${mg.name}`:cs.length?andList(cs.slice(0,6).map(specName))+(cs.length>6?` and ${cs.length-6} more`:""):"Nothing plotted"; };
-const wsAbout=sid=>(n=>`${n} column${n===1?"":"s"} with values${n?`, ${nRows(sid).toLocaleString("en").replace(/,/g,"\u202f")} rows`:""}`)(sheetCols(sid).filter(hasVals).length);
+const wsAbout=sid=>(n=>`${n} column${n===1?"":"s"} with values${n?`, ${nRows(sid).toLocaleString("en").replace(/,/g,"\u202f")} row${nRows(sid)===1?"":"s"}`:""}`)(sheetCols(sid).filter(hasVals).length);
 const minNote=w=>!winMin(w)?"":tabPut(w)?"put away":"minimised";
 function xRows(){
   const p=P(); if(!p) return [];
@@ -38006,7 +38040,7 @@ function xHead(){ const p=P(), k=S.xplSel, f=p&&k&&k.startsWith("d:")&&xMany().s
   const sc=xScopeF(), box=$("#xplScope"); if(box){ box.hidden=!sc; if(sc){ const s=`In ${sc.name}`, b=`Whole project (${S.xplAll||0})`, el=box.firstElementChild, w=$("#xplWhole"); if(el.textContent!==s){ el.textContent=s; el.title=xPath(sc.id); } if(w.textContent!==b) w.textContent=b; } }
   const on=onlyF(), chip=$("#xplOnly"), nm=on?xFolderName(on):""; if(chip){ chip.hidden=!on; if(on&&chip.dataset.f!==nm){ chip.dataset.f=nm; const b=$("#xplOnlyB"); b.innerHTML=`${ICON("filter","sm")}<span>Only ${esc(nm)}</span>${ICON("chev","sm")}`; b.title="Only this folder's documents are tabs. Press for another folder"; } } }
 function renderXpl(){
-  navNote(); renderXRail(); const followed=xFollow(), box=$("#xplTree"); if(!box||!xplShown()) return;
+  navNote(); renderXRail(); const followed=xFollow(), box=$("#xplTree"); if(!box||!xplShown()) return; renderRel();
   const p=P(), had=box.contains(document.activeElement);
   if(!p){ box._h=null; box.innerHTML=`<p class="xempty">No project open.</p>`; return; }
   // What is in sight is bold, what has a tab in the ordinary colour, what is closed in the secondary one (with floating windows: the
@@ -38126,7 +38160,7 @@ function xMenu(r){
     return [{label:"The top of the project",radio:true,checked:!cur,run:()=>xMove(r.key,null)}]
       .concat(t.folders.filter(f=>!own||(f.id!==own&&!xUnder(t,f.id,own))).map(f=>({label:xPath(f.id,t),radio:true,checked:cur===f.id,run:()=>xMove(r.key,f.id)})))
       .concat(["-",{label:"A new folder…",run:()=>r.kind==="folder"?xNewFolder(cur).then(()=>{}):xNewFolder(cur,r.key)}]); };
-  const move={label:"Move to",enabled:!ro,sub:moveTo}, lab=labMenu([r.key]);
+  const move={label:"Move to",enabled:!ro,sub:moveTo}, lab=labMenu([r.key]), rel=r.kind==="root"||r.kind==="folder"?null:relMenu(relKeys(r));
   if(r.kind==="root") return [{group:projName(p),plain:true},{label:"New folder…",enabled:!ro,run:()=>xNewFolder(null)},{label:"Rename the project…",enabled:!ro,run:renameProject},
     {label:"Copy from another project…",enabled:!ro&&otherProjects().length>0,run:()=>bringInDlg()},
     "-",{label:"Expand everything",run:()=>xExpandAll(true)},{label:"Collapse everything",run:()=>xExpandAll(false)}];
@@ -38138,16 +38172,16 @@ function xMenu(r){
     "-",{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>xRenameFolder(r.fid)},move,lab,
     "-",{label:"Delete the folder",kbd:"Delete",title:"What it holds moves up a level",danger:true,enabled:!ro,run:()=>xDeleteFolder(r.fid)}];
   if(r.kind==="graph"){ const on=graphWinItems(r.gid).find(i=>i&&i.label==="Curves on it"), shut=graphShut(r.gid);
-    return [{group:r.name,plain:true},{label:shut?"Open":"Bring to the front",kbd:"Enter",run:()=>showGraph(r.gid)},{label:"Close (hide it)",enabled:!ro&&!shut,run:()=>closeGraph(r.gid)},
+    return [{group:r.name,plain:true},{label:shut?"Open":"Bring to the front",kbd:"Enter",run:()=>showGraph(r.gid)},{label:"Close (hide it)",enabled:!ro&&!shut,run:()=>closeGraph(r.gid)},rel,
       {label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameGraph(r.gid)},on||null,{label:"Duplicate",enabled:!ro,run:()=>duplicateGraph(r.gid)},move,lab,
       "-",{label:"Delete the graph",kbd:"Delete",danger:true,enabled:!ro,run:()=>deleteGraph(r.gid)}]; }
-  if(r.kind==="ws") return [{group:sheetName(r.sid)||"Worksheet",plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},...bookMoveItems(r.sid),{label:"Rename…",kbd:"F2",enabled:!S.readOnly,run:()=>renameSheet(r.sid)},lab,"-",{label:"New sheet",enabled:!S.readOnly,run:()=>newSheet({book:bookOf(r.sid)})},{label:"Delete the sheet…",danger:true,enabled:!S.readOnly&&sheetList().length>1,run:()=>deleteSheet(r.sid)}];
-  if(r.kind==="book") return [{group:r.name,plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameBook(r.bid)},
+  if(r.kind==="ws") return [{group:sheetName(r.sid)||"Worksheet",plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},rel,...bookMoveItems(r.sid),{label:"Rename…",kbd:"F2",enabled:!S.readOnly,run:()=>renameSheet(r.sid)},lab,"-",{label:"New sheet",enabled:!S.readOnly,run:()=>newSheet({book:bookOf(r.sid)})},{label:"Delete the sheet…",danger:true,enabled:!S.readOnly&&sheetList().length>1,run:()=>deleteSheet(r.sid)}];
+  if(r.kind==="book") return [{group:r.name,plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},rel,{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameBook(r.bid)},
     {label:"New sheet in it",enabled:!ro,run:()=>newSheet({book:r.bid})},{label:"Import files into it…",enabled:!ro,title:"A sheet a file, in this workbook",run:()=>importHere({book:r.bid})},move,lab,
     "-",{label:"Delete the workbook…",kbd:"Delete",danger:true,enabled:!ro&&bookList().length>1,title:bookList().length>1?"Its sheets go with it; Undo brings them back":"A project keeps one workbook",run:()=>deleteBook(r.bid)}];
-  if(r.kind==="mat") return [{group:r.name,plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>matRenameBook(r.bid)},move,lab,
+  if(r.kind==="mat") return [{group:r.name,plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},rel,{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>matRenameBook(r.bid)},move,lab,
     "-",{label:"Delete the matrix book…",kbd:"Delete",danger:true,enabled:!ro,run:()=>matDeleteBook(r.bid)}];
-  if(r.kind==="trend") return [{group:r.name,plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameTrend(r.tid)},move,lab,
+  if(r.kind==="trend") return [{group:r.name,plain:true},{label:"Open",kbd:"Enter",run:()=>xOpen(r)},rel,{label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameTrend(r.tid)},move,lab,
     "-",{label:"Delete the trend graph",kbd:"Delete",danger:true,enabled:!ro,run:()=>deleteTrend(r.tid)}];
   return [];
 }
@@ -38155,8 +38189,138 @@ function xRename(r){ if(!r||S.readOnly) return; if(r.kind==="ws") renameSheet(r.
 function xDelete(r){ if(!r||S.readOnly) return; if(r.kind==="ws") deleteSheet(r.sid); else if(r.kind==="book") deleteBook(r.bid); else if(r.kind==="folder") xDeleteFolder(r.fid); else if(r.kind==="graph") deleteGraph(r.gid); else if(r.kind==="trend") deleteTrend(r.tid); else if(r.kind==="mat") matDeleteBook(r.bid); }
 // What a drag from the tree carries, and where it may land.
 const xDragKind=k=>{ const r=xRow(k); return r?r.kind:null; };
+/* ---- What belongs together (FRAME_SPEC 8, "Related") ------------------------------
+   Which documents are made of which, read from what they are made of and never kept: so it cannot be out of date, and a project from before
+   has it. A document here is "ws:<sheet>", "g:<graph or figure>", "t:<trend graph>", "mxs:<matrix>" or, for the book an analysis made,
+   "mx:<book>". relRead(p): up (a document -> what it is made of -> the link), down (the other way round), reads (a document -> the
+   columns and matrices it reads) and readers (the other way round), own (a sheet -> its columns, those made from them too), ord (their order
+   in the project). A link: how (draw, step a step reads it, panel, ana an analysis reads it, fx a formula does, copy, out the other result
+   of the same analysis), cols the columns, aid the analysis, side (followed only from the document itself: a Process result's sheet of
+   numbers beside its image). Read again when the project changes, and only when something asks. */
+const RELW=new WeakMap();
+function relLinks(){ const p=P(); if(!p) return null; const k=["cols","graphs","ana","mats","sheets","books","trends","batch","found","fit","fitKeep"].map(q=>p[q]), had=RELW.get(p);
+  if(had&&had.k.every((v,i)=>v===k[i])) return had; const L=inRender(()=>relRead(p)); L.k=k; RELW.set(p,L); return L; }
+function relRead(p){ const by=new Map((p.cols||[]).map(c=>[c.id,c])), ss=sheetList(p), have=new Set(ss.map(s=>s.id)), up=new Map(), down=new Map(), reads=new Map(), readers=new Map(), own=new Map(), ord=new Map(), mk=new Map(), fits=new Map();
+  const col=id=>by.get(id)||(typeof id==="string"&&id.startsWith("ft_")?colById(id):null)||null, root=c=>{ let n=0; while(c&&c.src&&n++<40) c=col(c.src); return c&&!c.src?c:null; }, home=r=>"ws:"+(have.has(r.sheet)?r.sheet:ss[0].id);
+  const add=(M,k,v)=>{ let m=M.get(k); if(!m) M.set(k,m=new Set()); m.add(v); }, put=k=>{ if(!ord.has(k)) ord.set(k,ord.size); };
+  ss.forEach(s=>put("ws:"+s.id)); (p.graphs||[]).forEach(g=>put("g:"+g.id)); trendList().forEach(t=>put("t:"+t.id)); matBooks(p).forEach(b=>b.sheets.forEach(s=>{ const k=s.ana?"mx:"+b.id:"mxs:"+s.id; mk.set(s.id,k); put(k); }));
+  const link=(a,b,how,o)=>{ if(a===b||!ord.has(a)||!ord.has(b)) return; let m=up.get(b); if(!m) up.set(b,m=new Map()); let q=m.get(a); if(!q){ m.set(a,q={how,cols:new Set()}); let d=down.get(a); if(!d) down.set(a,d=new Map()); d.set(b,q); } else if(q.how==="step"&&how==="draw"){ q.how=how; q.cols.clear(); }
+    if(o&&o.col&&(q.how===how)) q.cols.add(o.col); if(o&&o.aid) q.aid=o.aid; if(o&&o.side) q.side=true; }, seen=(d,x)=>{ add(reads,d,x); add(readers,x,d); };
+  // A column a document reads: its sheet, the sheet of an X of its own choosing, and the sheets the steps on the way read.
+  const takes=(doc,id,how,o)=>{ const c=col(id), r=root(c); if(!r) return; link(home(r),doc,how,Object.assign({col:r.id},o)); seen(doc,r.id); const x=r.xcol&&col(r.xcol); if(x&&home(x)!==home(r)) link(home(x),doc,how,{col:x.id});
+    for(let q=c,n=0;q&&n++<40;q=q.src?col(q.src):null) (q.pipe||[]).forEach(s=>{ if(s.on!==false) stepReads(s).forEach(d=>{ const o2=root(col(d)); if(o2&&o2!==r){ link(home(o2),doc,"step",{col:o2.id}); seen(doc,o2.id); } }); }); };
+  const mat=(doc,sid,how,o)=>{ const k=mk.get(sid); if(k){ link(k,doc,how,o); seen(doc,k); } };
+  (p.cols||[]).forEach(c=>{ const r=c.src?root(c):c; if(!r) return; const h=home(r); add(own,h,c.id);
+    if(!c.src&&c.fx&&c.fx.refs) Object.values(c.fx.refs).forEach(id=>{ const o=root(col(id)); if(o) link(home(o),h,"fx",{col:o.id}); });
+    if(!c.gown) (c.pipe||[]).forEach(s=>{ if(s.on!==false) stepReads(s).forEach(d=>{ const o=root(col(d)); if(o) link(home(o),h,"step",{col:o.id}); }); }); });
+  (p.graphs||[]).forEach(g=>{ const k="g:"+g.id, pl=g.plot||{}; if(g.fig){ (g.fig.cells||[]).forEach(c=>link("g:"+c.gid,k,"panel")); return; } if(pl.mat&&mk.has(pl.mat)){ mat(k,pl.mat,"draw"); return; }
+    (g.cols||[]).forEach(id=>{ takes(k,id,"draw"); const s=(pl.series||{})[id]||{}, v=vecOf(s.vec)||{}, u=(pl.use||{})[id]||{}; [s.zcol,s.scol,s.tB,s.tC,v.a,v.m,v.x2,v.y2,u.lab].forEach(q=>{ if(q) takes(k,q,"draw"); }); }); if(pl.distBy) takes(k,pl.distBy,"draw"); });
+  // An analysis: what it reads to its result sheet; one that makes an image (Process, a montage) to that, its sheet of numbers beside it.
+  anaList(p).forEach(a=>{ const K=ANA_KINDS[a.kind]||{}, sh="ws:"+a.out.sheet, b=a.out.mat&&matBooks(p).find(q=>q.id===a.out.mat), im=b?"mx:"+b.id:null, main=K.opensMat&&im&&ord.has(im)?im:sh, o={aid:a.id};
+    (a.in.cols||[]).forEach(id=>takes(main,id,"ana",o)); if(a.in.by) takes(main,a.in.by,"ana",o); Object.keys(a.in.where||{}).forEach(id=>takes(main,id,"ana",o));
+    const st=a.in.stack?anaStackOf(a,p):null; [a.in.mat,a.in.mat2].concat(a.in.mats||[],st&&!st.fail?st.SK.ch.map(q=>q.id):[]).forEach(id=>{ if(id) mat(main,id,"ana",o); });
+    const r=a.in.res&&anaList(p).find(x=>x.id===a.in.res); if(r) link("ws:"+r.out.sheet,main,"ana",o); if(im&&main===im) link(im,sh,"out",{aid:a.id,side:true}); else if(im) link(sh,im,"out",o); });
+  matBooks(p).forEach(b=>b.sheets.forEach(s=>{ const k=mk.get(s.id); if(s.fx&&s.fx.refs) Object.values(s.fx.refs).forEach(v=>{ if(typeof v==="string"&&v.startsWith("m:")) mat(k,v.slice(2),"fx"); }); (s.of||[]).forEach(f=>link(f.startsWith("mxs:")?mk.get(f.slice(4)):f,k,"copy")); }));
+  ss.forEach(s=>(s.of||[]).forEach(f=>link(f.startsWith("mxs:")?mk.get(f.slice(4)):f,"ws:"+s.id,"copy")));
+  trendList().forEach(t=>relTrendCols(p,t).forEach(id=>takes("t:"+t.id,id,"draw")));
+  handFits(p).forEach(f=>{ if(f.onCol) fits.set(f.onCol,"hand"); }); ((p.batch&&p.batch.rows)||[]).forEach(r=>{ if(r.fit&&!fits.has(r.col)) fits.set(r.col,"batch"); });
+  return {up,down,reads,readers,own,ord,mk,fits}; }
+// The columns a trend graph's points are measured on: those of the fits, those with marked peaks, or those on the band's or the cut's X unit.
+function relTrendCols(p,t){ const out=new Set(), xu=c=>(c.pipe||[]).length?(finalOf(c)||{}).xu||"":(xColFor(c)||{}).unit||""; let all=null;
+  (t.ys||[]).forEach(y=>{ const q=String(y&&y.q||""); if(/^(pk|fk@|npk|par|der|R2|chi2)/.test(q)) ((p.batch&&p.batch.rows)||[]).forEach(r=>{ if(r.fit) out.add(r.col); });
+    else if(q.startsWith("mk@")) Object.keys(p.found||{}).forEach(id=>out.add(id));
+    else { all=all||seriesCols().filter(r=>r.v!=null).map(r=>r.c); const b=q.startsWith("band.")?((p.integ&&p.integ.bands)||[]).find(z=>q.startsWith(`band.${z.id}.`)):((seriesOf().cuts)||[]).find(z=>cutId(z.x)===q); if(b) all.forEach(c=>{ if(xu(c)===(b.xu||"")) out.add(c.id); }); } }); return out; }
+/* For documents (keys; several: a workbook of several sheets), what they are made of and what is made of them, the nearest first and then as
+   in the project, and the others that read the same: {up, down: [{k, q (the link; null further away), via}], same: [{k, xs}]}. */
+function relOf(keys){ const L=relLinks(); if(!L) return null; const self=new Set(keys);
+  const walk=M=>{ const out=[], seen=new Set(self); let at=keys.slice(); for(let d=0;at.length&&d<60;d++){ const next=[]; at.forEach(k=>{ const m=M.get(k); if(m) m.forEach((q,n)=>{ if(seen.has(n)||q.side&&d) return; seen.add(n); next.push({k:n,q:d?null:q,via:d?k:null}); }); });
+    next.sort((a,b)=>L.ord.get(a.k)-L.ord.get(b.k)); out.push(...next); at=next.map(q=>q.k); } return out; };
+  const up=walk(L.up), down=walk(L.down), not=new Set([...self,...up.map(q=>q.k),...down.map(q=>q.k)]), docs=new Set(keys), same=new Map();
+  keys.forEach(k=>{ const g=k.startsWith("g:")&&graphOf(k.slice(2)); if(g&&g.fig) g.fig.cells.forEach(c=>docs.add("g:"+c.gid)); });
+  docs.forEach(k=>(L.reads.get(k)||[]).forEach(x=>(L.readers.get(x)||[]).forEach(r=>{ if(!not.has(r)){ let s=same.get(r); if(!s) same.set(r,s=new Set()); s.add(x); } })));
+  return {up,down,same:[...same].map(([k,xs])=>({k,xs})).sort((a,b)=>L.ord.get(a.k)-L.ord.get(b.k))}; }
+/* The fits on a document's columns: [{cid, by "hand"|"batch"}], in the columns' order; a graph's own, a sheet's and those of what is made from its columns. */
+function relFits(keys){ const L=relLinks(), ids=new Set(); if(!L||!L.fits.size) return []; const graph=g=>{ if(!g) return; if(g.fig) g.fig.cells.forEach(c=>graph(graphOf(c.gid))); else (g.cols||[]).forEach(id=>{ const c=colById(id); if(c) ids.add(fitHome(c).id); }); };
+  keys.forEach(k=>{ if(k.startsWith("g:")) graph(graphOf(k.slice(2))); else (L.own.get(k)||[]).forEach(id=>ids.add(id)); }); return [...ids].filter(id=>L.fits.has(id)).map(cid=>({cid,by:L.fits.get(cid)})); }
+/* The list: for the document in front (relDoc), under the tree (renderRel), in the strip's and the menus' Related (relItems). A row r is the
+   tree's (kind, key and the rest, so its picture, its menu and its state are the tree's) with say, the link in words, and cols, the columns of it. */
+const relDocOf=w=>{ const k=tabKey(w); return k.startsWith("wb:")?"ws:"+bookShown(k.slice(3)):k.startsWith("mx:")?relMat(mxSt(k.slice(3)).sid)||k:k; }, relMat=sid=>{ const s=matOf(sid), b=s&&matBookOf(sid); return s?s.ana?"mx:"+b.id:"mxs:"+sid:null; };
+function relDoc(){ const w=frontDoc(); return w&&WINS[w]?relDocOf(w):null; }
+// The documents a row of the tree stands for: a workbook's sheets, a matrix book's matrices.
+const relKeys=r=>r.kind==="ws"?["ws:"+r.sid]:r.kind==="book"?bookSheets(r.bid).map(s=>"ws:"+s.id):r.kind==="graph"?["g:"+r.gid]:r.kind==="trend"?["t:"+r.tid]:r.kind==="mat"?[...new Set((r.sid?[r.sid]:(matBooks().find(b=>b.id===r.bid)||{sheets:[]}).sheets.map(s=>s.id)).map(relMat))]:[];
+function relRow(k){ const id=k.slice(k.indexOf(":")+1); if(k.startsWith("ws:")) return {key:k,kind:"ws",sid:id,name:sheetName(id),icon:"file"}; if(k.startsWith("t:")) return {key:k,kind:"trend",tid:id,name:(trendOf(id)||{}).name||"",icon:"sigma"};
+  if(k.startsWith("g:")) return {key:k,kind:"graph",gid:id,name:[figLetter(id),graphName(id)].filter(Boolean).join(" "),icon:isFigId(id)?"tile":"chart",panel:!!figOf(id)};
+  const b=k.startsWith("mx:")?matBooks().find(q=>q.id===id):matBookOf(id), one=b&&(k.startsWith("mx:")||b.sheets.length===1); return b?{key:"mx:"+b.id,kind:"mat",bid:b.id,sid:k.startsWith("mxs:")?id:undefined,name:one?b.name:matOf(id).name,icon:"grid"}:null; }
+const relName=k=>(relRow(k)||{}).name||"";
+// Columns by their letters: B, C · B–E · 7 columns.
+function relLetters(sid,ids){ const C=sheetCols(sid), I=[...ids].map(id=>C.findIndex(c=>c.id===id)).filter(i=>i>=0).sort((a,b)=>a-b), runs=[]; I.forEach(i=>{ const r=runs[runs.length-1]; if(r&&i===r[1]+1) r[1]=i; else runs.push([i,i]); });
+  const L=runs.flatMap(([a,b])=>b-a>1?[`${wsLetter(a)}–${wsLetter(b)}`]:b>a?[wsLetter(a),wsLetter(b)]:[wsLetter(a)]); return !L.length?"":L.length>3?`${I.length} columns`:L.join(", "); }
+function relSay(q,via){ if(!q) return via?`Through ${relName(via)}`:""; const N=[...q.cols].map(colById).filter(Boolean).map(ownName), of=N.length?andList(N.slice(0,4).concat(N.length>4?[`${N.length-4} more`]:[])):"", a=q.aid?anaOf(q.aid):null;
+  return q.how==="draw"?(of?`Draws ${of}`:"Draws it"):q.how==="step"?`A step reads ${of||"it"}`:q.how==="panel"?"A graph of the figure":q.how==="fx"?`A formula reads ${of||"it"}`:q.how==="copy"?"A copy, which does not follow it":q.how==="out"?"Results of the same analysis":a?(K=>`${K.baseOf?K.baseOf(a.p||{}):K.label}${of?` of ${of}`:""}`)(ANA_KINDS[a.kind]):""; }
+/* [[heading, rows]]: Made from, Fits, Used in, Same data, those that hold anything. Several matrices of one book in a group are one row, the book. */
+function relGroups(keys){ keys=keys.filter(Boolean); const O=keys.length?relOf(keys):null; if(!O) return []; const p=P(), one=keys.length===1&&keys[0].startsWith("ws:")?keys[0].slice(3):null;
+  const books=L=>{ const n=new Map(); L.forEach(r=>{ if(r.kind==="mat") n.set(r.bid,(n.get(r.bid)||0)+1); }); const done=new Set(); return L.filter(r=>{ if(r.kind!=="mat"||n.get(r.bid)<2) return true; if(done.has(r.bid)) return false; done.add(r.bid); r.sid=undefined; r.note=String(n.get(r.bid)); r.name=(matBooks().find(b=>b.id===r.bid)||r).name; return true; }); };
+  const mk=(k,o)=>{ const r=relRow(k); return r?Object.assign(r,o):null; }, side=(L,dn)=>books(L.map(({k,q,via})=>{ const cols=q?[...q.cols]:[], at=dn?one:k.startsWith("ws:")?k.slice(3):null; return mk(k,{say:relSay(q,via),cols:dn?[]:cols,note:cols.length&&at?relLetters(at,cols):""}); }).filter(Boolean));
+  const F=relFits(keys), nb=F.filter(f=>f.by==="batch").length, names=F.map(f=>ownName(colById(f.cid))), fits=F.filter(f=>f.by==="hand"||nb<=6).map(f=>{ const c=colById(f.cid), m=laneFit(c), M=m&&fitModel(m), nm=ownName(c); return M?{key:"f:"+c.id,kind:"fit",cid:c.id,icon:"fitline",name:names.filter(n=>n===nm).length>1?specName(c):nm,note:M.composite?`${m.spec.peaks.length} peak${m.spec.peaks.length===1?"":"s"}`:M.name,say:`${M.composite?"Peak fit":"Curve fit"}: ${M.name}`}:null; }).filter(Boolean);
+  if(nb>6) fits.push({key:"f:",kind:"batch",icon:"fitline",name:`Fits of ${nb} columns`,note:"",say:"Made by Fit all columns…"});
+  return [["Made from",side(O.up,false)],["Fits",fits],["Used in",side(O.down,true)],["Same data",books(O.same.map(({k,xs})=>{ const cs=[...xs].map(colById).filter(Boolean); return mk(k,{say:cs.length?`Reads ${andList(cs.slice(0,4).map(ownName).concat(cs.length>4?[`${cs.length-4} more`]:[]))} too`:"Reads the same scan"}); }).filter(Boolean))]].filter(g=>g[1].length); }
+function relOpen(r){ if(!r) return; if(xplDrawer()) toggleXpl(false); if(r.kind==="fit"){ pickCol(r.cid); S.resAna=null; openWin("res",{render:true}); renderResults(); focusWin("res"); return; } if(r.kind==="batch"){ openWin("batch",{render:true}); return; }
+  const w=xWin(r); if(r.kind==="ws"){ if(r.cols&&r.cols.length) goColumn(...r.cols); else goSheet(r.sid); } else if(r.kind==="mat") matOpen(r.bid,r.sid); else xOpen(r); if(WINS[w]) tabGo(w); }
+// The same list as a menu's items; the menu entry itself, greyed when nothing belongs to it.
+function relItems(keys){ const out=[]; inRender(()=>relGroups(keys)).forEach(([h,L])=>{ out.push({group:h}); L.slice(0,200).forEach(r=>out.push({label:r.name,icon:r.icon,lab:labOf(r.key),goes:true,note:r.note||"",title:r.say,run:()=>relOpen(r)})); if(L.length>200) out.push({label:`and ${L.length-200} more`,enabled:false}); }); return out.length?out:[{label:"Nothing yet",enabled:false}]; }
+const relMenu=keys=>{ const any=inRender(()=>relGroups(keys)).length>0; return {label:"Related",enabled:any,title:any?"What it was made from, its fits, and what was made of it":"Nothing was made of it yet, nor it of anything",sub:()=>relItems(keys)}; };
+/* Drawn with the tree (renderXpl), and again only when something of it differs. Its height is the person's (XPL.rh), the same for every document. */
+function renderRel(){ const box=$("#xRel"), sp=$("#xRelSplit"); if(!box) return; const p=P(), k=p?relDoc():null, open=XPL.rel; if(box.hidden!==!p){ box.hidden=!p; } if(sp.hidden!==(!p||!open)) sp.hidden=!p||!open; if(!p) return;
+  box.style.height=open?XPL.rh+"px":""; const G=open&&k?inRender(()=>relGroups([k])):[], row=r=>{ const st=r.kind==="fit"||r.kind==="batch"?null:tabsOn()?xState(r):null, lb=labOf(r.key), say=[r.note,st==="closed"?(tabPut(xWin(r))?"put away":"closed"):st==="sight"?"in sight":"",labSay(lb),r.say].filter(Boolean).join(", ");
+    return `<button type="button" class="xr${st==="sight"?" live":""}${st==="closed"?" off":""}" data-xk="${esc(r.key)}" tabindex="-1" aria-label="${esc(r.name)}${say?", "+esc(say):""}">${ICON(r.icon,"sm")}${nameSpan("xn",r.name,ends)}${r.note?`<span class="xnote">${esc(r.note)}</span>`:""}${labSq(lb)}</button>`; }, ends=nameEnds(G.flatMap(g=>g[1].map(r=>r.name)));
+  S.relRows=new Map(G.flatMap(g=>g[1].map(r=>[r.key,r]))); const nm=k?relName(k):"";
+  const html=`<button type="button" class="xrel-h" id="xRelH" aria-expanded="${open}" aria-controls="xRelL"${nm?` title="Related to ${esc(nm)} (Alt+2)"`:` title="Alt+2"`}>${ICON(open?"chev":"chevr","sm")}<b>Related</b>${nm?`<span>${esc(nm)}</span>`:""}</button>`
+    +(open?`<div class="xrel-l" id="xRelL">${G.map(([h,L])=>`<div role="group" aria-label="${h}"><p class="xgh" aria-hidden="true">${h}</p>${L.slice(0,200).map(row).join("")}${L.length>200?`<p class="xgm">and ${L.length-200} more</p>`:""}</div>`).join("")||`<p class="xempty">${k?"Nothing yet.":"No document open."}</p>`}</div>`:"");
+  if(box._h===html&&box.firstChild) return; const a=document.activeElement, had=a&&box.contains(a)?a.id||a.dataset.xk||"":null, same=box._k===k, top=same&&$("#xRelL")?$("#xRelL").scrollTop:0; box._h=html; box._k=k; box.innerHTML=html; const L=$("#xRelL"); if(L) L.scrollTop=top;
+  const first=box.querySelector(".xr"); if(first) first.tabIndex=0; if(had!=null){ const el=[...box.querySelectorAll("button")].find(q=>(q.id||q.dataset.xk)===had)||first||$("#xRelH"); el.focus({preventScroll:true}); } }
+const xRowOf=el=>el.closest("#xRel")?(S.relRows&&S.relRows.get(el.dataset.xk))||null:xRow(el.dataset.xk);
+/* Renamed together (FRAME_SPEC 8.4): what is made of a document and named after it, its whole name or its name and then something that is no
+   letter or digit (Run 1 lines, not Run 10). relNamed(keys, old, self): [{t, id, what, name, rest}] of them; relNames(list, v) those whose new
+   name can be given, [{...q, to}]; relRenamed(p, L) the parts of the project with the new names in, for the one save. */
+const namedAfter=(old,n)=>{ n=String(n||""); if(!old||!n.startsWith(old)) return null; const r=n.slice(old.length); return r&&/^[\p{L}\p{N}]/u.test(r)?null:r; };
+function relNamed(keys,old,self){ const p=P(), L=relLinks(), O=relOf(keys), out=[], seen=new Set([self]), put=(t,id,what,name)=>{ const r=namedAfter(old,name); if(r==null||seen.has(t+":"+id)) return; seen.add(t+":"+id); out.push({t,id,what,name,rest:r}); }; if(!p||!L||!O) return out;
+  const doc=k=>{ const id=k.slice(k.indexOf(":")+1); if(k.startsWith("ws:")){ put("ws",id,"Sheet",sheetName(id)); const b=bookOf(id); put("wb",b,"Workbook",bookName(b)); } else if(k.startsWith("g:")) put("g",id,isFigId(id)?"Figure":"Graph",graphName(id)); else if(k.startsWith("t:")) put("t",id,"Trend graph",(trendOf(id)||{}).name);
+    else { const b=k.startsWith("mx:")?matBooks().find(q=>q.id===id):matBookOf(id); if(b){ put("mx",b.id,"Matrix book",b.name); (k.startsWith("mx:")?b.sheets:b.sheets.filter(s=>s.id===id)).forEach(s=>put("mxs",s.id,"Matrix",s.name)); } } };
+  keys.forEach(doc); O.down.forEach(q=>doc(q.k)); return out; }
+function relNames(list,v){ v=String(v||"").trim(); const used={ws:new Set(sheetList().map(s=>s.name)),wb:new Set(bookList().map(b=>b.name)),mx:new Set(matBooks().map(b=>b.name)),mxs:new Set()}; if(!v) return [];
+  return list.map(q=>Object.assign({},q,{to:v+q.rest})).filter(q=>{ if(q.to===q.name||q.to.length>(q.t==="ws"||q.t==="wb"?40:60)) return false; const u=used[q.t]; if(u&&u.has(q.to)) return false; if(q.t==="mxs"&&matNameWhy(q.to,q.id)) return false; if(u) u.add(q.to); return true; }); }
+function relRenamed(p,L){ const out={}, of=t=>new Map(L.filter(q=>q.t===t).map(q=>[q.id,q.to])), put=(list,M)=>list.map(o=>M.has(o.id)?Object.assign({},o,{name:M.get(o.id)}):o), g=of("g"), t=of("t"), ws=of("ws"), wb=of("wb"), mx=of("mx"), ms=of("mxs");
+  if(g.size) out.graphs=put(p.graphs||[],g); if(t.size) out.trends=put(trendList(),t); if(ws.size||wb.size){ const E=booksExplicit(p); stampSheets(p); out.sheets=put(E.ss,ws); out.cols=p.cols; if(wb.size) out.books=put(E.bs,wb); else if(!(Array.isArray(p.books)&&p.books.length)) out.sheets=put(sheetList(p),ws); }
+  // A result sheet's analysis has its name (Results lists it by it).
+  if(ws.size&&anaList(p).some(a=>ws.has(a.out.sheet))) out.ana=anaList(p).map(a=>ws.has(a.out.sheet)&&a.name===sheetName(a.out.sheet)?Object.assign({},a,{name:ws.get(a.out.sheet)}):a);
+  if(mx.size||ms.size){ let M=matBooks(p).map(b=>{ const q=mx.has(b.id)?Object.assign({},b,{name:mx.get(b.id)}):b; return b.sheets.some(s=>ms.has(s.id))?Object.assign({},q,{sheets:put(b.sheets,ms)}):q; }); ms.forEach((to,id)=>{ M=matRenamed(M,id,to); }); out.mats=M; }
+  return out; }
+// In the dialog that renames: a tick, and what would be called what, as it is typed.
+const relWithHtml=list=>list.length?`<div class="rnw" id="fdRn" hidden><label class="chk"><input type="checkbox" id="fdWith" checked> Rename with it</label><ul id="fdWithL"></ul></div>`:"";
+function relWithShow(list,v){ const el=$("#fdRn"); if(!el) return true; const L=relNames(list,v); el.hidden=!L.length; $("#fdWithL").innerHTML=L.slice(0,6).map(q=>`<li><span>${q.what} ${esc(q.name)}</span> <b>${esc(q.to)}</b></li>`).join("")+(L.length>6?`<li><span>and ${L.length-6} more</span></li>`:""); return true; }
+/* A rename saved with those that go with it: o {t, id, name, to, what, list (relNamed's), with (ticked)}. One undo step. */
+function relRenameSave(o){ const p=P(); if(!p||S.readOnly) return; const L=o.with?relNames(o.list,o.to):[], n=L.length; pushUndo(`renaming the ${o.what}`); save(relRenamed(p,[{t:o.t,id:o.id,to:o.to}].concat(L)),`renamed the ${o.what} ${o.name} to ${o.to}${n?`, and ${n===1?`the ${L[0].what.toLowerCase()} ${L[0].name} to ${L[0].to}`:`${n} named after it`}`:""}`); if(n) sbSay(`Renamed ${o.to} and ${n===1?L[0].to:`${n} named after it`}`,{action:"Undo",run:undo}); }
+// Its heading folds it away and opens it. Alt+2 and Window › Related go to it: the tree shown, the list open, the keys in it; Esc gives them back to the document.
+function foldRel(v){ XPL.rel=v; xplSave(); renderRel(); }
+function goRel(){ if(!P()) return; if(!XPL.rel){ XPL.rel=true; xplSave(); } if(!xplShown()) toggleXpl(true); renderRel(); const el=$("#xRel .xr")||$("#xRelH"); $("#xRel").classList.add("relkeys"); if(el) el.focus(); }   // relkeys: the ring shown, which the browser leaves out after Alt and a digit
+function wireRel(){ const box=$("#xRel"), sp=$("#xRelSplit"); if(!box) return; box.addEventListener("pointerdown",()=>box.classList.remove("relkeys"));
+  box.addEventListener("click",e=>{ if(e.target.closest("#xRelH")){ foldRel(!XPL.rel); return; } const el=e.target.closest(".xr"); if(el){ xPeekHide(); relOpen(xRowOf(el)); } });
+  box.addEventListener("pointerover",e=>{ const el=e.target.closest(".xr"); if(!el||e.pointerType==="touch") return; const r=xRowOf(el); if(!r) return; const pic=xWin(r)&&xState(r)!=="sight"; if(pic) el.removeAttribute("title"); else el.title=[r.name,r.say].filter(Boolean).join(": "); if(pic) xPeekSoon(el); else xPeekHide(); });
+  box.addEventListener("pointerleave",xPeekHide); box.addEventListener("focusout",()=>{ if(!box.matches(":hover")) xPeekHide(); }); box.addEventListener("scroll",xPeekHide,{passive:true,capture:true});
+  const menu=(el,x,y)=>{ const r=xRowOf(el); if(!r) return; openMenu(pointerAnchor(x,y),r.kind==="batch"?[{group:r.name,plain:true},{label:"Open Batch",run:()=>relOpen(r)}]:r.kind==="fit"?[{group:r.name,plain:true},{label:"Show in Results",kbd:"Enter",run:()=>relOpen(r)},{label:"Go to its column",run:()=>{ const c=rootOf(colById(r.cid)); if(c) goColumn(c.id); }}]:xMenu(r),{label:"Related"}); };
+  box.addEventListener("contextmenu",e=>{ const el=e.target.closest(".xr"); if(!el) return; e.preventDefault(); menu(el,e.clientX,e.clientY); });
+  box.addEventListener("keydown",e=>{ const L=[...box.querySelectorAll(".xr")], i=L.indexOf(e.target), go=j=>{ e.preventDefault(); const el=L[Math.max(0,Math.min(L.length-1,j))]; if(!el) return; L.forEach(q=>{ q.tabIndex=q===el?0:-1; }); el.focus(); const r=xRowOf(el); if(r&&xWin(r)&&xState(r)!=="sight") xPeekSoon(el); else xPeekHide(); };
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); if(xplDrawer()) toggleXpl(false); const w=frontDoc(); if(w) winTakeFocus(w); return; }
+    if(e.target.id==="xRelH"){ if(e.key==="ArrowDown") go(0); return; } if(i<0) return;
+    if(e.key==="ArrowDown") go(i+1); else if(e.key==="ArrowUp"){ if(i===0){ e.preventDefault(); $("#xRelH").focus(); } else go(i-1); } else if(e.key==="Home") go(0); else if(e.key==="End") go(L.length-1);
+    else if(e.key==="ContextMenu"||e.shiftKey&&e.key==="F10"){ e.preventDefault(); const b=e.target.getBoundingClientRect(); menu(e.target,b.left+30,b.bottom); } });
+  const max=()=>Math.max(78,$("#xpl").clientHeight-170), set=h=>{ XPL.rh=Math.round(Math.max(78,Math.min(max(),h))); box.style.height=XPL.rh+"px"; };
+  sp.addEventListener("pointerdown",e=>{ if(e.button!==0) return; e.preventDefault(); sp.setPointerCapture(e.pointerId); winMoving(true); const y0=e.clientY, h0=box.offsetHeight, mv=ev=>set(h0-(ev.clientY-y0)), up=()=>{ sp.removeEventListener("pointermove",mv); sp.removeEventListener("pointerup",up); sp.removeEventListener("pointercancel",up); winMoving(false); xplSave(); };
+    sp.addEventListener("pointermove",mv); sp.addEventListener("pointerup",up); sp.addEventListener("pointercancel",up); });
+  sp.addEventListener("keydown",e=>{ if(e.key!=="ArrowUp"&&e.key!=="ArrowDown") return; e.preventDefault(); set(box.offsetHeight+(e.key==="ArrowUp"?16:-16)); xplSave(); });
+  document.addEventListener("keydown",e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.code!=="Digit2"||document.querySelector(".modal:not([hidden])")||!P()) return; const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; e.preventDefault(); goRel(); }); }
 function wireXpl(){
-  const box=$("#xplTree"); if(!box) return; wireXRail();
+  const box=$("#xplTree"); if(!box) return; wireXRail(); wireRel();
   // A document's picture while the pointer rests on its row; its facts as a tooltip where there is no picture.
   box.addEventListener("pointerover",e=>{ const el=e.target.closest(".xr"); if(!el||e.pointerType==="touch") return; const r=xRow(el.dataset.xk); if(!r) return;
     if(!el.title&&(!xWin(r)||xState(r)==="sight")) el.title=(q=>q?`${r.name}: ${q}`:r.name)([xAbout(r),labSay(labOf(r.key))].filter(Boolean).join(", ")); else if(xWin(r)&&xState(r)!=="sight") el.removeAttribute("title"); xPeekSoon(el); });
@@ -40959,7 +41123,7 @@ function annoClean(a){ if(!a||typeof a!=="object") return false; drawClean(a); i
 function normalize(p){ if(!p) return; const was=p.v||1;
   p.log=p.log||[]; migrate(p); if(!Array.isArray(p.annos)) p.annos=[]; p.annos=p.annos.every(annoClean)?p.annos:p.annos.filter(annoClean); if(Array.isArray(p.graphs)) p.graphs.forEach(g=>{ if(g&&g.plot) drawClean(g.plot); }); drawClean(p.trends); drawClean(p.formats);
   if(!p.found||typeof p.found!=="object") p.found={};
-  if(p.sheets!=null){ const seen=new Set(); p.sheets=Array.isArray(p.sheets)?p.sheets.filter(s=>s&&typeof s.id==="string"&&!seen.has(s.id)&&!!seen.add(s.id)).map(s=>Object.assign({id:s.id,name:String(s.name||"Sheet").slice(0,40)},typeof s.ana==="string"?{ana:s.ana}:{},typeof s.book==="string"?{book:s.book}:{})):null; if(p.sheets&&!p.sheets.length) p.sheets=null; }
+  if(p.sheets!=null){ const seen=new Set(); p.sheets=Array.isArray(p.sheets)?p.sheets.filter(s=>s&&typeof s.id==="string"&&!seen.has(s.id)&&!!seen.add(s.id)).map(s=>Object.assign({id:s.id,name:String(s.name||"Sheet").slice(0,40)},typeof s.ana==="string"?{ana:s.ana}:{},typeof s.book==="string"?{book:s.book}:{},ofClean(s.of))):null; if(p.sheets&&!p.sheets.length) p.sheets=null; }
   // The workbooks: ids once, names once (a name twice given a number), and only those holding a sheet.
   if(p.books!=null){ const seen=new Set(), names=[]; p.books=Array.isArray(p.books)?p.books.filter(b=>b&&typeof b.id==="string"&&!seen.has(b.id)&&!!seen.add(b.id)).map(b=>{ const o={id:b.id,name:bookNameFor(String(b.name||"Book").slice(0,40),names)}; names.push(o); return o; }):null;
     if(p.books){ const ss=sheetList(p); p.books=p.books.filter((b,i)=>ss.some(s=>bookOfSheet(s,p)===b.id)); } if(p.books&&!p.books.length) p.books=null; }
@@ -44911,6 +45075,7 @@ const CMDK_SAY={
   "Tile":["arrange windows","side by side"],
   "Undo list":["history of changes","undo history"], "Back":["previous document","go back","last graph","last window","previous window"], "Forward":["next document","go forward"],
   "Search":["find a command","command palette","go to","quick open","find a graph","find a column","find a sheet"],
+  "Related":["what belongs together","family","linked documents","where does this graph come from","where does this come from","go to the source data","source data","data behind the graph","sheet of this graph","used in","made from","dependencies","provenance","origin of this graph"],
   "Project Explorer":["object manager","navigator","folders","tree","sidebar","file list","side panel"],
   "New sheet":["add sheet","new worksheet"],
   "New workbook":["new book"],
@@ -45078,8 +45243,9 @@ function gotoDocs(){ const p=P(), out=[]; if(p){ const t=treeOf(p), of=new Map()
   return out; }
 function goSheet(sid){ showSheet(sid); const w=bkWin(bookOf(sid)); if(WINS[w]) tabGo(w); }
 // A column in its sheet, selected whole, as a click on its letter does.
-function goColumn(cid){ const c=colById(cid), sid=c&&sheetOf(c); if(!sid) return; goSheet(sid); const m=wsLive(), i=m?m.cols.findIndex(q=>q.id===cid):-1, s=S.ws; if(i<0||m.cols[i].hidden||s.edit) return;
-  s.want=null; s.tabFrom=null; s.r=0; s.c=i; s.ar=Math.max(0,m.n-1); s.ac=i; wsEnsureVisible(0,i); wsPaintSel(); S.wsTouch=true; wsSubjSoon(); }
+// Columns selected on their sheet: all of them when they stand side by side, else the first.
+function goColumn(...cids){ const c=colById(cids[0]), sid=c&&sheetOf(c); if(!sid) return; goSheet(sid); const m=wsLive(), I=m?cids.map(id=>m.cols.findIndex(q=>q.id===id&&!q.hidden)).filter(k=>k>=0).sort((a,b)=>a-b):[], i=I[0], s=S.ws; if(i==null||s.edit) return; const j=I[I.length-1]-i===I.length-1?I[I.length-1]:i;
+  s.want=null; s.tabFrom=null; s.r=0; s.c=i; s.ar=Math.max(0,m.n-1); s.ac=j; wsEnsureVisible(0,i); wsPaintSel(); S.wsTouch=true; wsSubjSoon(); }
 // How well a document answers what was typed: its whole name, its beginning, then word by word in its name, its place, its kind.
 function gotoScore(it,q,words){ const n=it.label.toLowerCase(), N=cmdkWords(n), W=it.path.join(" ").toLowerCase(), P=cmdkWords(W), K=it.what.toLowerCase(), b=it.proj?-3:it.what==="Column"?0:it.what==="Sheet"||it.what==="Folder"||it.what==="Graph"&&it.r.panel?1:2; if(!n) return null;
   if(n===q) return 62+b; let sc=q.length>1&&n.startsWith(q)?22:0, own=0;
@@ -45439,7 +45605,7 @@ ${DL([["Import, Export","Bring a file in; save the graph, data or a report."],["
 <p>${K("Ctrl","Z")} undoes and ${K("Ctrl","Shift","Z")} (or ${K("Ctrl","Y")}) redoes: steps, masks, peaks, bands, fits, labels, styles, worksheet edits. The Edit menu names what will be undone. <em>Edit › Undo list…</em>, or a right-click on the Undo or Redo button, lists every change that can be undone (the last forty, or fewer when the values they replaced come to more than 256 MB), the newest first with when it was made, and below them what can be redone: choose one to undo it and every change after it (or redo it and every change before it). Undo rewinds your own changes in this session; it never takes back a colleague's work or a comment. In the worksheet this holds cell by cell: what a colleague, or this project open in another tab, changed after your change stays when yours is undone.</p>
 <h2>The log</h2>
 <p>The History window's <em>Log</em> tab lists every change with who made it and when. The report ends with it.</p>`},
-{id:"explorer", g:"Basics", t:"The Project Explorer", kw:"colour color label tag flag mark only one folder at a time active folder pin pinned project explorer sidebar strip icons preview thumbnail picture hover beside over fold tree folder subfolder files workbook workbooks book sheets worksheet graphs hidden closed organise organize move drag rename delete filter origin alt+1 sidebar several many multiple select selection ctrl shift batch",
+{id:"explorer", g:"Basics", t:"The Project Explorer", kw:"colour color label tag flag mark only one folder at a time active folder pin pinned project explorer sidebar strip icons preview thumbnail picture hover beside over fold tree folder subfolder files workbook workbooks book sheets worksheet graphs hidden closed organise organize move drag rename delete filter origin alt+1 related family made from used in same data source provenance where does this graph come from linked dependencies alt+2 sidebar several many multiple select selection ctrl shift batch",
  lead:"The project as a tree beside the documents, as in Origin: folders and subfolders holding the workbooks with their sheets, the graphs, the trend graphs and the scans.",
  body:`<h2>Where it is</h2>
 <p>On a screen of 1100 pixels or more it stands at the left of the documents; drag its right edge to make it wider. When a tool window opens and there is no room for both, it folds to a strip of icons, and comes back when the tool window goes. Its – button, ${MP("Window › Project Explorer")} and ${K("Alt","1")} fold it and bring it back.</p>
@@ -45454,6 +45620,13 @@ ${DL([["Open","One click or "+K("Enter")+": a graph comes onto the desk (a hidde
 <p>Right-click a folder, then <em>Show only this folder</em>: its documents, those of the folders in it too, are the tabs, and the others are put away. The button over the tree says which folder is shown; press it to go to another, or its × for all documents, as they were. ${MP("Window › Layout › Show folder")} has the same list, and with the tree folded so has an icon on the strip.</p>
 <ul><li>Each folder keeps its own arrangement of tabs and panes.</li><li>A graph you closed stays closed. A document of another folder that you open meanwhile gets a tab until you change the folder.</li><li>What you make goes into the folder shown.</li><li>A pinned tab stays: right-click a tab, then <em>Pin tab</em>. It also stays when other tabs are closed. Press its pin to let it go.</li></ul>
 <p>Nothing in the project changes by it, so there is nothing to undo; ${MP("Window › Layout › Undo layout")} goes back too.</p>
+<h2 id="related">Related: what belongs to a document</h2>
+<p>Under the tree, for the document in front. ${MP("Window › Related")} or ${K("Alt","2")} goes to it; its heading folds it away, and the line over it sets its height.</p>
+${DL([["Made from","What it was made of, and what that was made of, the nearest first: a graph's sheets, a figure's graphs, what an analysis or a formula reads, the scan a sheet was copied out of."],["Fits","Those on its columns. Press one to see it in Results."],["Used in","What was made of it: graphs, figures, result sheets, images, copies."],["Same data","The other documents that read one of the same columns, or the same scan."]])}
+<p>Press a row to open it; ${K("Alt","←")} goes back. <b>From a graph to its sheet, the columns it draws are selected</b>; their letters stand on the row. Rest the pointer on a row for its picture and the link in words. With the tree folded, the last icon of the strip has the same list, and so has <em>Related</em> in the right-click menu of a tab, a sheet's tab and a row of the tree.</p>
+<p>The links are read from the project, so they are never out of date. Only a copy has to remember its scan: one made before Kurve did so does not say where it came from.</p>
+<h2 id="together">Renamed together</h2>
+<p>Renaming a sheet, a workbook or a scan shows what was made of it and is named after it, each with its new name. <em>Rename with it</em> is ticked; take the tick away to rename the one alone. It is one Undo.</p>
 <h2 id="many">Several at once</h2>
 <p>${K("Ctrl")}+click adds an item to the selection or takes it out, ${K("Shift")}+click (or ${K("Shift")}+${K("↑")} ${K("↓")}) selects a run, ${K("Ctrl","A")} everything, ${K("Esc")} goes back to one. Right-click the selection for one menu: open or close the graphs, show them side by side, combine them into one graph, make them the panels of a figure, export them as one picture; plot their columns together, or <em>Process their columns</em>, which opens a step set up on the first with <em>Apply to: the ones chosen</em>, so it goes on every column the sheets and graphs hold; move everything to a folder; delete everything (asked once when sheets hold values). Each is one Undo; a dragged selection moves together.</p>
 <p>The folder selected, or the folder of the item selected, is the <strong>active folder</strong>: sheets (the worksheet's <strong>+</strong> too), graphs, trend graphs, matrix books and files made while the tree is beside the documents (or folded for want of room) go into it, as Origin puts new windows in the active folder; a folder's right-click has <em>New sheet here</em> and <em>Import files here…</em>. What is made goes there and nothing else moves: a file added to a sheet in another folder leaves that sheet where it is. ${K("↑")} ${K("↓")} move, ${K("→")} opens and ${K("←")} closes or goes up a level. Folders are kept with the project, so a colleague who opens it sees them, and every change to them is one Undo.</p>`},
@@ -47489,7 +47662,7 @@ function tabMenuItems(id){ const g=paneOf(id); if(!g) return []; const i=g.t.ind
     {label:"Close to the right",enabled:right.length>0,run:()=>tabCloseMany(right,`closing ${right.length} tab${right.length===1?"":"s"}`)},
     "-",{label:"Split right",enabled:rest.length>0&&tabCanSplit(g,"r"),title:"In a pane of its own to the right",run:()=>tabMove(id,{pane:g,zone:"r"})},{label:"Split down",enabled:rest.length>0&&tabCanSplit(g,"b"),title:"In a pane of its own below",run:()=>tabMove(id,{pane:g,zone:"b"})},
     {label:"Move to new window",kbd:"Ctrl+Shift+D",enabled:canDetach(id),title:"In a browser window of its own, for another display",run:()=>detachWin(id)},
-    "-",{label:"Pin tab",checked:TAB.pin.has(id),title:"It stays when another folder is shown and when other tabs are closed",run:()=>tabPin(id)},{label:"Rename…",enabled:!S.readOnly,run:()=>tabRename(id)},labMenu([tabKey(id)]),{label:"Show in Project Explorer",run:()=>tabReveal(id)}]; }
+    "-",{label:"Pin tab",checked:TAB.pin.has(id),title:"It stays when another folder is shown and when other tabs are closed",run:()=>tabPin(id)},{label:"Rename…",enabled:!S.readOnly,run:()=>tabRename(id)},labMenu([tabKey(id)]),relMenu([relDocOf(id)]),{label:"Show in Project Explorer",run:()=>tabReveal(id)}]; }
 // Every document that has no tab, a closed graph too, as a list that opens them.
 function tabClosed(){ const F=onlyF(), t=treeOf(), on=new Set(tabOpen()), out=[]; if(!P()) return out;
   bookList().forEach((b,i)=>{ const id=i?"wb-"+b.id:"sheet"; if(!on.has(id)) out.push({id,label:i||bookList().length>1?b.name:"Worksheet",icon:"table",run:()=>{ showSheet(bookShown(b.id)); tabGo(id); }}); });
@@ -47795,6 +47968,7 @@ function windowItems(){
   return [{group:"Windows in use"}].concat(list,[{label:"Tool windows", sub:panelItems},
     {label:"Project Explorer", kbd:"Alt+1", checked:xplShown(), title:"The project's folders, files and graphs, in a tree beside the desk", run:()=>toggleXpl(null,{focus:true})},
     {label:"Layout", title:"Tabs or floating windows, and how they are arranged", sub:layoutItems},
+    {label:"Related", kbd:"Alt+2", enabled:!!P(), title:"What the document in front was made from, its fits, and what was made of it, under the project's tree", run:goRel},
     "-",{label:"Back", kbd:"Alt+←", enabled:!!P()&&navStep(-1)>=0, title:"The document worked on before", run:()=>navGo(-1)},{label:"Forward", kbd:"Alt+→", enabled:!!P()&&navStep(1)>=0, run:()=>navGo(1)},
     "-",{label:"Move to new window", kbd:"Ctrl+Shift+D", enabled:!!front&&canDetach(front), title:front?`${awayTitle(front)} in a browser window of its own, for another display`:"", run:()=>detachWin(front)}]
     .concat(screensApi()&&!isNarrow()?[{label:"Open on display", enabled:!!front&&canDetach(front), sub:()=>S.screens&&S.screens.length?S.screens.map(s=>({label:`Display ${s.n}`, note:`${s.label?s.label+", ":""}${s.w} × ${s.h}`, radio:true, checked:false, run:()=>detachWin(front,s)}))
@@ -48628,7 +48802,7 @@ function trendToGraph(id){
   ser.forEach(z=>{ const vs=rows.map(r=>batchValue(r.c,z.q)), u=c0?qUnit(z.q,c0):"";
     const Y=Object.assign(mk("y",z.q.label,u,vs.map(b=>b&&Number.isFinite(b.v)?b.v:null)),{pipe:[],mask:[]}); cols.push(Y); ys.push(Y.id); if(z.ax==="r") use[Y.id]={ax:"r"};
     if(vs.some(b=>b&&Number.isFinite(b.e)&&b.e>0)) cols.push(mk("e","Error",u,vs.map(b=>b&&Number.isFinite(b.e)?b.e:null),Y.id)); });
-  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name}]);
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:["t:"+id]}]);
   const raw=recordRaw(`added the sheet ${name}, the numbers of ${tp.name}`);
   save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`put the numbers of ${tp.name} on the sheet ${name}`);
   S.sheetAt=S.sheetAt||{}; S.sheetAt[S.pid]=sid;
