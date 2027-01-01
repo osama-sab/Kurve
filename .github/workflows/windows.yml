@@ -11,12 +11,10 @@ concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  windows:
-    name: Build and test
+  program:
+    name: The program from its sources
     runs-on: windows-2025
-    timeout-minutes: 45
-    env:
-      KURVE_SHOTS: ${{ github.workspace }}\shots
+    timeout-minutes: 30
     steps:
       # As in the repository, line for line: kurve.html has its own line endings, the rest others.
       - run: git config --global core.autocrlf false
@@ -51,9 +49,30 @@ jobs:
       - name: In and out of the program
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node tools/desktop/outside.mjs
+  builds:
+    name: The installer and the portable program
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      KURVE_SHOTS: ${{ github.workspace }}\shots
+    steps:
+      # As in the repository, line for line: kurve.html has its own line endings, the rest others.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: A screen as large as a person's
+        run: powershell -ExecutionPolicy Bypass -File tools/desktop/windows.ps1 screen 1920 1080
+      - name: Packages
+        run: npm ci && npx install-electron
+        working-directory: desktop
       - name: Build the installer and the portable program
         id: dist
-        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: node desktop/dist.mjs win
       - name: The portable program
         if: ${{ !cancelled() && steps.dist.outcome == 'success' }}

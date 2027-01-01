@@ -20,7 +20,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12); D.1 to D.4,
   [the program itself](ux/spec/DESKTOP_SPEC.md#built), on 1.1.2027. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
-  instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). A real Windows, macOS and signing are [left](ux/spec/DESKTOP_SPEC.md#left).
+  instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). It runs on Windows, where GitHub builds and tests it after every push; macOS and signing are [left](ux/spec/DESKTOP_SPEC.md#left).
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (its first piece, the loop, done 28.12), [9 more files](ux/spec/FILES_SPEC.md) (its first part done 28.12),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
@@ -47,6 +47,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 1.1.2027
 
+- **Kurve is built and tested on a real Windows after every change** (your yes). GitHub does it, in about six minutes: the program's tests, the installer and the portable program built and tried, double-clicks and the title bar's buttons included. The first run found two faults, both put right: a file opened just as Kurve was closing, or right after it had crashed, opened nothing; and a removed Kurve left its file types behind. [Read](ux/spec/DESKTOP_SPEC.md#left)
 - **The desktop program is built** (D.1 to D.4): a window a project, `.kurve` files opened by a double-click, a start page with unsaved work and recent projects, your three answers when closing, the save before the last kept, data and loops opened from Windows, things dragged from one window to another, moving in from the browser. An installer and a portable folder for Windows, and one for Linux. Tested here on Linux and, for the installer, under wine; **nobody has seen it on a real Windows yet**, and it is unsigned. [Read](ux/spec/DESKTOP_SPEC.md#left) · [Diff](https://github.com/osama-sab/Kurve/commit/0a2871e)
 - **The desktop program, worked out** (your choice). Kurve was first run as a program as it is, and it works. Each project is a file with a window of its own; a start page lists unsaved work and recent files and opens nothing by itself; closing asks as you designed it; fonts come with the program, and every address but the update check is refused, which a test records. Windows first. [Read](ux/spec/DESKTOP_SPEC.md#built) · [Diff](https://github.com/osama-sab/Kurve/commit/0872e0d)
 

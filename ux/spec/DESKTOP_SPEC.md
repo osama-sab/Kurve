@@ -197,7 +197,7 @@ preference.
 
 ## 4. Slices, in order
 
-D.1 to D.4 are made precise [further down](#built) and done on 1.1.2027, but for what [needs a real Windows](#left); where the two
+D.1 to D.4 are made precise [further down](#built) and done on 1.1.2027, on a real Windows too; [what is left](#left) is macOS and signing; where the two
 differ, that is how it is built.
 
 Each slice ends as QUALITY_SPEC asks: a flow in `tools/flows/` from a lived-in project, `projCheck`, the docs and DESIGN.md,
@@ -225,7 +225,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - The file is changed on disk and the cached copy opened: the conflict is said, and both are kept.
     - The page killed mid-change: the next start lists it.
     - The new project discarded from the list.
-- <a name="d2"></a>**D.2 The desktop program (M)** (done 1.1.2027 but for a real Windows, macOS and signing)**.**
+- <a name="d2"></a>**D.2 The desktop program (M)** (done 1.1.2027 but for macOS and signing)**.**
   - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
     and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
     documents; fonts bundled; an update check and nothing else on the network (decision 4); a portable build beside the
@@ -649,8 +649,15 @@ unsigned. Both Windows files are made on Linux too, in 40 s, without a Windows a
 **How it was tested.** On Linux, in the real program with its sandbox on: 103 checks (reading and writing by itself 18; a project as a
 file, closing, the next start, a crash, a file changed by someone else 40; several windows 23; imports, exports, *Open with*, loops,
 moving in, the network refused 22), and 8 on the packed program as people get it, the portable build among them. The Windows installer
-was run under wine (its stand-in for PowerShell, which says yes to everything, taken out): it installs, registers `.kurve`, `.kurveloop` and `.kurverun`, offers Kurve under *Open with* for 18 kinds of data
-file without taking any of them over, and its uninstaller takes all of it away and leaves unsaved work.
+was first run under wine, then on a real Windows, where you have used it and where GitHub tests it (below).
+
+**On a real Windows, after every push** (your yes of 1.1.2027; `.github/workflows/windows.yml`, *Kurve on Windows* in the repository's
+*Actions* tab). When the page, the program or its tests have changed, GitHub starts a Windows Server 2025 with a screen of 1920 × 1080
+and there runs the program's tests, builds the installer and the portable program, drives the portable one, and tries the
+installer as a person would (`tools/desktop/installed.mjs`): installed into a folder with a space in its name; a project
+double-clicked, and a second one into the same program; Maximise, Minimise and Close pressed with the real mouse; installed again over
+itself; removed, with the unsaved work still there. It takes about six minutes and costs nothing, as the repository is public; anyone
+signed in to GitHub can download the builds of a run, for 14 days. A check that fails is written beside the commit.
 
 **What the tests and the looking found, and changed.**
 - Looking around marked a project as changed: a menu opened, a tab closed. Choosing a column and closing a tab are no change now.
@@ -661,13 +668,17 @@ file without taking any of them over, and its uninstaller takes all of it away a
   file in the old one's place, it is written into it, until now by a call that may stop before the end of a large one.
 - The packaging tool writes a double-click's command without quotes round the program's path, which fails or worse for a user whose
   folder has a space in its name. The installer writes it again with quotes.
+- The first run on a real Windows: a file double-clicked while Kurve was just closing, or a moment after it had crashed, opened nothing.
+  Kurve runs once for a person, and the second start handed its file to a program that took nothing any more. It waits to be told now,
+  and tries again until it is the one that runs (`ending.mjs` sweeps that moment).
+- Another: once removed, Kurve left `.kurve`, `.kurveloop` and `.kurverun` pointing at a program that was gone. I had written that the
+  uninstaller takes everything away; under wine I had not looked there. The packaging tool leaves them, our part of the installer takes them now.
 - Words: the page says *this browser* in 208 places; the program's copy says *this computer*, and its Help has its own pages on
   projects, files and the cache.
 
 **Left.**
-- **Nobody has seen it on a Windows yet.** Kurve.exe starts under wine and puts its cache where it should, but wine's network crashes
-  before a window shows. The title bar's buttons, the system's dialogs, the jump list, a double-click, two displays at different
-  sizes and the installer's pages are to be looked at on a real one: the user's computer, or a hosted build (GitHub Actions).
+- Not tested by a machine: the system's own dialogs (the tests answer for them), the jump list, two displays of different sizes, and the
+  installer's pages (the test installs without them).
 - macOS, then signing, before the program is given out.
 - A single column is not dragged between windows (a sheet, a graph, a workbook or a scan is). The browser's store is not emptied
   after moving in: the browser page deletes projects itself.
