@@ -75,20 +75,46 @@ Every step and setting has a public name (`LP_STEPS`), written in loops and neve
 (*Subtract column*). A committed list (`tools/ref/loop-names.json`) is compared at every change: a name that vanishes or changes fails the tests; a step without one does too.
 A loop carries its version; an older one is upgraded when read, a newer one refused (*made by a newer Kurve*).
 
-## 5. The two windows
+## 5. The two windows <a id="5-windows"></a>
 
-**Save as loop…** one dialog, four folds of plain rows, each with what it holds on its line; only the first is open.
+*Reworked on 1.1.2027, the user's words: **it is not easy to use visually, be smart about the UI and user-friendliness … not only loop itself, the start menu of the app and the create loop menu in the app itself**.*
 
-- *Files*: a row a role: its name, its pattern, what it matches among the project's files (*Nr1.asc: group 1*). For a role after the first: *Its own for each group*, *One for every
-  group*, *Nearest in time*.
-- *Labels*: title, axes, legend, texts: a box each, a field a chip in it, put in from *Insert field* or by typing `[[`. Under them the fields used: short name, header field, decimals, unit,
-  and the value in this file.
-- *Asked at each run*: the ranges and the steps' settings, a tick each, none ticked.
-- *Figures*: one for each group, all in one, or both; size, format, resolution, file names.
+**What was wrong**, seen in pictures of every step:
 
-**The loop's window**, a page: its name and ⋯ (*Save file…*, *Copy AI description*, *Rename…*, *Change…*, *Delete*); a drop area with *Choose files…*; the table (a row a group: its files, its fields' values, what is wrong);
-a tick a group; files that match nothing under it, each with a list to put it where it belongs; the asked settings; the figures as they will be written; at the foot the folder and *Make n figures*. A
-group's figure has *Open in Kurve*: a project of its own in the browser, with everything in it.
+| | What one met | Why it is hard |
+|---|---|---|
+| The loop's page | a table with a list in every cell, the figures small under it, half the page empty | one came for figures and got a form; a file that was missing was a yellow row, its sample had no place among the figures |
+| …empty | *Drop files here · signal **Nr\*** · background **Nr\*_BG*** | a pattern says nothing to who has not written it |
+| Save as loop… | patterns, fields, groups and a table of fields at once; *The same every time* seven times | the words are the program's, and what changes from sample to sample is nowhere to be seen |
+| | a small picture beside the form, the labels typed far from it | the figure is what one knows |
+| The way there | in File, between *Import settings…* and *Import from project…* | nobody with a graph before them looks there |
+
+**One idea carries both windows: what changes from sample to sample is marked, always in the same way**, in the files' names, in the labels, in what the loop expects. A person never needs to read a `*`
+or a field's name. And the word is **sample** (a file's own word stays `group`).
+
+**Save as loop…**, the figure large on the left, three questions on the right, all of it on a laptop's screen:
+
+- *Name*, filled in from the files and selected, so that Enter saves.
+- *Files*: the real names, the part that is the sample marked: Nr**1**.asc, Nr**1**_BG.asc. Dragging over other letters marks those (in the other names too, where they are found). Under them what that means: *Another sample would be
+  Nr2 with Nr2_BG.* After the first, each file says *Each sample has its own*, *One for every sample* or *The nearest in time*. A pencil shows the pattern, for who wants to type it.
+- *Labels*: a box each, a value out of the file shown as its value, marked (NV **1**, **1.25 s**), so that the box reads as the title will. Under the box one is in, what can be put in, one press each: the sample's name, the exposure, …, *More…*. A marked value
+  pressed opens its decimals and unit under it, and can be taken out.
+- *Settings* and *Figures* are folds, each saying what it holds. A setting is a row with its value and one switch, *Ask each time*; the word stands once, over the switches.
+- *Save and open* (what one does next), or *Save*.
+
+**The loop's page**, three steps down its left side, the figures in the rest:
+
+- **1 Files**: each kind with its name as it is expected and how many there are; *Add files…*; the files that fit nowhere, each with a list to put it somewhere. Dropping works anywhere on the page.
+- **2 Settings**: what is asked. Only when something is.
+- **3 Save**: what is written (*PNG, 85 × 60 mm, 600 dpi*), where (*A .zip file*, or a folder), *Save 4 figures*. It stays in sight at the foot.
+- **The figures as a gallery**: a card a sample, ticked when it is made, with its name and its values under it. A sample with something missing is a card too, in its place, that says what and has the list to put it right. One not ticked stays, pale.
+- **A figure pressed is shown large**, with its files, values, notes and *Open in Kurve* beside it; ← → go to the next, Esc back.
+- *List* shows the samples as a table, for a hundred of them; *To fix* only those with something missing.
+- **Empty**, it shows what it does as a picture: the names it expects + … → the figure it was made from (kept with the loop, in this browser).
+- Nothing flickers: a figure stays until the new one is drawn.
+
+**The way there.** *Save as loop…* is in the graph's ⋯ menu as well; *File › Loops* has the loops first after it, then the file and the description; the program's start page lists the loops with their figures
+([DESKTOP_SPEC](DESKTOP_SPEC.md#startpage)).
 
 ## 6. The three gaps first, for everyone
 
