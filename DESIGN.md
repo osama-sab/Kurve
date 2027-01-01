@@ -3550,3 +3550,12 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A question never comes out of nowhere.** A file changed by somebody else is said when one saves it, or opens work kept from before, with the dates and three answers; it is not replaced quietly and not reloaded quietly. Replaced, it is kept as the previous save.
 - **It says "this computer".** The page speaks of "this browser" wherever something is kept. In the program there is none to see, and someone would look for it. The words alone are exchanged when the program is made, so there is one source.
 - **Nothing is fetched, so nothing is missing.** The fonts come with the program: a figure looks the same in a laboratory with no network. The one question to the outside, whether there is a newer version, can be switched off where it is explained.
+
+### 2027-01-01, later: at home on Windows (DESKTOP_SPEC, "At home on Windows")
+
+- **Alt goes to the menus and comes back.** Windows has taught it for thirty years: Alt or F10 alone puts the keys into the menu bar, once more takes them back to the cell they were in, and Alt with an underlined letter opens a menu. The letters are underlined
+  only while Alt is held or the keys are there; underlined always, they are noise to everyone who uses the mouse. Each menu has a letter of its own in both bars (Figure is I, Export X, Plugins L).
+- **A key held for the pointer is not a command.** Alt copies what is dragged and lets a drawing go without snapping; letting it go then must not take the keys away from the image. Alt counts alone only when nothing else happened while it was down.
+- **Windows ending is not a question.** People shut down and walk away; a program that holds the shutdown up with a dialog is ended by force a minute later. The work is in the cache, and the start page says so next time.
+- **A command that runs by itself never asks.** A loop run from a script has nobody in front of it: what it cannot decide (a figure that is there already) is an error with the word that decides it, not a guess and not a window.
+- **Which Kurve?** The version, the day and the commit stand where one looks for them (About, the start page's corner, Preferences), and *Copy* beside the errors takes them along with Windows' version and the screen. "It does not work" is answered by this line more often than by anything else.

@@ -321,7 +321,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     or asked; decided 12.12), the folder they go to, and *Make the figures*. The window stays open for the next files. Beside
     the figures: a run file (<a href="#d13-keep">below</a>) and, if asked, a CSV of what is drawn. The PNG's text records the
     recipe and the raw files' check codes.
-  - **Without a window:** `kurve --loop NV.kurveloop files… --out folder`, for a script or a measurement program.
+  - **Without a window:** `kurve --loop NV.kurveloop files… --out folder`, for a script or a measurement program (done 1.1.2027, <a href="#home">as built</a>).
   - **Viability, measured 11.12** on the user's Andor pair (Nr1, Nr1_BG): Kurve's own functions, chained by a script, take the
     two files to a PNG of 85 × 60 mm at 600 dpi in about 0.7 s after a page start of 0.4 s, with the background subtracted,
     630 to 800 nm shown and the header's exposure, grating, temperature and date in a label. Nothing new was needed in the
@@ -677,11 +677,48 @@ signed in to GitHub can download the builds of a run, for 14 days. A check that 
   projects, files and the cache.
 
 **Left.**
-- Not tested by a machine: the system's own dialogs (the tests answer for them), the jump list, two displays of different sizes, and the
-  installer's pages (the test installs without them).
-- macOS, then signing, before the program is given out.
-- A single column is not dragged between windows (a sheet, a graph, a workbook or a scan is). The browser's store is not emptied
-  after moving in: the browser page deletes projects itself.
+- Not tested by a machine: two displays of different sizes (GitHub's Windows has one).
+- macOS waits: there is no Mac to try it on (the user, 1.1.2027). Then signing, before the program is given out.
+- A release on GitHub, which the update check looks for and from which anyone can download without signing in: the user's to decide.
+- A single column is not dragged between windows (a sheet, a graph, a workbook or a scan is): it is copied and pasted, or taken by
+  *Import from project…*. The browser's store is not emptied after moving in: the browser page deletes projects itself.
+
+<a name="home"></a>
+#### At home on Windows (1.1.2027, the second round)
+
+The user's word: *I don't have a Mac to test it on, for now let's keep going with the Windows build.* The round was chosen by reading the
+program as a person meets it on Windows, and then trying each thing on a real one (GitHub's) before changing anything.
+
+| What a person does there | What was found | Now |
+|---|---|---|
+| Shuts Windows down with Kurve open | The work was kept. But when another program stopped the shutdown, Kurve went on as if it were ending: the next window closed without asking | Asked by Windows, Kurve only writes what was just typed; it ends, without a question, when Windows says so |
+| Saves a file that is read only | Said in words. But the mark was copied onto the save kept from before, and then **no save of that project worked any more** | Fixed; and a save that fails no longer takes the place of the one kept |
+| Presses Alt, or Alt and a letter | Nothing | The menu bar, its letters underlined; F10 the same; Alt once more goes back. AltGr, Alt+1 and Alt held for the mouse are not taken for it |
+| Opens, saves and imports in Windows' own dialogs | Right: each starts in its own place, a name without an ending becomes a `.kurve`, a file that is there is asked about | Tested with the real dialogs and real keys |
+| Has a file open in another program, on the network, on a stick pulled out, under 390 characters, under a name Windows forbids | Right, each said in words or named so that Windows takes it | Tested |
+| Copies a graph into another program, and cells out of Excel | Right: a picture, and the names, units and decimal commas of the cells | Tested with Windows' clipboard |
+| Works at 125, 150 and 175 % | Right, also when it is changed while Kurve runs: nothing under Windows' three buttons, one row of tools | Tested |
+| Goes through the installer's pages, installs a newer Kurve over one that runs, looks at the taskbar's recent list | Right | Tested; the right-click on the taskbar button has *New project* too |
+| Types into a large project (300 columns) | Each value held the page for about 250 ms: the check code was worked out 2048 rows at a time, whatever their width | By cells: no pause longer than 50 ms |
+| Reports that something is wrong | Nobody could say which Kurve it was, and an error of the program itself was Electron's bare message | About and the start page name version, day and commit; the program's errors are kept (`errors.log`) and listed with the page's in Preferences, whose *Copy* says which Kurve, which Windows and which screen |
+
+**A loop without a window** (promised in <a href="#d13">D.13</a>). For a script or a measurement program that wants its figures as soon as the files are there:
+
+    Kurve.exe --loop "NV.kurveloop" --out "Figures" "Nr*.asc"
+
+- **Files:** named, a folder of them, or with `*`, which Windows leaves to the program. A run file in place of the loop uses its answers again.
+- **Said:** one line for each figure made and each sample left out, with why. Exit code 0: all made; 3: some left out; 1: nothing made.
+- **Nothing asked:** a figure that is there is an error unless `--replace` is given. A mistake in the line is said with the line as it should be.
+- **Apart from the Kurve that is open:** a process of its own, its folder a temporary one, so several can run at once. Two figures take about 2.5 s here.
+- **Found from the loop:** *Copy command* in the ⋯ beside its name gives the line with this computer's path.
+
+**Several projects at once** (from D.10). Four open, one with 60 graphs and figures, 60 sheets, 300 columns and a scan of a million cells: each opens in under a second, a small one's window takes about
+240 MB, the large one's 580 MB, and closing gives it back; a graph is found by its name in a second. `tools/desktop/many.mjs` holds these to budgets.
+
+**Days at random** (`tools/desktop/day.mjs`). A random user makes projects, types, saves, saves over other files, renames, closes in each of the three ways, opens from the lists, from files and out of the cache, kills
+the program, shuts Windows down, and changes or deletes files behind its back. After each step every window, every file and the start page's list are compared with what they should hold.
+
+**Checked by GitHub on a real Windows after every push:** all of this, in `tools/desktop/native.mjs`, `installed.mjs`, `loop.mjs`, `many.mjs` and `day.mjs`, beside the tests from before.
 
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
