@@ -488,7 +488,7 @@ Flat lists, not a tree: a sheet under one of two graphs would say that the other
 ### 8.3 What a row does
 
 - **It is a row of the tree**: the kind's icon, the name, its colour label; bold in sight, grey when closed; a picture on hover; the right-click menu it has there.
-- **A press opens it**, and *Back* returns. **From a graph to its sheet, the columns it draws are selected** (when they stand side by side, else the first), and their letters stand on the
+- **A press opens it**, and *Back* returns. **From a graph to its sheet, the columns it draws are selected** (their error columns with them; the first alone when other columns stand between), and their letters stand on the
   row (*A_02  B, C*): the values behind a curve are one press away.
 - **Its tooltip says the link**: *Draws Intensity and Reference*, *One-way ANOVA of Yield*, *Copied from it, does not follow it*, *Through Statistics 1*.
 - **The keys**: Tab or Alt+2 into the list, ↑ ↓ Home End, Enter, the menu key, Esc.

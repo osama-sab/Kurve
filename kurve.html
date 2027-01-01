@@ -45243,8 +45243,8 @@ function gotoDocs(){ const p=P(), out=[]; if(p){ const t=treeOf(p), of=new Map()
   return out; }
 function goSheet(sid){ showSheet(sid); const w=bkWin(bookOf(sid)); if(WINS[w]) tabGo(w); }
 // A column in its sheet, selected whole, as a click on its letter does.
-// Columns selected on their sheet: all of them when they stand side by side, else the first.
-function goColumn(...cids){ const c=colById(cids[0]), sid=c&&sheetOf(c); if(!sid) return; goSheet(sid); const m=wsLive(), I=m?cids.map(id=>m.cols.findIndex(q=>q.id===id&&!q.hidden)).filter(k=>k>=0).sort((a,b)=>a-b):[], i=I[0], s=S.ws; if(i==null||s.edit) return; const j=I[I.length-1]-i===I.length-1?I[I.length-1]:i;
+// Columns selected on their sheet: all of them when they stand side by side (their error columns among them, as a graph draws both), else the first.
+function goColumn(...cids){ const c=colById(cids[0]), sid=c&&sheetOf(c); if(!sid) return; goSheet(sid); const m=wsLive(), one=cids.length<2; if(!one) cids=[...new Set(cids.concat(sheetCols(sid).filter(q=>q.role==="e"&&cids.includes(q.of)).map(q=>q.id)))]; const I=m?cids.map(id=>m.cols.findIndex(q=>q.id===id&&!q.hidden)).filter(k=>k>=0).sort((a,b)=>a-b):[], i=I[0], s=S.ws; if(i==null||s.edit) return; const j=I[I.length-1]-i===I.length-1?I[I.length-1]:i;
   s.want=null; s.tabFrom=null; s.r=0; s.c=i; s.ar=Math.max(0,m.n-1); s.ac=j; wsEnsureVisible(0,i); wsPaintSel(); S.wsTouch=true; wsSubjSoon(); }
 // How well a document answers what was typed: its whole name, its beginning, then word by word in its name, its place, its kind.
 function gotoScore(it,q,words){ const n=it.label.toLowerCase(), N=cmdkWords(n), W=it.path.join(" ").toLowerCase(), P=cmdkWords(W), K=it.what.toLowerCase(), b=it.proj?-3:it.what==="Column"?0:it.what==="Sheet"||it.what==="Folder"||it.what==="Graph"&&it.r.panel?1:2; if(!n) return null;

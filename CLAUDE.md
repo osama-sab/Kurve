@@ -7930,7 +7930,7 @@ arrows. F.9 had been built the way Fiji does it and passed 60 checks; none of th
   low on counts of a few; a column's weights are not used with the X errors, nor by fits of every
   column; a global fit takes the Y error or counting only
 - Related: copies taken out of a scan before 1.1.2027 do not say which; peaks, bands, selections, comments and copies brought from another project are not in it; a sheet's columns are selected only when they stand side by side
-  (else the first); a trend graph's sources are the columns its fits, peaks or bands are on; the one document in front at a time
+  (their error columns among them; else the first); a trend graph's sources are the columns its fits, peaks or bands are on; the one document in front at a time
 - Tabs: Undo layout is this session's; a tab does not say that its document has unsaved work (a project is saved as a whole, DESKTOP_SPEC D.1); a
   second workbook in sight is a picture until pressed (one live grid); the pointer over a graph beside gives its values, not its points' tips or
   handles; a document is in one pane only (no two views of one graph); a tab is not pinned, a row of the Project Explorer not dragged into a pane;
