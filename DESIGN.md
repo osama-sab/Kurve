@@ -3536,3 +3536,17 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **What cannot be chosen is listed, with the reason.** A scan of other cells stands in the list greyed, *(other cells)*. Left out, it would be looked for.
 - **A dialog's height is known before it is placed.** The small graph grew after the dialog stood beside the image, and on a low screen its buttons fell off the bottom. Its room is kept from the start, rows that do not apply are not there when it is placed, and a dialog beside an
   image is never higher than the window.
+
+### 2027-01-01: Kurve as a program (DESKTOP_SPEC D.1 to D.4)
+
+- **A project is a file, and its window is that file.** The list of projects beside the name is gone in the program: files have a place already, in folders people know, and two lists of the same things disagree sooner or later.
+  The name in the title bar is the file's name; changing one changes the other.
+- **One dot says "not in the file".** It stands beside the name, and the foot of the window says it in words (*Unsaved changes*, *Saved*). Kurve writes every change at once into its cache, so nothing is lost without saving; both are about the file alone.
+  In the browser *Saved* means the cache; in a program everyone reads it as the file.
+- **Looking is not changing.** A column chosen, a tab closed, a zoom, a tool opened and left set no dot. A program that asks to save after one only looked teaches people to click the question away, and then it protects nothing.
+- **Closing asks with three answers that say what they do.** *Save*, *Close and keep in the cache*, *Cancel* (the user's words). Not "Don't save", which elsewhere means that the work is thrown away. Throwing it away is on the start page, one project at a time.
+- **The start page opens nothing by itself.** Unsaved work comes first, as it can be lost; recent projects after it, each with a picture, since five files called *NV week 3* look alike by name. New, Open and the examples stand above both, always in the same place.
+- **The title bar is the window's.** One bar with the menus, the name and the search, and the system's three buttons at its right, as in VS Code. Two bars would take 32 px of a laptop's screen to say *Kurve* twice.
+- **A question never comes out of nowhere.** A file changed by somebody else is said when one saves it, or opens work kept from before, with the dates and three answers; it is not replaced quietly and not reloaded quietly. Replaced, it is kept as the previous save.
+- **It says "this computer".** The page speaks of "this browser" wherever something is kept. In the program there is none to see, and someone would look for it. The words alone are exchanged when the program is made, so there is one source.
+- **Nothing is fetched, so nothing is missing.** The fonts come with the program: a figure looks the same in a laboratory with no network. The one question to the outside, whether there is a newer version, can be switched off where it is explained.

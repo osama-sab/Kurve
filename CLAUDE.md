@@ -4883,6 +4883,15 @@ graph first, with the taskbar kept at the bottom of the screen.
   **A graph ready for a paper** (LOOP_SPEC 6): `ax.y.fitx` (Y fitted to the X range typed: `yFitIn`, `axTyped`; set when an X limit is typed and Y has none, `#pdyfx`), `titleFit`/`titleSvg` (a long title on up to three lines, then smaller), `axisFit`, `#expName`.
 - **Files from someone else are data** (28.12): `drawClean(o)` in `normalize` takes `<`, `>` and `"` out of every string in the graphs' settings, annotations, trends and formats but the texts (`DRAW_TXT`: titles, labels, names, units, formulas), `annoClean` the wrong kinds. A new
   setting that holds free text goes into `DRAW_TXT`; anything from the document put into markup is escaped (`noteHtml`'s `raw` only for markup of our own). `tools/safe-test.mjs` tries them all.
+- **Kurve as a program** (`ux/spec/DESKTOP_SPEC.md`, 01.01.2027; `desktop/`, Electron). **The same `kurve.html`**: `HOST` (`window.kurveHost`, lent by `preload.cjs`; null in a browser) at the top of
+  the script is the one question, and everything of the program's is behind it. `desktop/main.js` (one window a project; `calls` the handful of calls the page has; closing and quitting; one instance; `KURVE_DATA` the cache's folder, a file `portable` beside the program puts
+  it in *Kurve data* there; `global.kurveTest` only when not packed), `files.js` (read, `put` written beside and put in its place, `save` with the size and time it expects, the previous save, rename, the recent list; paths only of files the person chose), `fonts.js` (Google's and jsDelivr's font addresses answered
+  from files), `updates.js` (the one request to the network), `prepare.mjs` (copies `kurve.html` into `app/` with *this browser* made *this computer*, and the fonts: **run it after every change of the page**, `npm start` and `dist.mjs` do), `dist.mjs win|linux` (the installer and the portable .zip, or an
+  AppImage, into `dist/`; no wine needed), `installer.nsh` (*Open with* for data files; a double-click's command in quotes), `icons/` (`tools/desktop/make-icons.mjs`). The page is `kurve://app/kurve.html`: no Node, sandboxed, scripts by a nonce (`NONCE`, for the detached windows' too), every address but its own refused.
+  **In the page** (the module *Kurve as a program*, before `figName`): the store is the cache (`hostStore`); a project there has `file` `{path, name, size, mtime, at}` and `unsaved` (since when), `opened`, none of them written into a file (`pfDoc`). `save` marks `unsaved` unless the save is `hostQuiet(fn)`'s or only of `HOST_OWN`'s keys
+  (**a save that is no change of the project, a document closed or a view kept, goes through `hostQuiet`**, or the program asks to save after looking). `hostOpened(r, o)`, `hostFiles`, `hostSave(as)`, `hostRevert`, `hostPrevious`, `hostRename`, `hostAskClose` (`choiceDlg(title, text, ok, alt, danger)` → "ok", "alt" or null), `hostClosing`, `hostQuitting`,
+  `hostKept()` (the cache's projects open in no window; each window holds the lock `kurve-open-<id>`), `hostSweep`; the start page `#startPage` (`hostStart`, `hostDrawStart`; `HOSTS.recent`, pictures `hostPic` in `kurve.pics`, tabs `kurve.filelay`); menus `hostFileItems`, `hostRecentItems`, `hostWindowItems`, `hostSizeItems`; `hostCross` what is dragged from another
+  window's Project Explorer (`bringIn`, `bringMat`); `hostRestore` a backup as files; `hostKey` (Ctrl+N, O, W, Tab, F11, before the grid's own keys). Its Help pages are put over the browser's after `DOCS`. Chromium's `file` pickers, downloads and `window.open` go through the program's dialogs there (`saveFile`, `pickOpen`, `pickOutDir`).
 - **Boot**: `boot()` asks `window.claude.use(...)` for `db`, `user`, `room`, `downloads`. Outside
   claude.ai these are absent, so the app falls back to `LocalStore` and hides presence.
 
@@ -4892,6 +4901,8 @@ Works fully as a single-user app, exports included. Only collaboration (shared p
 presence, names) depends on the claude.ai runtime and would need a real backend behind the
 `LocalStore` / `makeDbStore` interface. Since 15.11 local is the target (PARITY_SPEC decision 10):
 review between people goes by `.kurve` files (wave 11), and the shared store is not built on.
+A project is a file there, with a window of its own, and the cache is a folder of Kurve's: **Kurve as a program**, above. Commands are built there by
+`node desktop/dist.mjs win` (on Linux too); the packages come with `npm ci` in `desktop/`, and Electron's own file with `npx install-electron` there.
 
 ## Checking a change
 
@@ -5121,6 +5132,8 @@ labels holding any value, mistakes of every kind said in words, damaged files, t
 character, then other files and what each is left out for. Run both after touching the pipeline's settings, a graph's settings, the import or the loop.
 `node tools/safe-test.mjs [path]` (Playwright; a minute) gives every setting of a graph, a curve, an axis and an annotation markup, attributes that close early and values of the wrong kind, then every kind of text in a project file, seen in every window, the menus and the report.
 Run it after adding a setting, a window or a place that shows something out of the document.
+`node tools/desktop/files.mjs`, `windows.mjs`, `outside.mjs` (the real program, Playwright's `_electron`, half a minute to a minute each; `lib.mjs`'s `start`, the system's dialogs answered with `k.answer`), `files-test.cjs` (reading and writing by itself), `packed.mjs [program]` (as people get it, after `dist.mjs`) and
+`look.mjs [folder]` (pictures of it) test the program; `node desktop/prepare.mjs` first. As root they start themselves again as nobody, with the sandbox on. Run them after touching storage, `save`, the project file, a picker, or anything that asks `HOST`. The suite does, where the packages are installed.
 `node tools/mem-test.mjs [path]` (Playwright; `ONLY="Projects"` runs the sections so named; half a minute) measures what large projects
 hold after a garbage collection against budgets (a 3D surface of 4 million cells, twelve 3D graphs, 300 000 points, five projects
 stored, forty values typed into a large matrix) and checks what holding less could break: a surface drawn into pixels against the
@@ -6462,6 +6475,8 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   held to their size.
 - **A tab in front hides the one behind.** Two panels that stood under each other became two tabs of the dock, and keeping a shape, which opens
   the selections, took away the panel being worked in. What opens of itself goes behind; only what was asked for comes to the front.
+- **Looking marked the project as changed.** In the browser every save is the same; in the program a save means *ask when closing*. A menu opened chose its column, a tab closed was written down, and each was a change. Found by the first picture of the program, not by 83 checks, all of which changed something first. A test of "nothing happened" is a test too.
+- **A tool that writes a path writes it without quotes.** The installer's double-click command was unsafe for everybody with a space in their name. What a packaging tool registers is read back once, from the system it was registered in.
 - **Bash reads a script as it runs it.** `tools/suite.sh` was edited while a run of it was under way, and the run read the new
   lines from the old offsets and ended in a syntax error, its summary lost. Run the suite on a snapshot (`--snap`) when its
   files may change meanwhile, or leave them alone until it ends.
@@ -7445,6 +7460,9 @@ that a colour in a project file could run a script, closed for every file. `tool
 Then, 31.12, the user's choice: *Coloc 2 for scans* (FIJI_SPEC F.8d), the last of the four plugins. Tried on simulated pairs first: with a glow in each of two unrelated scans the plugin's test says "more than chance" half of the time and its levels call half of the light shared. So three numbers with the glow and the shot noise taken out, each
 beside what chance gives, and the plugin's own under them. `tools/flows/coloc.mjs` the story. Next, when asked: the desktop program (DESKTOP_SPEC D.1).
 
+Then, 01.01.2027, the user's choice: the *Desktop program* (DESKTOP_SPEC D.1 to D.4). Kurve run in Electron as it is first, then built around it: a project a `.kurve` file with a window of its own, a cache for what is unsaved, a start page, the three answers at closing, an installer and a portable build for Windows, one for Linux. Tested here on Linux (98 checks) and the
+installer under wine; not yet seen on a real Windows, and unsigned. `tools/desktop/` the stories. Next: a real Windows (the user's computer or a hosted build), then macOS and signing.
+
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
 scan 1.1 GB to 240 MB, 15 s to 0.7 s, a save 15 s to 24 ms; its dense meshes now read as meshes); points hidden under others left out;
@@ -7533,6 +7551,8 @@ arrows. F.9 had been built the way Fiji does it and passed 60 checks; none of th
   a folder's files at most 200; one file into a blank project through the one-file dialog keeps the sheet's name (Sheet 1),
   where several name the first sheet after their first file
 
+- Kurve as a program (`desktop/`): nobody has seen it on a real Windows yet (its installer ran under wine, its program on Linux); no macOS build; unsigned, so Windows warns before it runs; an update is said, not installed; a single column is not dragged between windows; two computers on one network folder are told of each other's saves when saving, not before; a project open in two
+  windows is not possible (the window it is in comes forward). The cache is one person's, on one computer.
 - Two displays: a graph (not a figure) and five tool windows (Results, Statistics, Help, the
   Overview, Discussion) can go into a window of their own; the worksheet, the History and the
   forms stay on the desk. A detached graph is a view: it zooms, pans and reads, but has no

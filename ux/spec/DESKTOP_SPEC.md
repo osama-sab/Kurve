@@ -197,14 +197,15 @@ preference.
 
 ## 4. Slices, in order
 
-D.1 to D.4 are made precise [further down](#built) (1.1.2027); where the two differ, that is how it is built.
+D.1 to D.4 are made precise [further down](#built) and done on 1.1.2027, but for what [needs a real Windows](#left); where the two
+differ, that is how it is built.
 
 Each slice ends as QUALITY_SPEC asks: a flow in `tools/flows/` from a lived-in project, `projCheck`, the docs and DESIGN.md,
 committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a week.
 
 **Between projects**
 
-- <a name="d1"></a>**D.1 The project is a file (M), in the page.**
+- <a name="d1"></a>**D.1 The project is a file (M), in the page** (done 1.1.2027, in the program; the page in a browser keeps its list)**.**
   - *Open*, *Save*, *Save As*, *Revert* and *Close*. The title shows the name and an unsaved mark, and a new project is
     *Untitled* until it is first saved.
   - The current store becomes the cache of decision 3: closing warns, with *Save*, *Close and keep in the cache* and *Cancel*.
@@ -224,7 +225,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     - The file is changed on disk and the cached copy opened: the conflict is said, and both are kept.
     - The page killed mid-change: the next start lists it.
     - The new project discarded from the list.
-- <a name="d2"></a>**D.2 The desktop program (M).**
+- <a name="d2"></a>**D.2 The desktop program (M)** (done 1.1.2027 but for a real Windows, macOS and signing)**.**
   - Electron with the safe settings (§5); `.kurve` registered with the system (*Open with* for `.asc`, `.spc`, `.jdx`, `.tka`
     and the other formats Kurve reads, without taking them over); one window per project; native dialogs; the system's recent
     documents; fonts bundled; an update check and nothing else on the network (decision 4); a portable build beside the
@@ -243,13 +244,13 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Signed (decision 1), at the end, before the program is given out: the program, the installer and the uninstaller,
     timestamped, checked by `signtool verify` in the build. Until then builds are unsigned and for testing; a build given out
     is signed.
-- <a name="d3"></a>**D.3 Moving in (S).**
+- <a name="d3"></a>**D.3 Moving in (S)** (done 1.1.2027, by a backup made in the browser page)**.**
   - The projects stored by today's Kurve become the start page's unsaved work, each with the date of its last session. Nothing
     is opened until chosen, and nothing is lost.
   - *Save every cached project as a file…*: a folder chosen, every project written as `name.kurve` with its comments, and each
     one checked by opening it again and comparing check codes.
   - Then the browser's store is emptied, if the person says so.
-- <a name="d4"></a>**D.4 Between windows (S).**
+- <a name="d4"></a>**D.4 Between windows (S)** (done 1.1.2027)**.**
   - *Window* lists every open project's window.
   - A sheet, a graph or a column dragged from one project's window into another's is copied, as *Copy from another project…*
     does today.
@@ -637,6 +638,36 @@ opened in the program is written out as one file a project, each read again and 
 
 **Tests.** The stories run in the real program (Playwright's `_electron`), its system dialogs answered by the test. They are
 beside the browser's (`tools/desktop/`), which stay as they are.
+
+<a name="left"></a>
+#### Done on 1.1.2027, and what is left
+
+**What there is.** `node desktop/dist.mjs win` makes an installer (128 MB; for the person who runs it, no administrator rights, a
+choice of folder) and a portable folder in a .zip (159 MB); `node desktop/dist.mjs linux` an AppImage (139 MB). Version 0.1.0,
+unsigned. Both Windows files are made on Linux too, in 40 s, without a Windows and without wine.
+
+**How it was tested.** On Linux, in the real program with its sandbox on: 98 checks (reading and writing by itself 15; a project as a
+file, closing, the next start, a crash, a file changed by someone else 38; several windows 23; imports, exports, *Open with*, loops,
+moving in, the network refused 22), and 8 on the packed program as people get it, the portable build among them. The Windows installer
+was run under wine (its stand-in for PowerShell, which says yes to everything, taken out): it installs, registers `.kurve`, `.kurveloop` and `.kurverun`, offers Kurve under *Open with* for 18 kinds of data
+file without taking any of them over, and its uninstaller takes all of it away and leaves unsaved work.
+
+**What the tests and the looking found, and changed.**
+- Looking around marked a project as changed: a menu opened, a tab closed. Choosing a column and closing a tab are no change now.
+- The −1 of cm⁻¹ lay over the m until the fonts had arrived, in the browser too.
+- A window narrower than 860 px showed the start page without its menus.
+- The packaging tool writes a double-click's command without quotes round the program's path, which fails or worse for a user whose
+  folder has a space in its name. The installer writes it again with quotes.
+- Words: the page says *this browser* in 208 places; the program's copy says *this computer*, and its Help has its own pages on
+  projects, files and the cache.
+
+**Left.**
+- **Nobody has seen it on a Windows yet.** Kurve.exe starts under wine and puts its cache where it should, but wine's network crashes
+  before a window shows. The title bar's buttons, the system's dialogs, the jump list, a double-click, two displays at different
+  sizes and the installer's pages are to be looked at on a real one: the user's computer, or a hosted build (GitHub Actions).
+- macOS, then signing, before the program is given out.
+- A single column is not dragged between windows (a sheet, a graph, a workbook or a scan is). The browser's store is not emptied
+  after moving in: the browser page deletes projects itself.
 
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
