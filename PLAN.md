@@ -21,7 +21,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   [the program itself](ux/spec/DESKTOP_SPEC.md#built), on 1.1.2027. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
   instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). It runs on Windows, where GitHub builds and tests it after every push, and was gone through there as [a person meets it](ux/spec/DESKTOP_SPEC.md#home). D.8, [Related](ux/spec/FRAME_SPEC.md#related), done the same day.
-  **Next: [versions, then AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left), in that order.
+  **Next: [versions, then AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left).
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (its first piece, the loop, done 28.12), [9 more files](ux/spec/FILES_SPEC.md) (its first part done 28.12),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
