@@ -20330,9 +20330,8 @@ const IdbStore={
     try{ const tx=this.db.transaction(["projects","arrays"],"readwrite"), ps=tx.objectStore("projects"), as=tx.objectStore("arrays"), outs=[], done=[];
       ids.forEach(id=>{ const out=new Map(), rec=this.toRec(id,this.data.projects[id],out), rv=(this.rev[id]||0)+1; rec._rev=rv; out.forEach((a,k)=>as.put(a,k)); ps.put(rec,id); outs.push(out);
         done.push([id,rv,Object.assign({},this.data.projects[id])]); delete this.pend[id]; });
-      let over; this.flushed=new Promise(r=>{ over=r; });   // settled once it is written, for whoever can wait (the program, when Windows ends)
-      tx.oncomplete=()=>{ outs.forEach(o=>o.forEach((a,k)=>this.have.add(k))); done.forEach(([id,rv,b])=>{ if((this.rev[id]||0)<rv){ this.rev[id]=rv; this.base[id]=b; } }); over(); };
-      tx.onabort=()=>{ ids.forEach(id=>{ this.dirty[id]=true; }); over(); };
+      tx.oncomplete=()=>{ outs.forEach(o=>o.forEach((a,k)=>this.have.add(k))); done.forEach(([id,rv,b])=>{ if((this.rev[id]||0)<rv){ this.rev[id]=rv; this.base[id]=b; } }); };
+      tx.onabort=()=>ids.forEach(id=>{ this.dirty[id]=true; });
       if(tx.commit) tx.commit();
       // The other tabs hear of it as of any write (their read waits for this transaction), with the
       // version written: this tab's own books take it only once the write has completed, and a tab
@@ -41397,7 +41396,7 @@ function hostAlt(){ const nav=document.querySelector(".menubar"); let alone=fals
   nav.addEventListener("focusout",e=>{ if(!menuOpen&&!nav.contains(e.relatedTarget)) marks(false); }); }
 function hostWire(){ document.documentElement.classList.add("host"); if(HOST.info.platform!=="darwin") hostAlt(); if(HOST.info.platform==="darwin") document.documentElement.classList.add("mac"); hostDrops(); hostTheme(); const el=$("#startPage"); el.addEventListener("click",hostStartClick);
   el.addEventListener("keydown",e=>{ if(!/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return; const L=[...el.querySelectorAll(".sp-main,.sp-go button")], i=L.indexOf(document.activeElement); if(i<0) return; e.preventDefault(); L[(i+(/Up|Left/.test(e.key)?-1:1)+L.length)%L.length].focus(); });
-  HOST.on("open",f=>hostTry(hostTake(f))); HOST.on("data",r=>hostData(r)); HOST.on("say",t=>{ if(P()) toast(t); else hostStart(t); }); HOST.on("closing",hostClosing); HOST.on("ending",async()=>{ flushEdits(); await hostIdle(S.pid); await S.store.flushed; HOST.written(); }); HOST.on("wrong",t=>noteError("The program: "+t,"program")); HOST.on("quitting",hostQuitting);
+  HOST.on("open",f=>hostTry(hostTake(f))); HOST.on("data",r=>hostData(r)); HOST.on("say",t=>{ if(P()) toast(t); else hostStart(t); }); HOST.on("closing",hostClosing); HOST.on("ending",flushEdits); HOST.on("wrong",t=>noteError("The program: "+t,"program")); HOST.on("quitting",hostQuitting);
   HOST.on("windows",L=>{ HOSTS.win=L; if(hostStartShown()) hostDrawStart(); }); HOST.on("recent",L=>{ HOSTS.recent=L; if(hostStartShown()) hostDrawStart(); }); HOST.on("zoom",z=>{ HOSTS.zoom=z; }); HOST.on("update",f=>{ HOSTS.found=f; hostUpdate(); });
   window.addEventListener("storage",e=>{ if(e.key==="kurve.theme"||e.key==="kurve.style"){ const t=themeSetting(), r=document.documentElement; if(t==="auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme",t); if(styleSetting()==="graphite") r.setAttribute("data-style","graphite"); else r.removeAttribute("data-style"); onThemeChange(); paintRanges(); } });
   // Before the grid or a field has them: the grid moves a cell with Tab, whatever is held with it.
