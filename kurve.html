@@ -41246,7 +41246,10 @@ function hostLay(path,mtime,put){ let o={}; try{ o=JSON.parse(localStorage.getIt
 
 /* Opening. A file's bytes come from the program, are read and checked as ever (pfRead), and the project takes this window. Changes to
    the same file kept in the cache are asked about first. */
-async function hostTake(f,o){ o=o||{}; const old=S.pid, fail=t=>{ HOST.state({pid:S.pid||null,name:P()?projName(P()):"",unsaved:!!(P()&&P().unsaved),free:hostFree(),path:hostFile()?hostFile().path:""}); HOSTS.sig=""; noteError(t,"open"); if(P()) toast(t); else hostStart(t); return false; };
+async function hostTake(f,o){ o=o||{};
+  // The program gave it here because this window held nothing when it last said so. Something typed since, still in its cell perhaps, is a project: then the file goes to a window of its own.
+  flushEdits(); if(P()&&!hostFree()){ f.bytes=null; HOSTS.sig=""; hostTop(); HOST.open({path:f.path,here:false}); return false; }
+  const old=S.pid, fail=t=>{ HOST.state({pid:S.pid||null,name:P()?projName(P()):"",unsaved:!!(P()&&P().unsaved),free:hostFree(),path:hostFile()?hostFile().path:""}); HOSTS.sig=""; noteError(t,"open"); if(P()) toast(t); else hostStart(t); return false; };
   if(!P()) hostBusy(`Opening ${f.name}…`); const r=await pfRead(new File([f.bytes],f.name)); f.bytes=null; if(r.fail) return fail(`${f.name} ${r.fail}.`);
   if(r.docs){ fail(""); return hostRestore(r.docs,f.name); }
   if(!o.plain){ const k=(await hostKept()).find(q=>hostFile(q)&&hostFile(q).path===f.path); if(k){ const moved=k.file.size!==f.size||(k.file.sha&&f.sha?k.file.sha!==f.sha:Math.abs(k.file.mtime-f.mtime)>1), a=await choiceDlg(`“${hostBase(f.name)}” has unsaved changes`,`Kept from ${hostWhen(k.updated)}, not in ${f.name}.${moved?" The file has been changed since, by another program or person: opened with your changes, it becomes a copy of its own.":""}`,moved?"Open my changes as a copy":"Open with my changes","Open the file"); if(!a) return fail(""); if(a==="ok") return hostCached(k.id,moved); } }

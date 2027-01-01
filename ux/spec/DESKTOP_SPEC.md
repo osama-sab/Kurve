@@ -695,6 +695,7 @@ Windows sends to every program, and Excel, by cells put on the clipboard in the 
 | Shuts Windows down with Kurve open | When another program stopped the shutdown, Kurve went on as if it were ending: the next window closed without asking | Asked by Windows, Kurve only writes what was just typed; it ends, without a question, when Windows says so. A value typed right before is there at the next start |
 | Saves a file that is read only | Said in words. But the mark was copied onto the save kept from before, and then **no save of that project worked any more** | Fixed; and a save that fails no longer takes the place of the one kept |
 | Renames a project whose file somebody else has changed meanwhile | The next save went over their change **without asking**: the new name had made Kurve take the file's new size and time as its own. Found by the random user below | It asks, as without the renaming |
+| Types a value into a new project and double-clicks a project file before pressing Enter | The file opened in that window, which was still thought empty, and **the new project was gone** with the value. Found by the random user too, on GitHub's Windows | What is typed is entered first, and the file gets a window of its own |
 | Presses Alt, or Alt and a letter | Nothing | The menu bar, its letters underlined; F10 the same; Alt once more goes back. AltGr, Alt+1 and Alt held for the mouse are not taken for it |
 | Opens, saves and imports in Windows' own dialogs | Right: each starts in its own place, a name without an ending becomes a `.kurve`, a file that is there is asked about | Tested with the real dialogs and real keys |
 | Has a file open in another program, on the network, on a stick pulled out, under 390 characters, under a name Windows forbids | Right, each said in words or named so that Windows takes it | Tested |
@@ -717,8 +718,8 @@ Windows sends to every program, and Excel, by cells put on the clipboard in the 
 **Several projects at once** (from D.10). Four open, one with 60 graphs and figures, 60 sheets, 300 columns and a scan of a million cells: on GitHub's Windows each small one opens in under a second and takes about
 125 MB, the large one opens in 0.7 s and takes 470 MB (Kurve by itself 200 MB), and closing gives it back; a graph is found by its name in a second. `tools/desktop/many.mjs` holds these to budgets.
 
-**Days at random** (`tools/desktop/day.mjs`). A random user makes projects, types, saves, saves over other files, renames, closes in each of the three ways, opens from the lists, from files and out of the cache, kills
-the program, shuts Windows down, and changes or deletes files behind its back. After each step every window, every file and the start page's list are compared with what they should hold.
+**Days at random** (`tools/desktop/day.mjs`). A random user makes projects, types, saves, saves over other files, renames, reverts, goes back to the save before, closes in each of the three ways, exits with several open, opens from the lists, from files and out of the cache,
+discards, leaves values half typed, kills the program, shuts Windows down, and changes or deletes files behind its back. After each step every window, every file and the start page's list are compared with what they should hold.
 
 **Checked by GitHub on a real Windows after every push:** all of this, in `tools/desktop/native.mjs`, `installed.mjs`, `loop.mjs`, `many.mjs` and `day.mjs`, beside the tests from before.
 
