@@ -8069,6 +8069,7 @@ read by id, one thing or all of it brought back, and then the file written by it
 - Local threshold (F.8c): a mask only (no position or width); a faint spot beside a very bright one can be lost, a structure's glowing edge is marked; Otsu's rule takes seconds past a few hundred cells a side with a wide circle (in the worker, no red while it is set); one radius for the whole scan; Fiji's plugin was not run beside it
 - Spots of a size (F.8a): one size at a time, places and heights only (no width: a fit's flat background is wrong on a glow); TrackMate itself was never run beside it; the objective test's *Every emitter* and Spots still take the
   background as flat and dark, and on a glowing scan the first finds the glow (one emitter 6 µm wide on the real scan) and can take a minute
+- Opening images: no TIFF is read, not even the one Kurve saves for ImageJ (FIJI_SPEC F.11, proposed 1.1.2027 with what else of ImageJ's 255 image commands is missing, 64); only qudi's scans, PNG, JPEG and numbers come in as a matrix
 - Fiji's menus on the matrix window (F.1): File has no Close, Revert or Import; Edit no Cut, Paste, Clear, Fill, Invert or Draw;
   Image no Type or Show Info, its Overlay no Flatten (drawings, texts, bars and grids stay over the values; the picture saved is it), no images as overlay;
   Fiji's keys with Ctrl+Shift are taken by the browser, so Kurve takes them with Shift alone; the tools are Fiji's eleven and Kurve's two
