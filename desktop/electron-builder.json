@@ -1,0 +1,18 @@
+{
+  "appId": "app.kurve.desktop",
+  "productName": "Kurve",
+  "copyright": "Kurve",
+  "directories": { "output": "dist", "buildResources": "icons" },
+  "files": ["main.js", "files.js", "fonts.js", "updates.js", "preload.cjs", "package.json", "app/**/*", "icons/kurve.ico", "icons/kurve-256.png", "!node_modules/**/*"],
+  "electronLanguages": ["en-US", "en-GB", "de", "fr", "es", "it"],
+  "publish": null,
+  "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "enableEmbeddedAsarIntegrityValidation": true, "onlyLoadAppFromAsar": true, "grantFileProtocolExtraPrivileges": false },
+  "fileAssociations": [
+    { "ext": "kurve", "name": "Kurve project", "description": "Kurve project", "mimeType": "application/x-kurve-project", "icon": "icons/kurve-file.ico", "role": "Editor" },
+    { "ext": "kurveloop", "name": "Kurve loop", "description": "Kurve loop", "mimeType": "application/x-kurve-loop", "icon": "icons/kurve-file.ico", "role": "Viewer" },
+    { "ext": "kurverun", "name": "Kurve loop run", "description": "Kurve loop run", "mimeType": "application/x-kurve-run", "icon": "icons/kurve-file.ico", "role": "Viewer" }
+  ],
+  "win": { "icon": "icons/kurve.ico", "target": [{ "target": "nsis", "arch": ["x64"] }] },
+  "nsis": { "oneClick": false, "perMachine": false, "allowElevation": true, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false, "createDesktopShortcut": true, "shortcutName": "Kurve", "include": "installer.nsh", "artifactName": "Kurve-${version}-setup.${ext}", "uninstallDisplayName": "Kurve ${version}" },
+  "linux": { "icon": "icons/kurve-512.png", "category": "Science", "executableName": "kurve", "target": [{ "target": "AppImage", "arch": ["x64"] }], "artifactName": "Kurve-${version}-linux.${ext}" }
+}

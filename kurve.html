@@ -663,6 +663,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 .sp-b{display:flex;gap:var(--sp-3);flex:none;padding-right:var(--sp-3)}
 .sp-pin[aria-pressed="true"]{color:var(--accent-ink);background:var(--accent)}
 .sp-pin:not([aria-pressed="true"]){color:var(--muted)}
+@media (max-width:860px){.atstart .app{align-content:start;min-height:0}.atstart .app>:not(.titlebar){display:none}.atstart .startp{position:static;overflow:visible}}
 @media (max-width:640px){.sp-in{padding:var(--sp-6) var(--sp-5)}.sp-un{flex-direction:column;align-items:stretch}.sp-b{padding:0 var(--sp-2) var(--sp-2)}}
 .pfhow{border:0;margin:var(--sp-5) 0 0;padding:0;display:grid;gap:var(--sp-3)}
 .pfhow legend{font-weight:600;padding:0;margin-bottom:var(--sp-2)}
@@ -41196,8 +41197,8 @@ const hostFolder=f=>{ const s=String(f).replace(/[\\/][^\\/]*$/,""); return s||"
 // The folder a file is in, by its last two names: the rest is its tooltip's.
 const hostShort=f=>{ const p=hostFolder(f).split(/[\\/]/).filter(Boolean); return p.length>2?"…/"+p.slice(-2).join("/"):p.join("/")||"/"; };
 const hostWhen=t=>{ if(!t) return ""; const d=new Date(t), h={hour:"2-digit",minute:"2-digit"}; return d.toDateString()===new Date().toDateString()?"today, "+d.toLocaleTimeString([],h):d.toLocaleString([],Object.assign({day:"numeric",month:"short",year:"numeric"},h)); };
-const HOSTS={win:[],recent:[],prev:null,sig:"",msg:"",closing:false,saving:false,found:null}, HOST_OWN=new Set(["file","unsaved","updated","log"]);
-// A save that is no change of the project: where its file is, a record's check code worked out later, an older document brought up to date.
+const HOSTS={win:[],recent:[],prev:null,sig:"",msg:"",closing:false,saving:false,found:null}, HOST_OWN=new Set(["file","unsaved","updated","log","activeY"]);
+// A save that is no change of the project: the column worked on, a tab closed or opened, where its file is, a record's check code worked out later, an older document brought up to date.
 function hostQuiet(f){ const w=S.quietSave; S.quietSave=true; try{ return f(); } finally{ S.quietSave=w; } }
 function hostStore(st){ const save=st.save, edit=st.editComments; S.chg=0;
   st.save=function(pid,patch){ const p=this.data&&this.data.projects[pid]; S.chg++;
@@ -41228,7 +41229,7 @@ async function hostPic(){ const p=P(); if(!p) return ""; try{ const f=frontDoc()
     const pv=g?xPicture({kind:"graph",gid:g.id}):b?xPicture({kind:"mat",bid:b.id}):null; if(!pv) return ""; const W=480, H=312, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const c=cv.getContext("2d"); c.fillStyle=readPalette().panel||"#fff"; c.fillRect(0,0,W,H);
     const fit=(w,h)=>{ const k=Math.min(W/w,H/h); return [(W-w*k)/2,(H-h*k)/2,w*k,h*k]; };
     if(pv.el){ c.imageSmoothingEnabled=false; c.drawImage(pv.el,...fit(pv.el.width,pv.el.height)); }
-    else { let s=String(pv.html||""); if(!s.startsWith("<svg")) return ""; if(!/^<svg[^>]*xmlns=/.test(s)) s=s.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"'); const im=new Image(); const ok=await new Promise(r=>{ im.onload=()=>r(true); im.onerror=()=>r(false); setTimeout(()=>r(false),1500); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s); }); if(!ok) return ""; c.drawImage(im,...fit(im.width||320,im.height||208)); }
+    else { let s=String(pv.html||""); if(!s.startsWith("<svg")) return ""; if(!/^<svg[^>]*xmlns=/.test(s)) s=s.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"'); s=await embedFonts(s).catch(()=>s); const im=new Image(); const ok=await new Promise(r=>{ im.onload=()=>r(true); im.onerror=()=>r(false); setTimeout(()=>r(false),1500); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s); }); if(!ok) return ""; c.drawImage(im,...fit(im.width||320,im.height||208)); }
     return cv.toDataURL("image/webp",.82); }catch(e){ return ""; } }
 function hostPics(){ try{ const o=JSON.parse(localStorage.getItem("kurve.pics")||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
 function hostPicKeep(pid,pic){ const o=hostPics(), has=new Set(S.projects.map(q=>q.id)); if(pic) o[pid]=pic; else delete o[pid]; Object.keys(o).forEach(k=>{ if(k!==pid&&!has.has(k)) delete o[k]; }); try{ localStorage.setItem("kurve.pics",JSON.stringify(o)); }catch(e){} }
@@ -44694,6 +44695,7 @@ function exportItems(){
     {label:"Report (.html)", title:f?"A self-contained HTML document: the graph, the fit and its notes, the processing and the log":"A self-contained HTML document; without a fit it covers the data and its processing", run:exportReport, enabled:has}];
 }
 function projectItems(){
+  if(HOST) return hostWindowItems().concat(hostFileItems([],[]).slice(0,3));
   // Each with what is in it, so two projects are told apart before opening one.
   const list=S.projects.slice(0,40).map(x=>{ const ns=projSpectra(x).length, ng=(x.v>=5?0:1)+(x.graphs||[]).length;
     return {label:projName(x), note:ns?`${ns} Y column${ns===1?"":"s"}${ng>1?` · ${ng} graphs`:""}`:"empty", radio:true, checked:x.id===S.pid, run:()=>switchProject(x.id)}; });
@@ -47373,7 +47375,7 @@ function layUndo(){ const o=tabLive()?TAB.undo.pop():null; if(!o){ toast("No cha
    A graph is marked closed in the project, as before, so it is off the desk wherever the project is opened. */
 function tabCloseMany(ids,what,o){ ids=ids.filter(id=>WINS[id]&&winOpen(id)); if(!ids.length) return; const f=frontDoc(), was=f&&ids.includes(f)?paneOf(f):null;
   layPush(what); tabForget(ids); ids.forEach(id=>{ if(winAway(id)) returnWin(id,true); const st=winState(id); st.open=false; st.min=false; st.max=false; });
-  const gs=ids.map(graphOfWin).filter(g=>g&&!graphShut(g)); if(gs.length&&!S.readOnly) save({graphs:(P().graphs||[]).map(g=>gs.includes(g.id)?Object.assign({},g,{plot:Object.assign({},g.plot,{shut:true})}):g)},null);
+  const gs=ids.map(graphOfWin).filter(g=>g&&!graphShut(g)); if(gs.length&&!S.readOnly) hostQuiet(()=>save({graphs:(P().graphs||[]).map(g=>gs.includes(g.id)?Object.assign({},g,{plot:Object.assign({},g.plot,{shut:true})}):g)},null));
   applyWins(); saveLayout();
   if(was){ const L=panes(TAB.tree), to=L.includes(was)?paneOn(was):frontDoc(); if(to) tabGo(to); }
   if(graphShut(S.gid)){ const g=graphFallback({open:true}); if(g&&g!==S.gid) activateGraph(g); }
@@ -49311,7 +49313,7 @@ function setGraphShut(id,on,o){
   o=o||{}; const p=P(); if(!p||S.readOnly||!graphOf(id)||graphShut(id)===!!on) return false;
   if(!o.noUndo&&!tabsOn()) pushUndo((on?"closing ":"opening ")+graphName(id));   // with tabs it is the layout's own Undo that knows
   const set=pl=>{ const n=Object.assign({},pl); if(on) n.shut=true; else delete n.shut; return n; };
-  save({graphs:(p.graphs||[]).map(g=>g.id===id?Object.assign({},g,{plot:set(g.plot)}):g)},null);
+  hostQuiet(()=>save({graphs:(p.graphs||[]).map(g=>g.id===id?Object.assign({},g,{plot:set(g.plot)}):g)},null));
   return true;
 }
 function closeGraph(id){
