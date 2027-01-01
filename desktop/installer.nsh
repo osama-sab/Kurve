@@ -2,7 +2,14 @@
 !macro kurveType EXT
   WriteRegStr SHCTX "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}\SupportedTypes" ".${EXT}" ""
 !macroend
+; A double-click's command with the program's path in quotes: electron-builder writes it without, and a user's folder may have a space.
+!macro kurveOpens PROGID
+  WriteRegStr SHCTX "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
+!macroend
 !macro customInstall
+  !insertmacro kurveOpens "Kurve project"
+  !insertmacro kurveOpens "Kurve loop"
+  !insertmacro kurveOpens "Kurve loop run"
   WriteRegStr SHCTX "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}" "FriendlyAppName" "Kurve"
   WriteRegStr SHCTX "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
   !insertmacro kurveType "csv"
