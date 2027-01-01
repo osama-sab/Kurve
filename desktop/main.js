@@ -136,8 +136,10 @@ let waiting=[], waitT=0, coming=0;   // coming: files taken whose window is not 
 const came=()=>{ coming--; if(!coming&&!W.size) leave(); };
 function handOver(ps){ const data=[]; for(const p of ps){ if(isProj(p)){ coming++; openFromSystem(p).catch(()=>{}).then(came); } else if(isLoop(p)) openWindow({kind:"loopfile",path:p}); else data.push(p); }
   // Several files selected and opened start the program once each, one after the other.
-  if(data.length){ if(!waiting.length) coming++; waiting.push(...data); clearTimeout(waitT); waitT=setTimeout(()=>{ const q=waiting; waiting=[]; setTimeout(came); const f=front(); if(f&&f.st.free&&!f.start){ show(f); readMany(q).then(r=>send(f,"data",r)); } else openWindow({kind:"data",paths:q}); },600); } }
-async function openFromSystem(p){ const f=front(), free=f&&f.st.free&&!f.start?f:null, r=await openPath(p,free); if(r.here){ show(free); send(free,"open",r.here); } else if(r.error){ const w=front(); if(w) { show(w); send(w,"say",r.error); } else { const q=openWindow({kind:"start"}); q.late=r.error; } } }
+  if(data.length){ if(!waiting.length) coming++; waiting.push(...data); clearTimeout(waitT); waitT=setTimeout(()=>{ const q=waiting; waiting=[]; setTimeout(came); const f=empty(); if(f){ show(f); readMany(q).then(r=>send(f,"data",r)); } else openWindow({kind:"data",paths:q}); },600); } }
+// A window that holds nothing yet: the one in front, else a start page, else a new project nobody has touched.
+const empty=()=>{ const f=front(), fit=w=>!!w&&!!w.st.free&&!w.start&&!w.loop&&!w.win.isDestroyed(); const L=[...W.values()].filter(fit); return fit(f)?f:L.find(w=>!w.st.pid)||L[0]||null; };
+async function openFromSystem(p){ const free=empty(), r=await openPath(p,free); if(r.here){ show(free); send(free,"open",r.here); } else if(r.error){ const w=front(); if(w) { show(w); send(w,"say",r.error); } else { const q=openWindow({kind:"start"}); q.late=r.error; } } }
 function filesIn(argv,cwd){ return argv.filter(a=>a&&!a.startsWith("-")).map(a=>path.resolve(cwd||process.cwd(),a)).filter(p=>{ try{ return fs.statSync(p).isFile(); }catch(e){ return isProj(p)&&path.isAbsolute(p); } }); }
 
 /* ---- What the page may ask ---------------------------------------------------------------------- */
