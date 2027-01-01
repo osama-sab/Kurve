@@ -182,9 +182,8 @@ let leaving=false; function leave(){ leaving=true; app.quit(); } app.on("window-
 const updates=new Updates({on:()=>prefs.updates!==false,last:()=>prefs.looked||0,looked:t=>{ prefs.looked=t; keepPrefs(); },version:app.getVersion(),tell:f=>tellAll("update",f)});
 const argsOf=a=>process.defaultApp?a.slice(2):a.slice(1);
 /* Kurve runs once for a person: a start that finds it running hands its files over and ends, once it is told that they were taken
-   (`handed.json`, the last starts heard). One that comes while the other is just ending, or was killed a moment ago with its lock
-   still held, finds nobody to take them: it tries again, for ten seconds, until it is the one that runs. Before the program is
-   ready, so that two of them never work in one folder. */
+   (`handed.json`, the last starts heard). One that comes while the other is just ending finds nobody to take them: it tries again,
+   for ten seconds, until it is the one that runs. Before the program is ready, so that two of them never work in one folder. */
 const HANDED=at("handed.json"), heardOf=[], nap=ms=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);
 function alone(){ const t=crypto.randomBytes(8).toString("hex"), end=Date.now()+10000; for(;;){ if(app.requestSingleInstanceLock({t})) return true; for(let i=0;i<12;i++){ if((readJson(HANDED,{}).t||[]).includes(t)) return false; nap(40); } if(Date.now()>end) return false; } }
 if(!alone()){ app.exit(0); }

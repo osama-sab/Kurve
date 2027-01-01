@@ -652,11 +652,11 @@ moving in, the network refused 22), and 8 on the packed program as people get it
 was first run under wine, then on a real Windows, where you have used it and where GitHub tests it (below).
 
 **On a real Windows, after every push** (your yes of 1.1.2027; `.github/workflows/windows.yml`, *Kurve on Windows* in the repository's
-*Actions* tab). When the page, the program or its tests have changed, GitHub starts a Windows Server 2025 with a screen of 1920 × 1080
-and there runs the program's tests, builds the installer and the portable program, drives the portable one, and tries the
-installer as a person would (`tools/desktop/installed.mjs`): installed into a folder with a space in its name; a project
+*Actions* tab). When the page, the program or its tests have changed, GitHub starts two machines with Windows Server 2025 and a
+screen of 1920 × 1080. One runs the program's tests; the other builds the installer and the portable program, drives the portable one, and
+tries the installer as a person would (`tools/desktop/installed.mjs`): installed into a folder with a space in its name; a project
 double-clicked, and a second one into the same program; Maximise, Minimise and Close pressed with the real mouse; installed again over
-itself; removed, with the unsaved work still there. It takes about six minutes and costs nothing, as the repository is public; anyone
+itself; removed, with the unsaved work still there. It takes about five minutes and costs nothing, as the repository is public; anyone
 signed in to GitHub can download the builds of a run, for 14 days. A check that fails is written beside the commit.
 
 **What the tests and the looking found, and changed.**
@@ -668,10 +668,10 @@ signed in to GitHub can download the builds of a run, for 14 days. A check that 
   file in the old one's place, it is written into it, until now by a call that may stop before the end of a large one.
 - The packaging tool writes a double-click's command without quotes round the program's path, which fails or worse for a user whose
   folder has a space in its name. The installer writes it again with quotes.
-- The first run on a real Windows: a file double-clicked while Kurve was just closing, or a moment after it had crashed, opened nothing.
-  Kurve runs once for a person, and the second start handed its file to a program that took nothing any more. It waits to be told now,
-  and tries again until it is the one that runs (`ending.mjs` sweeps that moment).
-- Another: once removed, Kurve left `.kurve`, `.kurveloop` and `.kurverun` pointing at a program that was gone. I had written that the
+- On the way to a real Windows: a file double-clicked while Kurve was just closing could open nothing. Kurve runs once for a person, and
+  the second start handed its file to a program that took nothing any more. It waits to be told now, and tries again until it is the one
+  that runs (`ending.mjs` sweeps that moment; on Linux the old program lost the file at one moment of 22).
+- The first run on a real Windows: once removed, Kurve left `.kurve`, `.kurveloop` and `.kurverun` pointing at a program that was gone. I had written that the
   uninstaller takes everything away; under wine I had not looked there. The packaging tool leaves them, our part of the installer takes them now.
 - Words: the page says *this browser* in 208 places; the program's copy says *this computer*, and its Help has its own pages on
   projects, files and the cache.

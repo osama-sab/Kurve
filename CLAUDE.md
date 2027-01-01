@@ -6476,7 +6476,8 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   held to their size.
 - **A tab in front hides the one behind.** Two panels that stood under each other became two tabs of the dock, and keeping a shape, which opens
   the selections, took away the panel being worked in. What opens of itself goes behind; only what was asked for comes to the front.
-- **A hand-over nobody takes is a loss.** A second start of the program gave its file to the first and ended, which is right while the first is there and silence when it was just ending or had crashed. Linux showed it at one moment in 22, Windows at the first try after a crash. Whoever hands something over waits to hear that it was taken.
+- **A hand-over nobody takes is a loss.** A second start of the program gave its file to the first and ended, which is right while the first is there and silence when it was just ending (one moment in 22 on Linux). Whoever hands something over waits to hear that it was taken.
+- **Look at what was killed.** On Windows a start after a crash ended at once, and a lock still held was the likely story; I wrote it into the documents before I had seen it. A trace showed the crash had never happened: Playwright starts a program there through a command line, and the test had killed that (`k.crash()` ends the program itself).
 - **Looking marked the project as changed.** In the browser every save is the same; in the program a save means *ask when closing*. A menu opened chose its column, a tab closed was written down, and each was a change. Found by the first picture of the program, not by 83 checks, all of which changed something first. A test of "nothing happened" is a test too.
 - **A time is not a content.** A file was "changed by somebody else" when its time differed; network drives round times and sync programs touch files. Before a person is told something alarming, compare the thing itself. Found by reading the code as a stranger, with every test passing.
 - **A tool that writes a path writes it without quotes.** The installer's double-click command was unsafe for everybody with a space in their name. What a packaging tool registers is read back once, from the system it was registered in.
@@ -7465,7 +7466,7 @@ beside what chance gives, and the plugin's own under them. `tools/flows/coloc.mj
 
 Then, 01.01.2027, the user's choice: the *Desktop program* (DESKTOP_SPEC D.1 to D.4). Kurve run in Electron as it is first, then built around it: a project a `.kurve` file with a window of its own, a cache for what is unsaved, a start page, the three answers at closing, an installer and a portable build for Windows, one for Linux. Tested here on Linux (103 checks) and the
 installer under wine; unsigned. `tools/desktop/` the stories. The same day the user ran it on Windows and agreed to GitHub Actions: `.github/workflows/windows.yml` builds and tests it on a real Windows after
-every push that touches the page, the program or its tests. Its first run found a file lost when it is opened while Kurve is closing or has just crashed, and file types left behind by the uninstaller. Next: macOS and signing.
+every push that touches the page, the program or its tests. Its first run found file types left behind by the uninstaller, and led to a file lost when it is opened just while Kurve is closing. Next: macOS and signing.
 
 Then, 23.12, the user's report: *there are some ram issues, make the app run more efficiently for large projects with 3d graphs*.
 Measured first, then four causes fixed: a surface of more than 40 000 cells drawn straight into pixels, no polygon kept (a 2000 × 2000
