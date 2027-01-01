@@ -17,8 +17,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   tools on the image window, then what Fiji has and Kurve lacks. F.2, Process › FFT, done 17.12; F.1, Fiji's menus and tools,
   and F.3, Process › Binary, done 19.12; F.4, the rest of Process, the Image Calculator, Image › Transform, Canvas Size and Duplicate, done 22.12; F.5, stacks (the slider, Images to Stack, Z Project, Plot Z-axis Profile, Make Montage, Reslice), done 22.12; F.6, tools and selections (Freehand, bent lines, Angle, the Wand; Edit › Selection's commands, Shift and Alt), done 23.12; F.7, the rest of Analyze, with words on the image, done 24.12. F.9, drawings on images and a picture a slice, done 28.12. Now: F.8, Fiji's plugins, chosen for NV scans (25.12): spots of a size done 25.12, the same spots from scan to scan done 26.12, the local threshold done 27.12; to come on your word: Coloc 2. [Drawing on images and the stack's player](ux/spec/FIJI_SPEC.md#f10) (F.9, F.10) done 28.12. A scan's axes and colour bar shown at once (fixed 17.12).
 - **Testing a confocal objective** ([OBJECTIVE_SPEC](ux/spec/OBJECTIVE_SPEC.md)), your request of 17.12. One emitter at a time done 23.12: a shape where you click, the counts along lines through it, their widths beside theory, copied out for further work. Every emitter in one table, with their averages, done 24.12. Two objectives compared, the averaged spot, asymmetry along the axis, projections and encircled energy, maps across the field and brightness against the laser's power, done 25.12: every part planned is done.
-- **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Next: D.1, the
-  project is a file. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
+- **Kurve on the desktop** ([DESKTOP_SPEC](ux/spec/DESKTOP_SPEC.md)). D.11 and D.12 done (10.12). Under way since
+  1.1.2027: D.1 to D.4, [the program itself](ux/spec/DESKTOP_SPEC.md#built). Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
   instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). Signing comes last.
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
@@ -44,6 +44,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   ([Read](ux/spec/FILES_SPEC.md#4-what-is-asked-of-the-user)).
 
 ## Changes, newest first
+
+### 1.1.2027
+
+- **The desktop program, worked out** (your choice). Kurve was first run as a program as it is, and it works. Each project is a file with a window of its own; a start page lists unsaved work and recent files and opens nothing by itself; closing asks as you designed it; fonts come with the program, and every address but the update check is refused, which a test records. Windows first. [Read](ux/spec/DESKTOP_SPEC.md#built)
 
 ### 31.12
 

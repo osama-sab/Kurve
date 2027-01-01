@@ -197,6 +197,8 @@ preference.
 
 ## 4. Slices, in order
 
+D.1 to D.4 are made precise [further down](#built) (1.1.2027); where the two differ, that is how it is built.
+
 Each slice ends as QUALITY_SPEC asks: a flow in `tools/flows/` from a lived-in project, `projCheck`, the docs and DESIGN.md,
 committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a week.
 
@@ -584,6 +586,57 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - **Checks.** Flow: a sheet of four columns. Tick two Ys and both are in the preview; untick one; drag the other above a third;
     remove it with ×; give the last one a range in its own row; open *What it plots…* on the graph made and find the same rows.
     `tools/plot-drive.mjs`'s Plot setup sections are rewritten for the new list.
+
+<a name="built"></a>
+### D.1 to D.4 worked out against the code (1.1.2027)
+
+The user's word of 1.1: *Desktop program*. Before this was written, Kurve was run inside Electron 45 as it is (its store, the
+compute worker and the graphs work, with no error) and a Windows build was made here. What that and a reading of the code settled:
+
+- **What the page asks of the computer today,** every place of it: three font hosts (Google Fonts twice, jsDelivr for a PDF's
+  fonts), the browser's file and folder pickers, downloads, `window.open` (a document moved out, a loop's page), the clipboard.
+  Each gets the program's answer below; nothing else of the page reaches outside.
+- **Electron itself talks to Google:** on its first start it asked `redirector.gvt1.com` for a spelling dictionary. So "no network"
+  is enforced in the program and tested by a recorded proxy, not assumed.
+
+**How it is built.**
+- `desktop/`: `main.js` (windows, dialogs, files, the recent list), `files.js` (reading and writing, by itself so that it can be
+  tested without a window), `fonts.js`, `updates.js`, `preload.cjs` (`window.kurveHost`), `prepare.mjs` (puts `kurve.html` and the
+  fonts in place), the installer's settings. `kurve.html` is the page it shows, the same file as everywhere.
+- **The page's address is `kurve://app/kurve.html`,** the program's own, so its storage is in the program's folder and no other
+  page can read it. Its scripts carry a nonce made at each start: markup smuggled into the page cannot run.
+- **Every request the page makes is answered by the program itself.** The font addresses are answered from the fonts that come
+  with it (21 families from Fontsource, upright, italic, regular and bold; Latin, Latin extended, Greek and Cyrillic); any other
+  address is refused and noted. The page's code for fonts stays as it is.
+- **The cache is the store Kurve has** (IndexedDB): it writes each change as it is made, and the tests already hold it to
+  reloads mid-change, two windows at once and a write refused. A project in the store is an entry of the cache; `file` (its path, size and time when
+  last read or written) and `unsaved` (since when it has changes its file has not) are kept with it, and never written into the
+  file. A project closed with nothing unsaved leaves the cache: its file is the project.
+
+**What a person meets.**
+- **The title bar is Kurve's own,** with the system's three buttons at its right: one bar, not two. Its middle says the project's
+  name, which is its file's; a dot stands beside it while something is unsaved. Typing another name renames the file.
+- **The start page** (D.1) is what a window without a project shows: *New project*, *Open project…*, *Unsaved work*, *Recent files*, the
+  examples. A project opened from it takes that window. *File › Close project* comes back to it; the window's × closes the window.
+- **File menu in the program:** New project (Ctrl+N), Open project… (Ctrl+O), Open recent ›, the workbook and the imports
+  (Import… is Ctrl+I there), Save (Ctrl+S), Save as… (Ctrl+Shift+S), Revert to file, Previous save, Show in folder, Close project,
+  Preferences…, Exit. *Back up all projects…*, *Delete project…* and the list beside the name go; a file is deleted where files are.
+- **Keys a browser keeps to itself** work in the program: Ctrl+N, Ctrl+W (closes the tab in front), Ctrl+Tab (the document before
+  this one), F11.
+- **Closing** asks as decision 3 says. Exit with several projects unsaved lists them, each to be saved or kept.
+- **Saving:** written beside the file and then put in its place, so a power cut leaves the old or the new, never half. A file
+  changed by someone else since it was read is said before it is replaced. The save before is kept in the program's folder;
+  *Previous save* puts it on the desk as an unsaved change, so the file changes only when the person saves.
+- **A change of layout alone** (which tabs are open) is not an unsaved change; it goes into the file with the next save.
+
+**Decided on the way** (each can be changed): the browser page and claude.ai's keep their list of projects and their keys; a
+portable build keeps its cache beside itself, in *Kurve data*, where it may write there; the column alone cannot be dragged
+between windows (a sheet or a graph can, from the Explorer), *Import from project…* takes columns from an open project or any file;
+moving in (D.3) goes by the browser page's *Back up all projects…*, since a program cannot read a browser's storage: the backup
+opened in the program is written out as one file a project, each read again and compared.
+
+**Tests.** The stories run in the real program (Playwright's `_electron`), its system dialogs answered by the test. They are
+beside the browser's (`tools/desktop/`), which stay as they are.
 
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
