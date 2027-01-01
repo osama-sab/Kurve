@@ -40,7 +40,7 @@ function servePage(){ if(!page) page=fs.readFileSync(path.join(appDir,"kurve.htm
   // Only scripts that came with the page run: each start has a word of its own that markup from a file cannot know.
   const nonce=crypto.randomBytes(18).toString("base64"), html=page.replace(/<script>/g,`<script nonce="${nonce}">`);
   const csp=["default-src 'none'",`script-src 'nonce-${nonce}'`,"worker-src blob:","style-src 'unsafe-inline' https://fonts.googleapis.com","font-src data: https://fonts.gstatic.com","img-src data: blob:","media-src 'none'",
-    `connect-src data: blob: ${FONT_HOSTS.map(h=>"https://"+h).join(" ")}`,"object-src 'none'","frame-src 'none'","base-uri 'none'","form-action 'none'","webrtc 'block'"].join("; ");
+    `connect-src data: blob: ${FONT_HOSTS.map(h=>"https://"+h).join(" ")}`,"object-src 'none'","frame-src 'none'","base-uri 'none'","form-action 'none'"].join("; ");
   return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","content-security-policy":csp,"cache-control":"no-store","x-content-type-options":"nosniff"}}); }
 function serve(){
   const no=(s,t)=>new Response(t||"",{status:s||404,headers:{"content-type":"text/plain"}});
@@ -158,7 +158,7 @@ const calls={
   theme(w,a){ const hex=c=>/^#[0-9a-f]{6}$/i.test(c); if(!hex(a.bar)||!hex(a.ink)) return; w.win.setBackgroundColor(a.bar); if(!isMac&&!w.loop&&w.win.setTitleBarOverlay) try{ w.win.setTitleBarOverlay({color:a.bar,symbolColor:a.ink,height:Math.round(BAR*(prefs.zoom||1))}); }catch(e){} },
   zoom(w,a){ const z=Math.max(.5,Math.min(2,+a.f||1)); prefs.zoom=z; keepPrefs(); W.forEach(q=>{ q.win.webContents.setZoomFactor(z); send(q,"zoom",z); }); return z; },
   full(w){ w.win.setFullScreen(!w.win.isFullScreen()); },
-  heard(w){ w.asked=true; }, stay(w){ w.asked=true; quitting=null; }, closed(w){ w.asked=true; w.sure=true; w.win.destroy(); if(quitting&&quitting!=="session") goOn(); },
+  heard(w){ w.asked=true; }, stay(w){ w.asked=true; if(quitting){ quitting=null; show(w); } }, closed(w){ w.asked=true; w.sure=true; w.win.destroy(); if(quitting&&quitting!=="session") goOn(); },
   quit(w){ startQuit(w); }, quitWith(w,a){ quitting={save:new Set(a.save||[]),by:w.id}; goOn(); },
   // Figures into a folder the person chose: files by plain names in it, and nowhere else.
   async outFolder(w,a){ const r=await dialog.showOpenDialog(w.win,{title:a.title||"Save into a folder",defaultPath:dirFor("export"),properties:["openDirectory","createDirectory"]}); if(r.canceled||!r.filePaths.length) return null; const p=r.filePaths[0], t=crypto.randomBytes(8).toString("hex"); w.out.set(t,p); keepDir("export",p,true); return {token:t,name:path.basename(p)||p}; },

@@ -41219,7 +41219,7 @@ function hostHold(pid){ if(S.heldPid===pid) return; S.heldPid=pid; if(S.letGo){ 
 async function hostHeld(){ try{ const q=await navigator.locks.query(); return new Set((q.held||[]).map(l=>l.name).filter(n=>n.startsWith("kurve-open-")).map(n=>n.slice(11))); }catch(e){ return new Set(S.projects.map(q=>q.id)); } }
 async function hostKept(){ const on=await hostHeld(); return S.projects.filter(q=>q.unsaved&&q.id!==S.pid&&!on.has(q.id)&&!S.gone.has(q.id)); }
 // What a crash left open with nothing unsaved in it: its file has all of it.
-async function hostSweep(){ const on=await hostHeld(), old=Date.now()-20000; for(const q of S.projects.slice()) if(!q.unsaved&&q.id!==S.pid&&!on.has(q.id)&&!S.gone.has(q.id)&&(q.updated||q.opened||0)<old) await hostDrop(q.id); }
+async function hostSweep(){ const on=await hostHeld(), old=Date.now()-20000; for(const q of S.projects.slice()) if(!q.unsaved&&q.id!==S.pid&&!on.has(q.id)&&!S.gone.has(q.id)&&Math.max(q.updated||0,q.opened||0)<old) await hostDrop(q.id); }
 async function hostDrop(pid){ S.gone.add(pid); if(S.pendingOpen===pid) S.pendingOpen=null; leaveProject(pid); [undoStack,redoStack].forEach(st=>{ for(let i=st.length;i--;) if(st[i].pid===pid) st.splice(i,1); }); hostPicKeep(pid,null); try{ await S.store.remove(pid); }catch(e){ noteError("Cache: "+(e&&e.message||e),"storage"); } }
 const hostIdle=pid=>Promise.resolve(S.store.q&&S.store.q[pid]).catch(()=>{});
 function hostAbout(q){ const n=projSpectra(q).length, g=(q.graphs||[]).filter(x=>!x.fig).length, m=(q.mats||[]).reduce((s,b)=>s+(b.sheets||[]).length,0), say=(k,a,b)=>k?`${k} ${k===1?a:b}`:""; return [say(n,"column","columns"),say(g,"graph","graphs"),say(m,"matrix","matrices")].filter(Boolean).join(", ")||"Empty"; }
@@ -41232,7 +41232,7 @@ async function hostPic(){ const p=P(); if(!p) return ""; try{ const f=frontDoc()
     return cv.toDataURL("image/webp",.82); }catch(e){ return ""; } }
 function hostPics(){ try{ const o=JSON.parse(localStorage.getItem("kurve.pics")||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
 function hostPicKeep(pid,pic){ const o=hostPics(), has=new Set(S.projects.map(q=>q.id)); if(pic) o[pid]=pic; else delete o[pid]; Object.keys(o).forEach(k=>{ if(k!==pid&&!has.has(k)) delete o[k]; }); try{ localStorage.setItem("kurve.pics",JSON.stringify(o)); }catch(e){} }
-let hostPicT=0; function hostPicSoon(){ clearTimeout(hostPicT); const pid=S.pid; hostPicT=setTimeout(()=>{ if(S.pid===pid&&P()&&P().unsaved) hostPic().then(x=>{ if(x&&S.pid===pid) hostPicKeep(pid,x); }); },6000); }
+let hostPicT=0; function hostPicSoon(){ clearTimeout(hostPicT); const pid=S.pid; hostPicT=setTimeout(()=>{ if(S.pid===pid&&P()&&P().unsaved&&!S.ptrDown) hostPic().then(x=>{ if(x&&S.pid===pid) hostPicKeep(pid,x); }); },6000); }
 // How a file's tabs and splits were last left here, when nothing else in it was changed (kurve.filelay, the last 40).
 function hostLay(path,mtime,put){ let o={}; try{ o=JSON.parse(localStorage.getItem("kurve.filelay")||"{}")||{}; }catch(e){} if(put){ delete o[path]; o[path]={m:mtime,l:put}; const ks=Object.keys(o); if(ks.length>40) delete o[ks[0]]; try{ localStorage.setItem("kurve.filelay",JSON.stringify(o)); }catch(e){} return null; } const q=o[path]; return q&&q.m===mtime?q.l:null; }
 
@@ -41286,7 +41286,7 @@ function hostAskClose(){ const f=hostFile(); return choiceDlg(`Save “${projNam
 async function hostPutAway(keep){ const pid=S.pid, f=hostFile(); if(!pid) return true; flushEdits(); pdCommit(); const lay=pfLayout(pid).layout||null;
   if(keep){ hostPicKeep(pid,await hostPic()); flushEdits(); await hostIdle(pid); if(S.store.dirty&&S.store.dirty[pid]){ toast("The cache refused the last change, so the window stays open: save the project to a file."); return false; } }
   else if(f&&lay) hostLay(f.path,f.mtime,lay); hideToast(); closeMenu(false); if(keep){ leaveProject(pid); if(lay){ LAYOUT.tabs=LAYOUT.tabs||{}; LAYOUT.tabs[pid]=lay; } } else await hostDrop(pid); hostHold(null); dropCaches(); if(!S.projects.length) S.projects=[]; saveLayout(); return true; }
-async function hostClosing(a){ HOST.heard(); if(HOSTS.closing) return; HOSTS.closing=true; try{ flushEdits(); const p=P(), un=!!(p&&p.unsaved); let act=a&&a.answer||null; if(un&&!act){ const c=await hostAskClose(); act=c==="ok"?"save":c==="alt"?"keep":null; if(!act){ HOST.stay(); return; } }
+async function hostClosing(a){ HOST.heard(); if(HOSTS.closing) return; if(MODALS.length){ HOST.stay(); return; } HOSTS.closing=true; try{ flushEdits(); const p=P(), un=!!(p&&p.unsaved); let act=a&&a.answer||null; if(un&&!act){ const c=await hostAskClose(); act=c==="ok"?"save":c==="alt"?"keep":null; if(!act){ HOST.stay(); return; } }
     if(un&&act==="save"&&!await hostSave(false)){ HOST.stay(); return; } if(!await hostPutAway(!!(P()&&P().unsaved))){ HOST.stay(); return; } await HOST.closed(); } catch(e){ noteError("Closing: "+(e&&e.message||e),"storage"); HOST.stay(); } finally{ HOSTS.closing=false; } }
 async function hostCloseProject(){ if(!P()) return; flushEdits(); if(P().unsaved){ const c=await hostAskClose(); if(!c||c==="ok"&&!await hostSave(false)) return; } if(!await hostPutAway(!!P().unsaved)) return; HOSTS.sig=""; HOST.state({pid:null,name:"",unsaved:false,free:true,path:""}); renderAll(); hostStart(); }
 // Leaving with several projects unsaved: each ticked is saved, the others are kept in the cache.
@@ -41332,10 +41332,10 @@ async function hostKeepDoc(d){ const pr=clone(Object.assign({},d.project,{cols:[
 
 /* Between windows (D.4): a sheet, a workbook, a graph or a matrix dragged from one window's Project Explorer onto another window. */
 async function hostCross(o){ const q=await warmProj(o.pid); if(!q||!P()){ toast("That project is not open any more."); return; } const k=String(o.key||""), id=k.slice(k.indexOf(":")+1), ys=sid=>(q.cols||[]).filter(c=>c.role==="y"&&!c.src&&colHas(c)&&sheetOf(c,q)===sid).map(c=>c.id);
-  if(k.startsWith("mx:")){ const b=(q.mats||[]).find(z=>z.id===id); if(b) hostBringMat(b,projName(q)); return; }
+  if(k.startsWith("mx:")){ const b=(q.mats||[]).find(z=>z.id===id); if(b) bringMat(b,projName(q)); return; }
   let cids=[], g=null; if(k.startsWith("g:")){ g=(q.graphs||[]).find(z=>z.id===id); if(g) cids=g.fig?[...new Set((g.fig.cells||[]).flatMap(c=>((q.graphs||[]).find(z=>z.id===c.gid)||{cols:[]}).cols))]:g.cols.slice(); } else if(k.startsWith("ws:")) cids=ys(id); else if(k.startsWith("wb:")) sheetList(q).filter(s=>bookOfSheet(s,q)===id).forEach(s=>cids.push(...ys(s.id)));
   if(!cids.length){ toast("There is nothing to copy in it: no column with values."); return; } const had=new Set(graphIds()); await bringIn([{q,cids}],"new"); const n=graphIds().find(x=>!had.has(x)); if(g&&n&&!g.fig){ const pl=Object.assign({},plotOf(n),fmtOf(g.plot||{}),{series:plotOf(n).series}); ["title","layout"].forEach(x=>{ if(g.plot&&g.plot[x]!=null) pl[x]=g.plot[x]; }); save({graphs:P().graphs.map(z=>z.id===n?Object.assign({},z,{name:uniqueGraphName(P().graphs.filter(y=>y.id!==n),g.name),plot:pl}):z)}); renderAll(); } }
-function hostBringMat(b,from){ const p=P(); pushUndo("bringing in a matrix"); const nb={id:"mb"+Math.random().toString(36).slice(2,9),name:b.name,sheets:b.sheets.map(s=>{ const o=Object.assign({},s,{id:"ms"+Math.random().toString(36).slice(2,9)}); delete o.fx; delete o.ana; return o; })}, mats=matBooks().concat([nb]); save({mats},`brought in the matrix ${b.name} from ${from}`); renderAll(); matOpen(nb.id,nb.sheets[0].id); sbSay(`Brought in ${b.name} from ${from}`,{action:"Undo",run:undo}); }
+function bringMat(b,from){ const p=P(); pushUndo("bringing in a matrix"); const nb={id:"mb"+Math.random().toString(36).slice(2,9),name:b.name,sheets:b.sheets.map(s=>{ const o=Object.assign({},s,{id:"ms"+Math.random().toString(36).slice(2,9)}); delete o.fx; delete o.ana; return o; })}, mats=matBooks().concat([nb]); save({mats},`brought in the matrix ${b.name} from ${from}`); renderAll(); matOpen(nb.id,nb.sheets[0].id); sbSay(`Brought in ${b.name} from ${from}`,{action:"Undo",run:undo}); }
 function hostDrops(){ const from=e=>!S.xdrag&&!!e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("text/x-kurve-from"); const dz=$("#dropzone"), off=()=>{ if(HOSTS.over){ HOSTS.over=false; dz.hidden=true; } };
   window.addEventListener("dragover",e=>{ if(!from(e)||!P()) return; e.preventDefault(); e.dataTransfer.dropEffect="copy"; if(!HOSTS.over){ HOSTS.over=true; dz.hidden=false; $("#dzMsg").textContent="Drop to copy it into this project"; } },true);
   window.addEventListener("dragleave",e=>{ if(HOSTS.over&&!e.relatedTarget) off(); },true);
@@ -41368,7 +41368,8 @@ function hostWire(){ document.documentElement.classList.add("host"); if(HOST.inf
   HOST.on("open",f=>hostTry(hostTake(f))); HOST.on("data",r=>hostData(r)); HOST.on("say",t=>{ if(P()) toast(t); else hostStart(t); }); HOST.on("closing",hostClosing); HOST.on("quitting",hostQuitting);
   HOST.on("windows",L=>{ HOSTS.win=L; if(hostStartShown()) hostDrawStart(); }); HOST.on("recent",L=>{ HOSTS.recent=L; if(hostStartShown()) hostDrawStart(); }); HOST.on("zoom",z=>{ HOSTS.zoom=z; }); HOST.on("update",f=>{ HOSTS.found=f; hostUpdate(); });
   window.addEventListener("storage",e=>{ if(e.key==="kurve.theme"||e.key==="kurve.style"){ const t=themeSetting(), r=document.documentElement; if(t==="auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme",t); if(styleSetting()==="graphite") r.setAttribute("data-style","graphite"); else r.removeAttribute("data-style"); onThemeChange(); paintRanges(); } });
-  window.addEventListener("keydown",e=>{ if(e.key==="F11"){ e.preventDefault(); HOST.full(); } }); }
+  // Before the grid or a field has them: the grid moves a cell with Tab, whatever is held with it.
+  window.addEventListener("keydown",e=>{ if(e.key==="F11"){ e.preventDefault(); HOST.full(); return; } if(!(e.ctrlKey||e.metaKey)||e.altKey||MODALS.length||menuOpen) return; const t=e.target; if(hostKey(e,e.key.toLowerCase(),!!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!t.closest("#ws")))) e.stopImmediatePropagation(); },true); }
 function hostUpdate(){ const f=HOSTS.found; if(f) toast(`Kurve ${f.version} is out`,{kind:"say",action:"What is new",run:()=>HOST.releases()}); }
 async function hostBoot(){ HOSTS.recent=await HOST.recent(); HOSTS.win=await HOST.windows(); const s=await HOST.start();
   if(s.kind==="open") await hostTake(s.file); else if(s.kind==="cached") await hostCached(s.pid); else if(s.kind==="new"||s.kind==="example"){ await createProject(blankProject(),"created the project"); hostStart(false); if(s.ex) whenOpen(()=>loadExample(s.ex)); } else if(s.kind==="data") await hostData(s); else if(s.kind==="loopfile"){ hostStart(); hostFiles(s).forEach(openLoopFile); } else hostStart(s.say||"");
@@ -42208,7 +42209,7 @@ function loopPage(){ const L=RUN.L, el=$("#loopPage"); el.innerHTML=`<header cla
     ${RUN.run?noteHtml("info",`Made ${String(RUN.run.made||"").slice(0,10)}. Choose the same files to make its figures again.`):""}<section class="lpdrop" id="lpDrop"><p>Drop files here</p><p class="lab">${L.files.map(f=>`${esc(f.as)} <b>${esc(f.named)}</b>`).join(" · ")}</p></section>
     <section id="lpAsk" class="lpsec" hidden></section><section id="lpTab" class="lpsec"></section><section id="lpFig" class="lpfigs" aria-label="The figures"></section>
     <footer class="lpfoot"><span id="lpSay" role="status" aria-live="polite"></span><span class="sp"></span>${window.showDirectoryPicker?`<button type="button" class="btn" id="lpDir" title="Where the figures are written; without one they come as a .zip"></button>`:""}<button type="button" class="btn primary" id="lpGo" disabled>Make figures</button></footer>`;
-  $("#lpPick").onclick=()=>{ const i=document.createElement("input"); i.type="file"; i.multiple=true; i.id="loopFilesIn"; i.hidden=true; i.onchange=()=>{ const fs=[...i.files]; i.remove(); loopAdd(fs); }; document.body.appendChild(i); i.click(); }; $("#lpClear").onclick=()=>{ RUN.files=[]; RUN.to={}; loopRefresh(); };
+  $("#lpPick").onclick=()=>{ if(HOST){ HOST.pick({kind:"data",multiple:true,title:"Files for the loop"}).then(r=>{ const fs=r?hostFiles(r):[]; if(fs.length) loopAdd(fs); }); return; } const i=document.createElement("input"); i.type="file"; i.multiple=true; i.id="loopFilesIn"; i.hidden=true; i.onchange=()=>{ const fs=[...i.files]; i.remove(); loopAdd(fs); }; document.body.appendChild(i); i.click(); }; $("#lpClear").onclick=()=>{ RUN.files=[]; RUN.to={}; loopRefresh(); };
   $("#lpMore").onclick=e=>toggleMenu(e.currentTarget,()=>[{label:"Save file…",title:"The loop as a .kurveloop file, to keep or to send",run:()=>saveFile(safeName(L.name,".kurveloop",true),loopText(RUN.J),"application/json")},{label:"Copy AI description",title:"This loop and what a loop file holds, in words, for an AI assistant that is to change it",run:()=>copyText(loopDescribe(RUN.J),"Copied the loop and what a loop file holds.")},{label:"Rename…",enabled:!!RUN.id,run:loopRename},{label:"Change…",title:"Its patterns, labels, ranges, settings and figures, seen on the first group here",run:loopChange},"-",{label:"Delete",danger:true,enabled:!!RUN.id,run:loopDelete}]); if($("#lpDir")) $("#lpDir").onclick=loopDir; $("#lpGo").onclick=loopMake; loopDirName(); loopAskHtml(); loopTable(); }
 // The loop changed in the dialog it was saved by, its figure the first group's of the files here.
 async function loopChange(){ const L=RUN.L, G=RUN.G, i=G?Math.max(0,G.groups.findIndex((g,k)=>!((RUN.R&&RUN.R.groups[k]||g).bad.length))):-1, g=G&&G.groups[i], R=RUN.R&&RUN.R.groups[i], names=L.files.map(f=>g&&g.files[f.as]!=null?RUN.files[g.files[f.as]].name:null); RUN.n++;
@@ -44713,6 +44714,7 @@ const MODALS=[];
 const CMDK_ICON={file:"file",edit:"edit",data:"table",plot:"chart",analyze:"peak",figure:"shape",publish:"download",window:"tile",help:"help",image:"image",process:"filter",mxanalyze:"peak",plugins:"plus",confocal:"xylines"};
 // What people call a command in Origin, Excel, Prism, MATLAB or Fiji, whole phrases first (FRAME_SPEC: people's words are in the search, never in the label).
 const CMDK_SAY={
+  "Open recent":["recent files","last project","recent projects"],"Save as":["save copy","save under another name","duplicate project"],"Revert to saved":["discard changes","reload file","undo everything"],"Previous save":["restore version","earlier version","undo save","version history"],"Show in folder":["open file location","where is the file","reveal file"],"Interface size":["bigger text","scale interface","zoom interface","font too small"],"Full screen":["hide window frame"],
   "Curve fit":["linear fit","straight line fit","line fit","linear regression","nonlinear curve fit","nonlinear regression","fit gaussian","gaussian fit","fit lorentzian","lorentzian fit","exponential fit","exponential decay fit","sigmoidal fit","polynomial fit","trendline","least squares fit","fit a function","model"],
   "Peak fit":["multiple peak fit","fit peaks","peak deconvolution","peak analyzer","fit gaussian peaks","overlapping peaks","area of a peak"],
   "Fit all columns":["fit all curves","batch fit","batch analysis","fit every column","global fit","fit all","shared parameters"],
@@ -46621,6 +46623,29 @@ ${TIP("Comments are shared only in a shared workspace. Used on its own, Kurve ke
 <li>Everything can be undone.</li></ul>
 <p>Kurve fits by Levenberg–Marquardt and reports standard errors, t and p values, 95% confidence intervals and parameter dependency. Peak shapes are parametrised by centre, area and FWHM. ${DA("method","How Kurve computes")}</p>`}
 ];
+/* In the program a project is a file with a window of its own: its pages of the Help say so (the browser page's say how it keeps them). */
+if(HOST){ const pr=DOCS.find(d=>d.id==="projects"), ab=DOCS.find(d=>d.id==="about"), rest=pr.body.slice(pr.body.indexOf("<h2>Undo</h2>")), bring=pr.body.slice(pr.body.indexOf('<h2 id="bring">'),pr.body.indexOf("<h2>Saving</h2>"));
+  Object.assign(pr,{t:"Projects, files and undo",kw:pr.kw+" start page recent unsaved work cache close window previous save revert autosave recovery crash pin",lead:"A project is a file, with a window of its own. What you have not saved is kept in Kurve's cache until you decide.",
+  body:`<h2>A project is a file</h2>
+<p>A project is saved as one <em>.kurve</em> file: its columns and their values, every step, fit, graph and style, the record of its original data with their check code, its discussion, and which documents are open. Its name in the title bar is the file's; type another to rename the file. A dot beside it says that it has changes its file has not.</p>
+<p>${K("Ctrl","S")} writes the project to its file; the first time it asks where. ${MP("File › Save as…")} (${K("Ctrl","Shift","S")}) writes another file and goes on with that one. ${MP("File › Show in folder")} shows where it is. The file is written whole beside the old one and then put in its place, so a power cut leaves the old file or the new one.</p>
+<p>When another program or person has changed the file since you opened it, saving says so first: replace it, save under another name, or cancel.</p>
+<h2 id="files">Opening</h2>
+<p>A double-click on a <em>.kurve</em> file, ${MP("File › Open project…")} (${K("Ctrl","O")}), ${MP("File › Open recent")} or a file dropped on the window opens it in a window of its own; a window with nothing in it yet is used first. A project that is open already has its window brought forward. ${MP("Window")} lists the projects open. The file is checked before anything is made, and its values' check code is worked out again: a file that is damaged or changed is said.</p>
+<h2 id="start">The start page</h2>
+<p>Kurve starts on it, and opens nothing by itself. <em>Unsaved work</em> lists every project whose changes are not in a file: open it, save it without opening it, or discard the changes (the file stays as it was). <em>Recent projects</em> lists the files opened and saved last, each with a picture; the pin keeps one at the top. Files of data dropped on the page are imported into a new project.</p>
+<h2 id="close">Closing</h2>
+<p>A project with unsaved changes asks when its window closes. <em>Save</em> writes them to the file. <em>Close and keep in the cache</em> leaves the file as it is and keeps the changes, for as long as you like: the start page lists them. <em>Cancel</em> goes back. ${MP("File › Exit")} with several such projects lists them, each to be saved or kept.</p>
+<p>The cache is Kurve's own folder on this computer. Each change is written there as you make it, so a crash or a power cut loses nothing but what was being typed. It is not a copy of your files: save what matters.</p>
+<h2 id="prev">Going back</h2>
+<p>${MP("File › Revert to saved…")} takes the project back to what its file holds. ${MP("File › Previous save…")} takes it back to the save before the last one, of which one is kept for each project; the file itself changes only when you save.</p>
+<h2 id="two">Several projects</h2>
+<p>A graph, a sheet, a workbook or a scan dragged from one window's Project Explorer onto another window is copied there.</p>
+${bring.replace("lists your other projects and their columns.","lists the projects open in other windows with their columns and matrices; <em>From a file…</em> takes a project that is not open.").replace('<h2 id="bring">Columns from another project</h2>','<h2 id="bring">Columns from another project</h2>')}
+<h2 id="browser">From the browser page</h2>
+<p>A program cannot read what a browser keeps. In the browser page, <em>Back up all projects…</em> in its File menu writes them all into one file. Opened here, it lists them: each ticked one is written as a file of its own into a folder you choose, and read again to see that it is the same.</p>
+${rest}`});
+  ab.lead="Scientific data analysis: worksheets, graphs, fits and images."; ab.body=ab.body.replace("<p>Your data stay in the browser. Nothing is fetched from the network but fonts.</p>",`<p>Your data stay on this computer: projects are files where you save them, and unsaved work is in Kurve's own folder. Kurve asks nothing of the network but whether a newer version is out, once a day, of GitHub's public list; it sends nothing of you or your projects, and Preferences › Updates turns it off.</p><p>Version ${esc(HOST.info.version||"")}.</p>`).replace('<p id="docLocal"></p>',""); }
 /* Notes of each step's own, beyond its help and its settings. */
 const DOC_STEP={
   correct:`<p>Made by typing over an original value in the worksheet's Original view. The step lists every correction with its row, the value as recorded, the new value and your reason. Remove one with its ×; the original value comes back.</p>`,
@@ -50294,7 +50319,7 @@ function combineDlg(into){
    is new, so nothing points back; the raw-data record, the log and the History
    name the project they came from. */
 function projSpectra(q){ return (q.cols||[]).filter(c=>c.role==="y"&&(c.src||colHas(c))); }
-function otherProjects(){ return S.projects.filter(q=>q.id!==S.pid&&!S.gone.has(q.id)&&projSpectra(q).length); }
+function otherProjects(){ return S.projects.filter(q=>q.id!==S.pid&&!S.gone.has(q.id)&&(projSpectra(q).length||(q.mats||[]).length)); }
 function stepReads(s){ const op=PIPE_OPS[s.op]; try{ return op&&op.deps?op.deps(s.p||{}).map(d=>d[0]):[]; }catch(e){ return []; } }
 function copySpectra(q,cids){
   const sc=q.cols||[], byId=id=>sc.find(c=>c.id===id), need=new Set();
@@ -50364,21 +50389,23 @@ function bringIn(groups,onto,gid){
 function bringInDlg(gid,more){
   const p=P(); if(!p||S.readOnly) return; const ps=(more||[]).concat(otherProjects()), file=()=>hostPeek().then(L=>{ if(L) bringInDlg(gid,L); });
   if(HOST&&!ps.length){ file(); return; }
-  if(!ps.length){ toast("No other project has columns to bring in."); return; }
+  if(!ps.length){ toast("No other project has columns to bring in."); return; } const mats=[];
   gid=graphOf(gid)&&!isFigId(gid)?gid:graphOf(GID())?GID():null; let k=0; const keys=[];
   const blocks=ps.map(q=>{ const ss=projSpectra(q);
-    return `<fieldset><legend><label class="cbrow"><input type="checkbox" data-binall="${q.id}"><b>${esc(projName(q))}</b><span class="lab">${ss.length} column${ss.length===1?"":"s"}</span></label></legend>${ss.map(c=>{ const id="biC"+(k++); keys.push([id,q,c.id]);
-      return `<label class="cbrow"><input type="checkbox" id="${id}" data-binof="${q.id}"><span>${esc(c.name||"Unnamed")}</span>${c.src?`<span class="lab">derived</span>`:""}</label>`; }).join("")}</fieldset>`; }).join("");
+    return `<fieldset><legend><label class="cbrow"><input type="checkbox" data-binall="${q.id}"><b>${esc(projName(q))}</b><span class="lab">${hostAbout(Object.assign({},q,{graphs:null}))}</span></label></legend>${ss.map(c=>{ const id="biC"+(k++); keys.push([id,q,c.id]);
+      return `<label class="cbrow"><input type="checkbox" id="${id}" data-binof="${q.id}"><span>${esc(c.name||"Unnamed")}</span>${c.src?`<span class="lab">derived</span>`:""}</label>`; }).join("")}${(q.mats||[]).map(b=>{ const id="biM"+(k++); mats.push([id,q,b.id]); return `<label class="cbrow"><input type="checkbox" id="${id}" data-binof="${q.id}"><span>${esc(b.name||"Matrix")}</span><span class="lab">${b.sheets.length>1?`${b.sheets.length} matrices`:"matrix"}</span></label>`; }).join("")}</fieldset>`; }).join("");
   const prom=formDlg({title:"Copy from another project",ok:"Copy",wide:true,
     html:`${HOST?`<div class="actions" style="margin:0 0 var(--sp-4)"><button type="button" class="btn sm" id="biFile">From a file…</button></div>`:""}<div class="binl">${blocks}</div><div class="grid2"><label for="biOn">On</label><select id="biOn">${gid?`<option value="graph">${esc(graphName(gid))}, beside what is on it</option>`:""}<option value="new">A new graph</option><option value="each">A graph for each</option></select></div>`,
-    valid:v=>keys.some(([id])=>v[id])});
+    valid:v=>keys.concat(mats).some(([id])=>v[id])});
   // Ticking a project ticks its spectra; the project's box says whether all of them are.
   const body=$("#formBody"), fire=()=>{ const m=$("#formModal"); if(m.oninput) m.oninput(); }; { const bf=$("#biFile"); if(bf) bf.onclick=()=>{ $("#formModal")._cancel(); file(); }; }
   const sync=pid=>{ const all=[...body.querySelectorAll(`[data-binof="${pid}"]`)], box=body.querySelector(`[data-binall="${pid}"]`), n=all.filter(x=>x.checked).length; if(box){ box.checked=n===all.length; box.indeterminate=n>0&&n<all.length; } };
   body.querySelectorAll("[data-binall]").forEach(cb=>cb.addEventListener("change",()=>{ body.querySelectorAll(`[data-binof="${cb.dataset.binall}"]`).forEach(x=>{ x.checked=cb.checked; }); fire(); }));
   body.querySelectorAll("[data-binof]").forEach(cb=>cb.addEventListener("change",()=>sync(cb.dataset.binof)));
   if(ps.length===1){ const only=body.querySelector("[data-binall]"); only.checked=true; body.querySelectorAll("[data-binof]").forEach(x=>{ x.checked=true; }); fire(); }
-  prom.then(r=>{ if(!r||!P()) return;
+  prom.then(async r=>{ if(!r||!P()) return; const pid=S.pid, M=mats.filter(([id])=>r[id]);
+    // Matrices first, their project's values read if they are not in memory.
+    for(const [,q,bid] of M){ const w=/^file:/.test(q.id)?q:await warmProj(q.id), b=w&&(w.mats||[]).find(z=>z.id===bid); if(S.pid!==pid) return; if(b) bringMat(b,projName(q)); }
     const groups=ps.map(q=>({q,cids:keys.filter(([id,qq])=>qq===q&&r[id]).map(x=>x[2])})).filter(g=>g.cids.length);
     if(groups.length) bringIn(groups,r.biOn,gid); });
 }
@@ -50522,7 +50549,7 @@ function menuItems0(which){
     {label:"Import settings…", title:"How files are read, kept by name: the files each is for, renamed, copied, deleted", run:openReadings, enabled:can},
     {label:"Loops", sub:loopMenuItems}];
     const pref={label:"Preferences…", kbd:"Ctrl+,", title:"History, appearance, animations", run:()=>openPrefs()};
-    if(HOST){ imp[0].kbd="Ctrl+I"; const m=sw?mxMenuItems(sw,"file"):null; return hostFileItems(sw?[...imp,"-",...m.slice(2)]:[...imp,{label:"Import from project…", title:"Columns from another project, open or in a file, with their processing, peaks and colours", run:()=>bringInDlg(), enabled:edit},
+    if(HOST){ imp[0].kbd="Ctrl+I"; const m=sw?mxMenuItems(sw,"file"):null; const from={label:"Import from project…", title:"Columns and matrices from another project, open or in a file, with their processing, peaks and colours", run:()=>bringInDlg(), enabled:edit}; return hostFileItems(sw?[...imp,from,"-",...m.slice(2)]:[...imp,from,
       {label:"Replace data…", title:"Everything in this project replaced by a file, after asking", run:replaceData, enabled:edit&&allCols().some(c=>c.role!=="x"&&(c.data||[]).some(v=>v!=null))}],sw?m.slice(0,2).concat("-"):[{label:"New workbook", title:"A workbook of its own in this project, in its own window, filed in the folder selected", run:()=>newBook(), enabled:edit},"-"]); }
     if(sw) return [{label:"New project", run:newProject, enabled:can}].concat(mxMenuItems(sw,"file").slice(0,2),"-",imp,"-",proj,mxMenuItems(sw,"file").slice(2,3),"-",mxMenuItems(sw,"file").slice(3),pref);
     return [
@@ -50914,7 +50941,6 @@ function wireStatic(){
     if(e.key==="Escape"){ if(S.mode!=="zoom"){ const was=S.mode; setMode("zoom"); if(was==="anchor"||was==="range") refreshForms(); } else if(S.pending&&t&&t.closest&&t.closest("#w-tool")){ cancelTool(); } else if(S.selPeak!=null&&!typing){ S.selPeak=null; renderPlot(); renderFit(); } return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey){
       if(k==="enter"){ if(t&&t.id==="cText") return; e.preventDefault(); if(typing&&t.blur) t.blur(); fitNow(); return; }
-      if(HOST&&hostKey(e,k,typing)) return;
       if(k==="o"){ e.preventDefault(); pickFile(); return; }
       if(k===","){ e.preventDefault(); openPrefs(); return; }
       if(k==="k"){ e.preventDefault(); openCmdk(); return; }

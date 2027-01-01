@@ -2,7 +2,7 @@
    (DESKTOP_SPEC, "No network"). The fonts are Fontsource's packages of Google's, in the page's own list (FONT_LIB) and the
    interface's: of each the regular and the bold, upright and italic, every script Kurve's users write in, and the medium weights
    the interface has; and their Latin faces as TrueType, which a PDF embeds. fonts.js answers for them. */
-import fs from "node:fs"; import path from "node:path"; import {createRequire} from "node:module"; import {fileURLToPath} from "node:url";
+import fs from "node:fs"; import path from "node:path"; import {createRequire} from "node:module"; import {fileURLToPath} from "node:url"; import vm from "node:vm";
 const here=path.dirname(fileURLToPath(import.meta.url)), require=createRequire(import.meta.url), woff2=require("wawoff2");
 const SUBSETS=["latin","latin-ext","greek","greek-ext","cyrillic","cyrillic-ext","vietnamese","extra","math","symbols","symbols2"], UI=["IBM Plex Sans","IBM Plex Mono","Geist","Geist Mono","Source Sans 3","Source Serif 4"];
 const out=path.join(here,"app"), fdir=path.join(out,"fonts"), stamp=path.join(fdir,"made.json");
@@ -11,9 +11,13 @@ const html=fs.readFileSync(path.join(here,"..","kurve.html"),"utf8");
 const lib=html.slice(html.indexOf("const FONT_LIB=["),html.indexOf("const KURVE_FONT")), fams=new Set([...lib.matchAll(/,"(?:sans|serif|mono)","([^"]+)"\]/g)].map(m=>m[1]).concat(UI));
 const idOf=f=>f.toLowerCase().replace(/[^a-z0-9]+/g,"-"), pkg=f=>path.join(here,"node_modules","@fontsource",idOf(f));
 const lack=[...fams].filter(f=>!fs.existsSync(pkg(f))); if(lack.length){ console.error(`No package for ${lack.join(", ")}: npm i -D @fontsource/${lack.map(idOf).join(" @fontsource/")} in desktop/`); process.exit(1); }
-fs.mkdirSync(fdir,{recursive:true}); fs.copyFileSync(path.join(here,"..","kurve.html"),path.join(out,"kurve.html"));
+/* The page speaks of "this browser" wherever something is kept or refused by it; in the program that is this computer. The words
+   alone are changed, and the page is read once more as a program to be sure of it. */
+const SAY=[[/\b(T|t)his browser\b/g,"$1his computer"],[/\b(a|that|another) browser window\b/g,"$1 window"],[/\b(T|t)he browser(?='s|[ .,:;)])/g,"$1he computer"]]; let words=0, said=html; for(const [a,b] of SAY) said=said.replace(a,(...m)=>{ words++; return b.replace("$1",m[1]); });
+for(const m of said.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
+fs.mkdirSync(fdir,{recursive:true}); fs.writeFileSync(path.join(out,"kurve.html"),said);
 const key=JSON.stringify({v:3,fams:[...fams].sort().map(f=>[f,JSON.parse(fs.readFileSync(path.join(pkg(f),"package.json"),"utf8")).version])});
-if(fs.existsSync(stamp)&&fs.readFileSync(stamp,"utf8")===key){ console.log("app/ is up to date (fonts as before)"); process.exit(0); }
+if(fs.existsSync(stamp)&&fs.readFileSync(stamp,"utf8")===key){ console.log(`app/ is up to date: kurve.html (${words} times "computer" for "browser"), fonts as before`); process.exit(0); }
 fs.rmSync(fdir,{recursive:true,force:true}); fs.mkdirSync(fdir,{recursive:true});
 const index={}, notes=[]; let n=0, bytes=0;
 for(const f of [...fams].sort()){ const id=idOf(f), dir=pkg(f), faces=[];
