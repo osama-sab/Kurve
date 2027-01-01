@@ -73,6 +73,16 @@ run sheetfuzz 900 node tools/sheet-fuzz.mjs "$html" 9 150
 # The flows (QUALITY_SPEC §3.1): a person's work through the interface only; the lint first, so a flow that acts through the code fails.
 node tools/flows/lint.mjs > "$logs/flowlint.log" 2>&1; echo $? > "$logs/flowlint.code"; names+=("flowlint")
 for f in tools/flows/*.mjs; do b=$(basename "$f" .mjs); case "$b" in lib|lint|make-fixtures|scans) continue ;; esac; run "flow-$b" 900 node "$f" "$html"; done
+# The desktop program (ux/spec/DESKTOP_SPEC.md), driven as it is, its page this kurve.html: where its packages are installed (npm ci in
+# desktop/). As root it runs as nobody, who has to be able to read it: a copy of what it needs in a folder of its own.
+if [ -x "$here/desktop/node_modules/electron/dist/electron" ]; then
+  desk="$(mktemp -d /tmp/kurve-desk.XXXXXX)"; chmod 755 "$desk"
+  tar -cf - --exclude=node_modules --exclude=dist desktop tools/desktop tools/flows/fixtures | tar -x -C "$desk"
+  cp "$html" "$desk/kurve.html"; ln -s "$here/desktop/node_modules" "$desk/desktop/node_modules"; chmod -R a+rX "$desk"
+  (cd "$desk/desktop" && node prepare.mjs) > "$logs/desk-prepare.log" 2>&1; echo $? > "$logs/desk-prepare.code"; names+=("desk-prepare")
+  run desk-disk 60 node "$desk/tools/desktop/files-test.cjs"
+  for b in files windows outside; do run "desk-$b" 600 node "$desk/tools/desktop/$b.mjs"; done
+else echo "the desktop program not tested: its packages are not installed (npm ci in desktop/)"; fi
 # Where the commands are and what they are called (ux/spec/FRAME_SPEC.md).
 run menuwords 300 node tools/ux/words.mjs "$html"
 run menupaths 300 node tools/ux/paths.mjs "$html"
@@ -87,6 +97,7 @@ else
 fi
 wait "${pids[@]}"
 # The speed budgets alone, once nothing else shares the processor.
+[ -n "${desk:-}" ] && rm -rf "$desk"
 # What is judged by time runs alone, after everything else: beside three other browsers one frame of a large surface took from 77 ms to over a second.
 timeout 600 node tools/mem-test.mjs "$html" > "$logs/memtest.log" 2>&1; echo $? > "$logs/memtest.code"; names+=("memtest")
 timeout 900 node tools/perf.mjs "$html" > "$logs/perf.log" 2>&1; echo $? > "$logs/perf.code"; names+=("perf")
