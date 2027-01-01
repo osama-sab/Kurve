@@ -159,6 +159,8 @@ preference.
    - **Saving stays the person's act.** The cache never writes to a file by itself.
    - **The previous save.** Each save keeps the state before it in the cache, one only, so a save made by mistake can be taken
      back (*File › Go back to the previous save*; taken 10.12).
+   - **Proposed on 1.1.2027** ([VERSIONS_SPEC](VERSIONS_SPEC.md)), not decided: versions in place of the one previous save, and AutoSave as
+     a switch, off to begin with. Until then the two points above hold.
 4. **The network: an update check, and nothing else** (taken 12.12, in place of *no network at all*).
    - The fonts are bundled. Their licences, the SIL Open Font License, allow it.
    - **The check:** the program's main process (never the page) asks GitHub's public list of Kurve's releases whether a newer
