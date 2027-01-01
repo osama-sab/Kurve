@@ -1,0 +1,38 @@
+name: Try
+on:
+  push:
+    paths: [".github/workflows/try.yml"]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: powershell -ExecutionPolicy Bypass -File tools/desktop/windows.ps1 screen 1920 1080
+      - run: npm ci && npx install-electron && node prepare.mjs
+        working-directory: desktop
+      - name: The same scene, written down
+        shell: bash
+        run: |
+          cat > patch.mjs <<'X'
+          import fs from "node:fs"; let m=fs.readFileSync("desktop/main.js","utf8");
+          const T=`const __t=(...a)=>{ try{ require("fs").appendFileSync(process.env.KTRACE,new Date().toISOString().slice(14,23)+" pid "+process.pid+" "+a.map(String).join(" ")+"\\n"); }catch(e){} }; __t("start",process.argv.slice(1).join(" ")); process.on("exit",c=>__t("exit",c)); process.on("uncaughtExceptionMonitor",e=>__t("uncaught",e&&e.stack));`;
+          m=m.replace('app.setName("Kurve");',T+'app.setName("Kurve"); { const q=app.quit.bind(app), x=app.exit.bind(app); app.quit=()=>{ __t("quit",new Error().stack.split("\\n").slice(2,5).join("|")); q(); }; app.exit=c=>{ __t("app.exit",c,new Error().stack.split("\\n").slice(2,5).join("|")); x(c); }; app.on("will-quit",()=>__t("will-quit")); app.on("ready",()=>__t("ready")); app.on("window-all-closed",()=>__t("all closed")); }');
+          m=m.replace("if(app.requestSingleInstanceLock({t})) return true;",'{ const a=app.requestSingleInstanceLock({t}); __t("lock",a,t); if(a) return true; }').replace(".includes(t)) return false;",'.includes(t)){ __t("heard",t,JSON.stringify(readJson(HANDED,{}))); return false; }');
+          m=m.replace('app.on("second-instance",(e,argv,cwd,d)=>{','app.on("second-instance",(e,argv,cwd,d)=>{ __t("second-instance",JSON.stringify(d),"leaving",leaving,"windows",W.size);');
+          fs.writeFileSync("desktop/main.js",m);
+          let f=fs.readFileSync("tools/desktop/files.mjs","utf8"); f=f.replace('k.app.process().kill("SIGKILL"); await ended;','console.log("killing pid",k.app.process().pid,k.app.process().spawnargs.join(" ")); k.app.process().kill("SIGKILL"); console.log("ended",JSON.stringify(await ended)); { const {execFileSync}=await import("node:child_process"); console.log(execFileSync("powershell",["-NoProfile","-Command","Get-CimInstance Win32_Process -Filter \\"Name=\'electron.exe\'\\" | ForEach-Object { \\"$($_.ProcessId) parent $($_.ParentProcessId) \\" + $_.CommandLine.Substring(0,[Math]::Min(230,$_.CommandLine.Length)) }"]).toString()); }');
+          fs.writeFileSync("tools/desktop/files.mjs",f);
+          X
+          node patch.mjs; node --check desktop/main.js; node --check tools/desktop/files.mjs; grep -c __t desktop/main.js
+          export KTRACE="$(cygpath -w "$PWD")\\trace.txt"; for i in 1 2; do echo "== $i"; node tools/desktop/files.mjs | tail -32 || true; echo "-- trace"; tail -60 trace.txt; rm -f trace.txt; done
