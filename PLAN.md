@@ -47,7 +47,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 1.1.2027
 
-- **The desktop program, worked out** (your choice). Kurve was first run as a program as it is, and it works. Each project is a file with a window of its own; a start page lists unsaved work and recent files and opens nothing by itself; closing asks as you designed it; fonts come with the program, and every address but the update check is refused, which a test records. Windows first. [Read](ux/spec/DESKTOP_SPEC.md#built)
+- **The desktop program, worked out** (your choice). Kurve was first run as a program as it is, and it works. Each project is a file with a window of its own; a start page lists unsaved work and recent files and opens nothing by itself; closing asks as you designed it; fonts come with the program, and every address but the update check is refused, which a test records. Windows first. [Read](ux/spec/DESKTOP_SPEC.md#built) · [Diff](https://github.com/osama-sab/Kurve/commit/0872e0d)
 
 ### 31.12
 
