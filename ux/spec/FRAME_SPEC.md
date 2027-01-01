@@ -449,3 +449,60 @@ folders; a column only by opening workbooks one after another. There was no way 
 
 `tools/flows/goto.mjs`, a person's story in a lived-in project; `tools/ux/find.mjs`, whose words must still lead to their commands with documents in the same list;
 the drives of the search.
+
+<a name="related"></a>
+## 8. What belongs together: *Related* (DESKTOP_SPEC D.8)
+
+**Asked**: *"Go ahead"* (1.1.2027), to DESKTOP_SPEC D.8's *Related*, *as Prism's family*.
+
+**Before.** A graph does not say which sheet it was plotted from, nor a sheet what was made of it. In a project of six files and a dozen graphs called *Graph 5* the
+way back is memory, or clicking through the tree. A sheet copied out of a scan (a line, the emitters, an averaged spot) names the scan only in its
+columns' comments. Renaming a sheet leaves its graph with the old name.
+
+### 8.1 What it lists
+
+For the document in front, in this order, a group left out when it is empty:
+
+1. **Made from**: what it was made of, and what that was made of, the nearest first.
+   - A graph: the sheets of its curves, a background another sheet lends to a step included, or its scan.
+   - A figure: its graphs, then their sheets. A trend graph: the sheets its points are measured on.
+   - A result sheet, or a scan made by *Process*: the sheets or scans its analysis reads. A computed column or matrix: the sheets or scans its formula reads.
+   - A sheet copied out of a scan: the scan. (Copies made from now on; an older one does not know.)
+2. **Fits** made on its columns: *Intensity: Gaussian*. A press shows it in *Results*. More than six from *Fit all columns…* are one row, which opens *Batch*.
+3. **Used in**: what was made of it, and of that: result sheets, graphs, figures, trend graphs, scans, copies.
+4. **Same data**, for a graph, a figure or a result: the other documents that read one of the same columns, or the same scan. So a graph finds its statistics, and the
+   statistics their graph.
+
+Flat lists, not a tree: a sheet under one of two graphs would say that the other has none. Peaks, bands, selections and comments are not documents and are not listed.
+
+### 8.2 Where it is
+
+1. **Under the project's tree**, a part of its own with its heading, *Related* and the document's name. Its height is set by dragging the line over it and is then the
+   same for every document, so nothing moves from one to the next; the heading folds it away. Both are kept in the browser.
+2. **With the tree folded**: an icon in the strip, whose list is the same.
+3. **In the menu** of a tab, of a row of the tree and of a sheet's tab, *Related ›*, for that document; and *Window › Related ›* for the one in front, which the search finds.
+
+### 8.3 What a row does
+
+- **It is a row of the tree**: the kind's icon, the name, its colour label; bold in sight, grey when closed; a picture on hover; the right-click menu it has there.
+- **A press opens it**, and *Back* returns. **From a graph to its sheet, the columns it draws are selected**, and their letters stand on the row (*A_02  B, C*): the values behind
+  a curve are one press away.
+- **Its tooltip says the link**: *Draws Intensity and Reference*, *One-way ANOVA of Yield*, *Copied from it, does not follow it*, *Through Statistics 1*.
+- **The keys**: Tab into the list, ↑ ↓ Home End, Enter, the menu key.
+
+### 8.4 Renamed together
+
+Renaming a sheet, a workbook or a scan asks, in the same dialog, about what is made of it **and named after it**: *Rename with it* **Graph “A_02 lines”**, ticked, with the new name beside it. Named after
+it means its whole name, or its name and then something that is no letter or digit (*Run 1 lines*, not *Run 10*). One undo step. A result sheet renamed renames its analysis, which had kept
+the old name in *Results*.
+
+### 8.5 Built on what is there
+
+- **The links are read, not kept**: from the graphs' curves, the steps, the formulas, the analyses' inputs and the figures. So they cannot be out of date, and a project from before has them.
+  The one thing kept is a copy's source, on the sheet or the matrix that was made (`of`).
+- **Read once for each change of the project** and only while it is shown or asked for: within 10 ms with 2 000 columns, as the search.
+
+### 8.6 Checked by
+
+`tools/flows/related.mjs`, a person's story in the lived-in project: from a graph to the columns it draws and back, a result to its data, a figure, a scan and what was copied out of it, a background on
+another sheet, fits, renaming together and undone, at 1440, 1024 and 390 px, folded, on the floating desk. Every kind of analysis has its source (`tools/flows/related.mjs`, its last page), and the time with 2 000 columns (`tools/perf.mjs`).

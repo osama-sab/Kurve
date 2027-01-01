@@ -280,7 +280,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - *Back* and *Forward* (Alt+← and Alt+→) through the documents visited.
   - Ctrl+Tab to the last used, with pictures. These cover Prism's ping-pong and Origin's seesaw.
   - A breadcrumb over each document: *Project › Folder › Workbook › Sheet*. Each part opens a list of its siblings.
-- <a name="d8"></a>**D.8 What belongs together (M).**
+- <a name="d8"></a>**D.8 What belongs together (M).** Worked out on 1.1.2027: [FRAME_SPEC §8](FRAME_SPEC.md#related).
   - Every document gets *Related*, as Prism's family:
     - a sheet's graphs, analyses and result sheets;
     - a graph's sheets and columns, its analyses and fits, and the figures it is a panel of;
