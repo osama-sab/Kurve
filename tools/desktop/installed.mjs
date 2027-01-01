@@ -34,7 +34,7 @@ const wins=()=>JSON.parse(ps("list")||"[]"), named=async(t,ms=40000)=>until(()=>
 { const w=await until(()=>wins().find(q=>q.title==="Kurve"),15000).catch(()=>null); check("the last page starts Kurve, with its start page",!!w,wins()); await wait(1500); }
 ps("open",A); { const w=await named("NV week 3 – Kurve").catch(()=>null); check("a project double-clicked: Kurve starts with it, its window named after the file",!!w,wins()); } await wait(3500); shot("1 a project double-clicked");
 ps("open",B); { const w=await named("Sample ä (2) – Kurve").catch(()=>null), L=wins(); check("another one: a second window of the same program",!!w&&L.length===2&&new Set(L.map(q=>q.pid)).size===1,L); } await wait(3500); shot("2 a second one");
-{ const r=JSON.parse(ps("recent","NV week 3.kurve")); console.log("       "+JSON.stringify(r)); check("Windows lists the project as recent, and on Kurve's button in the taskbar",r.links.length>0&&r.lists.length>0,r); }
+{ const r=JSON.parse(ps("recent","NV week 3.kurve")); console.log("       "+JSON.stringify(r)); check("Windows lists the project as recent, and on Kurve's button in the taskbar",r.links.length>0&&r.lists.length>0,r); } { const r=JSON.parse(ps("recent","--new")); check("…where a right-click has New project too",r.lists.some(n=>/customDestinations/i.test(n)),r); }
 /* The title bar's buttons, drawn by Windows over the page: pressed where they are. 46 points each at 100 %, from the right: close,
    maximise, minimise; a window not maximised has 8 points of unseen border at its sides. */
 const button=(w,i)=>ps("click",Math.round((w.max?Math.min(w.r,w.r-8):w.r-8)-23-46*i),w.y+(w.max?8:0)+18), ahead=async()=>until(()=>wins().find(w=>w.front),8000,"a window in front");

@@ -656,7 +656,7 @@ was first run under wine, then on a real Windows, where you have used it and whe
 screen of 1920 × 1080. One runs the program's tests; the other builds the installer and the portable program, drives the portable one, and
 tries the installer as a person would (`tools/desktop/installed.mjs`): installed into a folder with a space in its name; a project
 double-clicked, and a second one into the same program; Maximise, Minimise and Close pressed with the real mouse; installed again over
-itself; removed, with the unsaved work still there. It takes about five minutes and costs nothing, as the repository is public; anyone
+itself; removed, with the unsaved work still there. It takes about seven minutes and costs nothing, as the repository is public; anyone
 signed in to GitHub can download the builds of a run, for 14 days. A check that fails is written beside the commit.
 
 **What the tests and the looking found, and changed.**
@@ -687,16 +687,18 @@ signed in to GitHub can download the builds of a run, for 14 days. A check that 
 #### At home on Windows (1.1.2027, the second round)
 
 The user's word: *I don't have a Mac to test it on, for now let's keep going with the Windows build.* The round was chosen by reading the
-program as a person meets it on Windows, and then trying each thing on a real one (GitHub's) before changing anything.
+program as a person meets it on Windows, and by trying each thing on a real one (GitHub's). Two things are imitated there: the shutdown, by the messages
+Windows sends to every program, and Excel, by cells put on the clipboard in the forms Excel puts them.
 
 | What a person does there | What was found | Now |
 |---|---|---|
-| Shuts Windows down with Kurve open | The work was kept. But when another program stopped the shutdown, Kurve went on as if it were ending: the next window closed without asking | Asked by Windows, Kurve only writes what was just typed; it ends, without a question, when Windows says so |
+| Shuts Windows down with Kurve open | When another program stopped the shutdown, Kurve went on as if it were ending: the next window closed without asking | Asked by Windows, Kurve only writes what was just typed; it ends, without a question, when Windows says so. A value typed right before is there at the next start |
 | Saves a file that is read only | Said in words. But the mark was copied onto the save kept from before, and then **no save of that project worked any more** | Fixed; and a save that fails no longer takes the place of the one kept |
+| Renames a project whose file somebody else has changed meanwhile | The next save went over their change **without asking**: the new name had made Kurve take the file's new size and time as its own. Found by the random user below | It asks, as without the renaming |
 | Presses Alt, or Alt and a letter | Nothing | The menu bar, its letters underlined; F10 the same; Alt once more goes back. AltGr, Alt+1 and Alt held for the mouse are not taken for it |
 | Opens, saves and imports in Windows' own dialogs | Right: each starts in its own place, a name without an ending becomes a `.kurve`, a file that is there is asked about | Tested with the real dialogs and real keys |
 | Has a file open in another program, on the network, on a stick pulled out, under 390 characters, under a name Windows forbids | Right, each said in words or named so that Windows takes it | Tested |
-| Copies a graph into another program, and cells out of Excel | Right: a picture, and the names, units and decimal commas of the cells | Tested with Windows' clipboard |
+| Copies a graph for another program, pastes cells from Excel | Right: a picture of 2050 × 1350 points; the cells' names, numbers and decimal commas | Tested with Windows' clipboard |
 | Works at 125, 150 and 175 % | Right, also when it is changed while Kurve runs: nothing under Windows' three buttons, one row of tools | Tested |
 | Goes through the installer's pages, installs a newer Kurve over one that runs, looks at the taskbar's recent list | Right | Tested; the right-click on the taskbar button has *New project* too |
 | Types into a large project (300 columns) | Each value held the page for about 250 ms: the check code was worked out 2048 rows at a time, whatever their width | By cells: no pause longer than 50 ms |
@@ -712,8 +714,8 @@ program as a person meets it on Windows, and then trying each thing on a real on
 - **Apart from the Kurve that is open:** a process of its own, its folder a temporary one, so several can run at once. Two figures take about 2.5 s here.
 - **Found from the loop:** *Copy command* in the ⋯ beside its name gives the line with this computer's path.
 
-**Several projects at once** (from D.10). Four open, one with 60 graphs and figures, 60 sheets, 300 columns and a scan of a million cells: each opens in under a second, a small one's window takes about
-240 MB, the large one's 580 MB, and closing gives it back; a graph is found by its name in a second. `tools/desktop/many.mjs` holds these to budgets.
+**Several projects at once** (from D.10). Four open, one with 60 graphs and figures, 60 sheets, 300 columns and a scan of a million cells: on GitHub's Windows each small one opens in under a second and takes about
+125 MB, the large one opens in 0.7 s and takes 470 MB (Kurve by itself 200 MB), and closing gives it back; a graph is found by its name in a second. `tools/desktop/many.mjs` holds these to budgets.
 
 **Days at random** (`tools/desktop/day.mjs`). A random user makes projects, types, saves, saves over other files, renames, closes in each of the three ways, opens from the lists, from files and out of the cache, kills
 the program, shuts Windows down, and changes or deletes files behind its back. After each step every window, every file and the start page's list are compared with what they should hold.
