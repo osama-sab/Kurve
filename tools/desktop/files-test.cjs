@@ -1,5 +1,5 @@
 /* The desktop program's own file functions (desktop/files.js) without a window.   node tools/desktop/files-test.cjs */
-const F=require("../../desktop/files.js"), fs=require("fs"), path=require("path"), os=require("os"), d=fs.mkdtempSync(path.join(os.tmpdir(),"kf")), ok=(n,c)=>{ N++; if(!c) bad++; console.log(c?"  ok  ":"  FAIL",n); }; let N=0, bad=0;
+const F=require("../../desktop/files.js"), fs=require("fs"), path=require("path"), os=require("os"), d=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"kf"))), ok=(n,c)=>{ N++; if(!c){ bad++; if(process.env.GITHUB_ACTIONS) console.log(`::error title=files-test.cjs::${n}`); } console.log(c?"  ok  ":"  FAIL",n); }; let N=0, bad=0;
 (async()=>{ const p=path.join(d,"a b.kurve"), pv=path.join(d,"prev"); let r=await F.save(p,Buffer.from("one"),{prevDir:pv}); ok("new",r.file&&r.file.size===3); const f1=r.file;
  ok("no previous yet",!await F.previous(p,pv)); r=await F.save(p,Buffer.from("two2"),{expect:f1,prevDir:pv}); ok("again",r.file.size===4); ok("previous",(await F.previous(p,pv,true)).bytes.toString()==="one");
  fs.writeFileSync(p,"someone else"); let q=await F.save(p,Buffer.from("three"),{expect:r.file,prevDir:pv}); ok("changed said",q.changed&&fs.readFileSync(p,"utf8")==="someone else"); q=await F.save(p,Buffer.from("three"),{expect:r.file,force:true,prevDir:pv}); ok("forced",q.file.size===5);

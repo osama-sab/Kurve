@@ -1,0 +1,84 @@
+# Kurve as a program, built and tested on a real Windows (ux/spec/DESKTOP_SPEC.md): after every push that touches the page, the
+# program or its tests, or by hand (Run workflow). The builds are unsigned and for testing; they are kept with the run for 14 days.
+name: Kurve on Windows
+on:
+  push:
+    paths: ["kurve.html", "desktop/**", "tools/desktop/**", "tools/flows/fixtures/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Build and test
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      KURVE_SHOTS: ${{ github.workspace }}\shots
+    steps:
+      # As in the repository, line for line: kurve.html has its own line endings, the rest others.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: A screen as large as a person's
+        run: powershell -ExecutionPolicy Bypass -File tools/desktop/windows.ps1 screen 1920 1080
+      - name: Packages
+        run: npm ci && npx install-electron
+        working-directory: desktop
+      - name: The page and the fonts
+        id: app
+        run: node prepare.mjs
+        working-directory: desktop
+      - name: Files by themselves
+        run: node tools/desktop/files-test.cjs
+      - name: A project is a file
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/files.mjs
+      - name: Several windows
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/windows.mjs
+      - name: In and out of the program
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node tools/desktop/outside.mjs
+      - name: Build the installer and the portable program
+        id: dist
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: node desktop/dist.mjs win
+      - name: The portable program
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
+        run: node tools/desktop/packed.mjs
+      - name: The installer
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
+        run: node tools/desktop/installed.mjs
+      - name: Keep the installer
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Kurve-installer
+          path: desktop/dist/*-setup.exe
+          retention-days: 14
+          compression-level: 0
+      - name: Keep the portable program
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Kurve-portable
+          path: desktop/dist/*-portable.zip
+          retention-days: 14
+          compression-level: 0
+      - name: Keep the pictures of the screen
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Pictures
+          path: shots
+          retention-days: 14
+          if-no-files-found: ignore
