@@ -9,7 +9,10 @@ const open=async args=>{ const k=await start({data,docs,args}); k.end=async()=>{
 // A cell typed into, as a person does it: pressed, typed, Enter.
 const type=async(w,r,c,v)=>{ await w.locator(`#ws td[data-r="${r}"][data-ci="${c}"]`).first().click(); await w.keyboard.type(String(v)); await w.keyboard.press("Enter"); await wait(900); };
 const cell=(w,r,c)=>read(w,([r,c])=>{ const q=sheetCols(curSheet())[c]; return q?q.data[r]:null; },[r,c]);
-const shut=k=>k.main(({W})=>{ [...W.values()][0].win.close(); }), gone=k=>new Promise(r=>{ const p=k.app.process(); if(p.exitCode!=null) r(true); p.once("exit",()=>r(true)); setTimeout(()=>r(false),12000); });
+const shut=k=>k.main(({W})=>{ [...W.values()][0].win.close(); }), // It ended by itself: with 0, not by a signal (a crash) nor with anything else.
+  gone=k=>new Promise(r=>{ const p=k.app.process(), by=(c,s)=>r(c===0&&!s?true:{code:c,signal:s}); if(p.exitCode!=null||p.signalCode) by(p.exitCode,p.signalCode); else p.once("exit",by); setTimeout(()=>r(false),12000); }),
+  // A click that ends the program: the window can be gone before the click is reported back.
+  last=(w,sel)=>w.click(sel).catch(e=>{ if(!/has been closed/.test(e.message)) throw e; });
 const say=w=>read(w,()=>({title:document.title,dot:!document.querySelector("#projDot").hidden,status:document.querySelector("#status").textContent,name:document.querySelector("#projName").value}));
 const dlg=w=>read(w,()=>{ const m=document.querySelector("#dlgModal"); return m.hidden?null:{t:document.querySelector("#dlgTitle").textContent,x:document.querySelector("#dlgText").textContent,b:[...m.querySelectorAll("button")].filter(b=>!b.hidden).map(b=>b.textContent)}; });
 const startList=w=>read(w,()=>({un:[...document.querySelectorAll(".sp-un")].map(e=>e.innerText.replace(/\s*\n\s*/g," | ")),rec:[...document.querySelectorAll(".sp-rec")].map(e=>e.innerText.replace(/\s*\n\s*/g," | "))}));
@@ -24,20 +27,23 @@ const v0=await cell(w,2,1); await type(w,2,1,4321); { const s=await say(w); chec
 check("…and the file is as it was",sha(week)===of0);
 await shut(k); await until(()=>dlg(w)); { const d=await dlg(w); check("its window closed: asked, with the three answers",/^Save “NV week 3” before closing\?$/.test(d.t)&&/NV week 3\.kurve does not have the changes made since/.test(d.x)&&d.b.join("|")==="Cancel|Close and keep in the cache|Save",d); }
 await w.click("#dlgCancel"); await wait(300); check("Cancel: the window stays, with the change",await cell(w,2,1)===4321&&(await say(w)).dot);
-await shut(k); await until(()=>dlg(w)); await w.click("#dlgAlt"); check("Close and keep in the cache: the last window gone, the program ends",await gone(k)); errs.push(...k.errs);
+await shut(k); await until(()=>dlg(w)); { const g=gone(k); await last(w,"#dlgAlt"); const r=await g; check("Close and keep in the cache: the last window gone, the program ends",r===true,r); } errs.push(...k.errs);
 check("…the file still as it was",sha(week)===of0);
 
 k=await open([]); w=k.win; await until(async()=>(await startList(w)).un.length===1); { const L=await startList(w); check("the next start opens nothing by itself and lists it, with its file and when it was last worked on",await read(w,()=>!P())&&/NV week 3/.test(L.un[0])&&L.un[0].includes(week)&&/today, \d\d:\d\d/.test(L.un[0])&&/6 columns, 6 graphs/.test(L.un[0]),L); check("…with a picture of its graph",await read(w,()=>{ const i=document.querySelector(".sp-un img"); return !!i&&i.naturalWidth===480; })); }
 await w.click('[data-spa="new"]'); await until(()=>read(w,()=>!!P())); await wait(500); { const s=await say(w); check("New project takes the start page's window, with nothing to save yet",s.status==="New project"&&!s.dot&&s.name==="Untitled project",s); }
 await type(w,0,0,1); await type(w,0,1,7); { const s=await say(w); check("…typed into, it is not saved yet",s.status==="Not saved yet"&&s.dot,s); }
-await shut(k); await until(()=>dlg(w)); check("closed: it has never been saved, and the same three answers",/never been saved/.test((await dlg(w)).x)); await w.click("#dlgAlt"); await gone(k); errs.push(...k.errs);
+await shut(k); await until(()=>dlg(w)); check("closed: it has never been saved, and the same three answers",/never been saved/.test((await dlg(w)).x)); { const g=gone(k); await last(w,"#dlgAlt"); const r=await g; check("…and it ends without a fault",r===true,r); } errs.push(...k.errs);
 
 k=await open([]); w=k.win; await until(async()=>(await startList(w)).un.length===2); { const L=await startList(w); check("both are listed, the last worked on first, one never saved",/Untitled project \| Never saved to a file/.test(L.un[0])&&/NV week 3/.test(L.un[1]),L); }
 await w.locator(".sp-un",{hasText:"NV week 3"}).locator('[data-spa="open"]').click(); await until(()=>read(w,()=>!!P())); await wait(700); check("last week's opened out of the cache: the change is there, the file untouched",await cell(w,2,1)===4321&&(await say(w)).dot&&sha(week)===of0);
 await w.keyboard.press("Control+s"); await until(async()=>!(await say(w)).dot); const s1=sha(week); check("Ctrl+S: written back to its file, without a dialog",s1!==of0&&(await say(w)).status==="Saved"&&!(await k.asked()).some(q=>q.kind==="save"));
 await type(w,2,1,999); await menu(w,"File","Revert to saved"); await until(()=>dlg(w)); await w.click("#dlgOk"); await until(async()=>await cell(w,2,1)===4321&&!(await say(w)).dot); check("File › Revert to saved…: the change gone, as the file has it",true);
 await menu(w,"File","Previous save"); await until(()=>dlg(w)); await w.click("#dlgOk"); await until(async()=>await cell(w,2,1)===v0); { const s=await say(w); check("File › Previous save…: as it was before the last save, an unsaved change; the file not touched",s.dot&&s.status==="Unsaved changes"&&sha(week)===s1,s); }
-await w.keyboard.press("Control+s"); await until(async()=>!(await say(w)).dot); check("…saved, the file is that, and the one before can be had back in turn",await read(w,()=>!!HOSTS.prev));
+await w.keyboard.press("Control+s"); await until(async()=>!(await say(w)).dot); check("…saved, the file is that, and the one before can be had back in turn",!!await until(()=>read(w,()=>!!HOSTS.prev),5000).catch(()=>false));
+
+// Its time alone moved on, as a network drive rounds it and a sync program touches it: the same file, saved without a word.
+fs.utimesSync(week,new Date(),new Date(Date.now()+8000)); await type(w,4,1,77); await wait(900); await w.keyboard.press("Control+s"); await until(async()=>!(await say(w)).dot); check("a file only touched is no other file: no question",!(await dlg(w)));
 
 // Somebody else saves over the file while it is open here.
 await type(w,3,1,55); await wait(1100); fs.writeFileSync(week,fs.readFileSync(path.join(ROOT,"tools/flows/fixtures/lived-in.kurve"))); const theirs=sha(week);
@@ -55,6 +61,6 @@ await menu(w,"File","Close project"); await until(()=>read(w,()=>hostStartShown(
 await w.locator(".sp-un",{hasText:"Untitled"}).locator('[data-spa="drop"]').click(); await until(()=>dlg(w)); check("Discard… says that all of it goes",/never saved to a file: all of it is gone/.test((await dlg(w)).x)); await w.click("#dlgOk"); await until(async()=>!(await startList(w)).un.length); check("…and it is gone from the list",await read(w,()=>S.projects.length===0));
 await w.locator(".sp-rec",{hasText:"NV week 3"}).locator('[data-spa="pin"]').click(); await until(async()=>/NV week 3/.test((await startList(w)).rec[0])); check("a recent project pinned stands first",true);
 await w.locator(".sp-rec",{hasText:"Mine, second try"}).locator('[data-spa="recent"]').click(); await until(()=>read(w,()=>!!P())); await wait(500); check("a recent project opened by a click, with the values it was saved with",await cell(w,4,1)===77&&!(await say(w)).dot);
-await shut(k); check("its window closed with nothing unsaved: no question",await gone(k)); errs.push(...k.errs);
+await shut(k); { const r=await gone(k); check("its window closed with nothing unsaved: no question",r===true,r); } errs.push(...k.errs);
 { const inside=JSON.parse((await import("node:zlib")).gunzipSync(fs.readFileSync(path.join(docs,"Mine, second try.kurve"))).toString()); check("the file holds nothing of where it was kept",!("file" in inside.project)&&!("unsaved" in inside.project)&&!JSON.stringify(inside).includes(docs)); }
 check("no scraps left beside the files",!fs.readdirSync(docs).some(n=>/tmp$/.test(n)),fs.readdirSync(docs)); check("no error in the page",!errs.length,errs.slice(0,4)); done();

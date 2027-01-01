@@ -646,8 +646,8 @@ beside the browser's (`tools/desktop/`), which stay as they are.
 choice of folder) and a portable folder in a .zip (159 MB); `node desktop/dist.mjs linux` an AppImage (139 MB). Version 0.1.0,
 unsigned. Both Windows files are made on Linux too, in 40 s, without a Windows and without wine.
 
-**How it was tested.** On Linux, in the real program with its sandbox on: 98 checks (reading and writing by itself 15; a project as a
-file, closing, the next start, a crash, a file changed by someone else 38; several windows 23; imports, exports, *Open with*, loops,
+**How it was tested.** On Linux, in the real program with its sandbox on: 103 checks (reading and writing by itself 18; a project as a
+file, closing, the next start, a crash, a file changed by someone else 40; several windows 23; imports, exports, *Open with*, loops,
 moving in, the network refused 22), and 8 on the packed program as people get it, the portable build among them. The Windows installer
 was run under wine (its stand-in for PowerShell, which says yes to everything, taken out): it installs, registers `.kurve`, `.kurveloop` and `.kurverun`, offers Kurve under *Open with* for 18 kinds of data
 file without taking any of them over, and its uninstaller takes all of it away and leaves unsaved work.
@@ -656,6 +656,9 @@ file without taking any of them over, and its uninstaller takes all of it away a
 - Looking around marked a project as changed: a menu opened, a tab closed. Choosing a column and closing a tab are no change now.
 - The −1 of cm⁻¹ lay over the m until the fonts had arrived, in the browser too.
 - A window narrower than 860 px showed the start page without its menus.
+- Read again as if it were someone else's: a file whose time alone had moved on (a network drive rounds it, a sync program touches it)
+  would have been said to be changed by somebody at every save; what is in it is compared now. And where Windows refuses to put the new
+  file in the old one's place, it is written into it, until now by a call that may stop before the end of a large one.
 - The packaging tool writes a double-click's command without quotes round the program's path, which fails or worse for a user whose
   folder has a space in its name. The installer writes it again with quotes.
 - Words: the page says *this browser* in 208 places; the program's copy says *this computer*, and its Help has its own pages on

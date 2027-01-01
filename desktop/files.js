@@ -5,11 +5,14 @@
 const fs=require("node:fs"), fsp=fs.promises, path=require("node:path"), crypto=require("node:crypto");
 // What the system says, in words.
 function why(e){ const c=e&&e.code; return c==="ENOENT"?"it is not there any more":c==="EACCES"||c==="EPERM"?"the computer does not allow it (read only, or open in another program)":c==="EBUSY"?"another program is using it":c==="ENOSPC"?"the disk is full":c==="EROFS"?"the disk can only be read":c==="EISDIR"?"it is a folder":c==="ENAMETOOLONG"?"the name is too long":c==="ENETUNREACH"||c==="EHOSTDOWN"||c==="ENOTCONN"||c==="EIO"?"the drive does not answer":String(e&&e.message||e); }
-const stamp=(p,s)=>({path:p,name:path.basename(p),size:s.size,mtime:Math.round(s.mtimeMs)});
-async function stat(p){ try{ const s=await fsp.stat(p); return s.isFile()?stamp(p,s):{error:"it is a folder"}; }catch(e){ return e&&e.code==="ENOENT"?{missing:true}:{error:why(e)}; } }
+const stamp=(p,s)=>({path:p,name:path.basename(p),size:s.size,mtime:Math.round(s.mtimeMs)}), codeOf=b=>crypto.createHash("sha256").update(b).digest("hex").slice(0,32);
+/* Is the file `p` another than `was` {size, mtime, sha}, as it was last read or written? A network drive rounds the time it gives a
+   file, a sync program touches it: another time alone is no change while what is in the file is the same. */
+async function moved(p,was,s){ if(s.size!==was.size) return true; if(Math.abs(s.mtime-was.mtime)<=1) return false; if(!was.sha) return true; try{ return codeOf(await fsp.readFile(p))!==was.sha; }catch(e){ return true; } }
+async function stat(p,was){ try{ const s=await fsp.stat(p); if(!s.isFile()) return {error:"it is a folder"}; const r=stamp(p,s); if(was) r.moved=await moved(p,was,r); return r; }catch(e){ return e&&e.code==="ENOENT"?{missing:true}:{error:why(e)}; } }
 // The path as the disk has it, so that one file opened by two names is one file.
 async function real(p){ p=path.resolve(String(p)); try{ return await fsp.realpath(p); }catch(e){ return p; } }
-async function read(p,max){ try{ const s=await fsp.stat(p); if(!s.isFile()) return {error:"it is a folder"}; if(max&&s.size>max) return {error:`it is larger than ${Math.round(max/1e6)} MB`}; const b=await fsp.readFile(p); return Object.assign(stamp(p,s),{bytes:b}); }catch(e){ return {error:why(e),missing:e&&e.code==="ENOENT"}; } }
+async function read(p,max){ try{ const s=await fsp.stat(p); if(!s.isFile()) return {error:"it is a folder"}; if(max&&s.size>max) return {error:`it is larger than ${Math.round(max/1e6)} MB`}; const b=await fsp.readFile(p); return Object.assign(stamp(p,s),{sha:codeOf(b),bytes:b}); }catch(e){ return {error:why(e),missing:e&&e.code==="ENOENT"}; } }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* Written whole beside the file and then renamed onto it: a power cut leaves the old file or the new one. A scanner or a sync
    program can hold the old one for a moment (Windows): tried again for two seconds, then written straight into it, which such a
@@ -18,16 +21,16 @@ async function put(p,bytes){ const tmp=path.join(path.dirname(p),`.${path.basena
   let mode=null; try{ const s=await fsp.stat(p); mode=s.mode; await fsp.access(p,fs.constants.W_OK); }catch(e){ if(e&&e.code!=="ENOENT") throw e; }
   try{ const h=await fsp.open(tmp,"wx"); try{ await h.writeFile(bytes); await h.sync(); }finally{ await h.close(); } if(mode!=null) await fsp.chmod(tmp,mode).catch(()=>{});
     for(let i=0;;i++){ try{ await fsp.rename(tmp,p); return; }catch(e){ if(!["EPERM","EACCES","EBUSY"].includes(e.code)||i>=10) throw e; await sleep(200); } } }
-  catch(e){ await fsp.rm(tmp,{force:true}).catch(()=>{}); if(["EPERM","EACCES","EBUSY"].includes(e.code)){ const h=await fsp.open(p,"r+"); try{ await h.truncate(0); await h.write(bytes,0,bytes.length,0); await h.sync(); }finally{ await h.close(); } return; } throw e; } }
+  catch(e){ await fsp.rm(tmp,{force:true}).catch(()=>{}); if(["EPERM","EACCES","EBUSY"].includes(e.code)){ const h=await fsp.open(p,"r+"); try{ await h.truncate(0); await h.writeFile(bytes); await h.sync(); }finally{ await h.close(); } return; } throw e; } }
 const keyOf=p=>crypto.createHash("sha256").update(process.platform==="win32"?p.toLowerCase():p).digest("hex").slice(0,32);
-/* A project saved. `expect` {size, mtime} is the file as the project last knew it: another by now is said ({changed}) and nothing
+/* A project saved. `expect` {size, mtime, sha} is the file as the project last knew it: another by now is said ({changed}) and nothing
    written, unless `force`. The file as it was goes into `prevDir`, one a project. */
 async function save(p,bytes,{expect,force,prevDir}={}){ const now=await stat(p); if(now.error) return {error:now.error};
-  if(!force&&expect){ if(now.missing) return {missing:true}; if(now.size!==expect.size||Math.abs(now.mtime-expect.mtime)>1) return {changed:true,mtime:now.mtime}; }
+  if(!force&&expect){ if(now.missing) return {missing:true}; if(await moved(p,expect,now)) return {changed:true,mtime:now.mtime}; }
   try{ if(prevDir&&!now.missing){ await fsp.mkdir(prevDir,{recursive:true}); const k=path.join(prevDir,keyOf(p)); await fsp.copyFile(p,k+".kurve"); await fsp.writeFile(k+".json",JSON.stringify({path:p,at:now.mtime,size:now.size})); } }
   catch(e){ if(!force) return {error:`the save before could not be kept: ${why(e)}`}; }
   try{ await put(p,bytes); }catch(e){ return {error:why(e)}; }
-  const s=await stat(p); return s.error||s.missing?{error:s.error||"it is not there after writing it"}:{file:s}; }
+  const s=await stat(p); return s.error||s.missing?{error:s.error||"it is not there after writing it"}:{file:Object.assign(s,{sha:codeOf(bytes)})}; }
 async function previous(p,prevDir,withBytes){ const k=path.join(prevDir,keyOf(p)); try{ const m=JSON.parse(await fsp.readFile(k+".json","utf8")); if(!withBytes){ await fsp.access(k+".kurve"); return {at:m.at}; } return {at:m.at,bytes:await fsp.readFile(k+".kurve")}; }catch(e){ return null; } }
 // A file given another name where it is; a name that is taken refused.
 async function rename(p,name,prevDir){ const q=path.join(path.dirname(p),name); if(q===p) return stat(p);

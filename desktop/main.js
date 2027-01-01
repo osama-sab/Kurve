@@ -146,7 +146,7 @@ const calls={
     const r=await F.save(a.path,Buffer.from(a.bytes),{expect:a.expect||null,force:!!a.force,prevDir:PREV}); if(r.file){ if(!a.aside) w.path=a.path; recent.put(a.path,{holds:a.holds,pic:a.pic}); app.addRecentDocument(a.path); tellRecent(); } return r; },
   async previous(w,a){ return isKnown(a.path)?F.previous(a.path,PREV,!!a.bytes):null; },
   async read(w,a){ return isKnown(a.path)?F.read(a.path,MAXPROJ):{error:"That file was not chosen here."}; },
-  async stat(w,a){ const o={}; for(const p of (a.paths||[]).slice(0,500)) o[p]=isKnown(p)?await F.stat(p):{error:"unknown"}; return o; },
+  async stat(w,a){ const o={}; for(const f of (a.files||[]).slice(0,500)) if(f&&typeof f.path==="string") o[f.path]=isKnown(f.path)?await F.stat(f.path,f):{error:"unknown"}; return o; },
   async rename(w,a){ if(!w.path||!F.plainName(a.name)||!isProj(a.name)) return {error:"a file cannot be named so"}; const old=w.path, r=await F.rename(old,a.name,PREV); if(r.path&&!r.error){ w.path=r.path; know(r.path); recent.move(old,r.path); tellRecent(); tellWindows(); } return r; },
   show(w,a){ if(isKnown(a.path)) shell.showItemInFolder(a.path); },
   recent(){ return recent.list; }, recentPut(w,a){ if(isKnown(a.path)){ recent.put(a.path,{holds:a.holds,pic:a.pic}); if(a.at!==0) app.addRecentDocument(a.path); tellRecent(); } }, pin(w,a){ recent.pin(a.path,a.on); tellRecent(); }, forget(w,a){ recent.drop(a.path); tellRecent(); },
