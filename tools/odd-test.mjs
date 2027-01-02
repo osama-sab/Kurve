@@ -459,6 +459,13 @@ await page(async p => {
   check("hidden rows kept before sheets are the first sheet's", r === "2", r);
 }, { name: "sheets" });
 
+console.log("What goes to the worker and back (2.1.2027: long arrays as blocks of numbers)");
+await page(async p => {
+  const r = await p.evaluate(async () => { const a = Array.from({ length: 5000 }, (_, i) => i % 9 === 4 ? null : i % 11 === 0 ? -0 : i / 7), nan = a.slice(); nan[3000] = NaN; const inf = a.slice(); inf[17] = Infinity; const und = a.slice(); und[40] = undefined; const job = { a, again: a, nan, inf, und, short: [1, null, 2], text: ["x", null], deep: [{ z: a, t: new Float64Array([1, NaN]) }, [[a.slice(0, 2100)], "s"]], n: null, big: new Array(3000).fill(null) };
+    const back = await computeRun({ kind: "call", fn: "structuredClone", args: [job] }, () => false); const eq = (u, v) => Object.is(u, v) || (u && v && typeof u === "object" && u.constructor.name === v.constructor.name && Object.keys(u).length === Object.keys(v).length && Object.keys(u).every(k => eq(u[k], v[k])));
+    return { same: eq(job, back), one: back.a === back.again, left: a.length === 5000 && a[1] === 1 / 7 }; });
+  check("what goes to the worker comes back as it was: missing values, -0, NaN, infinity, text, arrays within arrays", r.same && r.one && r.left, JSON.stringify(r));
+}, { name: "to the worker and back" });
 console.log("The largest matrix there can be (2.1.2027: refused by the browser as one value)");
 await page(async p => { const idle = () => p.waitForFunction(() => !Object.values(S.store.pend).some(Boolean), null, { timeout: 30000 }), keys = () => p.evaluate(async () => (await idbReq(S.store.db.transaction("arrays").objectStore("arrays").getAllKeys())).length);
   await p.evaluate(() => { const z = new Array(4096 * 4096); for (let i = 0; i < z.length; i++) z[i] = i % 7 === 3 ? null : i * 1.5; const A = { a: 0, b: 1 }; save({ mats: [{ id: "b1", name: "Book", sheets: [{ id: "s1", name: "Camera", nx: 4096, ny: 4096, z, x: A, y: A }] }] }, null); });

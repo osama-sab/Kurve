@@ -126,6 +126,9 @@ substack | Make substack
 concatenate | Concatenate
 join stacks | Concatenate
 flip z | Reverse
+process folder | Batch
+apply to all images | Batch
+macro | Batch
 number the slices | Label
 3d median | Median 3D
 psf | Objective test

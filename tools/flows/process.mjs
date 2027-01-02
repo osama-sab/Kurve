@@ -51,7 +51,7 @@ await page("A confocal scan cleaned, filtered and combined by the rest of Proces
 
   // Process in Fiji's order, with Noise and Shadows
   const top = await procLabels(p, S0.bid);
-  check("Process lists Fiji's commands in Fiji's order", JSON.stringify(top) === JSON.stringify(["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"]), JSON.stringify(top));
+  check("Process lists Fiji's commands in Fiji's order", JSON.stringify(top) === JSON.stringify(["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Batch…", "Image calculator…", "Subtract background…"]), JSON.stringify(top));
   await esc2(p);
   const noise = await procLabels(p, S0.bid, "Noise");
   check("Process › Noise as Fiji's", JSON.stringify(noise) === JSON.stringify(["Add noise", "Add specified noise…", "Salt and pepper", "Despeckle", "Remove outliers…", "Remove NaNs…"]), JSON.stringify(noise));

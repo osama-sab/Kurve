@@ -3601,3 +3601,11 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **The next step is the button.** After saving a loop one opens it: *Save and open* is the main button, *Save* stands beside it. A message with a link was a step to be found.
 - **Empty pages say what goes in and what comes out,** as a picture: the names expected, and the figure the loop was made from.
 - **The start page begins with what one has:** nothing yet, data, a project, curiosity. Four tiles with a line each. Projects are known by their picture long before their path is read, so the picture is large and the path in the tooltip. It lies on a light ground: the desk is dark because windows lie on it, and here none do.
+
+### 2027-01-02: many images at once (FIJI_SPEC F.13)
+
+- **Nothing is recorded.** Fiji's way to a folder is a macro: recorded, edited, run. Every command in Kurve is already a step that knows its image and its settings, so what was done to one image *is* the recipe. The window lists it in words, to be ticked.
+- **One image a card, with what was found drawn on it.** A count in a table does not say that the threshold failed on one image of forty; a picture full of outlines does. So the pictures come first and the table second.
+- **What was found is shown on the original,** even where it was found on a smoothed copy or a mask: the original is what one judges by.
+- **What does not fit keeps its place and says why,** as on the loop's page: a damaged file, one in other units. Nothing is left out silently, a file that is no image included.
+- **The numbers go into the project when they are right, in one step.** Until then nothing in the project changes.

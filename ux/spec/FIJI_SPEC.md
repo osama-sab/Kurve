@@ -470,7 +470,7 @@ whether to average cells two by two or four by four, and says what comes of it.
 - *Checked.* The six filters on 146 cases, every cell the same as a second port in Python of ImageJ's code, with empty cells and equal values among them, and on random stacks in the fuzzer; SciPy gives the same least, greatest and middle values, and means and variances to the seven digits
   a 32-bit value holds. Statistics to 10⁻¹⁴. On stacks somebody took (60 slices of cells, 16 of a kidney section) and on five depths of the NV scan, by hand and by `tools/flows/stacktools.mjs`. A median of radius 2 over 60 slices of 256 × 256 takes 2.6 s, in the worker.
 
-### F.13, worked out (2.1.2027) <a id="f13-plan"></a>
+### F.13, worked out and done (2.1.2027) <a id="f13-plan"></a>
 
 **What a person wants:** they have found out on one image how to get their numbers (smooth it a little, a threshold, count the particles) and have forty more in a folder. In Fiji that is a macro to be recorded and edited. Here every command already is a step that knows its image and its settings, as the
 matrices made by Process and the tables of Analyze follow their image. So nothing is recorded: **what was done to one image is done to the others.**
@@ -488,6 +488,9 @@ An automatic threshold is found anew for each image, one typed is the same for a
 **Under it:** each image is put in the example's place in a small project of its own that is never shown, and the same code works the steps out, in the worker. No second engine, and no list of kinds: what becomes a command later is in Batch at once.
 
 **Checked:** the numbers of each image the same as the steps done by hand on it in the interface; a folder, files of several slices, two channels, qudi's scans, a damaged file among them; 200 images of 1024 × 1024 with the memory watched; the story; 1024 and 390 px.
+
+**Done, and what came out otherwise:** the example is the first of the images, because its numbers belong in the table (left out again when its own file is among those chosen). What was found on the smoothed image is drawn over the original as well: that is where one wants to see it. 200 images of 1024 × 1024 smoothed and counted take 51 s and
+at most 435 MB, 87 MB afterwards; every count was the number of discs put in. An automatic threshold on an image with nothing in it finds "particles" in the noise, as in ImageJ; the picture shows it at a glance, which is what it is there for. A heavy step (*Spots* on a scan that glows) can take a minute an image; *Stop* works.
 
 ## 5. The order <a id="5-order"></a>
 
