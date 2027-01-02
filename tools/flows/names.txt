@@ -181,6 +181,10 @@ Rectangle tool | Box
 Circle tool | Ellipse
 Equation | Text
 Insert Graph | Inset
+Insert Table | Table
+Fit table on graph | Table
+Insert Image from File | Picture
+Add logo | Picture
 Autocorrelation | Cross-correlation | one column with itself
 Savitzky-Golay | Smooth | Savitzky–Golay
 Adjacent-averaging | Smooth | Moving average

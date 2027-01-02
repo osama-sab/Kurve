@@ -264,6 +264,15 @@ or a block of a sheet; in the graph's text style, dragged and sized, and in ever
 *Figure › Annotate › Picture*: a PNG, JPEG or SVG on the graph (the sample, the setup, a logo), kept in the project and drawn in every
 export. **Checks**: the table's values are Results' to the digit after a refit; the exports hold them as text; a picture survives saving
 and opening; a picture past 5 MB is refused in words.
+**Worked out and done 2.1.2027.** The table keeps no numbers: it says what it shows and is worked out each time it is drawn, by the functions Results and the worksheet write
+with, so it cannot differ from them (0.07 ms a table). A curve fit: the parameters ticked with units and errors, derived values, the formula (all 106 models' turned into the
+graph's own typesetting), the statistics; a peak fit: a line a peak; cells: up to 12 columns and 40 rows, their digits the columns' number formats. Values line up at their ±. An
+out-of-date fit is said in the table, in an exported figure too. A table or a picture keeps to the corner it stands in, so a longer number or another figure size pushes
+it inwards, never out; a new one goes where it covers the fewest points, a wide one in smaller letters. On every kind of graph, in panels, in every export. A photo larger than
+2400 points a side is brought down rather than refused; what is then still past 5 MB is. A project's pictures are shared by its copies and undo steps, never copied, and go with
+the last annotation that shows them. Found on the way: numbers in a graph were measured with the font's own figures and drawn on the screen with the page's fixed-width ones,
+which in a font that has both (Inter) put them up to 6 px beside their place; an export was right. A loop leaves both out and says so: a table's fields follow a sample when
+loops fit ([LOOP_SPEC 9](LOOP_SPEC.md#9-fits)). `tools/flows/tables.mjs` the story; 1 185 hostile settings in `tools/safe-test.mjs`.
 
 **C.9 Reading a published curve.** <a id="c9"></a> PARITY_SPEC 9.5, brought forward. A picture of a graph (a file or pasted) behind a graph
 window; each axis set by two points on it (linear or logarithmic, either way round), a picture that is turned or skewed set by three

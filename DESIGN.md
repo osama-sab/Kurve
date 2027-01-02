@@ -387,6 +387,11 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **A table on the graph is a view, not a copy** (2 January 2027). It holds no numbers of its own, so it cannot say something else than Results; out of date, it says so, in the
+  exported figure too, as that is the one that leaves the house. It is set as papers set tables (a rule above, under the headings and below; the grid is there to choose), its
+  values lined up at the ±. It keeps to its corner whatever its numbers become, and a new one looks for the place where it covers nothing.
+- **The screen draws numbers as they are measured and exported.** The page asks for figures of one width everywhere, which a list needs and a drawing must not have: drawings
+  take the font's own.
 - **Shown is not stored** (2 January 2027). A number format changes a cell's look alone; whoever picks a value up (the value box, copy, find, a graph, a fit) gets every digit. The dialog shows the first
   values before and after, in place of a sample string.
 - **Rows as curves guesses, and shows** (2 January 2027). Where X is and what names the rows is read from the table; the graph beside the fields is the proof, so a wrong guess is seen

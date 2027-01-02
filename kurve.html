@@ -132,6 +132,7 @@ html,body{height:100%}
 /* Author display rules beat the UA's [hidden]; this keeps hidden meaning hidden
    (a "0" badge sat on the Discussion tab because of exactly that). */
 [hidden]{display:none!important}
+svg{font-variant-numeric:normal}   /* a drawing's numbers are measured and exported with the font's own figures: the page's fixed-width ones, in a font that has both, put them beside where they belong */
 body{margin:0;background:var(--paper);color:var(--ink);font:var(--fs-body)/1.4 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow:hidden;
   padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
@@ -2776,6 +2777,15 @@ table.pdann{border-collapse:collapse;font-size:var(--fs-tab);width:100%;margin:v
 .seg>button[aria-checked="true"]{background:var(--seg-on);color:var(--seg-on-ink);box-shadow:var(--seg-sh);font-weight:600}
 .lndlg .seg>button .ic{margin-right:calc(var(--sp-1) * -1)}
 .lndlg select{width:auto}
+.tbdlg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-6);align-items:start}
+.tbdlg .seg{justify-self:start}
+.tbrows{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5);max-height:190px;overflow:auto}
+.tbrows .colpick{display:inline-flex;flex-direction:row;align-items:center;gap:var(--sp-2);white-space:nowrap}
+.tbrows .tbsep{flex-basis:100%;height:0}
+.tbpv{align-self:stretch;min-height:160px;max-height:420px;overflow:auto;display:flex;align-items:safe center;justify-content:safe center;padding:var(--sp-5);background:var(--panel);border:1px solid var(--rule);border-radius:var(--r)}
+.tbpv svg{flex:none}
+.tbdlg>.note{grid-column:1/-1}
+@media (max-width:860px){ .tbdlg{grid-template-columns:minmax(0,1fr)} .tbpv{min-height:90px} }
 .lndlg>.seg{justify-self:start}
 .pd-grp>h4 .pd-hadd{margin-left:auto}
 .fanno{list-style:none;padding:0;margin:0 0 var(--sp-4)}
@@ -20552,13 +20562,13 @@ function migrateGraphs(p){
 }
 /* Undo is per-session and local: it rewinds your own edits, not other
    people's. Cross-user undo in a shared document is a different problem. */
-const UNDO_KEYS=["cols","activeY","meta","fit","fitKeep","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","readings","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates","labels"];
+const UNDO_KEYS=["cols","activeY","meta","fit","fitKeep","annos","name","log","raw","fits","userFns","found","integ","graphs","batch","series","trends","formats","fitSets","readings","lines","rawLock","tree","wsAlign","wsHide","sheets","detcal","ana","consts","wsFilter","wsCf","mats","books","templates","labels","pics"];
 const undoStack=[], redoStack=[], UNDO_MAX=40;
 /* Raw values are replaced, never changed in place, so a snapshot keeps each
    column's data array as it is and copies the rest: with 20 spectra of 50 000
    points every edit spent 200 ms copying data no edit could change. */
 function cloneCols(cols){ return Array.isArray(cols)?cols.map(c=>{ if(!c||typeof c!=="object") return c; const {data,txt,...rest}=c, o=clone(rest); o.data=data; if(txt!==undefined) o.txt=txt; return o; }):clone(cols); }
-const cloneKey=(k,v)=>k==="cols"?cloneCols(v):k==="mats"?cloneMats(v):clone(v);
+const cloneKey=(k,v)=>k==="cols"?cloneCols(v):k==="mats"?cloneMats(v):k==="pics"&&v?Object.assign({},v):clone(v);   // a picture is never changed once there: shared
 function snapshot(){ const p=P(); if(!p) return null; const o={pid:S.pid}; UNDO_KEYS.forEach(k=>{ o[k]=cloneKey(k,p[k]); });
   o.pdraft=S.pdraft?clone(S.pdraft):null; o.draft=S.draft?clone(S.draft):null; return o; }
 /* Forty steps, or fewer when the values only they hold come to more than UNDO_BYTES: each value typed into a matrix of four
@@ -20607,6 +20617,7 @@ function mergeById(after,step,now,eq,cp){ const jsonEq=eq||jsonEq0, clone=cp||cl
 function undoMergeKey(k,after,step,now){
   // The matrices: compared and copied with their values shared, a book at a time.
   if(k==="mats") return matsEq(now,after)?cloneMats(step):cloneMats(mergeById(after,step,now,matsEq1,x=>x));
+  if(k==="pics") return mergeMap(after,step,now);
   if(jsonEq(now,after)) return clone(step);
   if(k==="labels") return mergeMap(after,step,now);
   if(UNDO_BYID.has(k)) return mergeById(after,step,now);
@@ -21004,6 +21015,7 @@ function cleanArr(a){ if(!Array.isArray(a)||CLEANARR.has(a)) return a; let bad=f
   const out=bad?Array.from(a,v=>v===undefined||(typeof v==="number"&&!Number.isFinite(v))?null:v!==null&&typeof v==="object"?JSON.parse(JSON.stringify(v)):v):a;
   CLEANARR.add(out); return out; }
 function cloneProj(o){ if(!o||typeof o!=="object") return clone(o);
+  if(o.pics){ const {pics,...rest}=o, out=cloneProj(rest); out.pics=Object.assign({},pics); return out; }   // megabytes of text that never change
   // A patch of matrices alone (or a project with no columns): their values shared all the same.
   if(!Array.isArray(o.cols)){ if(!Array.isArray(o.mats)) return clone(o); const out=clone(Object.assign({},o,{mats:undefined})); out.mats=cloneMats(o.mats); return out; }
   const datas=o.cols.map(c=>c&&typeof c==="object"&&Array.isArray(c.data)?cleanArr(c.data):undefined);
@@ -21040,6 +21052,7 @@ function mergeProj(base,mine,theirs){ const out=Object.assign({},theirs), same0=
     const q=mergeOrder(L(base[k]),L(mine[k]),L(theirs[k]),o); if(q.length) out[k]=q; else delete out[k]; });
   // The colour labels, one by one.
   if(!same(mine.labels,base.labels)&&!same(theirs.labels,base.labels)) out.labels=mergeMap(base.labels,mine.labels,theirs.labels);
+  if(mine.pics||theirs.pics) out.pics=mergeMap(base.pics,mine.pics,theirs.pics);
   // The matrices: each tab's books added, changed and deleted, book by book (a book changed in both keeps this tab's).
   if(!matsEq(mine.mats,base.mats)&&!matsEq(theirs.mats,base.mats)){ const L=v=>Array.isArray(v)?v:[], B=new Map(L(base.mats).map(b=>[b.id,b])), M=new Map(L(mine.mats).map(b=>[b.id,b]));
     const outM=L(theirs.mats).filter(b=>!(B.has(b.id)&&!M.has(b.id))).map(b=>{ const m=M.get(b.id); return m&&!matsEq1(m,B.get(b.id))?m:b; });
@@ -21177,7 +21190,7 @@ async function save(patch, logText){ CM=null; SPN.dirty=true;
   let pendLog=null;
   if(Object.keys(wsPatch).length&&wsPid===S.pid){ clearTimeout(wsTimer); pendLog=patch&&"log" in patch?null:wsLog; patch=Object.assign({},wsPatch,patch); wsPatch={}; wsLog=null; S.quietSave=false; }
   const p=S.proj; bookRule(p,patch); sheetNameRule(p,patch); drawOnRule(patch); const fileNew=xFileRule(p,patch); const gnote=gownRule(p,patch); if(gnote&&logText) logText+=gnote; fitColRule(p,patch); Object.assign(p,patch); p.updated=Date.now(); patch.updated=p.updated;
-  if(fileNew) fileNew(); labRule(p,patch);
+  if(fileNew) fileNew(); labRule(p,patch); picRule(p,patch);
   if(patch.cols) recalcFx(p);         // formula columns follow the columns they use
   else if(("fit" in patch||"batch" in patch)&&p.cols.some(c=>c.fx&&c.fx.fit)&&recalcFx(p)) patch.cols=p.cols;   // and the fit's, a new fit
   if((logText||pendLog)&&histOn()){ const add=[pendLog,logText].filter(Boolean).map(text=>({t:Date.now(),uid:S.uid||"",text}));
@@ -23265,6 +23278,220 @@ function insetSvg(a,c){
   if(sel) s+=`<rect x="${f1(ix-2)}" y="${f1(iy-2)}" width="${f1(iw+4)}" height="${f1(ih+4)}" fill="none" stroke="${pal.sel}" stroke-dasharray="4 3"/><rect data-ah="se" x="${f1(ix+iw-5)}" y="${f1(iy+ih-5)}" width="10" height="10" rx="2" fill="${pal.bg}" stroke="${pal.sel}" stroke-width="1.6" style="cursor:nwse-resize"/>`;
   return forExport?s:`<g data-anno="${a.id}" class="anno${sel?" sel":""}" style="cursor:move">${s}</g>`;
 }
+/* ---- A table and a picture on the graph (COVERAGE_SPEC C.8) -------------------
+   Two annotations more, pinned to the plot. A table (`t: "table"`) holds no numbers: it says what it shows
+   (a column's fit, or cells of a sheet) and is worked out when it is drawn, by the functions Results and the
+   worksheet write with, so it follows the fit and the data to the last digit. `src` "fit": `col` the column
+   fitted, `off` the rows left out (a parameter's name, "d:" and a derived value's, "f" the formula), `st` the
+   statistics (TBL_STATS), `pk` a peak fit's columns (TBL_PK), `err` "pm" beside the value, "col" in a column of
+   its own, "none". `src` "cells": `cols` the columns' ids, `r0` to `r1` the recorded rows, `head` their names.
+   `title` null the model's name, a text, or "" for none; `rules` "rules" (as papers set them), "grid", "none".
+   A picture (`t: "image"`) names one of the project's pictures (`pic`, p.pics {id: {d: a data URL, w, h, name}},
+   never changed once there, shared by every copy of the project) and is `fw` of the plot's width wide.
+   Both stand by a corner of their own (`an` "tl", "tr", "bl", "br" at `fx`, `fy` of the plot), so that a table
+   that grows by a digit, or a figure of another size, keeps them to the side they were put at. */
+const PINBOX={table:1,image:1};
+function boxAt(a,g,w,h){ const an=/^[tb][lr]$/.test(a.an||"")?a.an:"tr", r=an[1]==="r", b=an[0]==="b", x=g.L+numOr(a.fx,r?0.98:0.02)*g.pw, y=g.T+numOr(a.fy,b?0.96:0.04)*g.mh; return {x:r?x-w:x,y:b?y-h:y,w,h}; }
+function boxPut(g,x,y,w,h){ const r=x+w/2>g.L+g.pw/2, b=y+h/2>g.T+g.mh/2, lim=v=>+Math.max(-0.3,Math.min(1.3,v)).toFixed(4);
+  return {an:(b?"b":"t")+(r?"r":"l"),fx:lim(((r?x+w:x)-g.L)/g.pw),fy:lim(((b?y+h:y)-g.T)/g.mh)}; }
+// A model's label or formula, written in HTML, as LaTeX: italics as they are, upright words upright.
+const HTEX_OP="+=\u2212\u00d7\u00b7\u2248<>", HTEX_FN=/^(exp|ln|log|sin|cos|tanh|sech|erfc?|arctan|e|d|[A-Z][a-z]?)$/;
+function htmlTex(h){
+  const T=phPlainTags(h); let out="", it=0, word="", prev="", last="";
+  const flush=()=>{ if(!word) return; last=word; out+=/^[0-9.]+$/.test(word)?word:`\\mathrm{${word}}`; prev="w"; word=""; };
+  const next=i=>{ let w="", on=0; for(i++;i<T.length;i++){ const q=T[i]; if(q.tag){ if(q.tag==="i") on=1; if(w) break; continue; } if(on||!/[A-Za-z]/.test(q.c)) break; w+=q.c; } return w; };
+  T.forEach((t,i)=>{
+    if(t.tag){ flush(); if(t.tag==="i") it++; else if(t.tag==="/i") it=Math.max(0,it-1); else if(t.tag==="sub") out+="_{"; else if(t.tag==="sup") out+="^{"; else if(t.tag==="/sub"||t.tag==="/sup") out+="}"; return; }
+    const c=t.c;
+    if(!it&&/[A-Za-z0-9.]/.test(c)){ if(word&&/[0-9.]/.test(c)!==/[0-9.]/.test(word[word.length-1])) flush(); word+=c; return; } flush();
+    if(c===" "){ const w=next(i); if(!HTEX_OP.includes(prev)&&!HTEX_OP.includes(t.nx||"")) out+=prev===","?"\\;":(w&&!HTEX_FN.test(w))||(prev==="w"&&/^[a-zA-Z]+$/.test(last)&&!HTEX_FN.test(last))?"\\ ":"\\,"; return; }
+    if(c==="\u2212") out+="-"; else if(c==="'") out+="\u2019"; else if("{}$^_\\#%&~".includes(c)) out+="\\"+c; else out+=c; prev=c; });
+  flush(); return out?`$${out}$`:""; }
+// HTML as its tags and characters, its entities written out; `nx` the character after a space.
+function phPlainTags(h){ const L=[]; String(h||"").replace(/<(\/?[a-z]+)[^>]*>|&[a-zA-Z0-9#]+;|[\s\S]/g,(m,tag)=>{ if(tag) L.push({tag:tag.toLowerCase()}); else [...(m.length>1&&m[0]==="&"?phPlain(m):m)].forEach(c=>L.push({c:/\s/.test(c)?" ":c})); return ""; });
+  for(let i=L.length-1,nx="";i>=0;i--){ if(L[i].c){ L[i].nx=nx; nx=L[i].c; } } return L; }
+// A number as Results writes it, set as a graph's: a true minus, its power of ten raised.
+const numTex=s=>String(s).replace(/<[^>]*>/g,"").replace(/(^|[(\s])-(?=[\d.])/g,"$1\u2212").replace(/e([+-]?\d+)$/,(_,e)=>`\u00d710^{${String(+e).replace("-","\u2212")}}`);
+// A value and its error as one text, `a` the part before the ± (or the decimal point), where a column of them lines up.
+function tblVE(v,e,o){ o=o||{}; if(v==null||!Number.isFinite(v)) return {t:"\u2014",a:"\u2014"};
+  if(o.why) { const s=numTex(o.v); return {t:`${s} (${o.why})`,a:s}; }
+  const s=o.s, m=/^\((.*) \u00b1 (.*)\)e(-?\d+)$/.exec(s); if(m){ const a="("+numTex(m[1]); return {t:`${a} \u00b1 ${numTex(m[2]+")").replace(/\)$/,"")})${numTex("e"+m[3])}`,a}; }
+  const k=s.indexOf(" \u00b1 "); if(k<0){ const t=numTex(s); return {t,a:t}; } const a=numTex(s.slice(0,k)); return {t:`${a} \u00b1 ${numTex(s.slice(k+3))}`,a}; }
+const TBL_STATS=[["R2","R\u00b2","R\u00b2 (COD)"],["adjR2","Adjusted R\u00b2","Adjusted R\u00b2"],["chi","Reduced \u03c7\u00b2","Reduced \u03c7\u00b2"],["n","Points","Points"],["dof","Degrees of freedom","Degrees of freedom"],["rss","Residual sum of squares","Residual sum of squares"],["aic","AIC","AIC"],["bic","BIC","BIC"]];
+const TBL_PK=[["xc","Centre"],["h","Height"],["fwhm","FWHM"],["area","Area"],["pct","Area %"]];
+const TBL_ROWS=40, TBL_COLS=12;
+const tblCellText=(c,r)=>{ const v=c.data&&c.data[r]; if(v==null){ const t=cellTxt(c,r); return t==null?null:{t:natEscText(t),text:true}; }
+  const s=numTex(c.tfmt?tfmtText(v,c.tfmt):c.nf?numFmt(v,c.nf):fmt(v,6)), k=/^[^.]*\.\d/.test(s)&&!/10\^/.test(s)?s.indexOf("."):-1; return {t:s,a:k<0?s:s.slice(0,k)}; };
+// A name or a word as typed: what LaTeX would read as its own is left to it, as in every title (names may be written so).
+const natEscText=s=>String(s).replace(/\s*\n\s*/g," ").slice(0,200);
+/* What a table shows, now: {title, sub (the formula), head [texts] or null, al ["l"|"n"] a column, rows [[cell]], foot, none}:
+   a cell {t its text, a the part before where its column lines up, text}. */
+function tblModel(a){
+  const un=u=>u?` (${u})`:"";
+  if(a.src==="cells"){
+    const cs=(a.cols||[]).slice(0,TBL_COLS).map(colById).filter(Boolean); if(!cs.length) return {title:a.title||"",rows:[],al:[],none:"The table's columns are gone"};
+    const r0=Math.max(0,a.r0|0), r1=Math.min(Math.max(r0,a.r1|0),r0+TBL_ROWS-1), rows=[]; for(let r=r0;r<=r1;r++) rows.push(cs.map(c=>tblCellText(c,r)||{t:""}));
+    const al=cs.map((c,k)=>rows.some(q=>q[k].t&&!q[k].text)?"n":"l"), gone=(a.cols||[]).length-cs.length;
+    return {title:a.title||"",head:a.head===false?null:cs.map(c=>(c.name?natEscText(c.name):colLetter(c)||"")+un(c.unit)),al,rows,foot:gone>0?`${gone} column${gone>1?"s":""} of this table ${gone>1?"are":"is"} gone`:""}; }
+  const c=colById(a.col), f=c&&laneFit(c), FM=f&&fitModel(f); if(!FM) return {title:a.title||"",rows:[],al:[],none:c?`No fit of ${specName(c)}`:"The column fitted is gone"};
+  const off=new Set(a.off||[]), st=(a.st||[]).slice(), pm=a.err!=="none", col=a.err==="col", why=fitStaleFor(f,c)?"Out of date: fit again":"", auto=FM.composite?"Peaks":(FM.model.name||"Fit");
+  const out={title:a.title==null?auto:a.title,auto,head:null,rows:[],foot:why}, stat=[];
+  if(st.length){ const S0=new Map(statsList(f)); st.forEach(k=>{ const q=TBL_STATS.find(z=>z[0]===k), v=q&&S0.get(q[2]); if(v!=null&&v!=="\u2014") stat.push([q[1],numTex(v)]); }); }
+  if(FM.composite){
+    const [xu,yu]=fitUnits(f), au=unitFor("yx",xu,yu), pk=TBL_PK.filter(q=>(a.pk&&a.pk.length?a.pk:["xc","fwhm","area"]).includes(q[0])), U={xc:xu,h:yu,fwhm:xu,area:au};
+    out.head=["Peak"].concat(pk.map(q=>q[1]+un(U[q[0]]))); out.al=["l"].concat(pk.map(()=>"n"));
+    peakMetrics(f).forEach(r=>{ if(off.has("p"+r.k)) return; const ve=(v,e,z)=>tblVE(v,e,{s:pm&&(z==null||e)?fmtPM(v,e):z==null?fmtVE(v,e)[0]:fmt(v,z)});
+      out.rows.push([{t:r.name?natEscText(r.name):String(r.k+1),text:true}].concat(pk.map(([k])=>k==="xc"?ve(r.xc,r.xcErr):k==="h"?ve(r.height,r.heightErr,5):k==="fwhm"?ve(r.fwhm,r.fwhmErr,5):k==="area"?ve(r.area,r.areaErr):r.areaPct==null?{t:"\u2014",a:"\u2014"}:tblVE(r.areaPct,0,{s:fmt(r.areaPct,3)})))); });
+    if(stat.length) out.foot=[stat.map(q=>`${q[0]} = ${q[1]}`).join(",  "),why].filter(Boolean).join("\n"); return out; }
+  if(!off.has("f")) out.sub=FM.model.user?natEscText(FM.model.expr||"").replace(/[{}\\$^_]/g,m=>"\\"+m):htmlTex(FM.model.formula);
+  const row=(lab,v,e,o)=>{ const V=tblVE(v,0,{s:(o.hold?fmtPMd(v,0,o.dig):fmtVE(v,e,o.dig)[0])}); if(col) out.rows.push([{t:lab},V,o.why?{t:o.why,text:true}:(E=>({t:E,a:E}))(o.hold?"":numTex(fmtVE(v,e,o.dig)[1]))]);
+    else out.rows.push([{t:lab},o.why?tblVE(v,0,{why:o.why,v:fmtPMd(v,0,o.dig)}):!pm?V:tblVE(v,e,{s:String(fmtPMd(v,e,o.dig)).replace(/<[^>]*>/g,"")})]); };
+  paramRows(f).forEach(r=>{ const k=FM.model.params[r.i]; if(off.has(k)) return; row((r.html?htmlTex(r.html):natEscText(r.label))+un(r.unit),r.v,r.e,{dig:r.tied?null:r.dig,hold:r.hold&&!r.tied,why:r.hold&&!r.tied?(r.fixed?"fixed":"at its limit"):""}); });
+  derivedRows(f).forEach(x=>{ if(!off.has("d:"+x.name)) row(natEscText(x.name)+un(x.unit),x.v,x.e,{}); });
+  stat.forEach(q=>{ const V={t:q[1],a:q[1],end:!col}; out.rows.push(col?[{t:q[0]},V,{t:""}]:[{t:q[0]},V]); });
+  out.al=col?["l","n","n"]:["l","n"]; if(col) out.head=["","Value","Standard error"]; return out; }
+// Its size and where everything in it stands, for a text style: the same for the screen, an export and the dialog's picture.
+function tblLay(M,st,rules){
+  const z=st.size, lh=z*1.5, pad=z*0.55, gap=z*(rules==="grid"?0.55:0.9), B=Object.assign({},st,{b:true}), W=(t,s)=>t?richW(t,s||st):0;
+  if(M.none) return {w:W(M.none)+2*pad,h:lh+pad,z,lh,pad,M};
+  const n=Math.max(M.al.length,1), lf=Array(n).fill(0), rt=Array(n).fill(0), hw=(M.head||[]).map(t=>W(t,B));
+  const cw=M.rows.map(r=>r.map((c,k)=>{ const w=W(c.t), a=M.al[k]==="n"&&!c.text&&c.a!=null?W(c.a):0; if(M.al[k]==="n"&&!c.text&&!c.end){ lf[k]=Math.max(lf[k],a); rt[k]=Math.max(rt[k],w-a); } return {w,a}; }));
+  const wd=lf.map((l,k)=>Math.max(l+rt[k],hw[k]||0,z,...M.rows.map((r,i)=>M.al[k]==="n"&&!r[k].text&&!r[k].end?0:cw[i][k].w)));
+  const sub=M.sub?W(M.sub):0, title=M.title?W(M.title,B):0, foot=String(M.foot||"").split("\n").filter(Boolean), fs=Object.assign({},st,{size:z*0.9});
+  const inner=Math.max(wd.reduce((s,v)=>s+v,0)+gap*2*(n-1),title,sub,...foot.map(t=>W(t,fs)));
+  // What is left over goes to the last column's left: names stay at the left, numbers at the right.
+  const used=wd.reduce((s,v)=>s+v,0)+gap*2*(n-1), xs=[]; let x=pad; wd.forEach((v,k)=>{ if(k===n-1&&n>1) x=pad+inner-v; xs.push(x); x+=v+gap*2; }); if(n===1) wd[0]=inner;
+  const yT=pad*0.6, hT=title?lh:0, hS=sub?lh*1.1:0, hH=M.head?lh:0, y0=yT+hT+hS, y1=y0+hH, y2=y1+M.rows.length*lh, h=y2+foot.length*lh*0.95+pad*0.6;
+  return {w:inner+2*pad,h,z,lh,pad,gap,M,B,fs,foot,lf,rt,wd,xs,cw,hw,inner,yT,hT,hS,hH,y0,y1,y2,used}; }
+function tblDraw(Q,x,y,o){ const {M,z,lh,pad}=Q, f1=v=>(+v).toFixed(1), ink=o.ink, st=o.st; let s="";
+  const tx=(t,X,Y,S0,anc,col)=>{ if(t) s+=richText(t,{x:X,y:Y,anchor:anc||"start",st:S0||st,fill:col||ink}); }, line=(ya,w,xa,xb)=>{ s+=`<line x1="${f1(x+(xa==null?pad*0.4:xa))}" x2="${f1(x+(xb==null?Q.w-pad*0.4:xb))}" y1="${f1(y+ya)}" y2="${f1(y+ya)}" stroke="${ink}" stroke-width="${w}"/>`; };
+  if(o.bg) s+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Q.w)}" height="${f1(Q.h)}" fill="${o.bg}"/>`;
+  if(M.none){ tx(M.none,x+pad,y+pad*0.5+lh*0.68,Object.assign({},st,{i:true}),"start",o.warn||ink); return s; }
+  const base=ya=>y+ya+lh*0.5+z*0.35;
+  if(M.title) tx(M.title,x+pad,base(Q.yT),Q.B); if(M.sub) tx(M.sub,x+pad,base(Q.yT+Q.hT)+z*0.05);
+  const R=o.rules||"rules";
+  if(R!=="none"){ line(Q.y0,1); if(M.head) line(Q.y1,0.6); line(Q.y2,1); }
+  if(R==="grid"){ for(let k=1;k<M.rows.length;k++) line(Q.y1+k*lh,0.5); const V=[pad*0.4].concat(Q.xs.slice(1).map(v=>v-Q.gap),[Q.w-pad*0.4]); V.forEach(v=>{ s+=`<line x1="${f1(x+v)}" x2="${f1(x+v)}" y1="${f1(y+Q.y0)}" y2="${f1(y+Q.y2)}" stroke="${ink}" stroke-width="0.5"/>`; }); }
+  (M.head||[]).forEach((t,k)=>{ const n=M.al[k]==="n"; tx(t,x+Q.xs[k]+(n?Q.wd[k]/2:0),base(Q.y0),Q.B,n?"middle":"start"); });
+  M.rows.forEach((r,i)=>{ r.forEach((c,k)=>{ if(!c.t) return; const Y=base(Q.y1+i*lh); const X=x+Q.xs[k]; if(M.al[k]!=="n"){ tx(c.t,X,Y); return; } if(c.text){ tx(c.t,X+Q.wd[k]/2,Y,null,"middle"); return; } if(c.end){ tx(c.t,X+Q.wd[k],Y,null,"end"); return; }
+    tx(c.t,X+(Q.wd[k]-Q.lf[k]-Q.rt[k])/(M.head?2:1)+Q.lf[k]-Q.cw[i][k].a,Y); }); });
+  Q.foot.forEach((t,i)=>{ const old=/^Out of date/.test(t); tx(t,x+pad,y+Q.y2+(i+0.5)*lh*0.95+z*0.32,old?Object.assign({},Q.fs,{i:true}):Q.fs,"start",old&&o.warn||ink); });
+  return s; }
+const tblStyle=(a,c)=>annoTextStyle(a,(c.TS&&c.TS.labels)||{size:c.fs-1,fam:c.sans},c.tk);
+// The handle at a corner and the outline of a table or a picture selected.
+const boxSel=(b,pal)=>`<rect x="${(b.x-2).toFixed(1)}" y="${(b.y-2).toFixed(1)}" width="${(b.w+4).toFixed(1)}" height="${(b.h+4).toFixed(1)}" fill="none" stroke="${pal.sel}" stroke-dasharray="4 3"/><rect data-ah="se" x="${(b.x+b.w-5).toFixed(1)}" y="${(b.y+b.h-5).toFixed(1)}" width="10" height="10" rx="2" fill="${pal.bg}" stroke="${pal.sel}" stroke-width="1.6" style="cursor:nwse-resize"/>`;
+function pinBoxSvg(a,c){ const {pal,forExport,cfg}=c, sel=!forExport&&S.annoSel===a.id; let b, s;
+  if(a.t==="table"){ const st=tblStyle(a,c), Q=tblLay(tblModel(a),st,a.rules); b=boxAt(a,c,Q.w,Q.h);
+    s=tblDraw(Q,b.x,b.y,{st,ink:a.color||(c.TS&&c.TS.labels&&c.TS.labels.color)||pal.ink,bg:a.bg===false?null:pal.bg,rules:a.rules,warn:forExport?null:pal.fit}); }
+  else { const q=((P()||{}).pics||{})[a.pic]; if(!q) return ""; const w=Math.max(8,numOr(a.fw,0.3)*c.pw); b=boxAt(a,c,w,w*q.h/q.w);
+    s=`<image x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" href="${c.colEx?q.d:picUrl(a.pic,q)}" preserveAspectRatio="none"${a.op!=null&&a.op<1?` opacity="${numOr(a.op,1)}"`:""}/>`; }
+  if(forExport) return s; (S.abox=S.abox||{})[a.id]=b;
+  return `<g data-anno="${a.id}" class="anno${sel?" sel":""}" style="cursor:move">${s}<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" fill="transparent"/>${sel?boxSel(b,pal):""}</g>`; }
+// Dragged, its corner stays at its place; by the handle a table's letters grow and a picture widens, the corner across standing still.
+function dragPinBox(a,ad,g,px,py){ const o=ad.orig, b=ad.box||(ad.box=Object.assign({},(S.abox||{})[a.id]||{x:g.L,y:g.T,w:80,h:60}));
+  if(ad.end!=="se"){ Object.assign(a,boxPut(g,b.x+px,b.y+py,b.w,b.h)); return; }
+  let k=Math.max((b.w+px)/b.w,(b.h+py)/b.h); k=Math.max(0.2,Math.min(8,k));
+  if(a.t==="table"){ const pt=ad.pt||(ad.pt=o.pt>0?+o.pt:tblStyle(o,{TS:{labels:txtStyle(plotCfg(),"labels",txtAuto(plotCfg(),"labels"),KSANS)},tk:1}).size*0.75), p2=Math.max(4,Math.min(48,Math.round(pt*k*4)/4)); k=p2/pt; a.pt=p2; }
+  else { k=Math.max(0.03,Math.min(2,numOr(o.fw,0.3)*k))/numOr(o.fw,0.3); a.fw=+(numOr(o.fw,0.3)*k).toFixed(4); }
+  const an=boxPut(g,b.x,b.y,b.w*k,b.h*k); Object.assign(a,an); }
+// Where in the plot a box of w by h covers the fewest points, no legend and no other table or picture; an edge before the middle.
+function boxCorner(w,h){ const g=S.geo; if(!g) return {an:"tr",fx:0.98,fy:0.04}; const C=lsCurves(), all=C.reduce((s,q)=>s+q.pts.length,0), P0=[], bx=Object.entries(S.abox||{}).filter(([id])=>{ const a=annoById(id); return a&&annoInGraph(a); }).map(([,b])=>b).concat(g.legend?[g.legend]:[]);
+  C.forEach(q=>{ const st=Math.max(1,Math.floor(q.pts.length/4000)); for(let i=0;i<q.pts.length;i+=st){ const X=g.X(q.pts[i].x), Y=q.Yf(q.pts[i].y); if(Number.isFinite(X)&&Number.isFinite(Y)) P0.push([X,Y]); } });
+  const mx=g.pw*0.015, my=g.mh*0.025, sx=Math.max(0,g.pw-2*mx-w), sy=Math.max(0,g.mh-2*my-h); let best=null, few=Infinity;
+  for(let i=0;i<=8;i++) for(let j=0;j<=8;j++){ const b={x:g.L+mx+sx*i/8,y:g.T+my+sy*j/8,w,h}; let n=0; P0.forEach(q=>{ if(q[0]>=b.x-3&&q[0]<=b.x+w+3&&q[1]>=b.y-3&&q[1]<=b.y+h+3) n++; });
+    const over=bx.reduce((s,q)=>s+Math.max(0,Math.min(b.x+w,q.x+q.w)-Math.max(b.x,q.x)+4)*Math.max(0,Math.min(b.y+h,q.y+q.h)-Math.max(b.y,q.y)+4),0)/(w*h);
+    const cost=(all?4*n/P0.length:0)+(n?0.05:0)+3*over+0.02*(Math.min(i,8-i)+Math.min(j,8-j))/8+(i<4?0.002:0)+(j>4?0.001:0); if(cost<few-1e-12){ few=cost; best=b; } }
+  return boxPut(g,best.x,best.y,w,h); }
+/* The dialog of a table (Figure › Annotate › Table…, a double-click on one): what it shows at the left, the table as it will be at the
+   right. Opened from the worksheet with cells selected it starts on them, else on the fit of the curve worked on. */
+function tblFits(){ const ids=GID()?graphCols(GID()):[]; return yCols().filter(c=>laneFit(c)&&fitModel(laneFit(c))).sort((a,b)=>(ids.includes(b.id)?1:0)-(ids.includes(a.id)?1:0)); }
+// "B1:D8" on a sheet: {cols, r0, r1} or {fail} in words; a letter alone is the whole column as far as the table goes.
+function tblRange(sid,text){ const L=sheetCols(sid), m=/^\s*([a-z]{1,2})\s*(\d*)\s*(?:[:\u2013-]\s*([a-z]{1,2})\s*(\d*)\s*)?$/i.exec(text||""); if(!m) return {fail:"Cells are written A1:C8"};
+  const ix=s=>[...s.toUpperCase()].reduce((v,c)=>v*26+c.charCodeAt(0)-64,0)-1; let a=ix(m[1]), b=ix(m[3]||m[1]); if(a>b) [a,b]=[b,a]; const cs=L.slice(a,b+1); if(!cs.length) return {fail:`The sheet has no column ${m[1].toUpperCase()}`};
+  const n=Math.max(1,...cs.map(c=>txtLen(c))); let r0=m[2]?+m[2]-1:0, r1=m[4]?+m[4]-1:m[3]||!m[2]?n-1:r0; if(r0>r1) [r0,r1]=[r1,r0]; if(r0<0) return {fail:"Rows are counted from 1"};
+  if(cs.length>TBL_COLS) return {fail:`${cs.length} columns: a table on a graph takes ${TBL_COLS}`}; if(r1-r0+1>TBL_ROWS) return {fail:`${r1-r0+1} rows: a table on a graph takes ${TBL_ROWS}`};
+  return {cols:cs.map(c=>c.id),r0,r1}; }
+const tblRangeText=(sid,a)=>{ const L=sheetCols(sid), i=(a.cols||[]).map(id=>L.findIndex(c=>c.id===id)).filter(k=>k>=0); return i.length?`${wsLetter(Math.min(...i))}${a.r0+1}:${wsLetter(Math.max(...i))}${a.r1+1}`:"A1:B5"; };
+async function tableDlg(o){ o=o||{}; const p=P(); if(!p||S.readOnly||!GID()) return; const old=o.id?annoById(o.id):null, F=tblFits(), sel=S.ws, act=activeYCol();
+  const wsSel=!old&&S.wsTouch&&sel&&(sel.r!==sel.ar||sel.c!==sel.ac)&&sel.r>=0&&sel.ar>=0, sid0=curSheet();
+  const st=Object.assign({t:"table",src:F.length&&!wsSel?"fit":"cells",col:((F.find(c=>c.id===o.col)||F.find(c=>act&&c.id===(fitHome(act)||act).id)||F[0])||{}).id||null,off:["f"],st:["R2"],pk:["xc","fwhm","area"],err:"pm",head:true,title:null,rules:"rules"},old?JSON.parse(JSON.stringify(old)):{});
+  let sid=old&&old.src==="cells"&&(old.cols||[]).map(colById).filter(Boolean)[0]?sheetOf(colById(old.cols.find(id=>colById(id)))):sid0;
+  let rng=st.cols?tblRangeText(sid,st):wsSel?`${wsLetter(Math.min(sel.c,sel.ac))}${Math.min(sel.r,sel.ar)+1}:${wsLetter(Math.max(sel.c,sel.ac))}${Math.max(sel.r,sel.ar)+1}`:`A1:${wsLetter(Math.min(TBL_COLS,Math.max(1,sheetCols(sid).filter(hasVals).length))-1)}${Math.min(8,Math.max(1,nRows(sid)))}`;
+  const base=txtStyle(plotCfg(),"labels",txtAuto(plotCfg(),"labels"),KSANS), pt0=+(st.pt>0?st.pt:base.size*(+st.size||1)*0.75).toFixed(1);
+  const seg=(k,lab,L)=>`<div class="seg" role="radiogroup" aria-label="${lab}" data-tbs="${k}">${L.map(([v,l,t])=>`<button type="button" role="radio" data-v="${v}"${t?` title="${esc(t)}"`:""}>${l}</button>`).join("")}</div>`, tick=(k,v,l,on)=>`<label class="colpick"><input type="checkbox" data-tb${k}="${esc(v)}"${on?" checked":""}> <span>${l}</span></label>`;
+  const html=`<div class="tbdlg"><div class="grid2">
+    <span class="flab">Shows</span>${seg("src","What the table shows",[["fit","A fit","Its parameters, as Results has them now and after every new fit"],["cells","Cells","Of a sheet, as they are there"]])}
+    <label for="tbF" data-tbr="fit">Fit of</label><select id="tbF" data-tbr="fit">${F.map(c=>`<option value="${c.id}">${esc(specName(c))}</option>`).join("")||`<option value="">No fit yet</option>`}</select>
+    <span class="flab" data-tbr="fit">Rows</span><div class="tbrows" id="tbRows" data-tbr="fit"></div>
+    <span class="flab" data-tbr="fit">Errors</span><div data-tbr="fit">${seg("err","Standard errors",[["pm","Beside","The value \u00b1 its standard error"],["col","In a column"],["none","Left out"]])}</div>
+    <label for="tbS" data-tbr="cells">Sheet</label><select id="tbS" data-tbr="cells">${sheetList(p).map(s=>`<option value="${s.id}"${s.id===sid?" selected":""}>${esc(s.name)}</option>`).join("")}</select>
+    <label for="tbC" data-tbr="cells" title="Digits follow each column's number format (Data \u203a Columns \u203a Number format\u2026)" class="tipd">Cells</label><div class="pair" data-tbr="cells"><input id="tbC" type="text" autocomplete="off" value="${esc(rng)}" placeholder="A1:C8" size="9"><label class="chk"><input type="checkbox" id="tbH"${st.head!==false?" checked":""}> Names and units</label></div>
+    <span class="flab">Title</span><div class="pair"><label class="chk"><input type="checkbox" id="tbTon"${st.title===""?"":" checked"} aria-label="Title"></label><input id="tbT" type="text" maxlength="120" autocomplete="off" value="${esc(st.title||"")}"></div>
+    <span class="flab">Lines</span>${seg("rules","Lines",[["rules","Rules","Above, under the headings and below, as papers set tables"],["grid","Grid"],["none","None"]])}
+    <label for="tbP">Text size</label><div class="pair"><input id="tbP" type="text" inputmode="decimal" size="4" value="${pt0}"><span class="lab">pt</span><label class="chk"><input type="checkbox" id="tbB"${st.bg!==false?" checked":""}> Background</label></div>
+  </div><div class="tbpv" id="tbPv" role="img" aria-label="The table as it will be"></div><p class="note warn" id="tbMsg" role="status" hidden></p></div>`;
+  let ok=true; const pr=formDlg({title:old?"Table":"Add a table",html,ok:old?"OK":"Add",wide:true,valid:()=>ok}), box=document.querySelector("#formBody .tbdlg"), $b=s=>box.querySelector(s);
+  const rows=()=>{ const c=colById(st.col), f=c&&laneFit(c), FM=f&&fitModel(f), off=new Set(st.off||[]); if(!FM){ $b("#tbRows").innerHTML=""; return; } let h="";
+    if(FM.composite){ h+=TBL_PK.map(q=>tick("pk",q[0],q[1],(st.pk||[]).includes(q[0]))).join(""); h+=`<i class="tbsep"></i>`+peakMetrics(f).map(r=>tick("row","p"+r.k,r.name?texHtml(r.name):`Peak ${r.k+1}`,!off.has("p"+r.k))).join(""); }
+    else { h+=paramRows(f).map(r=>tick("row",FM.model.params[r.i],r.html||esc(r.label),!off.has(FM.model.params[r.i]))).join("")+derivedRows(f).map(x=>tick("row","d:"+x.name,esc(x.name),!off.has("d:"+x.name))).join("")+`<i class="tbsep"></i>`+tick("row","f","Formula",!off.has("f")); }
+    const S0=new Map(statsList(f)); h+=TBL_STATS.filter(q=>S0.has(q[2])&&S0.get(q[2])!=="\u2014").map(q=>tick("st",q[0],q[1],(st.st||[]).includes(q[0]))).join(""); $b("#tbRows").innerHTML=h; };
+  const model=()=>{ const a=Object.assign({},st,{pt:+String($b("#tbP").value).replace(",",".")||pt0,bg:$b("#tbB").checked?undefined:false,head:$b("#tbH").checked,title:$b("#tbTon").checked?($b("#tbT").value.trim()||null):""}); if(a.src==="cells"){ const R=tblRange(sid,$b("#tbC").value); if(R.fail) return {fail:R.fail}; Object.assign(a,R); if(a.title==null) a.title=""; } else if(!a.col) return {fail:"No column of this graph has a fit yet: Analyze \u203a Curve fit\u2026"}; if(!(a.pt>=3&&a.pt<=60)) return {fail:"A text size from 3 to 60 pt"}; return {a}; };
+  const draw=()=>{ box.querySelectorAll("[data-tbs]").forEach(g=>g.querySelectorAll("[data-v]").forEach(b=>{ const on=b.dataset.v===(st[g.dataset.tbs]||""); b.setAttribute("aria-checked",String(on)); b.tabIndex=on?0:-1; }));
+    box.querySelectorAll("[data-tbr]").forEach(el=>{ el.hidden=el.dataset.tbr!==st.src; }); $b("#tbT").disabled=!$b("#tbTon").checked;
+    const R=model(), msg=$b("#tbMsg"); ok=!R.fail; msg.hidden=ok; msg.textContent=R.fail||""; if(R.a){ const M=tblModel(R.a); $b("#tbT").placeholder=st.src==="fit"?texPlain(M.auto||""):"No title"; const pal=readPalette(), sty=annoTextStyle(Object.assign({},R.a,{pt:Math.min(13,R.a.pt)}),base,1), Q=tblLay(M,sty,R.a.rules);
+      $b("#tbPv").innerHTML=`<svg viewBox="0 0 ${Math.ceil(Q.w+4)} ${Math.ceil(Q.h+4)}" width="${Math.ceil(Q.w+4)}" height="${Math.ceil(Q.h+4)}">${tblDraw(Q,2,2,{st:sty,ink:R.a.color||pal.ink,rules:R.a.rules,warn:pal.fit})}</svg>`; } else $b("#tbPv").innerHTML="";
+    const b=$("#formOk"); if(b) b.disabled=!ok; };
+  if(st.col) $b("#tbF").value=st.col; rows(); draw();
+  box.addEventListener("click",e=>{ const b=e.target.closest("[data-tbs] [data-v]"); if(!b) return; st[b.closest("[data-tbs]").dataset.tbs]=b.dataset.v; draw(); });
+  box.addEventListener("keydown",e=>{ const b=e.target.closest("[data-tbs] [data-v]"); if(!b||!/^Arrow/.test(e.key)) return; e.preventDefault(); const L=[...b.parentNode.children], j=(L.indexOf(b)+(/Left|Up/.test(e.key)?-1:1)+L.length)%L.length; st[b.parentNode.dataset.tbs]=L[j].dataset.v; draw(); L[j].focus(); });
+  box.addEventListener("change",e=>{ const t=e.target, D=t.dataset; if(t.id==="tbF"){ st.col=t.value; st.off=["f"]; rows(); } else if(t.id==="tbS"){ sid=t.value; }
+    const flip=(k,v,on)=>{ const s=new Set(st[k]||[]); if(on) s.add(v); else s.delete(v); st[k]=[...s]; }; if(D.tbrow!=null) flip("off",D.tbrow,!t.checked); else if(D.tbst!=null){ flip("st",D.tbst,t.checked); st.st=TBL_STATS.map(q=>q[0]).filter(k=>st.st.includes(k)); } else if(D.tbpk!=null){ flip("pk",D.tbpk,t.checked); st.pk=TBL_PK.map(q=>q[0]).filter(k=>st.pk.includes(k)); if(!st.pk.length){ st.pk=[D.tbpk]; t.checked=true; } } draw(); });
+  box.addEventListener("input",draw);
+  const r=await pr; if(!r) return; let R; { const a=Object.assign({},st); R=null; const pt=+String(r.tbP).replace(",","."); Object.assign(a,{head:r.tbH,title:r.tbTon?(r.tbT.trim()||null):""}); if(Math.abs(pt-pt0)>1e-9) a.pt=pt; if(r.tbB) delete a.bg; else a.bg=false; if(a.src==="cells"){ Object.assign(a,tblRange(r.tbS,r.tbC)); if(a.title==null) a.title=""; ["col","off","st","pk","err"].forEach(k=>{ delete a[k]; }); } else ["cols","r0","r1","head"].forEach(k=>{ delete a[k]; }); R=a; }
+  const nm=R.src==="fit"?`the fit of ${specName(colById(R.col))}`:`${colById(R.cols[0])?sheetName(sheetOf(colById(R.cols[0])))+"!":""}${String(r.tbC).toUpperCase()}`;
+  if(old){ const q={}; ["src","col","off","st","pk","err","cols","r0","r1","head","title","rules","bg","pt"].forEach(k=>{ q[k]=R[k]===undefined?null:R[k]; }); if(q.bg===null) q.bg=true; updateAnno(old.id,q,`changed the table of ${nm} on the graph`); return; }
+  const cfg=plotCfg(), M=tblModel(R), lay=()=>tblLay(M,annoTextStyle(R,txtStyle(cfg,"labels",txtAuto(cfg,"labels"),KSANS),1),R.rules); let Q=lay();
+  // A table wider than three fifths of the plot starts in smaller letters, down to 6 points: it is to stand beside the curves.
+  if(R.pt==null&&S.geo&&Q.w>0.6*S.geo.pw){ R.pt=Math.max(Math.min(6,pt0),Math.floor(pt0*0.6*S.geo.pw/Q.w*4)/4); Q=lay(); }
+  const id=addAnno(Object.assign({pin:"plot"},R,boxCorner(Q.w,Q.h)),`put a table of ${nm} on the graph`); $("#plot").focus({preventScroll:true}); if(id) toast("Table added. Double-click it to change it."); }
+
+/* Pictures of the project (p.pics). PNG, JPEG and SVG are kept as they come, everything else the browser reads as a PNG; a photo
+   larger than PIC_SIDE is brought down to it (2400 points are 200 mm at 300 dpi), so a project does not grow by what no print shows. */
+const PIC_MAX=5e6, PIC_SIDE=2400, PIC_RE=/^data:image\/(png|jpeg|svg\+xml);base64,[A-Za-z0-9+\/]+=*$/, PICU=new Map();
+// A picture on the screen is asked for by a short address of this page's own, not written out at every redraw of the graph.
+function picUrl(id,q){ const k=S.pid+":"+id, h=PICU.get(k); if(h&&h.d===q.d) return h.u; try{ const m=/^data:([^;]+);base64,(.*)$/.exec(q.d), b=atob(m[2]), u8=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u8[i]=b.charCodeAt(i); const u=URL.createObjectURL(new Blob([u8],{type:m[1]})); if(h) URL.revokeObjectURL(h.u); PICU.set(k,{d:q.d,u}); return u; }catch(e){ return q.d; } }
+// A drawing that is to be made an image of its own takes its pictures with it.
+const picInline=s=>s.includes("blob:")?s.replace(/href="(blob:[^"]+)"/g,(m,u)=>{ for(const h of PICU.values()) if(h.u===u) return `href="${h.d}"`; return m; }):s;
+function picClean(p){ if(p.pics==null) return; const o={}; if(typeof p.pics==="object"&&!Array.isArray(p.pics)) Object.keys(p.pics).forEach(k=>{ const q=p.pics[k]; if(q&&typeof q==="object"&&typeof q.d==="string"&&q.d.length<PIC_MAX*1.4&&PIC_RE.test(q.d)&&q.w>0&&q.h>0&&Number.isFinite(+q.w)&&Number.isFinite(+q.h)) o[k]={d:q.d,w:+q.w,h:+q.h,name:String(q.name||"").slice(0,120)}; }); p.pics=Object.keys(o).length?o:null; }
+// In save: a picture no annotation names any more goes (an undo brings it back with its annotation).
+function picRule(p,patch){ if(!p.pics||!("annos" in patch||"graphs" in patch||"pics" in patch)) return; const use=new Set((p.annos||[]).filter(a=>a.t==="image").map(a=>a.pic)), ks=Object.keys(p.pics); if(ks.every(k=>use.has(k))) return; const o={}; ks.forEach(k=>{ if(use.has(k)) o[k]=p.pics[k]; }); p.pics=patch.pics=Object.keys(o).length?o:null; }
+const u8b64=u8=>{ let s=""; for(let i=0;i<u8.length;i+=32768) s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return btoa(s); };
+// A file of a picture as the project keeps it: {d, w, h, name} or {fail} in words.
+async function picRead(f){ const name=String(f.name||"picture"), bad=s=>({fail:`${name}: ${s}`}); let u8; try{ u8=new Uint8Array(await f.arrayBuffer()); }catch(e){ return bad("it could not be read"); }
+  const mb=n=>(n/1e6).toFixed(1)+" MB", head=new TextDecoder().decode(u8.subarray(0,400)), svg=/\.svg$/i.test(name)||/image\/svg/.test(f.type||"")||/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)?<svg[\s>]/i.test(head);
+  if(svg){ if(u8.length>PIC_MAX) return bad(`an SVG of ${mb(u8.length)}, and a project takes ${mb(PIC_MAX)}`); const doc=new DOMParser().parseFromString(new TextDecoder().decode(u8),"image/svg+xml"), r=doc.documentElement; if(!r||r.nodeName!=="svg"||doc.querySelector("parsererror")) return bad("not an SVG that can be read");
+    const vb=(r.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number), px=s=>{ const m=/^\s*([\d.]+)\s*(px|pt|mm|cm|in)?\s*$/.exec(s||""); return m?+m[1]*({pt:4/3,mm:96/25.4,cm:96/2.54,in:96}[m[2]]||1):0; }; const w=px(r.getAttribute("width"))||(vb[2]>0?vb[2]:0), h=px(r.getAttribute("height"))||(vb[3]>0?vb[3]:0); if(!(w>0&&h>0)) return bad("an SVG that does not say how large it is");
+    // Its size written in numbers and its shape kept, so that every program draws it alike.
+    if(!(vb.length===4&&vb[2]>0)) r.setAttribute("viewBox",`0 0 ${w} ${h}`); r.setAttribute("width",w); r.setAttribute("height",h); return {d:"data:image/svg+xml;base64,"+u8b64(new TextEncoder().encode(new XMLSerializer().serializeToString(r))),w,h,name}; }
+  if(u8.length>60e6) return bad(`${mb(u8.length)}, too large to open`); const png=u8[0]===0x89&&u8[1]===0x50, jpg=u8[0]===0xff&&u8[1]===0xd8, url=URL.createObjectURL(new Blob([u8],{type:png?"image/png":jpg?"image/jpeg":f.type||""}));
+  try{ const im=new Image(); await new Promise((res,rej)=>{ im.onload=res; im.onerror=rej; im.src=url; }); const w0=im.naturalWidth, h0=im.naturalHeight; if(!(w0>0&&h0>0)) return bad("not a picture this browser can read");
+    const turned=jpg&&picTurned(u8); if((png||jpg)&&!turned&&u8.length<=PIC_MAX&&Math.max(w0,h0)<=PIC_SIDE) return {d:`data:image/${png?"png":"jpeg"};base64,`+u8b64(u8),w:w0,h:h0,name};
+    const k=Math.min(1,PIC_SIDE/Math.max(w0,h0)), cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(w0*k)); cv.height=Math.max(1,Math.round(h0*k)); const g=cv.getContext("2d"); g.imageSmoothingQuality="high"; g.drawImage(im,0,0,cv.width,cv.height);
+    let d=jpg?cv.toDataURL("image/jpeg",0.92):cv.toDataURL("image/png"); if(!jpg&&d.length>PIC_MAX*4/3){ const A=g.getImageData(0,0,cv.width,cv.height).data; let clear=false; for(let i=3;i<A.length;i+=4) if(A[i]<255){ clear=true; break; } if(!clear) d=cv.toDataURL("image/jpeg",0.92); }
+    return d.length>PIC_MAX*4/3?bad(`still ${mb(d.length*0.75)} at ${cv.width} \u00d7 ${cv.height}, and a project takes ${mb(PIC_MAX)}`):{d,w:cv.width,h:cv.height,name};
+  }catch(e){ return bad("not a picture this browser can read"); } finally{ URL.revokeObjectURL(url); } }
+// A JPEG that says it is to be turned (a phone's): drawn by the browser it is turned, so its pixels are kept turned.
+function picTurned(u){ let i=2; while(i+4<u.length&&u[i]===0xff){ const m=u[i+1], n=u[i+2]<<8|u[i+3]; if(m===0xda) return false; if(m===0xe1&&u[i+4]===0x45&&u[i+5]===0x78){ const b=i+10, le=u[b]===0x49, r2=q=>le?u[q]|u[q+1]<<8:u[q]<<8|u[q+1], r4=q=>le?r2(q)+r2(q+2)*65536:r2(q)*65536+r2(q+2), d=b+r4(b+4), c=r2(d); for(let k=0;k<Math.min(c,100);k++) if(r2(d+2+k*12)===0x112) return r2(d+2+k*12+8)>1; return false; } i+=2+n; } return false; }
+const PIC_TYPES=[{description:"Pictures",accept:{"image/png":[".png"],"image/jpeg":[".jpg",".jpeg"],"image/svg+xml":[".svg"],"image/webp":[".webp"],"image/gif":[".gif"],"image/bmp":[".bmp"]}}];
+// A picture asked for and read, then given to fn.
+async function picPick(fn){ const go=async f=>{ if(!f) return; const q=await picRead(f); if(q.fail){ toast(q.fail); return; } fn(q); }; const fs=await pickOpen("pic",{types:PIC_TYPES}); if(fs){ go(fs[0]); return; } if(fs===null) return;
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=Object.entries(PIC_TYPES[0].accept).map(([k,v])=>k+","+v.join(",")).join(","); inp.onchange=()=>go(inp.files&&inp.files[0]); inp.click(); }
+// The picture on the graph in front, a third of the plot wide at most and no higher than half of it, in the emptiest corner; or in place of another's.
+function pictureAdd(q,rid){ const p=P(), g=S.geo; if(!p||!g||S.readOnly||!GID()) return; const id="p"+annoId(), old=rid&&annoById(rid), pics=()=>Object.assign({},p.pics||{},{[id]:q}), on=multiGraph()?` on ${graphName(GID())}`:" on the graph";
+  if(old){ pushUndo("changing picture"); save({pics:pics(),annos:(p.annos||[]).map(a=>a.id===rid?Object.assign({},a,{pic:id}):a)},`changed the picture${on} to ${q.name}`); renderPlot(); return; }
+  const fw=+Math.min(0.33,0.5*g.mh*q.w/q.h/g.pw,Math.max(0.08,q.w/g.pw)).toFixed(4), w=fw*g.pw, a=Object.assign({id:annoId(),t:"image",g:GID(),pin:"plot",pic:id,fw},boxCorner(w,w*q.h/q.w));
+  pushUndo("adding picture"); S.annoSel=a.id; save({pics:pics(),annos:(p.annos||[]).concat([a])},`put the picture ${q.name}${on}`); renderPlot(); $("#plot").focus({preventScroll:true}); toast("Picture added. Drag it, or its corner, to place it."); }
+const pictureDlg=rid=>picPick(q=>pictureAdd(q,rid));
 // The zoom on view becomes an inset, in the emptiest corner of the whole graph.
 function makeInset(){
   const g=S.geo, p=P(); if(!g||!p||S.readOnly) return;
@@ -24272,7 +24499,7 @@ function d3Svg(o){ const {W,H,pal,colEx,cfg,TS,ps,forExport,tk}=o, MAT=o.MAT, f1
   const geo={L,pw,T,mh,v:{x0:rx[0],x1:rx[1],y0:ry[0],y1:ry[1],xu:null},full:!!colEx,logY:false,logX:false,W,H,X:x=>L+x*pw,Y:y=>T+mh-y*mh,revX:false,handles:[],heat:true,dist:true,axes:null,
     d3:{F,dv,rx,ry,rz,mat:MAT?MAT.id:null,autos,coarse:false,sc:null}};
   if(!forExport&&!S.gctx){ S.geo=geo; S.shownPts=[]; S.ps=ps; }
-  const annoCtx={cfg,pal,X:geo.X,Y:geo.Y,ps,forExport,colEx,fs:o.fs,sans:o.sans,L,pw,T,mh,heat:true,dist:true,TS,ptsAll:[],tk};
+  const annoCtx={cfg,pal,X:geo.X,Y:geo.Y,ps,forExport,colEx,fs:o.fs,sans:o.sans,L,pw,T,mh,heat:true,dist:true,noUnder:true,TS,ptsAll:[],tk};
   const gcol=esc(cfg.gridColor||pal.grid), glw=numOr(cfg.gridLw,0.8), ink=esc(cfg.frameColor||pal.ink);
   // The back walls, filled faintly, and their grid at the axes' numbers.
   if(dv.box!=="none"){ const b=E.back, wall=(pts,k)=>{ const q=pts.map(p=>pj(...p)); s+=`<path data-d3wall="${k}" d="M${q.map(p=>f2(p[0])+","+f2(p[1])).join("L")}Z" fill="${gcol}" fill-opacity="0.3" stroke="${gcol}" stroke-width="${glw}"/>`; };
@@ -25449,7 +25676,7 @@ function renderPlot1(){
    was placed in and is drawn only on data in those units: a line at 532 nm
    means nothing on a Raman-shift axis. A peak label keeps its offset in pixels
    from the point it labels, so it stays beside that point at any zoom. */
-const ANNO_KINDS={v:"Vertical line",h:"Horizontal line",band:"Shaded range",text:"Text",label:"Peak label",arrow:"Arrow",inset:"Inset",rect:"Box",ellipse:"Ellipse",poly:"Polygon"};
+const ANNO_KINDS={v:"Vertical line",h:"Horizontal line",band:"Shaded range",text:"Text",label:"Peak label",arrow:"Arrow",inset:"Inset",rect:"Box",ellipse:"Ellipse",poly:"Polygon",table:"Table",image:"Picture"};
 const ANNO_COLORS=[["","Automatic"],["#111820","Black"],["#5B6778","Grey"],["#1D5FA8","Blue"],["#C23B22","Red"],["#2E7D4F","Green"],["#B26B00","Amber"],["#6A3FB5","Violet"],["custom","Custom…"]];
 const annoId=()=>"a"+Date.now().toString(36)+(colSeq++).toString(36);
 function annoById(id){ return ((P()&&P().annos)||[]).find(a=>a.id===id)||null; }
@@ -25531,6 +25758,7 @@ function annoSvg(layer,c){
       s+=wrap(inner,"ns-resize");
     }
     if(layer==="inset"&&a.t==="inset"&&okX&&okY){ s+=insetSvg(a,c); return; }
+    if(PINBOX[a.t]){ if(layer===(a.t==="table"?"top":a.behind&&!c.noUnder?"under":"lines")) s+=pinBoxSvg(a,c); return; }
     // A box or an ellipse: over the data, or behind it; its text inside at the top, middle or bottom.
     if(SHAPE_T[a.t]&&layer===(a.behind?"under":"lines")&&okX&&okY){
       const e=annoEnds(a,c); if(![e.t.x,e.t.y,e.h.x,e.h.y].every(Number.isFinite)) return;
@@ -25639,6 +25867,7 @@ function annoDesc(a){ const t=a.text?` "${a.text}"`:"";
   if(a.t==="label") return `a peak label at ${fmt(a.x,6)}${a.lab?` "${a.lab}"`:t}`;
   if(a.t==="arrow") return a.pin==="plot"?`an arrow${t}`:`an arrow to x = ${fmt(a.x2,6)}${t}`;
   if(SHAPE_T[a.t]){ const nm=a.t==="ellipse"?"an ellipse":"a box"; return a.pin==="plot"?`${nm}${t}`:`${nm} from x = ${fmt(Math.min(a.x,a.x2),6)} to ${fmt(Math.max(a.x,a.x2),6)}${t}`; }
+  if(a.t==="table") return a.src==="cells"?"a table of cells":`a table of the fit${colById(a.col)?` of ${specName(colById(a.col))}`:""}`; if(a.t==="image") return `the picture ${((P().pics||{})[a.pic]||{}).name||""}`.trim();
   if(a.t==="inset") return `an inset of ${fmt(Math.min(a.x0,a.x1),6)} to ${fmt(Math.max(a.x0,a.x1),6)}`;
   if(a.t==="poly"){ const n=(a.pin==="plot"?a.fpts:a.pts||[]).length; return a.closed===false?`a line through ${n} points${t}`:`a polygon of ${n} corners${t}`; } return `the text${t||" \"Text\""}`; }
 function annoTip(a){ const d=plotState().d;
@@ -25647,6 +25876,7 @@ function annoTip(a){ const d=plotState().d;
   if(a.t==="arrow") return "Arrow · drag an end to move it, double-click for its settings";
   if(SHAPE_T[a.t]) return ANNO_KINDS[a.t]+" · drag to move it, its corners to resize it, double-click for its settings";
   if(a.t==="poly") return "Polygon · drag to move it, a corner to move that corner, double-click for its settings";
+  if(a.t==="table") return "Table · drag to move it, its corner for the size of its text, double-click to change it"; if(a.t==="image") return "Picture · drag to move it, its corner to resize it, double-click for its settings";
   if(a.t==="inset") return "Inset · drag to move it, its corner to resize it, double-click for its settings";
   return ANNO_KINDS[a.t]+" · double-click to edit"; }
 /* Dragging: a line moves to the pointer, a range and text move with it, and a
@@ -25669,6 +25899,7 @@ function dragAnno(x,y){
     S.guides=gd.length?gd:null;
     if(a.pin==="plot"){ a.fx=+Math.max(-0.2,Math.min(1.2,(sx-g.L)/g.pw)).toFixed(4); a.fy=+Math.max(-0.3,Math.min(1.3,(sy-g.T)/g.mh)).toFixed(4); }
     else { const q=toData(sx,sy); a.x=q.x; a.y=q.y; } }
+  else if(PINBOX[a.t]) dragPinBox(a,ad,g,px,py);
   else if(a.t==="inset"){
     if(ad.end==="se"){ a.fw=+Math.max(0.12,Math.min(1.1,numOr(o.fw,0.36)+px/g.pw)).toFixed(4); a.fh=+Math.max(0.12,Math.min(1.1,numOr(o.fh,0.4)+py/g.mh)).toFixed(4); }
     else { a.fx=+Math.max(-0.2,Math.min(0.95,numOr(o.fx,0.6)+px/g.pw)).toFixed(4); a.fy=+Math.max(-0.2,Math.min(0.95,numOr(o.fy,0.05)+py/g.mh)).toFixed(4); } }
@@ -25808,7 +26039,7 @@ function inlineEditLegend(hit){
    label, a line or a range takes the text, with {x} for the position and
    nothing typed meaning the position; a text with nothing typed goes. */
 function inlineEditAnno(id,opt){
-  opt=opt||{}; const a=annoById(id); if(!a||S.readOnly||a.t==="inset") return;
+  opt=opt||{}; const a=annoById(id); if(!a||S.readOnly||a.t==="inset"||PINBOX[a.t]) return;
   const sel=`#plot [data-anno="${CSS.escape(id)}"]`, el=document.querySelector(`${sel} [data-rt], ${sel} text`)||document.querySelector(sel);
   const grp=!!a.grp, d=plotState().d, cur=grp?(a.lab||""):(a.text==null?"":a.text), val=annoLabelText(Object.assign({},a,{text:null}),d.xu||"",d.yu||"");
   const cfg=plotCfg(), base=txtStyle(cfg,"labels",txtAuto(cfg,"labels"),KSANS), st=Object.assign({},base,{b:a.bold!=null?!!a.bold:base.b,i:a.i!=null?!!a.i:base.i});
@@ -25928,21 +26159,24 @@ function annoMenuItems(id){
     {label:"Lines to the region",checked:a.conn!==false,enabled:!ro,run:()=>updateAnno(id,{conn:a.conn===false})},
     {label:"Axis titles",checked:!!a.titles,enabled:!ro,run:()=>updateAnno(id,{titles:!a.titles})},
     {label:"Zoom the graph to it",run:()=>{ const d=plotState().d; S.view={x0:Math.min(a.x0,a.x1),x1:Math.max(a.x0,a.x1),y0:a.y0!=null&&a.y0!==""?+a.y0:S.geo.v.y0,y1:a.y1!=null&&a.y1!==""?+a.y1:S.geo.v.y1,xu:d.xu||""}; if(a.y0==null||a.y0===""){ const r=yRangeIn(S.view.x0,S.view.x1); S.view.y0=r[0]; S.view.y1=r[1]; } renderPlot(); renderFit(); }});
+  if(a.t==="table") own.push({label:"Change…",kbd:"Double-click",enabled:!ro,title:"What it shows, its title and lines",run:()=>tableDlg({id})},{label:"Lines",sub:()=>[["rules","Rules"],["grid","Grid"],["none","None"]].map(([v,l])=>({label:l,radio:true,checked:(a.rules||"rules")===v,enabled:!ro,run:()=>updateAnno(id,{rules:v})}))},{label:"Background",checked:a.bg!==false,enabled:!ro,run:()=>updateAnno(id,{bg:a.bg===false})});
+  if(a.t==="image") own.push({label:"Replace…",enabled:!ro,title:"Another file in its place",run:()=>pictureDlg(id)},{label:"Behind the data",checked:!!a.behind,enabled:!ro,run:()=>updateAnno(id,{behind:!a.behind},a.behind?`brought ${desc} in front of the data`:`put ${desc} behind the data`)},
+    {label:"Opacity",sub:()=>[1,0.75,0.5,0.25].map(v=>({label:`${v*100} %`,radio:true,checked:numOr(a.op,1)===v,enabled:!ro,run:()=>updateAnno(id,{op:v===1?null:v})}))});
   if(a.t==="band"&&a.x2!=null) own.push("-",...regionItems(Math.min(a.x,a.x2),Math.max(a.x,a.x2),a.xu));
   if(a.t==="label"&&a.color) own.push({label:"Back to the curve's colour",enabled:!ro,run:()=>updateAnno(id,{color:null})});
   const txt=a.text?texPlain(String(a.text).split("\n")[0]):"";
   return textMenu({title:ANNO_KINDS[a.t]+(txt?`: ${txt.length>40?txt.slice(0,39)+"…":txt}`:""),
-    edit:a.t==="inset"?null:()=>inlineEditAnno(id),editKbd:isTxt?"Double-click":"Double-click its text",
-    st,set:a.t==="inset"?null:set,what:`the text of ${desc}`,colLabel:isTxt?"Colour":"Colour of it and its text",colAuto:a.t==="label"?"The spectrum's colour":"Automatic",
-    own,fmt:()=>editAnno(id),fmtKbd:isTxt?"":"Double-click",del:{label:a.grp?"Remove this peak":"Delete",run:()=>deleteAnno(id)},ro});
+    edit:a.t==="inset"||PINBOX[a.t]?null:()=>inlineEditAnno(id),editKbd:isTxt?"Double-click":"Double-click its text",
+    st,set:a.t==="inset"||a.t==="image"?null:set,what:`the text of ${desc}`,colLabel:isTxt?"Colour":"Colour of it and its text",colAuto:a.t==="label"?"The spectrum's colour":"Automatic",
+    own,fmt:()=>openPlotDetails(null,"anno:"+id),fmtKbd:isTxt||a.t==="table"?"":"Double-click",del:{label:a.grp?"Remove this peak":"Delete",run:()=>deleteAnno(id)},ro});
 }
 // Double-click, Enter or F2: a label or text is typed over; a line, range or shape types over its text when that was clicked, else opens its settings.
-function annoDouble(id,onText){ const a=annoById(id); if(!a||S.readOnly) return; if(a.t==="label"||a.t==="text"||(onText&&a.t!=="inset")) inlineEditAnno(id); else editAnno(id); }
+function annoDouble(id,onText){ const a=annoById(id); if(!a||S.readOnly) return; if(a.t==="table") tableDlg({id}); else if(a.t==="label"||a.t==="text"||(onText&&a.t!=="inset"&&!PINBOX[a.t])) inlineEditAnno(id); else editAnno(id); }
 
 /* Adding an annotation from the Format dialog's Labels and lines page: one Add
    menu, each kind placed in the middle of the view, selected, with its page open. */
-const ANNO_ADD=[["v","Vertical line","vline"],["h","Horizontal line","hline"],["band","Shaded X range","band"],["text","Text","text"],["arrow","Arrow","arrow"],["rect","Box","rect"],["ellipse","Ellipse","ellipse"],["poly","Polygon","shape"],["inset","Inset of the view","inset"]];
-function pdAddAnno(k){
+const ANNO_ADD=[["v","Vertical line","vline"],["h","Horizontal line","hline"],["band","Shaded X range","band"],["text","Text","text"],["arrow","Arrow","arrow"],["rect","Box","rect"],["ellipse","Ellipse","ellipse"],["poly","Polygon","shape"],["inset","Inset of the view","inset"],["table","Table…","table"],["image","Picture…","image"]];
+function pdAddAnno(k){ if(k==="table"||k==="image"){ pdCommit(); if(k==="table") tableDlg(); else pictureDlg(); return; }
   const wk=pdWk(); if(!wk) return;
   const g=S.geo, v=g?g.v:curView(), d=plotState().d;
   const cx=+((v.x0+v.x1)/2).toPrecision(6), cy=+(g&&g.logY?Math.sqrt(v.y0*v.y1):(v.y0+v.y1)/2).toPrecision(6), w=Math.abs(v.x1-v.x0);
@@ -26216,7 +26450,7 @@ function graphMenuItems(id,at){
     const sf=shownFit(), pk=(cfg.series||{}).__peaks||{};
     items.push({label:"Show residuals",checked:residOn(cfg,sf),enabled:!ro,run:()=>togglePlot("resid")},
       sf&&sf.kind==="composite"?{label:"Shade each fitted peak",checked:pk.fill!==false,enabled:!ro,run:()=>setSeriesStyle("__peaks",{fill:pk.fill===false},pk.fill===false?"shaded the fitted peaks":"took the shading off the fitted peaks")}:null,
-      "-",{label:"Results",run:()=>openWin("res",{render:true})},{label:"Copy the results table",run:copyResults},{label:"Put the fit in the worksheet",enabled:!ro&&!!sf,run:()=>fitToSheet(sf)},
+      "-",{label:"Results",run:()=>openWin("res",{render:true})},{label:"Copy the results table",run:copyResults},{label:"Table on the graph…",enabled:!ro&&!!sf,title:"Its parameters and errors, following the fit",run:()=>tableDlg({col:sf&&sf.onCol})},{label:"Put the fit in the worksheet",enabled:!ro&&!!sf,run:()=>fitToSheet(sf)},
       {label:"Fit window",run:()=>{ if(sf) S.fitMode=sf.kind==="composite"?"peaks":"curve"; showTab("fit"); }},
       {label:"Remove fit",enabled:!ro&&!!sf,run:removeFit}); }
   if(c){
@@ -26657,7 +26891,7 @@ function annoWhere(a,dg){ dg=dg||5;
   if(a.t==="arrow") return `to x = ${fmt(a.x2,dg)}`;
   if(a.t==="poly"){ const xs=(a.pts||[]).map(q=>q[0]).filter(Number.isFinite); return xs.length?`${fmt(Math.min(...xs),dg)} – ${fmt(Math.max(...xs),dg)}`:""; } return `x = ${fmt(a.x,dg)}`; }
 const annoBrief=(a,d)=>{ const t=annoLabelText(a,d.xu||"",d.yu||""), w=annoWhere(a);
-  return (a.t==="inset"?"":(t?texPlain(String(t).split("\n")[0]).slice(0,40):"no text")+" · ")+w; };
+  return (a.t==="table"?annoDesc(a).replace(/^a table of /,"")+" · ":a.t==="image"?`${((P().pics||{})[a.pic]||{}).name||""} · `:a.t==="inset"?"":(t?texPlain(String(t).split("\n")[0]).slice(0,40):"no text")+" · ")+w; };
 function renderPlotDetails(o){
   const body=$("#pdBody"); if(!body||!P()||!fmtOpen()) return;
   // A redraw from a save must not take what is being typed.
@@ -26951,6 +27185,13 @@ function renderPlotDetails(o){
 /* One line, range, text or label: its text and style, where it is, how it is
    turned and boxed, and its line. */
 function pdAnnoEditor(a,o){
+  if(PINBOX[a.t]){ const {ro,num,rng,chk,cb,grp,note,wide,auto,pal}=o, b="annos."+a.id, an=a.an||"tr", tb=a.t==="table", tst={}; Object.entries(ANNO_TX).forEach(([k,f])=>{ if(a[f]!=null) tst[k]=a[f]; });
+    const base=auto("labels"), q=((P()||{}).pics||{})[a.pic];
+    return `<div class="pd-aned">`+grp(`${ANNO_KINDS[a.t]}<button type="button" class="pd-rst" data-pdandel="${a.id}"${ro}>Delete</button>`,
+        tb?`<span></span><div><button type="button" class="btn sm" data-pdbox="${a.id}"${ro}>Change what it shows…</button></div>`+wide(txtBarHtml("anno:"+a.id,tst,Object.assign({},base,{color:pal.ink}),{align:false,inheritLabel:"The labels' font"}))+chk("pdBxB",b+".bg",a.bg!==false,"Background")
+          :`<label>File</label><input class="ro" type="text" readonly value="${esc(q?q.name:"")}"><span></span><div><button type="button" class="btn sm" data-pdbox="${a.id}"${ro}>Replace…</button></div>`)
+      +grp("Where",`<label for="pdBxX">${an[1]==="r"?"Right edge":"Left edge"}</label><div class="pair">${num("pdBxX",+(numOr(a.fx,0.98)*100).toFixed(1),b+".fx","98",70,` data-pct`)}<span class="lab">% across</span></div><label for="pdBxY">${an[0]==="b"?"Bottom":"Top"}</label><div class="pair">${num("pdBxY",+(numOr(a.fy,0.04)*100).toFixed(1),b+".fy","4",70,` data-pct`)}<span class="lab">% down</span></div>`
+        +(tb?"":`<label for="pdBxW">Width</label><div class="pair">${num("pdBxW",+(numOr(a.fw,0.3)*100).toFixed(1),b+".fw","30",70,` data-pct`)}<span class="lab">% of the plot</span></div><label for="pdBxO">Opacity</label>${rng("pdBxO",numOr(a.op,1),b+".op",0.05,1,0.05)}`+chk("pdBxU",b+".behind",!!a.behind,"Behind the data"))+note("Or drag it, and its corner, on the graph."))+`</div>`; }
   if(a.t==="inset"){ const {pal,ro,num,rng,cmb,chk,cb,grp,note}=o, b="annos."+a.id, pc=(k,d)=>+(numOr(a[k],d)*100).toFixed(1);
     return `<div class="pd-aned">`+grp(`Inset<button type="button" class="pd-rst" data-pdandel="${a.id}"${ro}>Delete</button>`,
         `<label for="pdInX0">X from</label><div class="pair">${num("pdInX0",fmt(a.x0,7),b+".x0","",110)}<span class="lab">to</span>${num("pdInX1",fmt(a.x1,7),b+".x1","",110)}</div>`
@@ -27327,6 +27568,7 @@ function setupPlotDetails(){
       pdSet("annos."+S.pdAnno,{pin:"plot",fx:fx===0?0.03:fx===1?0.97:0.5,fy:fy===0?0.09:fy===1?0.94:0.5,align:fx===0?"left":fx===1?"right":"center"}); renderPlotDetails(); return; }
     const ba=t.closest("[data-pdbrkadd]"); if(ba){ const k=ba.dataset.pdbrkadd, sg=suggestBreak(k); if(!sg) return; pdSet("ax."+k+".brk",(pdGet("ax."+k+".brk")||[]).map(q=>q.slice()).concat([sg.r])); renderPlotDetails(); return; }
     const bd=t.closest("[data-pdbrkdel]"); if(bd){ const [k,i]=bd.dataset.pdbrkdel.split(":"), nb=(pdGet("ax."+k+".brk")||[]).filter((q,j)=>j!==+i); pdSet("ax."+k+".brk",nb.length?nb:null); renderPlotDetails(); return; }
+    const bx2=t.closest("[data-pdbox]"); if(bx2){ const a=annoById(bx2.dataset.pdbox); pdCommit(); if(a) a.t==="table"?tableDlg({id:a.id}):pictureDlg(a.id); return; }
     const del=t.closest("[data-pdandel]"); if(del){ const wk=pdWk(); if(!wk) return; wk.annos=(wk.annos||[]).filter(a=>a.id!==del.dataset.pdandel); if(S.pdAnno===del.dataset.pdandel) S.pdAnno=null; renderPlot(); renderPlotDetails(); return; }
     const am=t.closest("[data-pdaddmenu]"); if(am){ openMenu(am,ANNO_ADD.map(([k,l,ic])=>({label:l,icon:ic,run:()=>pdAddAnno(k)})),{label:"Add to the graph"}); return; }
   });
@@ -39159,7 +39401,7 @@ function projCheck(p){ p=p||P(); const out=[]; if(!p) return out; const bad=s=>{
   const gs=Array.isArray(p.graphs)?p.graphs:[], gids=new Set(gs.map(g=>g.id)); if(gids.size!==gs.length) bad("two graphs with one id");
   gs.forEach(g=>{ (g.cols||[]).forEach(k=>{ if(!ids.has(k)) bad(`${g.name||g.id} draws a column not there`); });
     if(g.fig) (g.fig.cells||[]).forEach(c=>{ if(!gids.has(c.gid)) bad(`the figure ${g.name||g.id} holds a graph not there`); }); });
-  (Array.isArray(p.annos)?p.annos:[]).forEach(a=>{ if(a&&a.g&&!a.grp&&!gids.has(a.g)) bad("an annotation of a graph not there"); });
+  (Array.isArray(p.annos)?p.annos:[]).forEach(a=>{ if(a&&a.g&&!a.grp&&!gids.has(a.g)) bad("an annotation of a graph not there"); if(a&&a.t==="image"&&!(p.pics&&p.pics[a.pic])) bad("a picture on a graph that the project has not got"); });
   (Array.isArray(p.mats)?p.mats:[]).forEach(b=>{ const ids=new Set(); (b.draw||[]).forEach(o=>{ if(ids.has(o.id)) bad(`two drawings of ${b.name} are ${o.id}`); ids.add(o.id); if(o.on&&!b.sheets.some(s=>s.id===o.on)) bad(`a drawing is on a slice not in ${b.name}`); }); });
   const t=p.tree||{}, fs=Array.isArray(t.folders)?t.folders:[], fids=new Set(fs.map(f=>f&&f.id)), byId=new Map(fs.map(f=>[f&&f.id,f]));
   fs.forEach(f=>{ if(!f) return; if(f.parent&&!fids.has(f.parent)) bad(`the folder ${f.name} is in a folder not there`);
@@ -42323,9 +42565,9 @@ function clone(o){ return o===undefined?undefined:JSON.parse(JSON.stringify(o));
    escaped where they are drawn. One place, where every project passes. */
 const DRAW_TXT=new Set(["title","text","label","lab","name","unit","gname","legendTitle","peakLabTpl","cats","f","expr","tpl"]);
 function drawClean(o,k,txt){ if(typeof o==="string") return !txt&&/[<>"]/.test(o)?o.replace(/[<>"]/g,""):o; if(!o||typeof o!=="object") return o; const arr=Array.isArray(o); (arr?o.map((_,i)=>i):Object.keys(o)).forEach(q=>{ const v=o[q]; if(v&&typeof v==="object"||typeof v==="string"){ const w=drawClean(v,arr?k:q,arr?txt:DRAW_TXT.has(q)); if(w!==v) o[q]=w; } }); return o; }
-function annoClean(a){ if(!a||typeof a!=="object") return false; drawClean(a); if(a.text!=null&&typeof a.text!=="string") a.text=String(a.text); ["pts","fpts"].forEach(k=>{ if(a[k]!=null&&!(Array.isArray(a[k])&&a[k].every(q=>Array.isArray(q)&&q.length>1))) delete a[k]; }); return true; }
+function annoClean(a){ if(!a||typeof a!=="object") return false; drawClean(a); if(a.text!=null&&typeof a.text!=="string") a.text=String(a.text); ["cols","off","st","pk"].forEach(k=>{ if(a[k]!=null&&!(Array.isArray(a[k])&&a[k].every(q=>typeof q==="string"))) delete a[k]; }); ["pts","fpts"].forEach(k=>{ if(a[k]!=null&&!(Array.isArray(a[k])&&a[k].every(q=>Array.isArray(q)&&q.length>1))) delete a[k]; }); return true; }
 function normalize(p){ if(!p) return; const was=p.v||1;
-  p.log=p.log||[]; migrate(p); if(!Array.isArray(p.annos)) p.annos=[]; p.annos=p.annos.every(annoClean)?p.annos:p.annos.filter(annoClean); if(Array.isArray(p.graphs)) p.graphs.forEach(g=>{ if(g&&g.plot) drawClean(g.plot); }); drawClean(p.trends); drawClean(p.formats);
+  p.log=p.log||[]; migrate(p); if(!Array.isArray(p.annos)) p.annos=[]; picClean(p); { const ok=a=>annoClean(a)&&(a.t!=="image"||!!(p.pics&&p.pics[a.pic])); p.annos=p.annos.every(ok)?p.annos:p.annos.filter(ok); } if(Array.isArray(p.graphs)) p.graphs.forEach(g=>{ if(g&&g.plot) drawClean(g.plot); }); drawClean(p.trends); drawClean(p.formats);
   if(!p.found||typeof p.found!=="object") p.found={};
   if(p.sheets!=null){ const seen=new Set(); p.sheets=Array.isArray(p.sheets)?p.sheets.filter(s=>s&&typeof s.id==="string"&&!seen.has(s.id)&&!!seen.add(s.id)).map(s=>Object.assign({id:s.id,name:String(s.name||"Sheet").slice(0,40)},typeof s.ana==="string"?{ana:s.ana}:{},typeof s.book==="string"?{book:s.book}:{},ofClean(s.of))):null; if(p.sheets&&!p.sheets.length) p.sheets=null; }
   // The workbooks: ids once, names once (a name twice given a number), and only those holding a sheet.
@@ -42613,7 +42855,7 @@ async function hostPic(){ const p=P(); if(!p) return ""; try{ const f=frontDoc()
     const pv=g?xPicture({kind:"graph",gid:g.id}):b?xPicture({kind:"mat",bid:b.id}):null; if(!pv) return ""; const W=480, H=312, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const c=cv.getContext("2d"); c.fillStyle=readPalette().panel||"#fff"; c.fillRect(0,0,W,H);
     const fit=(w,h)=>{ const k=Math.min(W/w,H/h); return [(W-w*k)/2,(H-h*k)/2,w*k,h*k]; };
     if(pv.el){ c.imageSmoothingEnabled=false; c.drawImage(pv.el,...fit(pv.el.width,pv.el.height)); }
-    else { let s=String(pv.html||""); if(!s.startsWith("<svg")) return ""; if(!/^<svg[^>]*xmlns=/.test(s)) s=s.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"'); s=await embedFonts(s).catch(()=>s); const im=new Image(); const ok=await new Promise(r=>{ im.onload=()=>r(true); im.onerror=()=>r(false); setTimeout(()=>r(false),1500); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s); }); if(!ok) return ""; c.drawImage(im,...fit(im.width||320,im.height||208)); }
+    else { let s=picInline(String(pv.html||"")); if(!s.startsWith("<svg")) return ""; if(!/^<svg[^>]*xmlns=/.test(s)) s=s.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"'); s=await embedFonts(s).catch(()=>s); const im=new Image(); const ok=await new Promise(r=>{ im.onload=()=>r(true); im.onerror=()=>r(false); setTimeout(()=>r(false),1500); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s); }); if(!ok) return ""; c.drawImage(im,...fit(im.width||320,im.height||208)); }
     return cv.toDataURL("image/webp",.82); }catch(e){ return ""; } }
 function hostPics(){ try{ const o=JSON.parse(localStorage.getItem("kurve.pics")||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
 function hostPicKeep(pid,pic){ const o=hostPics(), has=new Set(S.projects.map(q=>q.id)); if(pic) o[pid]=pic; else delete o[pid]; Object.keys(o).forEach(k=>{ if(k!==pid&&!has.has(k)) delete o[k]; }); try{ localStorage.setItem("kurve.pics",JSON.stringify(o)); }catch(e){} }
@@ -43477,7 +43719,7 @@ function loopOf(gid){
     const look=JSON.parse(JSON.stringify(pl)); ["title","gname","hidden","shut","gen","cols"].forEach(k=>{ delete look[k]; }); if(look.ax) ["x","y"].forEach(k=>{ if(look.ax[k]) ["title","min","max","fitx"].forEach(q=>{ delete look.ax[k][q]; }); }); Object.values(look.series||{}).forEach(s=>{ delete s.label; });
     // The colours (and dashes) as they are drawn here, in every group's figure: they went by the column's place in this project's table.
     { const cfg=withGraph(gid,()=>plotCfg()); keep.forEach((n,i)=>{ const o=(look.series||{})[n.id]||{}, d=serStyle(n.id,!i,null,true,cfg), w={}; if(!o.color) w.color=d.color; if(!o.dash&&d.dash&&d.dash!=="solid") w.dash=d.dash; (look.series=look.series||{})[n.id]=Object.assign({},o,w); }); }
-    const an=(p.annos||[]).filter(a=>annoInGraph(a,gid)&&!a.grp&&!(a.ser&&!seen.has(a.ser))), texts=[]; const L2=sw(look); if(an.length) L2.annos=an.map(a=>{ const o=JSON.parse(JSON.stringify(a)); delete o.g; delete o.id; if(typeof o.text==="string"&&o.text){ o.text="#"+texts.length; texts.push(lab(a.text)); } return sw(o); }); if((p.annos||[]).some(a=>annoInGraph(a,gid)&&a.grp)) say("the peaks marked"); if(texts.length) fig.texts=texts; fig.look=L2;
+    const an=(p.annos||[]).filter(a=>annoInGraph(a,gid)&&!a.grp&&!PINBOX[a.t]&&!(a.ser&&!seen.has(a.ser))), texts=[]; (p.annos||[]).filter(a=>annoInGraph(a,gid)&&PINBOX[a.t]).forEach(a=>say(a.t==="table"?"the table on the graph":"the picture on the graph")); const L2=sw(look); if(an.length) L2.annos=an.map(a=>{ const o=JSON.parse(JSON.stringify(a)); delete o.g; delete o.id; if(typeof o.text==="string"&&o.text){ o.text="#"+texts.length; texts.push(lab(a.text)); } return sw(o); }); if((p.annos||[]).some(a=>annoInGraph(a,gid)&&a.grp)) say("the peaks marked"); if(texts.length) fig.texts=texts; fig.look=L2;
     if(cs.some(c=>handFit(c)||batchFitOf(c.id))) say("the fit"); if(cs.some(c=>bandsFor(c).length)&&p.integ) say("the bands integrated");
     const E=expLoad(), exp={format:E.fmt==="tiff"?"tiff":E.fmt||"png",width:+E.w||85,height:+E.h||60,unit:E.unit||"mm",dpi:+E.dpi||300,text:E.pt==="graph"?"graph":+E.pt||8,background:E.bg==="none"?"none":"white",lines:E.lines==="fixed"?"fixed":"scale",named:[{field:"file"}]};
     return {loop:{kind:"kurve-loop",version:LP_V,name:"",files:files2,fields:{},columns,figure:fig,make,export:exp},lost,group,file,meta:fl[0].meta,dec:fl[0].dec,names:fl.map(f=>f.name),fids:fl.map(f=>f.fid)};
@@ -43539,7 +43781,7 @@ function loopLibSave(L){ try{ localStorage.setItem("kurve.loops",JSON.stringify(
 function loopKeep(json,id,more){ const L=loopLib(), old=L.find(q=>id?q.id===id:q.name===json.name), q=Object.assign({id:old?old.id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:json.name,at:Date.now(),json},old&&old.pic?{pic:old.pic}:{},old&&old.eg?{eg:old.eg}:{},more||{}); return loopLibSave(L.filter(z=>z!==old&&z.id!==q.id).concat([q]))?q.id:null; }
 function openLoop(id){ const u=location.href.split("#")[0]+"#loop="+encodeURIComponent(id), w=window.open(u,"_blank"); if(!w) toast("The browser would not open another page.",{action:"Open it here",run:()=>{ location.href=u; location.reload(); }}); }
 // A figure on the page as a small picture to keep.
-async function lpPic(el){ try{ const c=el.cloneNode(true), vb=(el.getAttribute("viewBox")||"").split(/[ ,]+/).map(Number), W=480, H=Math.round(W*(vb[3]>0&&vb[2]>0?vb[3]/vb[2]:.68)); c.setAttribute("width",W); c.setAttribute("height",H); c.setAttribute("xmlns","http://www.w3.org/2000/svg"); let s=new XMLSerializer().serializeToString(c); s=await Promise.race([embedFonts(s).catch(()=>s),new Promise(r=>setTimeout(()=>r(s),600))]);
+async function lpPic(el){ try{ const c=el.cloneNode(true), vb=(el.getAttribute("viewBox")||"").split(/[ ,]+/).map(Number), W=480, H=Math.round(W*(vb[3]>0&&vb[2]>0?vb[3]/vb[2]:.68)); c.setAttribute("width",W); c.setAttribute("height",H); c.setAttribute("xmlns","http://www.w3.org/2000/svg"); let s=picInline(new XMLSerializer().serializeToString(c)); s=await Promise.race([embedFonts(s).catch(()=>s),new Promise(r=>setTimeout(()=>r(s),600))]);
     const im=new Image(), ok=await new Promise(r=>{ im.onload=()=>r(true); im.onerror=()=>r(false); setTimeout(()=>r(false),1200); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s); }); if(!ok) return ""; const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.drawImage(im,0,0,W,H); return cv.toDataURL("image/webp",.82); }catch(e){ return ""; } }
 const isLoopFile=f=>!!f&&/\.(kurveloop|kurverun)$/i.test(f.name||"");
 async function openLoopFile(f){ if(f.size>2e6){ toast(`${f.name} is larger than a loop can be.`); return; } const t=await f.text(); let o=t; try{ const j=JSON.parse(t); if(j&&j.kind==="kurve-run"){ loopRunFile(j,f.name); return; } }catch(e){}
@@ -46353,6 +46595,8 @@ const CMDK_SAY={
   "Shaded range":["shade","highlight a region","band"],
   "Vertical line":["reference line","marker line"],
   "Inset":["inset graph","zoomed inset","magnify","zoom graph","insert graph","graph in a graph","add inset graph"],
+  "Figure › Table":["fit table","parameter table","table on graph","insert table","add table","new table on graph","fit results on graph","results table on graph","table of parameters","text table","equation on the graph","fit parameters on the graph"],
+  "Figure › Picture":["insert image","insert picture","add image","insert image from file","insert graphic","add logo","logo","photo","add picture","image on graph"],
   "Remove annotations":["delete labels"],
   "Export figure":["save image","save figure","export image","export graph","publication","dpi","tiff","high resolution","journal"],
   "Graph (.png)":["export png","png","save image","picture","bitmap"],
@@ -47747,7 +47991,7 @@ ${DL([["Layout","<em>Overlay</em>; <em>Offset</em> (a waterfall, each trace labe
 <h2>Every graph alike</h2>
 <p>With several graphs, <em>Use on every graph</em> gives all of them this graph's frame, axes, text, legend and colours; their data, ranges, titles and labels stay their own. ${DA("graphs","Several graphs")}</p>
 <h2>Labels and lines</h2>
-<p>The last page lists every annotation on the graph; choose one to edit all of it, or <em>Add</em> a line, a range, a text, an arrow, a box, an ellipse or an inset. ${DA("annos","Labels, text, lines, arrows and insets")}</p>`},
+<p>The last page lists every annotation on the graph; choose one to edit all of it, or <em>Add</em> a line, a range, a text, an arrow, a box, an ellipse, an inset, a table or a picture. ${DA("annos","Labels, text, lines, arrows, tables and pictures")}</p>`},
 {id:"fonts", g:"Graph", t:"Fonts", kw:"font fonts typeface family size points bold italic underline colour web google installed computer embed export serif sans mono superscript subscript greek symbol unicode alpha degree angstrom",
  lead:"Each kind of text on a graph can have its own font, size, weight, slant and colour, and a figure takes its fonts with it.",
  body:`<h2>Choosing a font</h2>
@@ -47780,7 +48024,7 @@ ${DL([["Greek","<code>\\alpha</code> … <code>\\omega</code>, <code>\\Gamma</co
 <p>SVG and PNG draw it as on screen. PDF draws it in the graph's own font where it can be fetched and embedded, else (and EPS always) in the standard fonts (Helvetica, Times or Courier, with Symbol for Greek and signs); the bars of fractions, roots and accents as lines. ${DA("export","Exporting")}</p>
 <h2>What it does not do</h2>
 <p>Matrices and arrays, aligned equations, <code>\\newcommand</code>, colours and sizes inside a text (<code>\\color</code>, <code>\\large</code>): the text's colour and size are set as a whole, in its menu or the Format pane. Kurve reads a small language and draws it; nothing in it is ever run. A label or a text runs over several lines with ${K("Shift","Enter")}.</p>`},
-{id:"annos", g:"Graph", t:"Labels, text, lines, arrows, shapes and insets", kw:"annotation polygon polyline curved bend label text line vertical horizontal range shade arrow inset zoom magnify peak label move drag type edit delete x snap guide align box rectangle ellipse circle square shape fill outline region highlight",
+{id:"annos", g:"Graph", t:"Labels, text, lines, arrows, shapes, tables and pictures", kw:"table parameters fit results on graph picture image logo photo png jpeg svg annotation polygon polyline curved bend label text line vertical horizontal range shade arrow inset zoom magnify peak label move drag type edit delete x snap guide align box rectangle ellipse circle square shape fill outline region highlight",
  lead:"Annotations belong to the figure: peak labels, free text, vertical and horizontal lines, and shaded X ranges.",
  body:`<h2>Adding</h2>
 ${DL([["Peak label","The <em>Label</em> tool: click a peak and type. Or right-click near a peak."],["Text","The Label tool on an empty spot, or right-click › Text here."],["Lines","Right-click › Vertical or Horizontal line, at the spot clicked; or "+MP("Figure › Annotate › Vertical line…")+": a dialog asks which way, where (in the axis's units), what its text says (its position, your own words, or nothing) and how it looks."],["Anything, from the Format pane","<em>Add</em> on its <em>Graph › Labels</em>."],["Shaded range",MP("Figure › Annotate › Shaded range")+", then drag across the graph."],["A whole set",DA("peaks","The Peaks window")+" marks and labels every peak it finds."]])}
@@ -47800,6 +48044,12 @@ ${DL([["Style","Its own font, size in points, bold, italic, underline, colour an
 <p>The <em>Shape</em> tool's <em>Polygon</em>: click each corner in turn; click the first corner again, double-click, or press ${K("Enter")} to finish (three corners at least). ${K("Backspace")} takes the last corner off and ${K("Esc")} stops. Select it and drag a corner to move that corner, or the polygon to move it all. It has the outline, fill, text in its middle and <em>behind the data</em> of a box, can be pinned to the plot, and <em>Closed</em> in its menu opens it into a line through its points (and closes it again). The Format pane's <em>Graph › Labels</em> adds one with its <em>Add</em> menu.</p>
 <h2 id="insets">Insets</h2>
 <p>Zoom into a region, then <em>Make this zoom an inset</em> from the graph's right-click menu (or ${MP("Figure › Annotate › Inset")}): the graph returns to all the data with the region drawn small inside it, in the emptiest corner that does not cover the region, outlined on the graph with lines to the inset. Drag the inset to move it and its corner to resize it; its page sets the X and Y range (empty Y fits the data there), its place and size, the outline and lines, axis titles and the size of its text.</p>
+<h2 id="tables">Tables</h2>
+<p>${MP("Figure › Annotate › Table…")} (or a right-click on the fit's line, <em>Table on the graph…</em>) puts the results of a fit on the graph: the parameters ticked, each with its unit and standard error, derived values, the formula, and the statistics you want, R² to begin with; of a peak fit, a line for each peak. The numbers are Results' own, to the same digits, and they <strong>follow the fit</strong>: fit again, and the table has the new ones. While a fit is out of date the table says so, in an exported figure too.</p>
+<p><em>Cells</em> shows a part of a sheet instead, written <code>A1:C8</code> (up to ${TBL_COLS} columns and ${TBL_ROWS} rows; cells selected in the worksheet are taken at once), with the columns' names and units. It follows the cells. Its digits are the columns' ${DA("sheet#nf","number format")}.</p>
+<p>A new table goes where it covers the fewest points. Drag it; drag its corner for larger or smaller text; double-click it to change what it shows, its title, its lines. Every export holds it as text.</p>
+<h2 id="pictures">Pictures</h2>
+<p>${MP("Figure › Annotate › Picture…")} puts a PNG, JPEG or SVG (a WebP, GIF or BMP too) on the graph: a sketch of the set-up, a photo of the sample, a logo. Drag it, and its corner for its size; its right-click has <em>Replace…</em>, <em>Behind the data</em> and <em>Opacity</em>. The picture is kept in the project, so the file is no longer needed, and goes into every export. A photo larger than ${PIC_SIDE} points a side is brought down to that; what is then still more than 5 MB is not taken.</p>
 <h2>Lining things up</h2>
 <p>Dragged text lines up with the centre of the plot and with other text: a dashed guide shows when it does. Hold ${K("Alt")} to drag freely.</p>
 <h2>Marks</h2>
@@ -50808,7 +51058,7 @@ function withGraph(id,fn){
   } finally { p.activeY=act; keys.forEach(k=>{ S[k]=keep[k]; }); }
 }
 function snapSig(id,W,H){ const p=P(), cols=graphCols(id), lead=leadOf(id), lc=colById(lead), mg=matGraph(id);
-  return [W,H,lead,mg?`${objId(mg.z)}:${JSON.stringify([mg.nx,mg.ny,mg.x,mg.y,mg.name,mg.xname,mg.xunit,mg.yname,mg.yunit,mg.zname,mg.zunit])}`:"",JSON.stringify(plotOf(id)),JSON.stringify((p.annos||[]).filter(a=>annoInGraph(a,id))),
+  return [W,H,lead,mg?`${objId(mg.z)}:${JSON.stringify([mg.nx,mg.ny,mg.x,mg.y,mg.name,mg.xname,mg.xunit,mg.yname,mg.yunit,mg.zname,mg.zunit])}`:"",JSON.stringify(plotOf(id)),JSON.stringify((p.annos||[]).filter(a=>annoInGraph(a,id))),(p.annos||[]).filter(a=>a.t==="table"&&annoInGraph(a,id)).map(a=>JSON.stringify(tblModel(a))).join(),
     cols.concat(lc&&!cols.includes(lc)?[lc]:[]).map(c=>`${c.id}:${c.name}:${(c.mask||[]).length}:${pipeSig(c)}:${allCols().filter(o=>o.role==="e"&&o.of===c.id).map(o=>errKind(o)+arrKey(o.data)).join(",")}`).join("|"),
     JSON.stringify(viewFor(id)),p.fit?`${p.fit.at}:${p.fit.onCol}`:"",Object.values(p.fitKeep||{}).map(f=>`${f.at}:${f.onCol}`).join(),JSON.stringify(p.integ||null),
     S.pending&&cols.some(c=>c.id===S.pending.col)?JSON.stringify(S.pending.step):"",S.comments.length].join("\n"); }
@@ -52234,7 +52484,7 @@ function figureMenu(){
     page("Layout…","layout",{enabled:g, title:"The curves' layout and colour scheme, margins and background"}),
     "-",
     {label:"Styles", enabled:g, title:"A saved look given to the graph: Kurve's, the project's or this browser's", sub:()=>formatMenuItems(f=>useFormat(f,false),()=>GP()).concat(multiGraph()?["-",{label:"Apply to all graphs",sub:()=>allFormats().map(f=>({label:f.name,enabled:edit,run:()=>useFormat(f,true)}))}]:[])},
-    {label:"Annotate", enabled:g, title:"Lines, text, arrows, shapes and insets", sub:()=>[
+    {label:"Annotate", enabled:g, title:"Lines, text, arrows, shapes, insets, tables and pictures", sub:()=>[
       {label:"Text", title:"The Label tool: click a peak to label it, or an empty spot to write text", run:()=>setMode("label"), enabled:edit&&has},
       {label:"Arrow", title:"Drag it on the graph", run:()=>setMode("arrow"), enabled:edit&&has},
       {label:"Box", title:"Drag it on the graph", run:()=>pickShape("rect"), enabled:edit&&has},
@@ -52243,6 +52493,8 @@ function figureMenu(){
       {label:"Vertical line…", run:()=>addLineDlg("v"), enabled:edit&&has},
       {label:"Horizontal line…", run:()=>addLineDlg("h"), enabled:edit&&has},
       {label:"Inset", title:S.view?"The region in view, drawn small inside the graph":"Zoom to the region first", run:makeInset, enabled:edit&&has&&!!S.view},
+      {label:"Table…", title:"A fit's parameters with their errors, or cells of a sheet, on the graph: it follows them", run:()=>tableDlg(), enabled:edit&&!!GID()},
+      {label:"Picture…", title:"A PNG, JPEG or SVG on the graph: a scale, a sample's photo, a logo", run:()=>pictureDlg(), enabled:edit&&!!GID()},
       S.room?{label:"Comment", title:"Click the graph where it belongs", run:()=>setMode("pin"), enabled:has}:null,
       "-",
       {label:"All annotations…", title:"Every label, line, arrow and shape of the graph, each with its own settings", run:()=>openPlotDetails(act&&act.id,"labels")},
@@ -52470,7 +52722,7 @@ function tabKeys(sel,attr,fn){
    (files, folders, pictures, lists of lines) and projects. Each starts where the last of its kind was taken from (that file's
    or folder's handle kept in this browser, the database kurve-pick, read at the start so the dialog opens at once after the
    click) and has an id, so the browser keeps the folder too. Elsewhere, under automation and in claude.ai, the box as before. */
-const PICK_ID={data:"kurve-data",proj:"kurve-projects",png:"kurve-pictures"};
+const PICK_ID={data:"kurve-data",proj:"kurve-projects",png:"kurve-pictures",pic:"kurve-images"};
 const PICKH={}; // the handles kept: {data, proj}
 let PICKDB=null;
 function pickDb(){ if(PICKDB) return PICKDB;
