@@ -206,6 +206,18 @@ columns, so a loop's two branches stay two and loops of different runs can be av
 shapely's for random simple polygons; an ellipse of 2000 points gives πab to 1e-6; a square loop gives 4·Hc·Ms exactly; the sign turns with
 the direction; a figure eight's lobes; three cycles found in a swept file; a loop starting on its descending branch; along the curve against
 SciPy's `splprep`/`splev` and straight lines by length.
+**Worked out (2.1.2027).** What is hard is not the sum but where a cycle begins. X turns where it has come back by more than a fiftieth of its range, so
+jitter makes no turns. Three ways to cut are tried: from a highest X to the next, from a lowest X to the next, and from the X it started at to where it
+passes it again the same way. A magnetisation curve measured from zero runs its first branch once, outside the loop: cut at the starting X it
+would not close. So of the cuts whose ends meet (within a twentieth of the range in X and Y) the one that leaves the fewest points out is taken, and with none
+that closes the one that closes best, its gap said. What is left over is said too. A curve that crosses itself is taken apart at its crossings, each lobe with its own sign;
+lobes under a hundredth of the largest are noise where two branches lie on each other, counted in the sum and not in their number. Beside the area each
+cycle gives where it passes Y = 0 and X = 0 going each way, which for a hysteresis loop are the coercive fields and the remanences.
+**Done 2.1.2027.** As worked out, and *Each cycle on its own* along the curve, so that cycles can be averaged row by row. Areas to 5 parts in 10¹⁶ of exact
+fractions, lobes as shapely's faces with their winding numbers, points along as SciPy's splprep (`tools/ref/loop_fixtures.py`); 400 random sweeps of one to
+five cycles, half with jitter, every cycle found (`tools/cover-test.mjs`); `tools/flows/hysteresis.mjs` the story. *Definite integral…* and *Interpolate…* say so
+when an X goes out and back, as both put the points in the order of X. Left: a cycle is found from X alone, so a curve of several turns in X that is one closed
+shape is one only when its ends meet (*The whole curve as one* says it by hand).
 
 **C.4 Picking points by drawing round them.** <a id="c4"></a> A *Lasso* tool on the graph's row beside Mask: drawn freehand or clicked
 corner by corner round points; those inside (of the curve in front, or of every curve with Ctrl) are selected (Shift adds, Alt takes

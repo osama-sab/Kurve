@@ -54,4 +54,31 @@ section("C.2 a formula's curve, and made-up data", () => {
   { const r = C({ mode: "polar", src: "1 + cos(theta) + )", a: 0, b: 1 }), q = C({ mode: "y", src: "1 + cos(xxxxx) + )", a: 0, b: 1 }); ok("a mistake after θ is shown where it is", r.fail && r.col === q.col, [r.col, q.col]); }
 });
 
+section("C.3 loops: enclosed area, and points along a curve", () => {
+  const E = get("enclosed"), A = get("alongCurve"), K = get("anaRunKind"), T = get("xTurns"), R = get("mulberry32")(11), near = (a, b, e) => Math.abs(a - b) <= e;
+  const t = k => Array.from({ length: k }, (_, i) => 2 * Math.PI * i / k);
+  // a polygon of n points on an ellipse encloses n/2·a·b·sin(2π/n) exactly
+  const el = (n, x0, y0) => [t(n).map(u => x0 + 3 * Math.cos(u)), t(n).map(u => y0 + 2 * Math.sin(u))], want = 250 * 6 * Math.sin(2 * Math.PI / 500);
+  { const r = E(...el(500, 0, 0)).rows[0], q = E(...el(500, 1e6, -3e5)).rows[0], [x, y] = el(500, 0, 0), b = E(x.reverse(), y.reverse()).rows[0]; ok("an ellipse: the polygon's own area; moved a million away the same to 1e-10; the other way round its negative", near(r.area / want, 1, 1e-14) && near(q.area / want, 1, 1e-10) && near(b.area / want, -1, 1e-14), [r.area / want - 1, q.area / want - 1]);
+    ok("where it passes Y = 0 and X = 0, each way", near(r.xy0[0], 3, 1e-3) && near(r.xy0[1], -3, 1e-3) && near(r.yx0[0], -2, 1e-3) && near(r.yx0[1], 2, 1e-3), [r.xy0, r.yx0]); }
+  // random loops: k cycles, started anywhere, either way, with jitter in X and noise in Y
+  const sweep = (pts, n, jit, noise) => { const X = [], Y = [], g = () => R() - 0.5; for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], m = Math.max(3, Math.round(n * Math.abs(b - a))); for (let i = k ? 1 : 0; i <= m; i++) { const h = a + (b - a) * i / m, s = Math.sign(b - a); X.push(h + jit * g()); Y.push(Math.tanh((h - s * 0.25) * 9) + noise * g()); } } return [X, Y]; };
+  let bad = 0, worst = 0, who = ""; for (let q = 0; q < 400; q++) { const k = 1 + Math.floor(R() * 5), up = R() < 0.5 ? 1 : -1, st = R() < 0.4 ? up * -1 : R() * 0.8 - 0.4, atEnd = Math.abs(st) === 1, pts = [st]; for (let j = 0; j < k; j++) pts.push(up, -up); if (!atEnd) pts.push(st); const jit = R() < 0.5 ? 0 : 0.012, [X, Y] = sweep(pts, 60 + R() * 200, jit, jit ? 0.02 : 0), n = atEnd ? k - 1 + 1 : k;
+    const r = E(X, Y); const got = r.fail ? 0 : r.rows.length, lose = r.fail ? 1 : (r.before + r.after) / X.length; r.rows && r.rows.forEach(c => { worst = Math.max(worst, Math.abs(c.area - 1) ); }); if (got !== (atEnd ? k - 0.5 | 0 || 1 : n) && got !== n && got !== n - 1 || lose > 1 / k + 0.01) { bad++; who = who || JSON.stringify({ pts, got, n, lose, how: r.how }); } }
+  ok(`400 random sweeps of 1 to 5 cycles, half with jitter: every cycle found, each area its 1 to ${worst.toFixed(3)}`, !bad && worst < 0.04, [bad, who]);
+  ok("jitter makes no turns", T(Array.from({ length: 2000 }, (_, i) => i / 2000 + 0.01 * (R() - 0.5))).length === 0); ok("turns where it turns", T(sweep([0, 1, -1, 1], 50, 0, 0)[0]).map(q => q.d).join() === "1,-1");
+  // lobes
+  { const X = t(3000).map(Math.cos), Y = t(3000).map(u => Math.sin(3 * u)), r = E(X, Y).rows[0]; ok("a curve of three lobes: their areas add up to the whole, each with its sign", r.lobes === 3 && near(r.pos + r.neg, r.area, 1e-12), r); }
+  { const n = 60000, t0 = performance.now(), [X, Y] = sweep([0, 1, -1, 1, -1, 1, -1, 0], n / 12, 0.0005, 0.01), r = E(X, Y); const ms = performance.now() - t0; ok(`${X.length} noisy points in ${ms.toFixed(0)} ms`, !r.fail && r.rows.length === 3 && ms < 6000, [r.fail, r.rows && r.rows.length]); }
+  // the kind
+  const Q = (x, y, e) => ({ id: "q", name: "M", unit: "emu", xn: "Field", xu: "Oe", pts: { x, y, e: e || x.map(() => null), rows: x.map((_, i) => i) } });
+  { const [X, Y] = sweep([0, 1, -1, 1], 100, 0, 0), y = Y.map((v, i) => i < 100 ? Math.tanh(3 * X[i]) : v), r = K("encl", [Q(X, y)], {}), c = k => r.tables[0].cols.find(q => q.k === k); ok("magnetised from zero: the first branch left out and said, the area in emu·Oe", r.tables[0].cols[0].vals.length === 1 && /first 100 points belong to no whole cycle/.test(r.notes.join()) && c("area").unit === "emu·Oe" && near(c("area").vals[0], 1, 0.01) && !c("err"), r.notes); ok("the coercive fields", near(c("xu0").vals[0], 0.25, 1e-3) && near(c("xd0").vals[0], -0.25, 1e-3)); }
+  ok("a curve that runs one way is refused in words", /runs one way/.test(K("encl", [Q([1, 2, 3, 4], [1, 4, 9, 16])], {}).fail)); ok("two points too", /three points/.test(K("encl", [Q([1, 2], [1, 4])], {}).fail));
+  ok("Definite integral says so of a loop", /goes out and back/.test(K("integ", [Q(...sweep([1, -1, 1], 20, 0, 0))], {}).notes.join()));
+  // along
+  { const x = t(9).concat([2 * Math.PI]).map(Math.cos), y = t(9).concat([2 * Math.PI]).map(Math.sin), r = K("interp", [Q(x, y)], { grid: "along", method: "notaknot", n: 200 }), X = r.tables[0].cols[0].vals, Y = r.tables[0].cols[1].vals; ok("ten points of a circle read along it by a spline: within 1 % of the circle all round, which no function of X is", X.length === 200 && X.every((v, i) => near(Math.hypot(v, Y[i]), 1, 0.01)) && near(X[199], x[9], 1e-12)); }
+  { const [X, Y] = sweep([0, 1, -1, 1, -1, 1], 100, 0, 0), r = K("interp", [Q(X, Y)], { grid: "along", method: "linear", n: 50, each: true }), c = r.tables[0].cols; ok("each cycle on its own: two cycles in columns of their own, alike row by row", c.length === 6 && c[3].name === "Field, cycle 2" && c[0].vals.every((v, i) => near(v, c[3].vals[i], 1e-9)) && c[1].vals.every((v, i) => near(v, c[4].vals[i], 1e-9)), c.map(q => q.name)); }
+  { const r = A([0, 3, 3], [0, 0, 1], 9, { method: "linear" }); ok("straight lines by length: evenly spaced, X and Y each over its range", r.x.map(v => +v.toFixed(9)).join() === "0,0.75,1.5,2.25,3,3,3,3,3", r.x); } ok("points all in one place are refused", /one place/.test(A([1, 1], [2, 2], 5, {}).fail));
+});
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -144,6 +144,21 @@
  "localThreshold.mask": {
   "tol": 0
  },
+ "enclosed.cycles": {
+  "tol": 0
+ },
+ "enclosed.area": {
+  "tol": 1e-15
+ },
+ "enclosed.lobes": {
+  "tol": 1e-14
+ },
+ "enclosed.error": {
+  "tol": 1e-14
+ },
+ "alongCurve": {
+  "tol": 1e-13
+ },
  "colocFit.cells": {
   "tol": 0
  },

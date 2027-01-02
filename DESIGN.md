@@ -387,6 +387,9 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **A loop is cut where it closes** (2 January 2027). *Enclosed area…* asks for no cycles: it finds them from X, leaves out what belongs to none (a first
+  branch magnetised from zero) and says so, since a wrong cut gives a wrong number with no sign of it. Beside the area stands where the loop passes zero, what one
+  looks for next. The whole curve as one is the one other choice.
 - **A formula is a curve** (2 January 2027). *Plot › Formula curve…* is one dialog for y of x, a model, x and y of t, r of θ and z of x and y,
   not a menu item each. Its right half is the graph itself with the curve on it, drawn as one types: a theory is judged against the data, so the
   data have to be there while it is turned. Each name in the formula becomes a field with a slider from 0 to twice its value, which is the
