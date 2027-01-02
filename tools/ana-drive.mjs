@@ -629,7 +629,7 @@ await page(async p => {
   const ids = await p.evaluate(() => sheetCols(curSheet()).map(c => c.id));
   // every analysis's dialog: no id twice
   const dup = await p.evaluate(async () => { const bad = []; for (const k of Object.keys(ANA_KINDS)) { anaDlg(k, { cols: sheetCols(curSheet()).slice(1, 4).map(c => c.id) }); await new Promise(r => setTimeout(r, 60));
-      const ids = [...document.querySelectorAll("#formBody [id]")].map(e => e.id), d = ids.filter((x, i) => ids.indexOf(x) !== i); if (d.length) bad.push(k + ": " + d.join(", ")); const c = document.querySelector("#formCancel"); if (c) c.click(); await new Promise(r => setTimeout(r, 40)); } return bad; });
+      const ids = [...document.querySelectorAll(S.dig ? "#digModal [id]" : "#formBody [id]")].map(e => e.id), d = ids.filter((x, i) => ids.indexOf(x) !== i); if (d.length) bad.push(k + ": " + d.join(", ")); const c = document.querySelector(S.dig ? "#digX" : "#formCancel"); if (c) c.click(); /* Curve from picture has a window of its own */ await new Promise(r => setTimeout(r, 40)); } return bad; });
   check("every analysis's dialog: no id twice (a form's own and the dialog's)", dup.length === 0, JSON.stringify(dup));
   const last = () => p.evaluate(() => { const as = anaList().filter(x => x.kind === "rm"), a = as[as.length - 1];
     return { id: a.id, secs: a.res.report && a.res.report.sections.map(s => ({ t: s.title, h: s.tables[0].head, r: s.tables[0].rows })), notes: a.res.notes, err: a.res.err }; });
