@@ -308,6 +308,13 @@ if (fixtures.mat) {
     note(c.fn, e, c.name);
   }
 }
+/* ---- the 3D filters and the stack statistics (FIJI_SPEC F.12): every cell of every filter as ImageJ's code written again gives it, in single precision. */
+if (fixtures["ij-stack3d"]) { const F3 = get("ijFilter3D"), SS = get("ijStackStats"), X = fixtures["ij-stack3d"];
+  const slices = (c) => Array.from({ length: c.D }, (_, k) => Float32Array.from(c.z.slice(k * c.W * c.H, (k + 1) * c.W * c.H), (v) => (v === null ? NaN : v)));
+  X.cases.forEach((c, i) => c.ops.forEach((o) => { const r = F3(slices(c), c.W, c.H, { op: o.op, rx: o.r[0], ry: o.r[1], rz: o.r[2] }); let e = r.fail ? Infinity : 0; if (!r.fail) r.out.forEach((v, k) => v.forEach((q, j) => { const w = o.out[k * c.W * c.H + j]; if (!(w === null ? Number.isNaN(q) : q === w)) e = Math.max(e, 1); })); note(`ijFilter3D.${o.op}`, e, `stack ${i + 1}, ${o.r.join(" ")}`); }));
+  X.stats.forEach((c, i) => { const ax = (n) => Array.from({ length: n }, (_, k) => k + 0.5), S = slices(c).map((v) => { const z = new Array(c.W * c.H); for (let y = 0; y < c.H; y++) for (let x = 0; x < c.W; x++) { const q = v[y * c.W + x]; z[(c.H - 1 - y) * c.W + x] = Number.isNaN(q) ? null : q; } return { nx: c.W, ny: c.H, xs: ax(c.W), ys: ax(c.H), z }; }), r = SS(S, { kind: "all" }, {}), w = c.want;
+    for (const k of ["mean", "sd", "min", "max", "mode", "median", "sum"]) note("ijStackStats.values", relErr(r[k], w[k]), `stack ${i + 1} ${k}`); note("ijStackStats.counts", r.n === w.n && r.miss === w.miss && r.hist.counts.join() === w.counts.join() ? 0 : 1, `stack ${i + 1}`); });
+}
 /* ---- images opened (FIJI_SPEC F.11): TIFFs and PNGs written by tifffile and Pillow in every way Kurve reads, each value, and what the file says of
    its slices, channels, pixel size, spacing, range and names; those it refuses, by name; the stacks matTiffStack writes, which both of them read. */
 if (fixtures.tiff) { const { createHash } = await import("node:crypto"), U = (f) => new Uint8Array(readFileSync(join(here, "ref", "tiff", f))), T = get("tiffOpen"), G = get("pngOpen"), I = get("imgSeries"), near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.abs(b);

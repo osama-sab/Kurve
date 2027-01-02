@@ -69,7 +69,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
     check(`${k[0].toUpperCase() + k.slice(1)}: ${want[k].join(", ")}`, got.join("|") === want[k].join("|"), got.join("|"));
   }
   await openPath(p, bid, "process", ["Filters"]); const flt = (await labelsNow(p)).map(x => x.l); await shut(p);
-  check("Process › Filters in Fiji's order: Convolve, Gaussian blur, Median, Mean, Minimum, Maximum, Unsharp mask, Variance, Top hat", flt.join("|") === "Convolve…|Gaussian blur…|Median…|Mean…|Minimum…|Maximum…|Unsharp mask…|Variance…|Top hat…", flt.join("|"));
+  check("Process › Filters in Fiji's order: Convolve, Gaussian blur, Median, Mean, Minimum, Maximum, Unsharp mask, Variance, Top hat, then the 3D ones", flt.join("|") === "Convolve…|Gaussian blur…|Median…|Mean…|Minimum…|Maximum…|Unsharp mask…|Variance…|Top hat…|Gaussian blur 3D…|Median 3D…|Mean 3D…|Minimum 3D…|Maximum 3D…|Variance 3D…", flt.join("|"));
   await openPath(p, bid, "image", ["Adjust"]); const adj = (await labelsNow(p)).map(x => x.l); await shut(p);
   check("Image › Adjust: Brightness/Contrast…, Threshold…, Local threshold…, Size…, Canvas size…", adj.join("|") === "Brightness/Contrast…|Threshold…|Local threshold…|Size…|Canvas size…", adj.join("|"));
   await openPath(p, bid, "image", ["Transform"]); const trf = (await labelsNow(p)).map(x => x.l); await shut(p);

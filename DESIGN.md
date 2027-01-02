@@ -3572,6 +3572,15 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **One of an analysis's two outputs in the list.** What Process makes is an image with a sheet of settings beside it. The image is listed; its sheet stands in the image's own list. Ten steps of processing would be twenty rows otherwise.
 - **Renamed together: shown before it is done.** The dialog lists each name as it would become while the new one is typed. Renaming silently, as Prism does, changes names a person may have cited; asking afterwards is a second dialog.
 
+### 2027-01-02, later still: working with a stack (FIJI_SPEC F.12)
+
+- **The side views are where one is looking.** ImageJ opens two more windows that have to be kept beside the image. The X–Y lines already cross at the place of interest and their panel already shows what lies along them, so with a stack the same panel shows the two cuts. Nothing to arrange, and one thing learnt serves twice.
+- **A press in a cut goes there.** Place and slice together, and a drag follows: the cut is the map one steers by. A drag must not depend on the element pressed, since the panel is written again with every slice; it lost its place at the second slice until the story dragged through one.
+- **To scale, or said.** A cut is drawn at true proportions when the slices' spacing has X's unit; otherwise a line under it says why it is not. A flat picture that looks measured would mislead.
+- **What is typed is counted back.** `1-100-5` is answered with *20 slices: 1, 6, 11, 16 … 91, 96* while it is typed, *Combine* with the size and where one side stays empty, *Label* with what the first and the last slice will say.
+- **Joined stacks are numbered.** Two z series one after the other run 1.5 to 3.5 µm twice; against such an axis every profile would go back on itself. Each slice keeps its own position in its header, one choice in Properties away.
+- **A label is a drawing.** No special kind of text: `{z}` in any text drawn on an image changes from slice to slice, so it is moved, coloured and saved like every other.
+
 ### 2027-01-02, later: images opened (FIJI_SPEC F.11)
 
 - **One door for every file.** A TIFF comes in by Import, a drop or the start page like a table does; nobody has to know beforehand that it will be an image. *Open image…* stands in a scan's File menu because Fiji's users look for Open there.

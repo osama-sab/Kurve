@@ -30,6 +30,30 @@
  "matText": {
   "tol": 0
  },
+ "ijFilter3D.gauss": {
+  "tol": 0
+ },
+ "ijFilter3D.median": {
+  "tol": 0
+ },
+ "ijFilter3D.mean": {
+  "tol": 0
+ },
+ "ijFilter3D.min": {
+  "tol": 0
+ },
+ "ijFilter3D.max": {
+  "tol": 0
+ },
+ "ijFilter3D.var": {
+  "tol": 0
+ },
+ "ijStackStats.values": {
+  "tol": 1e-14
+ },
+ "ijStackStats.counts": {
+  "tol": 0
+ },
  "tiffRead.values": {
   "tol": 0
  },

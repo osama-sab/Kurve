@@ -440,6 +440,36 @@ whether to average cells two by two or four by four, and says what comes of it.
 
 **Not in this slice:** a maker's own format, a pyramid's levels to choose from, several files that one OME description spans.
 
+### F.12, worked out and done (2.1.2027) <a id="f12-plan"></a>
+
+**What a person does with a stack**, and could not in Kurve: look at it from the side, measure the same place in every slice, know its numbers as a whole, filter it in depth, and cut it or put two together.
+
+| Fiji | Here |
+|---|---|
+| **Orthogonal Views** | The X–Y lines already cross where one looks. With a stack their panel shows the two cuts through that point as pictures, *x–z* and *y–z*, at their true proportions when the slices' step has X's unit, the slice shown as a line in each. A press or a drag in a cut moves the line and the slice together; the arrows move the lines, Page up and down the slice. *Open* makes a cut a matrix of its own (Reslice). One place to look and no window to arrange: Fiji's three windows have to be kept beside each other. `Shift+H` |
+| **Measure Stack** | The selection measured in every slice, a row each, with the columns ticked in Set measurements, against the slices' positions: ready to plot, following the stack |
+| **Statistics** | The values of the selection through the whole stack: how many, mean, SD, least, most, mode, median, sum, and their histogram |
+| **Gaussian Blur 3D, Median, Mean, Minimum, Maximum, Variance 3D** | A new stack that follows, by an ellipsoid of a radius in X, Y and slices (the Gaussian by a σ in each), cell by cell as ImageJ's `Filters3D` and `GaussianBlur3D`. Empty cells are left out of it |
+| **Make Substack, Reduce** | `1-10, 15, 20-100-5` typed, with what it takes said as one types; taken out of the stack if wanted |
+| **Reverse, Flip Z** | One command, *Reverse*: the slices in the other order at the same positions |
+| **Concatenate** | Stacks with slices of one size, one after the other |
+| **Combine** | Two stacks side by side, or one above the other, slice by slice, to play together |
+| **Grouped Z Project** | In Z project's own dialog: *Groups of* so many slices, each group projected: a noisy series averaged by tens |
+| **Label** | A text on every slice that says its number, position or name: a drawing like any other, moved and styled by hand, in the pictures saved too |
+
+**Cutting and joining cost nothing:** a slice in two stacks is one array of values (values are replaced, never changed in place), so a substack of 100 images takes no memory and no time. They are original data of their own, as Duplicate's are; what changes values (the filters, the projections) follows its stack.
+
+**Checked** as before: the filters and the statistics against a second port in Python of ImageJ's code, and against SciPy where it means the same; a story; 1024 and 390 px.
+
+**Left out:** 3D Project, Montage to Stack, Insert, Stack Sorter, Magic Montage, hyperstacks.
+
+**Done the same day.** As worked out, with these found on the way:
+
+- *The story found two faults that looking had not.* A drag in a side view lost its place as soon as the slice changed, and *Open* beside a cut was refused (ImageJ refuses an output spacing wider than the selection, and a cut is one cell wide). Both put right.
+- *Numbers and positions.* A label reads 18.75 µm where the slices are 3.75 apart, never 18.8. Joined stacks whose positions would run back are numbered; each slice's own position stays in its header.
+- *Checked.* The six filters on 146 cases, every cell the same as a second port in Python of ImageJ's code, with empty cells and equal values among them, and on random stacks in the fuzzer; SciPy gives the same least, greatest and middle values, and means and variances to the seven digits
+  a 32-bit value holds. Statistics to 10⁻¹⁴. On stacks somebody took (60 slices of cells, 16 of a kidney section) and on five depths of the NV scan, by hand and by `tools/flows/stacktools.mjs`. A median of radius 2 over 60 slices of 256 × 256 takes 2.6 s, in the worker.
+
 ## 5. The order <a id="5-order"></a>
 
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d. All done.

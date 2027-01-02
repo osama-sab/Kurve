@@ -1150,6 +1150,21 @@ def detect_post(c, out):
                 if q > e: e, at = q, k
     return e, f"{at} {e:.2e} of its error"
 POST["detectSpots"] = detect_post
+# The filters of a stack in three dimensions (FIJI_SPEC F.12), against tools/ref/ij_stack3d.py, ImageJ's code written again: every cell, exactly.
+@gen("ijFilter3D", 0, 0.15)
+def _():
+    import ij_stack3d as S3
+    D, H, W = int(rng.integers(1, 7)), int(rng.integers(1, 9)), int(rng.integers(1, 9)); op = str(rng.choice(["median", "mean", "min", "max", "var", "gauss"])); V = (rng.normal(0, 1, (D, H, W)) * float(lognum(-3, 5)) + float(rng.uniform(-100, 100))).astype(np.float32)
+    if rng.random() < 0.3: V = np.round(V).astype(np.float32)
+    r = [float(rng.choice([0, 0.5, 1, 1.5, 2, 2.5, 3])) for _ in range(3)]
+    if not any(r): r[int(rng.integers(0, 3))] = 1.0
+    out = S3.gauss(V, r) if op == "gauss" else S3.rank(V, op, r)
+    return [[[float(v) for v in s.ravel()] for s in V], W, H, dict(op=op, rx=r[0], ry=r[1], rz=r[2])], [[float(v) for v in s.ravel()] for s in out], "ijFilter3D"
+def f3_post(c, out):
+    if not isinstance(out, dict) or "out" not in out: return float("inf"), f"no answer: {str(out)[:90]}"
+    a, b = np.array([[val(v) for v in s] for s in out["out"]]), np.array(c["want"])
+    return (float(np.abs(a - b).max()), f"{c['args'][3]['op']} {int((a != b).sum())} cells differ") if a.shape == b.shape else (float("inf"), f"{a.shape} against {b.shape}")
+POST["ijFilter3D"] = f3_post
 # A local threshold (FIJI_SPEC F.8c), against tools/ref/local_fixtures.py: every rule with its settings at random on scans of counts, rates or real numbers, cells of either
 # shape and direction, empty ones, flat parts: the levels against the scan's range, the mask cell by cell, its areas.
 @gen("localThreshold", 1e-11, 0.25)

@@ -62,8 +62,8 @@ await page("A z series of confocal scans made a stack, stepped through, projecte
   check("five scans come in, a book each", B.length === 5 && B.every(b => b.sheets.length === 1 && b.sheets[0].nx === 64), B.map(b => b.sheets.length).join(","));
   const b0 = B[0].id;
   const st = await labels(p, b0, "image", "Stacks");
-  check("Image › Stacks in ImageJ's order: Add slice, Delete slice, Next, Previous, Set slice…, Images to stack…, Stack to images, Make montage…, Reslice…, Z project…, Plot Z-axis profile, Animation",
-    st.slice(0, 12).join("|") === "Add slice|Delete slice…|Next slice|Previous slice|Set slice…|Images to stack…|Stack to images|Make montage…|Reslice…|Z project…|Plot Z-axis profile|Animation", st.join("|"));
+  check("Image › Stacks in ImageJ's order: Add slice, Delete slice, Next, Previous, Set slice…, Images to stack…, Stack to images, Make montage…, Reslice…, Orthogonal views, Z project…, Plot Z-axis profile, Measure stack, Label…, Statistics, Animation, Tools",
+    st.slice(0, 17).join("|") === "Add slice|Delete slice…|Next slice|Previous slice|Set slice…|Images to stack…|Stack to images|Make montage…|Reslice…|Orthogonal views|Z project…|Plot Z-axis profile|Measure stack|Label…|Statistics|Animation|Tools", st.join("|"));
   await esc3(p);
   const img = await labels(p, b0, "image");
   check("Stacks comes after Color, as Fiji's Image menu has it", img.indexOf("Stacks") === img.indexOf("Color") + 1, img.join("|"));

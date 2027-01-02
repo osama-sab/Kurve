@@ -65,7 +65,7 @@ await page("A confocal scan cleaned, filtered and combined by the rest of Proces
   check("the scan's counts are whole numbers below 65536: AND… takes it as ImageJ's 16-bit image", !await item(p, "AND…").isDisabled() && /16-bit image/.test(await item(p, "AND…").getAttribute("title")), await item(p, "AND…").getAttribute("title"));
   await esc2(p);
   const flt = await procLabels(p, S0.bid, "Filters");
-  check("Process › Filters: Convolve first, Top hat last, as Fiji's", flt[0] === "Convolve…" && flt[flt.length - 1] === "Top hat…" && flt.length === 9, JSON.stringify(flt));
+  check("Process › Filters: Convolve first, Top hat ninth, then the six for stacks, as Fiji's", flt[0] === "Convolve…" && flt[8] === "Top hat…" && flt.length === 15 && flt.slice(9).every(w => / 3D…$/.test(w)), JSON.stringify(flt));
   await esc2(p);
 
   // Remove outliers…: the hot pixels taken out

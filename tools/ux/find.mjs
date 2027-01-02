@@ -119,6 +119,15 @@ clear results | Clear results
 montage | Make montage
 reslice | Reslice
 images to stack | Images to stack
+orthogonal views | Orthogonal views
+xz view | Orthogonal views
+measure every slice | Measure stack
+substack | Make substack
+concatenate | Concatenate
+join stacks | Concatenate
+flip z | Reverse
+number the slices | Label
+3d median | Median 3D
 psf | Objective test
 fwhm | Objective test, Profile across a width, Profile with errors
 resolution of the objective | Objective test
