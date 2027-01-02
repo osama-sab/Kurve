@@ -310,6 +310,9 @@ mean, SD, SE, median, minimum, maximum, sum (as chosen) as columns that follow t
 the mean, the sum, the first) or every nth kept. *Tests on rows…*: in each row two sets of columns compared by Welch's, Student's or the
 paired t, with the difference, its interval and p, and p adjusted over the rows (Holm, Benjamini–Hochberg). **Checks**: against SciPy's
 `ttest_ind` and `ttest_rel` along rows and statsmodels' `multipletests`; missing cells (n per row); 10⁵ rows in the compute worker.
+**Done 2.1.2027.** *Analyze › Statistics › Descriptive › Statistics on rows…*, *Hypothesis tests › Tests on rows…*, *Data › Reshape › Reduce columns…*. Each row's numbers and tests against exact fractions at 50 digits (4e-16 on t, 2e-15 on p), p
+adjusted against statsmodels. The two sets are told from the columns' names (*ctrl 1…4*, *drug 1…4*) and can be ticked otherwise; a text column names the rows. Found on the way: the import took *ctrl 1* for the X of its sister columns whenever its
+values happened to rise all the way, as they do in a sorted table. Three columns or more in a row with one name and another number each are repeats of one measurement now, and none of them is an axis. `tools/flows/replicates.mjs` the story.
 
 **C.11 Many points, many variables.** <a id="c11"></a> *2D frequency counts…*: X and Y counted into a grid of bins (each axis by the
 histogram's rules or typed) as a matrix of counts, probability or density, drawn as a map, with the two histograms beside it if asked.

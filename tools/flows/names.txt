@@ -2,6 +2,9 @@
 # what is typed | the command that is first (* whatever it acts on) | the choice it opens on (nothing: none). tools/flows/names.mjs types each.
 # Statistics
 Statistics on Columns | Column statistics
+Statistics on Rows | Statistics on rows
+Two Sample t-Test on Rows | Tests on rows
+Paired t-Test on Rows | Tests on rows
 Cross Tabulation and Chi-Square | Contingency tables | Pearson's χ²
 Discrete Frequency | Frequency counts | Each value
 Frequency Counts | Frequency counts
@@ -113,6 +116,7 @@ Stack Columns | Stack columns
 Unstack Columns | Unstack
 Remove/Combine Duplicated Rows | Remove duplicates
 Reduce Rows | Reduce rows
+Reduce Columns | Reduce columns
 Transpose | Transpose
 Convert to XYZ | Stack columns
 Convert to Matrix | From columns

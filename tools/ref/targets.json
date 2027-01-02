@@ -192,6 +192,21 @@
  "alongCurve": {
   "tol": 1e-13
  },
+ "rowStats": {
+  "tol": 1e-15
+ },
+ "rowTests.t": {
+  "tol": 1e-14
+ },
+ "rowTests.p": {
+  "tol": 1e-13
+ },
+ "rowTests.interval": {
+  "tol": 1e-13
+ },
+ "pAdjust": {
+  "tol": 1e-15
+ },
  "colocFit.cells": {
   "tol": 0
  },

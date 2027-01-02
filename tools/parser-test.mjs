@@ -508,6 +508,9 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
   check("units row: keV and counts/s", u4.headerRow.join("|") === "Energy (keV)|Rate (counts/s)", u4.headerRow.join("|"));
   const g = P.analyzeFile("Control,Placebo,Drug\n310,322,301\n295,340,288\n330,301,295\n301,315,310\n288,333,279\n");
   check("no X: groups side by side are every one a Y", g.roles.join() === "y,y,y" && P.detectRoles(g.headerRow, g.cols).xi === -1, g.roles.join());
+  // Repeats side by side, the first of which rises all the way: no axis (COVERAGE_SPEC C.10).
+  { const up = [1, 2.1, 3.3, 4.2, 5.6, 6.1], dn = [3, 1, 4, 1.5, 5, 9], x = (...H) => P.detectRoles(H, H.map((h, i) => i % 2 ? dn : up)).xi; check("ctrl 1, ctrl 2, ctrl 3: repeats, none of them X, though the first rises", x("ctrl 1", "ctrl 2", "ctrl 3") === -1 && x("run_01 (V)", "run_02 (V)", "run_03 (V)", "run_04 (V)") === -1); check("…beside an axis of their own", x("Dose", "ctrl 1", "ctrl 2", "ctrl 3") === 0);
+    check("names that say nothing, two columns, and pairs of X and Y are read as before", x("Column 1", "Column 2", "Column 3") === 0 && x("CH1", "CH2", "CH3") === 0 && x("run 1", "run 2") === 0 && x("X1", "Y1", "X2", "Y2") === 0 && x("T1", "T2", "T3") === 0 && x("1", "2", "3") === 0, [x("Column 1", "Column 2", "Column 3"), x("CH1", "CH2", "CH3"), x("run 1", "run 2"), x("X1", "Y1", "X2", "Y2"), x("T1", "T2", "T3"), x("1", "2", "3")].join()); }
   const n = P.analyzeFile("Temperature,Yield\n40,3.1\n20,2.2\n30,2.9\n25,2.5\n35,3.0\n");
   check("no X: a column named as an axis is X even unsorted", n.roles.join() === "x,y", n.roles.join());
   const m = P.analyzeFile("t,y\n0,5\n1,4\n2,3.5\n3,3.1\n");

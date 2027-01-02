@@ -487,6 +487,11 @@ if (fixtures.loops) {
   for (const c of fixtures.loops.along) for (const m of Object.keys(c.want)) { const r = AL(c.x, c.y, c.n, { method: m, by: c.by }); if (r.fail) { refBad.push(`alongCurve ${c.name}: ${r.fail}`); continue; }
     const d = (g, w) => { const s = Math.max(...w.map(Math.abs)); return Math.max(...w.map((v, i) => Math.abs(g[i] - v) / s)); }; note("alongCurve", Math.max(d(r.x, c.want[m][0]), d(r.y, c.want[m][1])), `${c.name}, ${m}`); }
 }
+/* ---- Across columns (COVERAGE_SPEC C.10): each row's numbers and t tests against exact fractions at 50 digits, adjusted p against statsmodels' multipletests (tools/ref/row_fixtures.py) ---- */
+if (fixtures.rows) { const RS = get("rowStats"), T2 = get("tTest2"), TP = get("tTestPaired"), PA = get("pAdjust"), X = fixtures.rows, rel = (g, w) => w == null ? (g == null || !Number.isFinite(g) ? 0 : Infinity) : g == null ? Infinity : g === w ? 0 : Math.abs(g / w - 1);
+  X.stats.forEach((c, i) => { const g = RS(c.v), sc = Math.max(...c.v.map(Math.abs)); for (const k of Object.keys(c.want)) note("rowStats", ["mean", "sum"].includes(k) ? Math.abs(g[k] - c.want[k]) / (sc * (k === "sum" ? c.v.length : 1)) : rel(g[k], c.want[k]), `${k} ${i}`); });
+  X.tests.forEach((c, i) => { const o = { alt: c.alt, conf: c.conf, equal: c.kind === "student", dci: false }, r = c.kind === "paired" ? TP(c.a, c.b, o) : T2(c.a, c.b, o), w = c.want, at = `${c.kind} ${c.alt} ${i}`; note("rowTests.t", Math.max(rel(r.t, w.t) * Math.min(1, Math.abs(w.t)), rel(r.df, w.df)), at); note("rowTests.p", rel(r.p, w.p), at); note("rowTests.interval", Math.max(...[[r.ci[0], w.lo], [r.ci[1], w.hi]].map(([g, h]) => h == null ? (Number.isFinite(g) ? Infinity : 0) : Math.abs(g - h) / c.sd)), at); });
+  X.adjust.forEach((c, i) => { for (const k of Object.keys(c.want)) { const g = PA(c.p, k); note("pAdjust", Math.max(...c.want[k].map((w, j) => rel(g[j], w))), `${k} ${i}`); } }); }
 /* ---- Two scans of the same cells (FIJI_SPEC F.8d): colocFit's correlation and shares, their errors, what chance gives and the best shift, and the numbers Coloc 2 prints, against the
    same definitions in NumPy and SciPy (tools/ref/coloc_fixtures.py: B moved one shift at a time, each piece left out in turn, every level of Costes' line tried) ---- */
 if (fixtures.coloc) {
