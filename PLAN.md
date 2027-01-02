@@ -10,6 +10,10 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Where the plan stands
 
+- **What is still missing, and what to build of it** ([COVERAGE_SPEC](ux/spec/COVERAGE_SPEC.md)), your request of 2.1.2027 with sixteen
+  screenshots. [Counted](ux/spec/COVERAGE_SPEC.md#2-count): of 245 commands Kurve has 149 as they are and 28 another way; 68 are missing,
+  36 of them proposed in three priorities (a formula as a curve, loops, picking points by drawing round them, rows as curves, number
+  formats, a table on the graph, reading a published curve first) and 32 left. Nothing built yet.
 - **The interface reworked: one frame, and every command where it is looked for** ([FRAME_SPEC](ux/spec/FRAME_SPEC.md)), your words of 26.12.
   Six slices: the menus (one bar for what is in front, sorted and renamed), one tool row and one side panel, messages and the status bar,
   panels that do not scroll, tabs and splits with the tree beside them, one box to go anywhere. All six done 26.12, the tree's colour labels, one folder at a time and the filter in a folder last.
@@ -38,6 +42,9 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
+- **What is still missing** ([Read](ux/spec/COVERAGE_SPEC.md#3-decisions)): seven decisions, proposed. Above all where the first
+  priority goes (after versions and AutoSave, with C.1 at once, decision 3), and whether lifetimes come in: Kaplan–Meier and Weibull
+  analysis, the Cox model left (decision 4).
 - **The next of Fiji** ([Read](ux/spec/FIJI_SPEC.md#f11)): opening TIFF images and stacks first, then the rest of Stacks, then many images at once; and whether the first comes before versions and AutoSave.
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
@@ -49,6 +56,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 2.1.2027
 
+- **What is still missing, counted, and what to build of it** (your request: *find what is missing in kurve, what we should prioritize, what we should keep and what we should leave*). Sixteen screenshots of another program's menus, gallery and tools, 245 commands, each looked up in Kurve's menus and inside its dialogs: 149 there as they are, 28 another way, 68 missing. Statistics, fitting and signal processing are all but whole. What is missing first: a formula drawn as a curve, a loop's enclosed area, points picked by drawing round them, spectra stored as rows, number formats, a table of results on the graph, and reading a published curve off its picture. Kept: sorting and filtering as views, processing as steps, one dialog for a family, with the other names finding them. Left: consoles and code, charts for other trades, costly 3D, the Cox model. [Read](ux/spec/COVERAGE_SPEC.md#2-count)
 - **The loop's windows and the start page, reworked: done** (your words: *it is not easy to use visually*).
   *Save as loop…* shows your real file names with the part marked that changes from sample to sample, and the title as it will read; drag over other letters to mark those, press *+ Exposure Time* to put it in. The loop's page is a gallery of the figures beside three steps, and a sample without its background is a card that is put right on the spot. The start page has four large ways to begin (data files among them), projects as pictures, and your loops. [Read](ux/spec/LOOP_SPEC.md#5-windows), [Read](ux/spec/DESKTOP_SPEC.md#startpage) · [Diff](https://github.com/osama-sab/Kurve/commit/b6e40c2)
 
