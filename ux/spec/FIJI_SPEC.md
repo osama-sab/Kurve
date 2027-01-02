@@ -470,6 +470,25 @@ whether to average cells two by two or four by four, and says what comes of it.
 - *Checked.* The six filters on 146 cases, every cell the same as a second port in Python of ImageJ's code, with empty cells and equal values among them, and on random stacks in the fuzzer; SciPy gives the same least, greatest and middle values, and means and variances to the seven digits
   a 32-bit value holds. Statistics to 10⁻¹⁴. On stacks somebody took (60 slices of cells, 16 of a kidney section) and on five depths of the NV scan, by hand and by `tools/flows/stacktools.mjs`. A median of radius 2 over 60 slices of 256 × 256 takes 2.6 s, in the worker.
 
+### F.13, worked out (2.1.2027) <a id="f13-plan"></a>
+
+**What a person wants:** they have found out on one image how to get their numbers (smooth it a little, a threshold, count the particles) and have forty more in a folder. In Fiji that is a macro to be recorded and edited. Here every command already is a step that knows its image and its settings, as the
+matrices made by Process and the tables of Analyze follow their image. So nothing is recorded: **what was done to one image is done to the others.**
+
+**Process › Batch…** (where Fiji has it), with the image in front as the example:
+
+1. **The steps** that follow from it, in their order, each with its settings in words, ticked. One without the step it reads is unticked with it. Nothing done yet: *Measure*, as Fiji's Batch › Measure. Another image a step reads (a dark image subtracted) stays the same for all, and is named.
+2. **The images:** files or a folder (TIFF, PNG and the rest, qudi's scans), and the images of the project, the other slices of a stack among them. A file is read, worked out and let go, so a folder may be larger than memory. When the steps read a whole stack or several channels, each stack or file is one.
+3. **The results come by themselves**, as on the loop's page: a card an image with its picture and what was found drawn on it, and its numbers; a table beside the pictures; one large with ← and →. What could not be worked out keeps its place and says why. A tick leaves one out.
+4. **Kept when they are right:** the numbers as a new workbook, *Summary* with a row an image and a sheet for every step that lists things (every particle, with its image's name); the images made as TIFF files, as pictures with the outlines, or into the project. One undo step.
+
+*Decisions.* What is put in the project is a copy with its settings written beside it: files on a disk cannot be followed. Sizes typed in µm mean µm: a file without a pixel size takes the example's, which is said; one in another unit is left out, with the reason.
+An automatic threshold is found anew for each image, one typed is the same for all, as in the example's settings. What was changed in the image itself (cropped, turned, cells typed over) is not a step, and the window says so when there is some.
+
+**Under it:** each image is put in the example's place in a small project of its own that is never shown, and the same code works the steps out, in the worker. No second engine, and no list of kinds: what becomes a command later is in Batch at once.
+
+**Checked:** the numbers of each image the same as the steps done by hand on it in the interface; a folder, files of several slices, two channels, qudi's scans, a damaged file among them; 200 images of 1024 × 1024 with the memory watched; the story; 1024 and 390 px.
+
 ## 5. The order <a id="5-order"></a>
 
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d. All done.

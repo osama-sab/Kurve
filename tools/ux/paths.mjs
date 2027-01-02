@@ -9,9 +9,9 @@ await page("the menu paths Kurve names", async p => {
   await pickFiles(p, [["two.csv", "Wavenumber (cm-1),Sample A,Sample B\n" + Array.from({ length: 60 }, (_, i) => [400 + i, 5 + i, 7 + (i % 9)].join(",")).join("\n")]]); await W(p, 600); await p.click("#impGo"); await W(p, 900);
   await p.locator('#ws th.ch[data-ch="1"]').click(); await p.locator('#ws th.ch[data-ch="2"]').click({ modifiers: ["Shift"] }); await p.click("#wsPlotBtn"); await W(p, 300); await p.locator(".menu:visible [role^=menuitem]").filter({ hasText: /^\s*Line\s*$/ }).last().click(); await W(p, 700); await p.evaluate(() => { fitNow(); }); await W(p, 700);
   await pickFiles(p, [NV]); await W(p, 1300);
-  const src = readFileSync(FILE, "utf8"), tops = "File|Edit|Data|Plot|Analyze|Figure|Publish|Export|Window|Help|Image|Process|Plugins|Confocal";
+  const src = readFileSync(FILE, "utf8").replace(/^  "[A-Z][a-z]+ › [^"]+":(?=\[)/gm, ""), tops = "File|Edit|Data|Plot|Analyze|Figure|Publish|Export|Window|Help|Image|Process|Plugins|Confocal";
   const said = [...src.matchAll(new RegExp(`\\b(?:${tops}) › [^"\`'<>;,)(\\n]{2,90}`, "g"))].map(m => m[0].trim())
-    // not said to a person: code's own templates and comments that name ImageJ's menus; and commands listed only when they apply
+    // not said to a person: the search's own words (CMDK_SAY, keyed by top menu and name; find.mjs tries them), code's own templates and comments that name ImageJ's menus; and commands listed only when they apply
     .filter(q => !/\$\{|›$|Edit › Options|File › Save image as › PNG writes|Invert LUT|File › Save As\b/.test(q));
   const R = await p.evaluate(said => { const tree = {}, n = s => String(s).replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/…/g, "").replace(/\s+/g, " ").trim().toLowerCase();
     const walk = (l, at, d) => { for (const it of l || []) { if (!it || !it.label) continue; const k = n(it.label), q = at[k] = at[k] || {}; if (it.sub && d < 6) { let s = []; try { s = subItems(it) || []; } catch (e) {} walk(s, q, d + 1); } } };
