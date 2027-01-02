@@ -144,6 +144,9 @@
  "localThreshold.mask": {
   "tol": 0
  },
+ "lassoIn": {
+  "tol": 0
+ },
  "enclosed.cycles": {
   "tol": 0
  },

@@ -20,7 +20,7 @@ Plot makes and looks, Analyze measures, Figure styles, Export saves; over a scan
 Confocal, Window, Help: Fiji's, in Fiji's order, and Kurve's own instruments under Confocal; the tree is `ux/spec/menus-after.txt`; each short, its kinds opening side submenus on
 hover, and a tool opening its dialog) and the project name, a field (click to rename; the arrow
 beside it switches, creates and deletes projects); a **toolbar** (Import, Export, undo/redo,
-the pointer tools Zoom / Pan / Mask / Label / Arrow / Shape (a box or an ellipse, chosen from its menu) / Comment (in a
+the pointer tools Zoom / Pan / Mask / Lasso (points selected by drawing round them) / Label / Arrow / Shape (a box or an ellipse, chosen from its menu) / Comment (in a
 shared project only) / Reader / X–Y lines, show-all, and the Reverse X / Log Y / Grid toggles, off until there is data, the
 graph's group (`.tg`) only while a graph is on the desk; with a scan in front its group (`.tm`) stands there instead: the scan's
 thirteen tools, Fit to window, the switches Contrast, Threshold, Selections and Objective, and Plot; it keeps to one row, dropping labels
@@ -839,6 +839,9 @@ graph first, with the taskbar kept at the bottom of the screen.
   `anaMake(kind, inp, kp)` an analysis without its dialog; the kind `values`, Data › Columns, any column's processed X and Y); a curve's menu
   *Its fit*. `fitBack()` takes the commands that fit back to the column. `fitReads(cfg, off)` the readers' curves of fits (`rc.f` the formula,
   read exactly in `xhCrossings`; `rc.color`, `rc.home`). `removeFit` takes the columns made from it.
+- **Lasso** (COVERAGE_SPEC C.4): `lassoIn(P, sx, sy, box)` (pure, in ANA, the winding rule); the page, before `XH_MODES`: the pointer mode `lasso`, `S.lsDraft` {pts, t, cur, free}, `S.ls` {pid, g, by: {column: Set of recorded rows}} (this session's), `lsSel()` → `{by, n, ids}` | null, `lsCurves()` (each curve drawn with
+  its points and its own way to the screen), `lassoTake(ev, pts)`, `lassoClick`, `lsShow`, `lsClear`, `lsRows(m)` (the rows marked in the sheet, `S.lsR`), `drawLasso()` (`#lsLayer`, after each `renderPlot`), `lassoItems()` (right-click, the graph bar's *Points*, `ctxOf().kind` "points"), `lsMask(on|off|only)`, `lsCopy`,
+  `lsToSheet`, `lsInvert`. `tools/ref/lasso_fixtures.py` (matplotlib) → `fixtures/lasso.json`; ref-test's `lassoIn`; `tools/flows/lasso.mjs`.
 - **Loops** (COVERAGE_SPEC C.3): in ANA, before `ANA_KINDS.between`: `xTurns(x, tol)` (where X turns, having come back by more than a fiftieth of its range; `[{i, d}]`), `loopCycles(x, y, {whole})` → `{how: max|min|start|whole, cyc [{i0, i1, p0, p1}], before, after, gap}`
   (of the cuts that close the one that leaves the fewest points out), `loopPts`, `shoelace(X, Y, E)` → `{area, err}`, `loopLobes(X, Y)` (a closed line taken apart where it crosses itself, each area with its sign), `loopAt(V, W)` (W where V passes 0, up and down), `enclosed(x, y, e, o)`, the kind `encl`; `alongCurve(x, y,
   n, {method, by: length|order, lam})` and `interp`'s `grid: "along"` (`by`, `each`). `tools/ref/loop_fixtures.py` (shapely, SciPy's splprep) → `fixtures/loops.json`; ref-test's `enclosed.*`, `alongCurve`; `tools/flows/hysteresis.mjs`.

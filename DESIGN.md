@@ -387,6 +387,8 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **Points are selected, then acted on** (2 January 2027). The Lasso selects and does nothing else; what can be done stands in one menu (right-click, and *Points* on the graph's
+  bar). Shift adds and Alt takes away, as with areas on a scan; Ctrl takes every curve. What is selected shows in three places at once: rings, rows, numbers.
 - **A loop is cut where it closes** (2 January 2027). *Enclosed area…* asks for no cycles: it finds them from X, leaves out what belongs to none (a first
   branch magnetised from zero) and says so, since a wrong cut gives a wrong number with no sign of it. Beside the area stands where the loop passes zero, what one
   looks for next. The whole curve as one is the one other choice.

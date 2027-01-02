@@ -1127,7 +1127,7 @@ body.dwin-page{margin:0;height:100vh;overflow:hidden;background:var(--panel);col
 #plot.mode-zoom{cursor:crosshair}
 #plot.mode-pan{cursor:grab}
 #plot.mode-pan.panning{cursor:grabbing}
-#plot.mode-mask{cursor:cell}
+#plot.mode-mask{cursor:cell}#plot.mode-lasso{cursor:crosshair}
 #plot.mode-pin{cursor:copy}
 #plot.mode-peak{cursor:crosshair}
 #plot:focus{outline:none}   /* the browser's own frame for an SVG with the keys, whoever gave them; its .figure's edge says it */
@@ -3086,6 +3086,7 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/></symbol>
   <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+  <symbol id="i-lasso" viewBox="0 0 24 24"><path d="M8.2 15.9C5.3 14.9 3.5 12.9 3.5 10.5 3.5 6.9 7.300 4 12 4s8.500 2.900 8.500 6.500S16.700 17 12 17c-.9 0-1.700-.1-2.500-.3"/><circle cx="8.300" cy="16.300" r="1.700"/><path d="M8.100 18c.3 1.300-.2 2.500-1.800 3.200"/></symbol>
   <symbol id="i-mask" viewBox="0 0 24 24"><circle cx="6" cy="17" r="1.8"/><circle cx="11.5" cy="10.5" r="1.8"/><circle cx="18" cy="6" r="1.8"/><path d="M3.5 3.5l17 17"/></symbol>
   <symbol id="i-peak" viewBox="0 0 24 24"><path d="M3 20.5h14"/><path d="M3.5 19.5c3.5 0 4.2-12 6.5-12s3 12 6.5 12"/><path d="M19.5 3v6M16.5 6h6"/></symbol>
   <symbol id="i-comment" viewBox="0 0 24 24"><path d="M20 14.5a2 2 0 0 1-2 2H8.5L4 20.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></symbol>
@@ -3222,6 +3223,7 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
       <button data-mode="zoom" aria-pressed="true" title="Zoom"><svg class="ic"><use href="#i-zoom"/></svg><span>Zoom</span></button>
       <button data-mode="pan" aria-pressed="false" title="Pan"><svg class="ic"><use href="#i-pan"/></svg><span>Pan</span></button>
       <button data-mode="mask" aria-pressed="false" title="Mask points"><svg class="ic"><use href="#i-mask"/></svg><span>Mask</span></button>
+      <button data-mode="lasso" aria-pressed="false" title="Lasso: select points by drawing round them"><svg class="ic"><use href="#i-lasso"/></svg><span>Lasso</span></button>
       <button data-mode="label" aria-pressed="false" title="Label"><svg class="ic"><use href="#i-tag"/></svg><span>Label</span></button>
       <button data-mode="arrow" aria-pressed="false" title="Arrow"><svg class="ic"><use href="#i-arrow"/></svg><span>Arrow</span></button>
       <button data-mode="shape" aria-pressed="false" aria-haspopup="menu" title="Shape"><svg class="ic"><use href="#i-shape"/></svg><span>Shape</span></button>
@@ -11796,6 +11798,11 @@ ANA_KINDS.encl={label:"Enclosed area", base:"Enclosed", pts:true, reports:true,
 // Points along a curve, evenly by its length (X and Y each over its range) or by the points' order: {x, y, s} by one of Interpolate's methods in that parameter.
 function alongCurve(x,y,n,o){ o=o||{}; const m=x.length, rx=(amax(x)-amin(x))||1, ry=(amax(y)-amin(y))||1, s=[0], X=[x[0]], Y=[y[0]]; for(let i=1;i<m;i++){ const d=o.by==="order"?1:Math.hypot((x[i]-x[i-1])/rx,(y[i]-y[i-1])/ry); if(!(d>0)) continue; s.push(s[s.length-1]+d); X.push(x[i]); Y.push(y[i]); }
   if(s.length<2) return {fail:"Its points are all in one place."}; const at=Array.from(linspaceV(0,s[s.length-1],n)), q={method:o.method,lam:o.lam,d0:0,d1:0}, a=interp1(s,X,at,q), b=interp1(s,Y,at,q); return a.fail?a:b.fail?b:{x:a.y,y:b.y,s:at,len:s[s.length-1]}; }
+/* The points of a screen list inside a line drawn round them (COVERAGE_SPEC C.4), by the winding rule, so that a part gone round twice where the drawn ends
+   overlap is inside too; box [L, T, R, B] keeps to what is in sight. Their places in the list. */
+function lassoIn(P,sx,sy,box){ const n=P.length, out=[]; if(n<3) return out; let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity; for(const q of P){ if(q[0]<a) a=q[0]; if(q[0]>b) b=q[0]; if(q[1]<c) c=q[1]; if(q[1]>d) d=q[1]; } if(box){ a=Math.max(a,box[0]); c=Math.max(c,box[1]); b=Math.min(b,box[2]); d=Math.min(d,box[3]); }
+  for(let k=0;k<sx.length;k++){ const x=sx[k], y=sy[k]; if(!(x>=a&&x<=b&&y>=c&&y<=d)) continue; let w=0; for(let i=0,j=n-1;i<n;j=i++){ const p=P[j], q=P[i]; if(p[1]<=y){ if(q[1]>y&&(q[0]-p[0])*(y-p[1])-(x-p[0])*(q[1]-p[1])>0) w++; } else if(q[1]<=y&&(q[0]-p[0])*(y-p[1])-(x-p[0])*(q[1]-p[1])<0) w--; } if(w) out.push(k); }
+  return out; }
 ANA_KINDS.between={label:"Area between curves", base:"Between", pts:true,
   help:"The area between two columns over the X they share: signed (the first less the second) and absolute (each crossing found exactly), with the X of each crossing.",
   run(ins,p){ p=p||{}; const notes=[]; if(ins.length<2) return {fail:"Tick two columns: the area is between two."}; if(ins.length>2) notes.push(`${ins.length-2} more column${ins.length===3?"":"s"} ticked left out.`);
@@ -25394,7 +25401,7 @@ function renderPlot1(){
   svg.innerHTML=str.replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
   d3PaintLive();
   const sub=document.querySelector(`#w-${winOfGraph(S.gid)} .win-sub`); if(sub){ const c=activeYCol(), ps=S.ps, mg=matGraph(S.gid); sub.textContent=mg?mg.name:c?specName(c)+(ps&&!ps.final?" · "+stageName(ps):""):""; }
-  drawReaders(); renderRdCard();
+  drawReaders(); renderRdCard(); drawLasso();
   if(multiGraph()) scheduleSnaps();
 }
 
@@ -26283,6 +26290,7 @@ function bandMenuItems(id){
 const AX_WORD={x:"X axis",y:"Y axis",y2:"Right Y axis",x2:"Second X axis",yo:"Second Y axis"};
 function ctxOf(){
   const p=P(), g=GID(); if(!p||!g) return null;
+  if(S.mode==="lasso"){ const s=lsSel(); if(s) return {kind:"points",lab:"Points",name:`${s.n}`,title:lsWords(s),items:lassoItems}; }
   if(S.ctxFromWs&&S.sheet==="raw"&&wsWholeCols()){ const id=wsSelColIds()[0], c=id&&colById(id);
     if(c&&c.role==="y"&&inGraph(c)) return {kind:"column",lab:"Column",id:c.id,name:c.name||colLetter(c),title:`Column ${colLetter(c)}${c.name?": "+c.name:""}`,items:()=>colMenuItems(c.id)}; }
   if(S.annoSel){ const a=annoById(S.annoSel);
@@ -26331,6 +26339,7 @@ function sbStatsOf(){
     if(w.n<2) return {lab:wsSelLabel(), cells:[["N",w.n]].concat(tl)};
     return {lab:wsSelLabel(), cells:[["N",w.n],["Mean",f(w.mu)],["SD",f(w.sd)],["Min",f(w.lo)],["Max",f(w.hi)]].concat(tl)}; }
   const c=ctxOf(); if(!c) return null;
+  if(c.kind==="points"){ const s=lsSel(), id=s.ids.includes(p.activeY)?p.activeY:s.ids[0], t=lsTable({ids:[id],by:s.by})[0], V=t.Y.filter(v=>v!=null), q=V.length>1?msd(V):null; return {lab:lsWords({ids:[id],n:t.rows.length}),cells:[["N",V.length]].concat(q?[["Mean",f(q.m+q.e)],["SD",f(q.sd)],["Min",f(amin(V))],["Max",f(amax(V))]]:[])}; }
   if(c.kind==="curve"||c.kind==="column"||c.kind==="fit"&&c.id){ const col=colById(c.id); if(!col) return null; const d=finalOf(col);
     const r=sbMemo(d,"stat",()=>statRow(col,"final",null)); if(!r||!r.n) return null;
     return {lab:specName(col), cells:[["N",r.n],["Mean",f(r.mu)],["SD",f(r.sd)],["Min",f(r.mn)],["Max",f(r.mx)]]}; }
@@ -26420,6 +26429,7 @@ function openGraphMenu(ev){
     if(integOf().bands.some(b=>b.id===bid)){ S.bandSel=bid; S.annoSel=null; S.legSel=null; S.gsel=null; renderPlot(); openMenu(a,bandMenuItems(bid),{label:"Region"}); return; } }
   const axt=tg&&tg.closest("[data-axtitle]"); if(axt){ openMenu(a,titleMenuItems(axt.dataset.axtitle),{label:"Title"}); return; }
   const axz=tg&&tg.closest("[data-axis]"); if(axz){ gSelect({kind:"axis",k:axz.dataset.axis},true); openMenu(a,axisMenuItems(axz.dataset.axis),{label:"Axis"}); return; }
+  if(S.mode==="lasso"&&lsSel()){ openMenu(a,lassoItems(),{label:"Points"}); return; }
   const id=seriesAt(ev), pt=S.geo?toData(x,y):null;
   if(id){ const fh=id==="__fit"?fitHitSel():null; if(!fh&&id!==P().activeY) pickCol(id); if(fh&&fh.col&&(fitHome(activeYCol())||{}).id!==fh.col) pickCol(fh.col); gSelect(Object.assign({kind:fh?"fit":"curve",id},fh||{}),true); }
   else if(S.gsel||S.annoSel||S.legSel||S.bandSel){ S.gsel=null; S.annoSel=null; S.legSel=null; S.bandSel=null; renderPlot(); }
@@ -27480,6 +27490,7 @@ function heldAt(x,y,ev){ const zr=$("#zrect"), d=toData(x,y);
     if(S.xhdrag){ xhMove(x,y); return true; }
     if(S.d3drag){ d3DragTo(x,y,ev.shiftKey); return true; }
     if(S.polyDraft&&S.mode==="shape"&&!drag){ S.polyDraft.cur=[x,y]; renderPlot(); return true; }
+    if(S.lsDraft&&S.mode==="lasso"&&!drag){ S.lsDraft.cur=[x,y]; drawLasso(); return true; }
     if(S.andrag){ dragAnno(x,y); return true; }
     if(S.fldrag){ const fd=S.fldrag; fd.cur=[fd.d0[0]+x-fd.x0,fd.d0[1]+y-fd.y0]; if(Math.abs(x-fd.x0)+Math.abs(y-fd.y0)>3) fd.moved=true; if(fd.moved) renderPlot(); return true; }
     if(S.lgdrag){ dragLegend(x,y); return true; }
@@ -27493,6 +27504,7 @@ function heldAt(x,y,ev){ const zr=$("#zrect"), d=toData(x,y);
       applyHandle(hd,hd.kind==="s"?shapeAtPx(hd,x):toDataOf(P().activeY,x,y)); hd.moved=true; renderPlot(); showTip(handleTip(hd.k),x,y); return true; }
     if(drag){ drag.x1=x; drag.y1=y; if(Math.abs(x-drag.x0)+Math.abs(y-drag.y0)>5) drag.moved=true;
       if(drag.pan){ if(drag.moved) panTo(drag,x,y); hideTip(); return true; }
+      if(drag.moved&&S.mode==="lasso"){ let d=S.lsDraft; if(!d||!d.free){ const keep=d&&d.pts.length>1?d.pts:[]; d=S.lsDraft={pts:keep.concat([[drag.x0,drag.y0]]),t:0,free:true}; } const l=d.pts[d.pts.length-1]; if(Math.hypot(x-l[0],y-l[1])>=2) d.pts.push([x,y]); d.cur=null; drawLasso(); hideTip(); return true; }
       if(drag.moved&&S.mode==="shape"&&shapeKind()!=="poly"){ let x1=x, y1=y;
         if(ev.shiftKey){ const q=Math.max(Math.abs(x-drag.x0),Math.abs(y-drag.y0)); x1=drag.x0+(x<drag.x0?-q:q); y1=drag.y0+(y<drag.y0?-q:q); }
         S.shapeDraft={x0:drag.x0,y0:drag.y0,x1,y1,kind:shapeKind()}; renderPlot(); return true; }
@@ -27514,11 +27526,13 @@ const heldAxes=g=>!!(g&&g.X&&g.Y&&!(g.pie||g.polar||g.tern||g.radar||g.d3));
 function heldBefore(){ const g=S.geo, h={}; if(!heldAxes(g)) return h;
   if(drag&&!drag.pan) h.d0=toData(drag.x0,drag.y0);
   if(S.polyDraft&&S.polyDraft.pts.length) h.poly=S.polyDraft.pts.map(q=>toData(q[0],q[1]));
+  if(S.lsDraft&&S.lsDraft.pts.length) h.ls=S.lsDraft.pts.map(q=>toData(q[0],q[1]));
   return h; }
 function heldAfter(h,x,y,ev){ const g=S.geo; if(!g||!h) return; if(x==null&&drag){ x=drag.x1; y=drag.y1; }
   const px=q=>{ if(!q||!heldAxes(g)) return null; const a=g.X(q.x), b=g.Y(q.y); return Number.isFinite(a)&&Number.isFinite(b)?[a,b]:null; };
   if(drag&&drag.pan){ if(x!=null) Object.assign(drag,{x0:x,y0:y,x1:x,y1:y,v:Object.assign({},g.v),rx:g.rx,ry:g.ry,brk:g.brk}); }
   else if(drag&&h.d0){ const q=px(h.d0); if(q){ drag.x0=q[0]; drag.y0=q[1]; } if(drag.moved&&x!=null) heldAt(x,y,ev||{}); }
+  if(S.lsDraft&&h.ls){ S.lsDraft.pts=S.lsDraft.pts.map((q,i)=>px(h.ls[i])||q); drawLasso(); }
   if(S.polyDraft&&h.poly){ S.polyDraft.pts=S.polyDraft.pts.map((q,i)=>px(h.poly[i])||q); renderPlot(); }
   if(x!=null&&S.andrag&&S.andrag.moved){ const an=annoById(S.andrag.id); if(an) Object.assign(S.andrag,{orig:JSON.parse(JSON.stringify(an)),x0:x,y0:y}); }
   if(x!=null&&S.bdrag&&S.bdrag.moved){ const bd=integOf().bands.find(q=>q.id===S.bdrag.id); if(bd) Object.assign(S.bdrag,{orig:{x1:bd.x1,x2:bd.x2},x0:x}); } }
@@ -27599,13 +27613,13 @@ function setupGraph(){
     if(lgb&&canMove&&S.geo.legend){ ev.preventDefault(); svg.setPointerCapture(ev.pointerId); const le=ev.target.closest("[data-leg]");
       S.lgdrag={x0:x,y0:y,box:Object.assign({},S.geo.legend),moved:false,hit:le?"leg:"+le.dataset.leg:ev.target.closest("[data-legtitle]")?"title":"box"}; return; }
     // A 3D graph turns under a drag, in the tools that read or zoom (it has no box zoom, pan or mask; D3_SPEC 5).
-    if(S.geo.d3&&(ev.button===0||ev.button===1)&&["zoom","pan","reader","cross","mask","range"].includes(S.mode)){ ev.preventDefault(); svg.setPointerCapture(ev.pointerId); const o=S.geo.d3.dv;
+    if(S.geo.d3&&(ev.button===0||ev.button===1)&&["zoom","pan","reader","cross","mask","lasso","range"].includes(S.mode)){ ev.preventDefault(); svg.setPointerCapture(ev.pointerId); const o=S.geo.d3.dv;
       S.d3drag={g:GID(),x0:x,y0:y,az0:o.az,el0:o.el,az:o.az,el:o.el,moved:false,w:S.geo.pw,h:S.geo.mh}; return; }
     const pan=S.mode==="pan"||ev.button===1;
     // A pie has no axes to zoom, pan or mask along: a press there selects its curve, through the click.
-    if((S.geo.pie||S.geo.tern||S.geo.radar)&&(pan||S.mode==="zoom"||S.mode==="mask"||S.mode==="range"||S.mode==="reader"||S.mode==="cross")) return;
+    if((S.geo.pie||S.geo.tern||S.geo.radar)&&(pan||S.mode==="zoom"||S.mode==="mask"||S.mode==="lasso"||S.mode==="range"||S.mode==="reader"||S.mode==="cross")) return;
     // A polar graph: the Pan tool turns it about its centre; no box, mask or reader along axes it has not got.
-    if(S.geo.polar&&!pan&&(S.mode==="zoom"||S.mode==="mask"||S.mode==="range"||S.mode==="reader"||S.mode==="cross")) return;
+    if(S.geo.polar&&!pan&&(S.mode==="zoom"||S.mode==="mask"||S.mode==="lasso"||S.mode==="range"||S.mode==="reader"||S.mode==="cross")) return;
     drag={x0:x,y0:y,x1:x,y1:y,moved:false,pan,v:Object.assign({},S.geo.v),rx:S.geo.rx,ry:S.geo.ry,brk:S.geo.brk};
     if(pan){ ev.preventDefault(); svg.classList.add("panning"); }
     svg.setPointerCapture(ev.pointerId);
@@ -27634,7 +27648,7 @@ function setupGraph(){
     if(S.room&&d&&Date.now()-lastPres>90){ lastPres=Date.now(); S.room.presence(d.inside?{uid:S.uid,pid:S.pid,cx:d.x,cy:d.y}:{uid:S.uid,pid:S.pid,cx:null,cy:null}).catch(()=>{}); }
   });
   svg.addEventListener("pointerleave",()=>{ if(S.hdrag||drag||S.xhdrag) return; hideTip(); if(S.rdHover){ S.rdHover=null; drawReaders(); } const ro=$("#readout"); if(ro){ ro.textContent=""; ro._sig=null; } S.sbHover=false; renderSbStats(); if(S.room) S.room.presence({cx:null,cy:null}).catch(()=>{}); });
-  svg.addEventListener("pointercancel",()=>{ drag=null; S.hdrag=null; S.xhdrag=null; S.andrag=null; if(S.fldrag){ S.fldrag=null; renderPlot(); } S.lgdrag=null; S.bdrag=null; if(S.prdrag){ S.prdrag=null; renderPlot(); } S.ttdrag=null; S.axdrag=null; S.arrowDraft=null; S.shapeDraft=null; S.guides=null; S.snapRing=null; zr.style.display="none"; svg.classList.remove("panning"); });
+  svg.addEventListener("pointercancel",()=>{ drag=null; S.hdrag=null; S.xhdrag=null; S.andrag=null; if(S.fldrag){ S.fldrag=null; renderPlot(); } S.lgdrag=null; S.bdrag=null; if(S.prdrag){ S.prdrag=null; renderPlot(); } S.ttdrag=null; S.axdrag=null; S.arrowDraft=null; S.shapeDraft=null; if(S.lsDraft&&S.lsDraft.free){ S.lsDraft=null; drawLasso(); } S.guides=null; S.snapRing=null; zr.style.display="none"; svg.classList.remove("panning"); });
   svg.addEventListener("pointerup",ev=>{
     if(S.xhdrag){ S.xhdrag=null; return; }
     // A 3D graph turned: the angles kept, one undo step; two clicks put back the first view.
@@ -27679,6 +27693,7 @@ function setupGraph(){
       if(hd.moved) $("#plotSay").textContent=handleTip(hd.k); return; }
     if(!drag) return; const d=drag; drag=null; zr.style.display="none"; svg.classList.remove("panning");
     if(d.pan){ if(d.moved) afterView(); return; }
+    if(S.mode==="lasso"){ if(d.moved&&S.lsDraft&&S.lsDraft.free) lassoTake(ev,S.lsDraft.pts); else lassoClick(ev,d.x0,d.y0); return; }
     if(S.mode==="shape"&&shapeKind()==="poly"){ if(!S.readOnly) polyClick(d.x0,d.y0); return; }
     if(S.mode==="shape"){ const sd=S.shapeDraft; S.shapeDraft=null; if(d.moved&&sd&&Math.abs(sd.x1-sd.x0)>5&&Math.abs(sd.y1-sd.y0)>5&&!S.readOnly) makeShape(sd); else renderPlot(); return; }
     if(S.mode==="arrow"){ const ad=S.arrowDraft; S.arrowDraft=null; if(d.moved&&ad&&Math.hypot(ad.x1-ad.x0,ad.y1-ad.y0)>8&&!S.readOnly) makeArrow(ad); else renderPlot(); return; }
@@ -27710,7 +27725,7 @@ function setupGraph(){
       if(lc&&now-lc.t<420&&Math.abs(lc.x-d.x0)<6&&Math.abs(lc.y-d.y0)<6&&(onTitle||S.mode==="zoom"||S.mode==="pan")){ S.gClick=null; S.noDbl=now; onGraphDouble(downEl); return; } }
     const q=nearest(d.x0,d.y0);
     if(S.mode==="anchor"){ const pd=toData(d.x0,d.y0); if(pd&&pd.inside&&!S.readOnly) addAnchorAt(pd.x); return; }
-    if(S.mode==="zoom"||S.mode==="pan"){ S.sel=q?q.i:null; S.annoSel=null; S.legSel=null; S.bandSel=null;
+    if(S.mode==="zoom"||S.mode==="pan"){ if(S.ls) lsClear(); S.sel=q?q.i:null; S.annoSel=null; S.legSel=null; S.bandSel=null;
       const sid=seriesAt(ev), fh=sid==="__fit"?fitHitSel():null; S.gsel=sid?Object.assign({g:GID(),kind:fh?"fit":"curve",id:sid},fh||{}):null;
       // Another curve's fit pressed: its curve is the one worked on, so its bands and Results show.
       if(fh&&fh.col&&P()&&fh.col!==P().activeY&&!(fitHome(activeYCol())||{}).src&&(fitHome(activeYCol())||{}).id!==fh.col){ const was=S.gsel; pickCol(fh.col); S.gsel=was; }
@@ -27731,7 +27746,7 @@ function setupGraph(){
   // The first click of a double click redraws the graph, and the browser then
   // fires no dblclick at all; pointerup detects the double click itself and
   // calls this, and the event stays as a fallback.
-  svg.addEventListener("dblclick",ev=>{ if(Date.now()-(S.noDbl||0)<600) return; onGraphDouble(downEl&&document.contains(downEl)?downEl:ev.target); });
+  svg.addEventListener("dblclick",ev=>{ if(S.mode==="lasso") return; if(Date.now()-(S.noDbl||0)<600) return; onGraphDouble(downEl&&document.contains(downEl)?downEl:ev.target); });
   svg.addEventListener("contextmenu",ev=>{ const an=ev.target.closest&&ev.target.closest("[data-anc]"); if(an&&anchorStep()&&!S.readOnly){ ev.preventDefault(); removeAnchor(+an.dataset.anc); return; } hideTip(); openGraphMenu(ev); });
   svg.addEventListener("wheel",ev=>{ if(S.geo&&S.geo.d3) return; const hb=heldBefore(), [wx,wy]=localXY(ev), held=()=>heldAfter(hb,wx,wy,ev);
     if(!S.geo||!P()||S.geo.pie||S.geo.tern||S.geo.radar) return; ev.preventDefault(); const nv=wheelView(wx,wy,ev.deltaY); if(!nv) return;
@@ -27858,8 +27873,11 @@ function mapZoomBy(k,pt){ const g=S.geo, v=g&&g.v; if(!v) return; const cx=pt?pt
 function graphKey(ev){
   if(ev.key==="ContextMenu"||(ev.shiftKey&&ev.key==="F10")){ ev.preventDefault();
     { const cx=ctxOf(), cb=$("#ctxBtn"); if(cx&&cx.kind!=="column"&&cb&&!cb.hidden&&cb.offsetParent){ toggleMenu(cb,()=>cx.items(),{label:cx.lab}); return; } } const r=$("#figure").getBoundingClientRect(); openGraphMenu({preventDefault(){},target:$("#plot"),clientX:r.left+r.width/2,clientY:r.top+r.height/3}); return; }
+  if((ev.ctrlKey||ev.metaKey)&&!ev.altKey&&S.mode==="lasso"&&/^c$/i.test(ev.key)&&lsSel()){ ev.preventDefault(); ev.stopPropagation(); lsCopy(); return; }
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
   if(!S.geo||!P()) return;
+  if(S.mode==="lasso"){ const d=S.lsDraft; if(ev.key==="Enter"&&d&&d.pts.length>2){ ev.preventDefault(); lassoTake(ev,d.pts); return; } if(ev.key==="Backspace"&&d){ ev.preventDefault(); d.pts.pop(); if(!d.pts.length) S.lsDraft=null; drawLasso(); return; }
+    if(ev.key==="Escape"&&lsClear()){ ev.preventDefault(); ev.stopPropagation(); return; } if((ev.key==="Delete"||ev.key==="Backspace")&&lsSel()){ ev.preventDefault(); if(!S.readOnly) lsMask("on"); return; } }
   // A polygon being drawn: Enter finishes it, Backspace takes the last corner off, Escape stops.
   if(S.polyDraft&&S.mode==="shape"){ if(ev.key==="Enter"){ ev.preventDefault(); finishPoly(); return; }
     if(ev.key==="Backspace"){ ev.preventDefault(); S.polyDraft.pts.pop(); if(!S.polyDraft.pts.length) S.polyDraft=null; renderPlot(); return; }
@@ -28014,6 +28032,7 @@ const MODE_HINT={
   shape:"Drag a box · Shift: a square · Esc when done",
   ellipse:"Drag an ellipse · Shift: a circle · Esc when done",
   reader:"Click a point to read it · ← → along the curve, ↑ ↓ to the next curve · Esc when done",
+  lasso:"Draw round points, or click corner by corner · Shift adds, Alt takes away, Ctrl: every curve · Esc when done",
   cross:"Drag the lines, or click to put them there · Arrows move them (Shift: further) · Esc when done"
 };
 /* ---- Reading values off the graph -------------------------------------------
@@ -28026,6 +28045,52 @@ const MODE_HINT={
    graph after each draw (drawReaders, the #rdLayer group, never in an export),
    and said in a small card on the graph (#rdCard), moved by its head, with a
    field to find a point by its X or Y, or to put a line at a value. */
+/* ---- Lasso (COVERAGE_SPEC C.4): points picked by drawing round them, freehand or corner by corner. What is picked is this session's, no change of the
+   project: S.ls {pid, g, by: {column: Set of recorded rows}}; S.lsDraft the line being drawn {pts, t, cur}. The rows are marked in the worksheet; what can be done
+   with them is one menu (lassoItems), on a right-click and in the graph's bar. Drawn over the live graph after each draw (#lsLayer). ---- */
+function lsSel(){ const s=S.ls; if(!s||s.pid!==S.pid||s.g!==GID()) return null; const by={}; let n=0; Object.keys(s.by).forEach(id=>{ if(s.by[id].size&&colById(id)&&!plotCfg().hidden.includes(id)){ by[id]=s.by[id]; n+=s.by[id].size; } }); return n?{by,n,ids:Object.keys(by)}:null; }
+// Each curve drawn on these axes: its points, and its own way to the screen.
+function lsCurves(){ const g=S.geo, act=activeYCol(), cfg=plotCfg(), out=[]; if(!heldAxes(g)||g.heat||g.dist||!P()) return out; const lead=S.ps&&S.ps.c||act;
+  if(lead&&!cfg.hidden.includes(lead.id)) out.push({c:lead,pts:S.shownPts||[],Yf:yfOf(g,lead.id)});
+  if(["overlay","dy","offset"].includes(cfg.layout)&&S.ps&&S.ps.final) yCols().filter(c=>c!==lead&&!cfg.hidden.includes(c.id)&&graphShows(c)).forEach(c=>{ const Yf=g.yOf&&g.yOf[c.id]; out.push({c,pts:seriesPoints(finalOf(c),Yf?false:cfg.logY),Yf:Yf||g.Y}); });
+  return out.filter(q=>q.pts.length); }
+const lsWords=s=>{ const nm=s.ids.length===1?specName(colById(s.ids[0])):`${s.ids.length} curves`; return `${s.n} point${s.n===1?"":"s"} of ${nm}`; };
+// The line closed: the points inside, of the curve worked on; of the one with most inside when it has none there; of every curve with Ctrl.
+function lassoTake(ev,pts){ const g=S.geo, C=lsCurves(); S.lsDraft=null; if(pts.length<3||!C.length){ drawLasso(); return; } const box=[g.L-0.5,g.T-0.5,g.L+g.pw+0.5,g.T+g.mh+0.5], all=ev.ctrlKey||ev.metaKey;
+  let H=C.map(q=>{ const r=scrOf(g,q.pts,q.Yf); return {c:q.c,rows:lassoIn(pts,r.sx,r.sy,box).map(k=>q.pts[k].i)}; }); const was=lsSel(), add=ev.shiftKey, cut=ev.altKey; let pick=null;
+  if(!all&&!cut){ const a=H.find(q=>q.c.id===P().activeY&&q.rows.length)||H.reduce((m,q)=>q.rows.length>(m?m.rows.length:0)?q:m,null); H=a?[a]:[]; if(a&&a.c.id!==P().activeY) pick=a.c.id; }
+  const by={}; if((add||cut)&&was) was.ids.forEach(id=>{ by[id]=new Set(was.by[id]); }); H.forEach(q=>{ const s=by[q.c.id]||(by[q.c.id]=new Set()); q.rows.forEach(i=>cut?s.delete(i):s.add(i)); }); if(cut) Object.keys(by).forEach(id=>{ if(!(was&&was.by[id])) delete by[id]; });
+  lsSet(by); if(pick) pickCol(pick); lsShow(); }
+function lsSet(by){ S.ls=by?{pid:S.pid,g:GID(),by}:null; }
+// What changed is shown: the rings, the rows marked and the first brought into view, the bar's menu, the numbers.
+function lsShow(quiet){ drawLasso(); renderWsSel(); renderCtx(); const s=lsSel(); S.sbHover=false; renderSbStats(); if(quiet) return; if(s){ const c=s.by[P().activeY]; if(c) scrollRow(amin([...c].filter(i=>i>=0).slice(0,1e6).concat(c.size?[]:[0]))); $("#plotSay").textContent=`${lsWords(s)} selected.`; } else { $("#plotSay").textContent="No points selected."; } }
+function lsClear(){ if(!S.ls&&!S.lsDraft) return false; const had=!!lsSel()||!!S.lsDraft; S.ls=null; S.lsDraft=null; lsShow(true); return had; }
+// Whether a row of the sheet shown is one of them (wsRowHtml, renderWsSel): of a column of that sheet, or of the processed column shown.
+function lsRows(m){ const s=lsSel(); if(!s||!m) return null; let out=null; s.ids.forEach(id=>{ const c=colById(id); let r=c, n=0; while(r&&r.src&&n++<40) r=colById(r.src); const on=m.kind==="final"?id===P().activeY:r&&sheetOf(r)===curSheet(); if(on){ out=out||new Set(); s.by[id].forEach(i=>out.add(i)); } }); return out; }
+function drawLasso(){ const svg=$("#plot"); if(!svg) return; let lay=svg.querySelector("#lsLayer"); const g=S.geo, s=g&&lsSel(), dr=S.lsDraft; if(!s&&!dr){ if(lay) lay.remove(); return; }
+  if(!lay){ lay=document.createElementNS("http://www.w3.org/2000/svg","g"); lay.id="lsLayer"; lay.setAttribute("pointer-events","none"); svg.appendChild(lay); } const acc=readPalette().sel||"#1d5fa8", f=v=>(+v).toFixed(1); let h="";
+  if(s){ let d=""; const seen=new Set(); lsCurves().forEach(q=>{ const on=s.by[q.c.id]; if(!on) return; const r=scrOf(g,q.pts,q.Yf); for(let k=0;k<q.pts.length;k++){ if(!on.has(q.pts[k].i)) continue; const x=r.sx[k], y=r.sy[k]; if(!(x>=g.L-1&&x<=g.L+g.pw+1&&y>=g.T-1&&y<=g.T+g.mh+1)) continue; const key=Math.round(x)*100003+Math.round(y); if(seen.has(key)) continue; seen.add(key); d+=`M${f(x-5)},${f(y)}a5,5 0 1 0 10,0a5,5 0 1 0 -10,0`; } });
+    if(d) h+=`<path d="${d}" fill="none" stroke="${readPalette().bg||"#fff"}" stroke-width="3.2" stroke-opacity=".7"/><path data-lson="${s.n}" d="${d}" fill="none" stroke="${acc}" stroke-width="1.6"/>`; }
+  if(dr&&dr.pts.length){ const P=dr.pts.concat(dr.cur?[dr.cur]:[]), d="M"+P.map(q=>f(q[0])+","+f(q[1])).join("L"); h+=`<path data-lsdraft="${dr.pts.length}" d="${d}${P.length>2?"Z":""}" fill="${acc}" fill-opacity=".08" stroke="${acc}" stroke-width="1.4" stroke-dasharray="4 3"/>`+(dr.free?"":dr.pts.map((q,i)=>`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${i?2.6:4}" fill="${i?acc:readPalette().bg||"#fff"}" stroke="${acc}" stroke-width="1.4"/>`).join("")); }
+  lay.innerHTML=h; }
+// A click is a corner; on the first corner, or twice on one spot, it closes.
+function lassoClick(ev,x,y){ const d=S.lsDraft||(S.lsDraft={pts:[],t:0}), now=Date.now(), l=d.pts[d.pts.length-1];
+  if(d.pts.length>=3&&Math.hypot(x-d.pts[0][0],y-d.pts[0][1])<9||l&&d.pts.length>=3&&Math.hypot(x-l[0],y-l[1])<6&&now-d.t<500){ lassoTake(ev,d.pts); return; } if(l&&Math.hypot(x-l[0],y-l[1])<2) return; d.pts.push([x,y]); d.t=now; d.cur=null; drawLasso(); }
+// The points picked, as [{c, rows (in the order of the curve), X, Y, E}], of the processed data.
+function lsTable(s){ return s.ids.map(id=>{ const c=colById(id), d=finalOf(c), on=s.by[id], o={c,d,rows:[],X:[],Y:[],E:[]}; for(let k=0;k<d.x.length;k++){ const i=d.idx?d.idx[k]:k; if(!on.has(i)) continue; o.rows.push(i); o.X.push(Number.isFinite(d.x[k])?d.x[k]:null); o.Y.push(Number.isFinite(d.y[k])?d.y[k]:null); o.E.push(d.e&&d.e[k]!=null?d.e[k]:null); } o.e=o.E.some(v=>v!=null); return o; }); }
+function lsCopy(){ const s=lsSel(); if(!s) return; const T=lsTable(s), H=[[],[]], n=amax(T.map(t=>t.rows.length)); T.forEach(t=>{ H[0].push(t.d.xn||"X",t.c.name||colLetter(t.c)); H[1].push(t.d.xu||"",t.d.yu||""); if(t.e){ H[0].push("Error"); H[1].push(t.d.yu||""); } });
+  const L=H.map(h=>h.join("\t")); for(let k=0;k<n;k++) L.push(T.map(t=>[t.X[k],t.Y[k]].concat(t.e?[t.E[k]]:[]).map(v=>v==null?"":v).join("\t")).join("\t")); copyText(L.join("\n"),`${lsWords(s)} copied, with names and units.`); }
+function lsToSheet(){ const s=lsSel(), p=P(); if(!s||!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true); const T=lsTable(s), what=lsWords(s), when=new Date().toISOString().slice(0,16).replace("T"," "); pushUndo("copying points to a sheet"); stampSheets(p);
+  const sid=newSheetId(), name=sheetNameFor("Points"), cols=[], root=c=>{ let n=0; while(c&&c.src&&n++<40) c=colById(c.src); return c; }; T.forEach(t=>{ cols.push(Object.assign(makeCol("x",t.d.xn||"X",t.d.xu||"",t.X),{sheet:sid})); const y=Object.assign(makeCol("y",t.c.name||colLetter(t.c),t.d.yu||"",t.Y),{sheet:sid,comm:`${t.rows.length} points copied ${when} from ${specName(t.c)}; does not follow it`}); y.pipe=[]; y.mask=[]; cols.push(y); if(t.e) cols.push(Object.assign(makeCol("e","Error",t.d.yu||"",t.E),{sheet:sid,of:y.id})); });
+  p.cols=p.cols.concat(cols); p.sheets=sheetList(p).concat([{id:sid,name,of:[...new Set(T.map(t=>root(t.c)).filter(Boolean).map(c=>"ws:"+sheetOf(c)))]}]); const raw=recordRaw(`added the sheet ${name}, ${what}`); save(Object.assign({cols:p.cols,sheets:p.sheets},raw?{raw}:{}),`copied ${what} to the sheet ${name}`); showSheet(sid); toast(`${what[0].toUpperCase()+what.slice(1)} on the sheet ${name}: a copy that does not follow.`,{action:"Undo",run:undo}); }
+// Masked, restored, or every other point masked ("only"), one undo step over all the curves.
+function lsMask(how){ const s=lsSel(), p=P(); if(!s||!p||S.readOnly) return; pushUndo(how==="off"?"that unmasking":"that masking"); s.ids.forEach(id=>{ const c=colById(id), m=new Set(maskOf(c)), on=s.by[id]; if(how==="only"){ const d=finalOf(c); for(let k=0;k<d.x.length;k++){ const i=d.idx?d.idx[k]:k; if(i>=0) on.has(i)?m.delete(i):m.add(i); } } else on.forEach(i=>{ if(i>=0) how==="off"?m.delete(i):m.add(i); }); c.mask=[...m].sort((a,b)=>a-b); });
+  save({cols:p.cols},how==="only"?`masked every point but ${lsWords(s)}`:`${how==="off"?"restored":"masked"} ${lsWords(s)}`); renderPlot(); renderWs(); renderFitRangeOnly(); if(winOpen("flow")) renderFlow(); }
+function lsInvert(){ const s=lsSel(); if(!s) return; const by={}; s.ids.forEach(id=>{ const d=finalOf(colById(id)), on=s.by[id]; by[id]=new Set(); for(let k=0;k<d.x.length;k++){ const i=d.idx?d.idx[k]:k; if(!on.has(i)&&Number.isFinite(d.y[k])) by[id].add(i); } }); lsSet(by); lsShow(); }
+function lassoItems(){ const s=lsSel(); if(!s) return []; const ro=S.readOnly, can=s.ids.some(id=>[...s.by[id]].some(i=>i>=0)), masked=s.ids.reduce((n,id)=>{ const on=s.by[id]; return n+maskOf(colById(id)).filter(i=>on.has(i)).length; },0);
+  return [{group:lsWords(s),plain:true},{label:"Mask",kbd:"Delete",title:"Left out of fits and statistics; they stay in the data",enabled:!ro&&can&&masked<s.n,run:()=>lsMask("on")},{label:"Restore",title:"No longer masked",enabled:!ro&&masked>0,run:()=>lsMask("off")},{label:"Mask the others",enabled:!ro&&can,run:()=>lsMask("only")},"-",
+    {label:"Copy",kbd:"Ctrl+C",title:"X, Y and error with names and units",run:lsCopy},{label:"Copy to new sheet",enabled:!ro,run:lsToSheet},"-",{label:"Fit only these",enabled:!ro&&can&&s.ids.length===1,title:"The other points masked (one undo step), and Curve fit opened",run:()=>{ lsMask("only"); pickCol(s.ids[0]); S.fitMode="curve"; showTab("fit"); }},"-",
+    {label:"Invert",title:"The points that are not selected",run:lsInvert},{label:"Select none",kbd:"Esc",run:lsClear}]; }
 const XH_MODES=[["both","Both lines","An X and a Y","Both"],["v","Vertical line","Each curve's Y at an X","Vertical"],["h","Horizontal line","Where each curve crosses a Y","Horizontal"]];
 function xhMode(){ try{ const m=localStorage.getItem("kurve.xh"); return XH_MODES.some(q=>q[0]===m)?m:"both"; }catch(e){ return "both"; } }
 function setXhMode(m){ if(!XH_MODES.some(q=>q[0]===m)) m="both"; try{ localStorage.setItem("kurve.xh",m); }catch(e){}
@@ -28341,7 +28406,7 @@ function setMode(m,quiet){
   renderHint();
   if(m!=="range"&&m!=="anchor") S.pick=null;
   if(m!=="reader") S.rdHover=null;
-  drawReaders(); renderRdCard();
+  drawReaders(); renderRdCard(); if(m!=="lasso"&&S.lsDraft){ S.lsDraft=null; drawLasso(); } renderCtx();
   if(quiet) return;
   if(m==="peak"&&S.stage!=null&&!S.pending){ S.stage=null; S.selStep=null; renderStages(); if(winOpen("flow")) renderFlow(); }
   // Choosing Add peak is choosing to fit peaks.
@@ -29495,7 +29560,7 @@ function renderWs0(){
   const m=S.wsm=wsModel(), s=S.ws=S.ws||{r:0,c:0,ar:0,ac:0,extra:0};
   const lim=(v,a,b)=>Math.max(a,Math.min(b,v)), R=wsRowCount(m)-1, C=m.cols.length-1;
   s.r=lim(s.r,WS_TOP,R); s.ar=lim(s.ar,WS_TOP,R); s.c=lim(s.c,0,C); s.ac=lim(s.ac,0,C);
-  S.wsMask=new Set(m.kind==="raw"?maskOf(activeYCol()):maskOf(m.c)); S.wsFixed=m.kind==="raw"?fixedCells():new Map();
+  S.lsR=lsRows(m); S.wsMask=new Set(m.kind==="raw"?maskOf(activeYCol()):maskOf(m.c)); S.wsFixed=m.kind==="raw"?fixedCells():new Map();
   wsTable(m);
   // The sheet shown (FOLDER_BUGS 10: a workbook's window named its first sheet whatever it showed); one sheet: the file it came from.
   if(sub) sub.textContent=m.kind==="final"?specName(m.c):sheetList().length>1?sheetName(curSheet()):(p.srcName||"");
@@ -29548,7 +29613,7 @@ function wsTable(m){
   if(S.ws.edit&&S.ws.edit.r<0) wsRestoreEditor();
 }
 function wsRowHtml(m,r){
-  const fin=m.kind==="final", k=wsDR(m,r), idx=fin?(r<m.n?m.d.idx[k]:null):k, masked=idx!=null&&(fin||r<m.n)&&S.wsMask.has(idx), pt=idx!=null&&S.sel===idx&&r<m.n;
+  const fin=m.kind==="final", k=wsDR(m,r), idx=fin?(r<m.n?m.d.idx[k]:null):k, masked=idx!=null&&(fin||r<m.n)&&S.wsMask.has(idx), pt=idx!=null&&r<m.n&&(S.sel===idx||!!S.lsR&&S.lsR.has(idx));
   const ha=wsHiddenAbove(m,r), hat=ha?` · rows ${ha[0]+1}${ha.length>1?"–"+(ha[ha.length-1]+1):""} above are hidden: double-click to show them`:"";
   let h=`<tr class="dr${masked?" masked":""}${pt?" pt":""}" data-r="${r}"><th class="rh${ha?" hidab":""}" data-rh="${r}" scope="row"${r<m.n||ha?` title="${r<m.n?`Select row ${k+1}${masked?" (masked)":""}; its point is marked on the graph`:`Row ${k+1}`}${hat}"`:""}>${k+1}<span class="rzr" data-rzr title="Drag to size the rows; double-click for the usual height"></span></th>`;
   const AL=m.p&&m.p.wsAlign||{}, W=S.ws.cwin||{a:0,b:m.cols.length}, b=Math.min(W.b,m.cols.length), gap=`<td class="gapc" aria-hidden="true"></td>`;
@@ -29855,7 +29920,7 @@ function wsFoot(){ wsEmptyShow();
   wsStats();
 }
 function renderWsSel(){
-  document.querySelectorAll("#ws tr.dr").forEach(tr=>{ const r=+tr.dataset.r, m=S.wsm, k=wsDR(m,r), idx=m&&m.kind==="final"?(r<m.n?m.d.idx[k]:null):k; tr.classList.toggle("pt",idx!=null&&S.sel===idx&&r<(m?m.n:0)); });
+  const R=S.lsR=lsRows(S.wsm); document.querySelectorAll("#ws tr.dr").forEach(tr=>{ const r=+tr.dataset.r, m=S.wsm, k=wsDR(m,r), idx=m&&m.kind==="final"?(r<m.n?m.d.idx[k]:null):k; tr.classList.toggle("pt",idx!=null&&(S.sel===idx||!!R&&R.has(idx))&&r<(m?m.n:0)); });
 }
 // The worksheet row of a raw row number (the Final sheet lists processed points).
 function wsRowOf(i){ const m=S.wsm; if(!m) return i; const k=m.kind==="final"?m.d.idx.indexOf(i):i; if(k<0) return null; if(!m.inv) return k; return k<m.nd?m.inv[k]:k-m.nd+m.n; }
@@ -46086,6 +46151,7 @@ const CMDK_SAY={
   "Cumulative integral":["cumulative sum","running integral","running total"],
   "Definite integral":["integrate as an analysis","area","simpson","trapezoid"],
   "Area between curves":["area between two curves"],
+  "Lasso":["select points","select data points","regional mask","regional data selector","brush points","pick points","draw round points"],
   "Enclosed area":["polygon area","area of a polygon","loop area","hysteresis loop","hysteresis loss","coercive field","remanence","cyclic voltammetry","cyclic voltammogram","shoelace"],
   "Derivative":["differentiate","differentiation","slope","gradient","dy/dx","second derivative"],
   "Interpolate":["interpolation","spline","extrapolate","resample onto","cubic spline"],
@@ -47320,10 +47386,12 @@ ${DL([["Insert","The + on a line, or the <em>Step</em> button, opens the tool li
 <h2>The steps</h2>
 <div id="docStepList"></div>`},
 /* ---------------------------------------------------------------- Graph */
-{id:"graph", g:"Graph", t:"The graph", win:"graph", kw:"graph plot zoom pan mask add peak label comment tool pointer readout stage raw final compare reverse log grid residuals right-click reader data reader read value find point search x-y lines crosshair cross hair vertical horizontal line read off graph menu range rows part of a curve right axis second y axis two y axes labels from a column point labels",
+{id:"graph", g:"Graph", t:"The graph", win:"graph", kw:"graph plot zoom pan mask add peak label comment tool pointer readout stage raw final compare reverse log grid residuals right-click reader data reader read value find point search lasso select points regional mask pick x-y lines crosshair cross hair vertical horizontal line read off graph menu range rows part of a curve right axis second y axis two y axes labels from a column point labels",
  lead:"The active column's curve and the others beside it, with the pointer tools on the toolbar.",
  body:`<h2>Pointer tools</h2>
-${DL([["Zoom","Drag a box to zoom; a flat box zooms X only. Scroll to zoom at the pointer. Click a point to select it."],["Pan","Drag to move the view. The middle button pans in any tool. Turn the wheel while dragging to zoom about the pointer and carry on dragging; a box being drawn keeps its first corner on the point pressed."],["Mask","Click a point or drag a box to leave points out of the fit, the peak finder and the integrals; click again to bring them back."],["Add a peak","In the Fit window's peak fit: click where you see a peak to add it to the fit."],["Label","Click a peak to label it and type; click an empty spot to write text. "+DA("annos","Labels and text")],["Arrow","Drag from where the arrow starts to what it points at; its head snaps to a data point. "+DA("annos#arrows","Arrows")],["Comment","In a shared project: click a point or a spot to start a comment anchored there. Alone, right-click the graph › Add here › A comment here…"]])}
+${DL([["Zoom","Drag a box to zoom; a flat box zooms X only. Scroll to zoom at the pointer. Click a point to select it."],["Pan","Drag to move the view. The middle button pans in any tool. Turn the wheel while dragging to zoom about the pointer and carry on dragging; a box being drawn keeps its first corner on the point pressed."],["Mask","Click a point or drag a box to leave points out of the fit, the peak finder and the integrals; click again to bring them back."],["Add a peak","In the Fit window's peak fit: click where you see a peak to add it to the fit."],["Lasso","Draw round points, or click corner by corner, to select them: "+DA("graph#lasso","what can be done with them")+"."],["Label","Click a peak to label it and type; click an empty spot to write text. "+DA("annos","Labels and text")],["Arrow","Drag from where the arrow starts to what it points at; its head snaps to a data point. "+DA("annos#arrows","Arrows")],["Comment","In a shared project: click a point or a spot to start a comment anchored there. Alone, right-click the graph › Add here › A comment here…"]])}
+<h2 id="lasso">Selecting points</h2>
+<p><em>Lasso</em> on the toolbar (or ${MP("Plot › View › Lasso")}): draw round points with the button held, or click corner by corner and close on the first corner, by a double-click or ${K("Enter")}. The points inside are selected: of the curve you work on, or, when it has none there, of the curve that has most, which becomes the one you work on; with ${K("Ctrl")} held, of every curve. ${K("Shift")} adds to what is selected, ${K("Alt")} takes away. They are ringed, their rows marked in the worksheet, and the status bar says how many there are, their mean, SD and range. Their right-click (or <em>Points</em> on the graph's bar): <em>Mask</em> (${K("Delete")}), <em>Restore</em>, <em>Mask the others</em>; <em>Copy</em> with names and units (${K("Ctrl","C")}), <em>Copy to new sheet</em> (a copy that does not follow); <em>Fit only these</em>, which masks the others and opens Curve fit; <em>Invert</em>, <em>Select none</em> (${K("Esc")}). Selecting changes nothing in the project, and each of the others is one undo step.</p>
 <p>Double-click the graph, or <em>Show all</em>, to see all the data again. A zoom belongs to the X units it was made in.</p>
 <h2 id="stages">Earlier stages</h2>
 <p>The graph shows the processed data. Selecting a box in the History shows the data at that point (the original data's box, the data as typed or imported), and a chip on the graph's bar says which stage it is, with ✕ to go back. To see a step's result beside the data it came from, choose <em>A new graph</em> in the step's window: the step goes on a new column made from this one, on a graph of its own.</p>
@@ -52035,7 +52103,7 @@ function plotMenu(){
     {label:"Plot type", title:"Of the active curve", sub:()=>plotTypeItems(act,!edit), enabled:g},
     {label:"Layout", title:"How the curves of the graph are laid out", sub:()=>LAYOUTS.filter(([k])=>!isKindLayout(k)).map(([k,l])=>({label:l, radio:true, checked:cfg.layout===k, enabled:edit&&!cfg.mat, run:()=>setPlotKey("layout",k,`laid the curves out as ${l.toLowerCase()}`)})), enabled:g},
     "-",
-    {label:"View", title:"Zoom, pan and read values", sub:()=>[tool("zoom","Zoom"), tool("pan","Pan"), tool("reader","Reader"),
+    {label:"View", title:"Zoom, pan and read values", sub:()=>[tool("zoom","Zoom"), tool("pan","Pan"), tool("reader","Reader"), Object.assign(tool("lasso","Lasso"),{title:"Select points by drawing round them, then mask, restore, copy or fit them"}),
       {label:"X–Y lines", sub:()=>XH_MODES.map(([k,l,t])=>({label:l, note:t, radio:true, checked:m==="cross"&&xhMode()===k, enabled:has&&g, run:()=>setXhMode(k)}))},
       "-",
       {label:"Show all", kbd:"Double-click", title:"All the data in view", run:()=>{ S.view=null; renderPlot(); renderFit(); }, enabled:has&&g}], enabled:g}];

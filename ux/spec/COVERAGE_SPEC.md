@@ -225,6 +225,12 @@ away), counted in the status bar, and their rows selected in the worksheet. Thei
 To a new sheet, Fit only these. The Mask tool takes the lasso's shape as well as its rectangle. **Checks**: inside or not against
 matplotlib's `Path.contains_points` for random polygons; on a logarithmic, a reversed and a right axis; the rows right after sorting,
 cropping and averaging steps (each point's recorded row); one undo step.
+**Worked out and done 2.1.2027.** Drawn round points of another curve than the one worked on, nothing would be selected by the rule above, and nobody would know why:
+the curve with most points inside is taken then, and becomes the one worked on. A hand closes a loop past its beginning, so the part gone round twice counts as
+inside (the winding number, where matplotlib and Photoshop's rule leave it out). The Mask tool keeps its box: masking what a lasso holds is one key (Delete) away,
+so it needs no second shape. *Fit only these* masks the others, one undo step, where a fit could have kept a list of rows of its own: a mask is seen, and counts for
+the statistics too. The selection is this session's and no undo step. 129 136 of 200 000 points taken in 0.25 s. `tools/flows/lasso.mjs` the story. Not on pies,
+polar, ternary, radar and 3D graphs, box charts and maps; in stacked panels the top one alone.
 
 **C.5 Rows as curves.** <a id="c5"></a> A sheet whose rows are spectra (kinetics, a time-resolved series, a plate reader, a camera's
 lines): *Plot › New graph › Rows as curves…* takes the rows chosen (all, a range, every nth) as curves against X from a row (the first, the

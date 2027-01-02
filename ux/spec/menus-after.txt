@@ -200,6 +200,7 @@ Plot
     Zoom
     Pan
     Reader
+    Lasso
     X–Y lines
       Both lines
       Vertical line

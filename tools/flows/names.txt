@@ -170,6 +170,9 @@ Screen Reader | Both lines
 Data Reader | Reader
 Data Selector | Range
 Mask points | Mask points
+Regional Mask Tool | Lasso
+Regional Data Selector | Lasso
+Select points | Lasso
 Text tool | Text
 Arrow tool | Arrow
 Rectangle tool | Box

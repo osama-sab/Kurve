@@ -462,6 +462,8 @@ if (fixtures.local) {
     let e = 0, d = 0; w.T.forEach((t, i) => { const g = r.T[i]; e = Math.max(e, t == null ? (Number.isNaN(g) ? 0 : Infinity) : Number.isFinite(t) ? Math.abs(g - t) / (w.rg || 1) : g === t ? 0 : Infinity); if (r.mask[i] !== w.mask[i]) d++; });
     note(`localLevel.${c.o.rule}`, e, `${c.name} (against the scan's range)`); note("localThreshold.mask", d + Math.abs(r.areas - w.areas) + Math.abs(r.small - w.small) + Math.abs(r.inside - w.inside), `${c.name}: ${d} cells, ${r.areas} areas against ${w.areas}`); }
 }
+/* ---- Points inside a drawn line (COVERAGE_SPEC C.4): against matplotlib's Path, and the winding number in exact fractions where the line crosses itself (tools/ref/lasso_fixtures.py) ---- */
+if (fixtures.lasso) { const LI = get("lassoIn"); fixtures.lasso.forEach((c, k) => { const r = LI(c.p, c.x, c.y), w = new Set(c.want); note("lassoIn", r.length === w.size && r.every((i) => w.has(i)) ? 0 : 1, `${c.by} ${k}`); }); }
 /* ---- Loops (COVERAGE_SPEC C.3): the cycles found in a curve whose X goes out and back, each one's area against exact fractions, its lobes against shapely's faces and winding
    numbers, its error against the same weights in NumPy; points along a curve against SciPy's splprep (tools/ref/loop_fixtures.py) ---- */
 if (fixtures.loops) {
