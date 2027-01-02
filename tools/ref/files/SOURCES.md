@@ -21,4 +21,7 @@ names in the paths they hold are replaced by *user*. Zenodo record, authors' tit
 | `reflectance-tiers.csv` | a reflectance spectrometer | [23552665](https://zenodo.org/records/23552665), TiO2 prepared with Passiflora edulis peel extracts | CC BY 4.0 |
 | `spectrasuite-times.txt` | Ocean Optics SpectraSuite, high-speed acquisition (its first eight times) | [24013600](https://zenodo.org/records/24013600), USB4000 Calibration | MIT |
 
+`si-raman/` holds the silicon Raman line of silicon nanoparticles at eight temperatures, from Zenodo record [22792711](https://zenodo.org/records/22792711) (CC BY 4.0), each file cut to its
+wavenumbers and the spectrum at 10.1 mW by `loopfit_fixtures.py --cut`.
+
 `made/` holds files written by `file_fixtures.py` in their makers' forms, from the fields they must give back.

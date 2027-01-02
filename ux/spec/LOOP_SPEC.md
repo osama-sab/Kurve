@@ -162,10 +162,10 @@ in the page as it stood, that ran a script. Settings are cleaned where every pro
 
 In the desktop program later (D.2): a double-click on the file, a shortcut to drop files on, the command line.
 
-## 9. Fits in loops (planned 2.1.2027) <a id="9-fits"></a>
+## 9. Fits in loops (planned and built 2.1.2027) <a id="9-fits"></a>
 
 *The user's words: **add fits into loops in the spec, plan out the implementation, look ahead for any problem or errors that might occur, be strategic**. This lifts the decision of 12.12 (*no fitting yet*).
-What is said below to have been tried was tried on simulated samples before this was written. Built since 2.1.2027, slice by slice ([9.7](#fits-slices)).*
+What is said below to have been tried was tried on simulated samples before this was written. Built the same day, slice by slice ([9.7](#fits-slices)).*
 
 ### 9.1 What a person does <a id="fits-person"></a>
 
@@ -248,6 +248,22 @@ A column may have a `fit`; a field may come from a fit; a column may be made fro
   names and labels (moved ones too), the residuals and bands drawn, which curve is the one worked on. **Not carried, and said:** points masked by hand (with a fit this changes its numbers, so it stands first), weights out of a column,
   bootstrap intervals (a thousand fits a sample), a fit of every column together.
 
+**Bands and graphs of values** stand beside the columns:
+
+```json
+{
+ "bands": [
+  {"name": "D", "from": 1280, "to": 1420},
+  {"name": "G", "from": 1500, "to": 1660, "baseline": "zero"}
+ ],
+ "fields": {"D area": {"band": "D", "of": "signal", "value": "area", "error": true}, "temperature": {"header": "Temperature (K)", "unit": "K"}},
+ "value-graphs": [{"x": {"field": "temperature"}, "y": {"band": "D", "value": "area"}}]
+}
+```
+
+- A band's `baseline` is `straight-line` (the default), `zero` or `lowest-point`; its values are `area`, `height`, `position`, `fwhm`, `share` and `ratio` (to the reference band); `of` may be left out while there is one column. With a reference, `bands` is `{"windows": […], "reference": "G"}`.
+- A graph's `x` and `y` are each a field, a value of a fit or a value of a band. It belongs to the loop: added on the page (*Graph of values*), it is there at the next run.
+
 ### 9.5 What is said, and what happens then <a id="fits-said"></a>
 
 | | When | The sample |
@@ -296,11 +312,17 @@ Each is driven as a person's story first, and each is useful by itself.
 - **FL.3 The run.** The new order, fits beside the page, cards filling, *To look at*, columns made from a fit.
   **Done 2.1.2027.** Up to four samples are fitted at once; a fit is kept by its data and its settings, so a changed title fits nothing again; *Stop*, and *Fit the rest*. Said too: a sample whose data cover only part of the range.
 - **FL.4 Values.** In labels and file names; `values.xlsx`; kept in the run file and compared; the lines of `--loop`.
-  **Done 2.1.2027**, but for the lines of `--loop` and C.8's table. *Values* beside *Pictures* and *List*: every value of every fit, sorted by a press on a heading. `tools/flows/loopfit.mjs` the story.
+  **Done 2.1.2027.** C.8's table of a fit on the graph is each sample's own. *Values* beside *Pictures* and *List*: every value of every fit, sorted by a press on a heading. `tools/flows/loopfit.mjs` the story, `tools/desktop/loop.mjs` a fit without a window
+  (*Measured: 1 (w 3.954 ± 0.014)*, *To look at:*, *Not made:*; code 3 when one is not made).
 - **FL.5 Bands.** The Integrate window's bands go through the same door: a window in X with its area, height, position and width. No start, nothing to settle, so it is the surest value of all.
+  **Done 2.1.2027.**
 - **FL.6 Values as a graph.** Any value against a header's field, the number in the sample's name or another value, with error bars; saved as a figure; *Open in Kurve* gives its sheet and graph.
+  **Done 2.1.2027**, as *Graph of values* above the table.
 - **FL.7 One put right**, for one sample alone.
+  **Done 2.1.2027**, beside the sample's figure shown large: its range and starting values, *Fit again*, *As the others*. Kept in the run file.
 - **FL.8** The story on real spectra, Help, the whole suite, Windows.
+  The story on real spectra: the silicon line of silicon nanoparticles at eight temperatures (a published set, CC BY 4.0, `tools/ref/files/si-raman/`), every centre, width, area and error SciPy's to a five-hundredth of the error
+  (`tools/ref/loopfit_fixtures.py`). It changed two things ([9.9](#fits-found)).
 
 **What it meets in other plans.** A table on the graph ([COVERAGE C.8](COVERAGE_SPEC.md#c8)) is a label of many fields: built after FL.4, it is in loops from its first day. *Statistics over the samples* and parameters shared by all of them
 (a global fit) break rule 1 by design; they can come later as a step *after* the samples, and the format has room for that beside `make`.
@@ -317,3 +339,7 @@ Each is driven as a person's story first, and each is useful by itself.
 
 - A **peak fit weighted by a column**, set to be fitted again when its data change, gave errors far too small the second time (0.034 in place of 0.62 in the trial): the weights were taken as known errors.
 - ***Fit every column*** fitted a longer column only over the first one's points, though the first had been fitted over all its data.
+- **A remark true of every sample is noise on every card.** All eight real spectra had residuals in long stretches, rightly (the line is no pseudo-Voigt). Said eight times it hides the one sample that is odd; what is true of four in five
+  samples or more is said once, above the figures.
+- **Two numbers in a name.** *Raman_Data_T25_D0.50*: the loop, made from one file, took the last number for the sample, and half of it at that (*50*, behind the point). Seven of eight files then fitted nowhere. A decimal number is one number
+  now, and the page sees that the files it cannot place are named like the one it was made from with another number changing, shows which, and takes it at a press (*Take as sample*).

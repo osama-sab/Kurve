@@ -129,5 +129,7 @@
  "baselines": ["none", "constant", "straight-line", "parabola", "cubic", "shirley", "tougaard"],
  "weights": ["none", "y-errors", "counting"],
  "peak-values": ["centre", "height", "fwhm", "area", "share"],
- "fit-values": ["r-squared", "reduced-chi-squared"]
+ "fit-values": ["r-squared", "reduced-chi-squared"],
+ "band-values": ["area", "height", "position", "fwhm", "centroid", "share", "ratio"],
+ "band-baselines": ["straight-line", "zero", "lowest-point"]
 }

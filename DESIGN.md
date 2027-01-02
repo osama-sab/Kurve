@@ -3642,3 +3642,14 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **The numbers go into the project when they are right, in one step.** Until then nothing in the project changes.
 - **A cleared cell is empty, not black.** Fiji's *Clear* puts the background colour into the image, which in a 32-bit image is a number like any other and counts in every mean. Kurve has empty cells, and a cell somebody took out is one: what is worked out afterwards leaves it out. Who wants a value asks for it (*Fill…*).
 - **Editing an image makes a new one,** as filtering it does: a speck taken out of a scan, a scan turned over. The measurement stays as it was taken, and the edited one says what was done and can be given another area or value.
+
+### 2027-01-02: fits in loops (LOOP_SPEC 9)
+
+- **A wrong fit looks like a right one.** With one fit, the eye checks it. With forty, nobody does. So a loop never counts on the eye: each sample is begun at several places, and what is doubtful says so in words, on its card, in the table and in the run file.
+- **Three standings, not two.** *Left out*: there is nothing to draw. *Not ticked*: it is drawn, pale, and not saved unless one ticks it. *To look at*: it is saved, and has a remark. A fit that hides its doubt, and one that is refused for a small one, are both wrong.
+- **A sample's numbers are its own.** Nothing is handed from neighbour to neighbour, though it would help some fits: a number that depends on which other files were dropped cannot be checked by anyone.
+- **Said once what is true of all.** A remark on every card is a pattern, and the eye stops reading it. What four in five samples share stands above them in one sentence; the cards keep what is special to them.
+- **Values stand where the header's stand.** To a label, *ZPL FWHM* and *Exposure* are the same kind of thing: a value that changes from sample to sample. One list, one look, one way to set decimals.
+- **The table and its graphs come before the saving.** Forty widths in a sorted column show the wrong one at a glance, and against the temperature at a smaller one; so *Values* stands beside *Pictures*, not in a file to be opened afterwards.
+- **Putting one right touches one.** The range and the starting values beside a large figure are for that sample alone; changing all is *Settings*. Each says so.
+- **When a guess fails, show the guess.** The page that could not place seven files showed seven names in a list. It now shows the part of the name that changes and offers it: the person sees at once what the program had taken for the sample.

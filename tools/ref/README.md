@@ -52,6 +52,9 @@ largest modulus, a refusal of SciPy's as one of Kurve's.
 
 ## Wave 6's references
 
+`tools/ref/loopfit_fixtures.py` makes `fixtures/si-raman.json`: eight published spectra (`files/si-raman/`) fitted by SciPy's `curve_fit`, which a loop has to meet
+(`tools/flows/loopfit.mjs`); `--check` compares.
+
 `tools/ref/mv_fixtures.py` makes `fixtures/mv-*.json` (many variables, `ux/spec/MULTI_SPEC.md`) from NumPy, SciPy, scikit-learn and
 statsmodels, and from mpmath at 40 digits for Hilbert matrices and graded ones; `--check` and `--only` as there. It needs
 scikit-learn beside the others (`pip install --target "$PYREF" scikit-learn`; 1.9.1 on 19.11). A factorisation is judged by its
