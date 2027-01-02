@@ -2007,6 +2007,9 @@ body.psu-dragging,body.psu-dragging *{cursor:grabbing!important;user-select:none
 .sheet-h h2{font:600 var(--fs-head)/1.2 var(--sans);margin:0;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-height:0;flex:1;overflow:hidden}
 .sheet-p{padding:var(--sp-5) var(--sp-6);overflow:auto;min-height:0}
+.setdlg .chk{display:flex;align-items:center;gap:var(--sp-4);margin:0 0 var(--sp-3)}
+.setdlg h4{margin:var(--sp-5) 0 var(--sp-3)}.setdlg h4:first-child{margin-top:0}
+.setdlg .strow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);margin:0 0 var(--sp-3)}
 .prefs section{padding:0 0 var(--sp-6)}
 .prefs section+section{border-top:1px solid var(--rule-2);padding-top:var(--sp-5)}
 .prefs .gh{margin:0 0 var(--sp-4)}
@@ -6074,6 +6077,11 @@ function alignPeaks(d,r,o){ o=o||{};
   // In powers of x: x + co0 + co1 (x − c) + co2 (x − c)² as x·(1 + co1 − 2 co2 c) + …
   const c=R.c, a0=R.co[0], a1=R.k>0?R.co[1]:0, a2=R.k>1?R.co[2]:0, pw=[a0-a1*c+a2*c*c, 1+a1-2*a2*c, a2];
   return {F, co:pw, c, k:R.k, pairs:P, s0, se:R.k===0?Math.sqrt(cov[0][0]):NaN, rms, out, nm:pa.length, nr:pb.length}; }
+const DECIM_HOW=[["filter","A low-pass filter"],["mean","The mean of each group"],["none","Nothing"]];
+// The filter before decimating by q: a Chebyshev filter of the first kind, its edge at 0.8 of the new Nyquist frequency, forwards and backwards, as scipy.signal.decimate's, but of order 9 with a
+// ripple of 0.01 dB in place of 8 and 0.05: one of even order passes a level 0.05 dB too low, twice, so that SciPy's makes everything 1.1 % smaller, a constant too.
+function decimFilter(y,q){ const D=iirDesign({kind:"cheby1",band:"low",order:9,w1:0.8/q,rp:0.01}); return D.fail?D:sosfiltfilt(D.sos,y); }
+const decimateY=(y,q)=>{ const f=decimFilter(y,q); return f.fail?f:Array.from(f).filter((_,i)=>i%q===0); };
 const PIPE_OPS={
   correct:{group:"clean", rank:0, label:"Correct values", hidden:true,
     help:"Replaces individual values, each with the reason you gave. The original data keeps the value as it was recorded.",
@@ -6171,6 +6179,23 @@ const PIPE_OPS={
       const warn=dx<sp.abs*0.6?[`A spacing of ${nf(dx,4)} is finer than the data's own (${nf(sp.abs,4)}): the extra points are interpolated, not measured, and fit statistics will count them as if they were.`]:[];
       return {d:pser(d,x,y,e,idx), note:`${N} points, every ${nf(dx,4)}${ux(d)}`, warn};
     }},
+  decimate:{group:"clean", rank:5, label:"Decimate",
+    help:"Fewer points: one in every n kept, after a low-pass filter has taken out what so few points cannot show, which would otherwise come back as a slower wave that is not there. For a trace recorded far finer than anything in it.",
+    params:[{k:"q",label:"Keep one in",type:"int",min:2,max:1000,unit:"points"},{k:"how",label:"Before that",type:"sel",opts:DECIM_HOW}],
+    defaults:{q:10,how:"filter"},
+    init(d){ const sig=noiseSigma(d.y)||0, B0=detectBands(d.x,d.y), top=B0.reduce((m,b)=>Math.max(m,b.h),0), B=B0.filter(b=>b.h>=5*sig&&b.h>=0.2*top&&b.pts>=3), w=B.length?Math.min(...B.map(b=>b.pts)):0; return {q:Math.max(2,Math.min(1000,w?Math.floor(w/8):Math.round(d.y.length/1000)))}; },
+    summary:p=>`one point in ${p.q}${p.how==="mean"?", their mean":p.how==="none"?", as it is":""}`,
+    run(d,p){ const n=d.y.length, q=Math.round(+p.q), how=DECIM_HOW.some(h=>h[0]===p.how)?p.how:"filter", sp=spacing(d.x), warn=[]; if(!(q>=2)) throw new Error("Keep one point in two, or fewer."); if(n/q<3) throw new Error(`Of ${n} points one in ${q} would leave fewer than three.`);
+      let x, y, e=null, idx, left=0;
+      if(how==="mean"){ const N=Math.floor(n/q), m=a=>Array.from({length:N},(_,i)=>{ let s=0; for(let j=i*q;j<(i+1)*q;j++) s+=a[j]; return s/q; }); x=m(d.x); y=m(d.y); idx=Array.from({length:N},(_,i)=>d.idx[i*q+(q>>1)]); if(d.e) e=m(d.e.map(v=>v*v)).map(v=>Math.sqrt(v/q)); left=n-N*q; }
+      else { const at=[]; for(let i=0;i<n;i+=q) at.push(i); let f=d.y; if(how==="filter"){ f=decimFilter(d.y,q); if(f.fail) throw new Error(f.fail); } x=at.map(i=>d.x[i]); y=at.map(i=>f[i]); idx=at.map(i=>d.idx[i]);
+        if(d.e){ if(how==="none") e=at.map(i=>d.e[i]); else { /* each kept point is a weighted sum of its neighbours: the weights squared on their errors squared */ const M=Math.min(12*q,n-1), im=new Array(2*M+1+8*q).fill(0), c=im.length>>1; im[c]=1; const h=decimFilter(im,q); if(!h.fail) e=at.map(i=>{ let s=0; for(let j=-M;j<=M;j++){ let k=i+j; if(k<0) k=-k; if(k>=n) k=2*n-2-k; if(k<0||k>=n) continue; const w=h[c+j]; s+=w*w*d.e[k]*d.e[k]; } return Math.sqrt(s); }); } } }
+      if(how==="filter"&&sp.uneven>0.05) warn.push(`X spacing varies by ${Math.round(sp.uneven*100)}%, and the filter treats every point as evenly spaced. Add Resample above this step, or take the means.`);
+      if(!sp.sorted) warn.push("X is not in order, so neighbouring rows are not neighbouring points. Add Sort by X above this step.");
+      const sig=noiseSigma(d.y)||0, B=detectBands(d.x,d.y), top=B.reduce((m,b)=>Math.max(m,b.h),0); let worst=null;
+      B.filter(b=>b.h>=5*sig&&b.h>=0.05*top&&b.pts>=3).forEach(b=>{ const loss=how==="none"?0:idealLoss(b.pts,v=>{ if(how==="mean") return v.map((_,i)=>{ let s=0, k=0; for(let j=i-(q>>1);j<i-(q>>1)+q;j++) if(j>=0&&j<v.length){ s+=v[j]; k++; } return s/k; }); const r=decimFilter(v,q); return r.fail?v:Array.from(r); }), few=b.pts/q; if((loss>0.05||few<4)&&(!worst||few<worst.few)) worst={x:b.x,loss,few,pts:b.pts}; });
+      if(worst) warn.push(`The band at ${nf(worst.x,5)}${ux(d)} is ${nf(worst.pts,2)} points wide and keeps ${nf(worst.few,2)}${worst.loss>0.05?`, its height down by ${Math.round(worst.loss*100)}%`:""}. Keep more points.`);
+      const N=x.length; return {d:pser(d,x,y,e,idx),note:`${N} of ${n} points, every ${nf(sp.abs*q,4)}${ux(d)}${how==="filter"?`, after a low-pass filter at ${nf(0.4/(sp.abs*q),3)}${sigRecip(d.xu)?" "+sigRecip(d.xu):""} (Chebyshev, order 9, forwards and backwards)`:how==="mean"?", each the mean of its neighbours":""}.${left?` The last ${left} point${left===1?"":"s"} did not fill a group.`:""}`,warn}; }},
   bg:{group:"bg", rank:6, label:"Subtract baseline", short:"Baseline",
     help:"Estimates the slowly varying background under the bands (fluorescence, stray light, a sloping baseline) and subtracts it. The graph shows the input with the background drawn under it.",
     params:[{k:"method",label:"Method",type:"sel",opts:BG_METHODS},
@@ -18567,7 +18592,7 @@ const LP_STEPS={
   where:["keep-category",{col:"categories",lv:"category"}],
   exclude:["exclude-range",{x0:"from",x1:"to"}],
   despike:["remove-spikes",{thr:"threshold",width:"widest-spike",dir:["look-for",{up:"spikes",both:"spikes-and-dropouts"}]}],
-  sort:["sort-by-x",{}], dedupe:["average-duplicate-x",{}], resample:["resample",{dx:"spacing"}],
+  sort:["sort-by-x",{}], dedupe:["average-duplicate-x",{}], resample:["resample",{dx:"spacing"}], decimate:["decimate",{q:"keep-one-in",how:["before",{filter:"low-pass-filter",mean:"mean",none:"nothing"}]}],
   bg:["subtract-baseline",{method:["method",{modpoly:"mod-poly",imodpoly:"i-mod-poly",rolling:"rolling-ball",line:"straight-line",const:"constant"}],lam:"stiffness-log10",p:"asymmetry-log10",order:"order",win:"window",lls:"log-log-sqrt",smooth:"smooth-rolled",
     anchors:"anchors",interp:["connect-with",{linear:"straight-lines"}],avg:"anchor-average",cmode:["level",{min:"lowest-point",pct:"percentile"}],q:"percentile",val:"value",ends:"end-regions",tdir:["losses-towards",{up:"higher-x",down:"lower-x"}],tC:"tougaard-c",tD:"tougaard-d"}],
   smooth:["smooth",{method:["method",{sg:"savitzky-golay",ma:"moving-average",gauss:"gaussian"}],win:"window",frac:"fraction",it:"robust-rounds",order:"order",lam:"smoothness-log10"}],
@@ -28166,7 +28191,7 @@ function tplOfGraph(gid){ const g=graphOf(gid); if(!g) return null;
 // A template's kind: its layout, else the graph's plot type (as Plot made it), else its first curve's (automatic: "auto").
 function tplKindOf(P){ const L=P.look.layout; if(L&&L!=="overlay") return L; if(P.look.style&&P.look.style!=="auto") return P.look.style; const c=P.curves[0], t=c&&c.st&&c.st.type; return t||"auto"; }
 function tplKindName(k){ if(k==="figure") return "Figure"; if(k==="auto") return "Automatic"; const f=PLOT_DLG_KINDS.find(q=>q[0]===k)||LAYOUTS.find(q=>q[0]===k)||PLOT_TYPES.find(q=>q[0]===k); return f?f[1]:k; }
-function tplOk(t){ return !!(t&&t.id&&typeof t.name==="string"&&t.name&&Array.isArray(t.panels)&&t.panels.length&&t.panels.length<=64&&t.panels.every(P=>P&&P.look&&typeof P.look==="object"&&!Array.isArray(P.look)&&Array.isArray(P.curves)&&P.curves.every(q=>q&&typeof q==="object"&&q.st&&typeof q.st==="object"))&&(!t.fig||(typeof t.fig==="object"&&Array.isArray(t.fig.cells)))); }
+function tplOk(t){ return !!(t&&t.id&&typeof t.name==="string"&&t.name&&(t.kind==null||typeof t.kind==="string")&&Array.isArray(t.panels)&&t.panels.length&&t.panels.length<=64&&t.panels.every(P=>P&&P.look&&typeof P.look==="object"&&!Array.isArray(P.look)&&Array.isArray(P.curves)&&P.curves.every(q=>q&&typeof q==="object"&&q.st&&typeof q.st==="object"))&&(!t.fig||(typeof t.fig==="object"&&Array.isArray(t.fig.cells)))); }
 function tplLib(){ try{ const v=JSON.parse(localStorage.getItem("kurve.templates")||"[]"); return Array.isArray(v)?v.filter(tplOk):[]; }catch(e){ return []; } }
 function tplLibSave(list){ try{ localStorage.setItem("kurve.templates",JSON.stringify(list)); return true; }catch(e){ toast("This browser would not keep the template."); return false; } }
 function projTemplates(){ const p=P(); return p&&Array.isArray(p.templates)?p.templates.filter(tplOk):[]; }
@@ -31154,7 +31179,7 @@ async function catDlg(id){ const c=colById(id); if(!c||S.readOnly) return;
 const PIPE_ROWS={correct:"keep",bg:"keep",shift:"keep",xunit:"keep",calib:"keep",ecal:"keep",xlin:"keep",norm:"keep",scale:"keep",
   smooth:"dep",fft:"dep",filt:"dep",notch:"dep",conv:"dep",deconv:"dep",env:"dep",wden:"dep",fsd:"dep",deriv:"dep",cumint:"dep",despike:"dep",
   crop:"drop",exclude:"drop",sort:"drop",log:"drop",absorb:"drop",km:"drop",ref:"drop",combine:"drop",bose:"drop",where:"drop",
-  dedupe:"merge",resample:"merge",hist:"merge",python:"merge"};
+  dedupe:"merge",resample:"merge",decimate:"merge",hist:"merge",python:"merge"};
 const ROWS_RANK={keep:0,dep:1,drop:2,merge:3};
 // The steps a column's processed values went through, its source's first (a derived column).
 function anaSteps(c,seen){ seen=seen||new Set(); if(!c||seen.has(c.id)) return []; seen.add(c.id); const own=(c.pipe||[]).filter(s=>s.on!==false);
@@ -40932,7 +40957,7 @@ function readAny0(f){ return new Promise(res=>{
 const binName=n=>/\.(\d{1,4}|opus)$/i.test(String(n||""));
 function readFileIn(f){
   if(!f) return;
-  if(isProjFile(f)){ openProjectFile(f); return; } if(isLoopFile(f)){ openLoopFile(f); return; } if(isImg(f)){ imgImport([f]); return; }
+  if(isProjFile(f)){ openProjectFile(f); return; } if(isLoopFile(f)){ openLoopFile(f); return; } if(isSettingsFile(f)){ settingsOpen(f); return; } if(isImg(f)){ imgImport([f]); return; }
   if(isXlsx(f.name)){ readAny(f).then(r=>{ if(r.fail){ toast(`${f.name} is ${r.fail}.`); logError(`Import of ${f.name}: ${r.fail}`,"import"); } else xlsxOpen(r.book,f.name); }); return; }
   if(/\.(spc|spe)$/i.test(f.name||"")||binName(f.name)){ readAny(f).then(r=>{ if(r.fail){ toast(`${f.name} is ${r.fail}.`); logError(`Import of ${f.name}: ${r.fail}`,"import"); } else importText(r.text,f.name,r); }); return; }
   if(f.size>60e6){ toast(`${f.name} is too large: ${Math.round(f.size/1e6)} MB.`); return; }
@@ -43403,6 +43428,49 @@ function reportDiscussionHtml(){
 function logWhen(t){ try{ return new Date(t).toLocaleString(); }catch(e){ return ""; } }
 /* The Preferences dialog: each switch takes effect at once and is kept in
    this browser; Done closes it. */
+/* Your settings in one file (COVERAGE_SPEC C.14): what this browser keeps of a person's own, under no project: functions, fit settings, import settings, styles,
+   templates, loops, and the preferences. NAME.kurvesettings is JSON, {format: "kurve-settings", fv, saved, things: {functions: […], …}, preferences: {…}}, and holds no
+   data: a loop goes without its picture and the names of the files it was made from. What comes out of a file is somebody else's: each thing is read by the check a
+   project's own is read by (`clean` gives it, or null), and the preferences are taken from closed lists alone. */
+const SET_FV=1, setName=q=>{ const n=String(q.name).trim().slice(0,80); return n||null; };
+const SET_KINDS=[
+  {k:"functions",one:"function",many:"functions",ls:"kurve.fns",read:()=>libFns(),clean:q=>{ if(typeof q.expr!=="string"||q.expr.length>20000||!Array.isArray(q.params)||q.params.length>60||!q.params.every(a=>a&&typeof a.n==="string"&&/^[\p{L}_][\p{L}\p{N}_]*$/u.test(a.n))) return null; try{ compileExpr(q.expr); }catch(e){ return null; } return q; }},
+  {k:"fitSettings",one:"fit setting",many:"fit settings",ls:"kurve.fitsets",read:()=>fitSetLib(),clean:q=>typeof q.model==="string"&&(q.model.startsWith("u:")?!!q.fn&&typeof q.fn.expr==="string":!!MODELS[q.model])&&(!q.init||Array.isArray(q.init))?fitSetClean(q):null},
+  {k:"importSettings",one:"import setting",many:"import settings",ls:"kurve.readings",read:()=>rdLib(),clean:q=>readingCheck(q).ok||null},
+  {k:"styles",one:"saved style",many:"saved styles",ls:"kurve.formats",read:()=>fmtLib(),clean:q=>lookClean(q.fmt)?drawClean(q):null},
+  {k:"templates",one:"template",many:"templates",ls:"kurve.templates",read:()=>tplLib(),clean:q=>{ if(!tplOk(q)) return null; q.panels.forEach(P=>lookClean(P.look)); return drawClean(q); }},
+  {k:"loops",one:"loop",many:"loops",ls:"kurve.loops",read:()=>loopLib().map(q=>({id:q.id,name:q.name,at:q.at,json:q.json})),clean:q=>{ const c=loopCheck(JSON.stringify(q.json)); return c.ok?{id:q.id,name:q.name,at:q.at,json:q.json}:null; }}];
+const SET_PREFS=[
+  {k:"theme",label:"Theme",of:[["light","Light"],["dark","Dark"],["auto","System"]],get:()=>themeSetting(),set:v=>applyTheme(v)},
+  {k:"style",label:"Style",of:[["bench","Bench"],["graphite","Graphite"]],get:()=>styleSetting(),set:v=>applyStyle(v)},
+  ...[["history","Keep a history of changes"],["flowAuto","Open History when a column is first processed"],["anim","Animations"],["notify","Show a message after each action"],["texLatex","Text typed in LaTeX"],["awayReopen","Offer to reopen detached windows"]].map(([k,label])=>({k,label,get:()=>!!prefGet(k),set:v=>k==="texLatex"?setTexMode(v):prefSet(k,v)})),
+  {k:"overview",label:"Open the Overview after an import",get:()=>ovAuto(),set:v=>{ try{ localStorage.setItem("kurve.ovAuto",v?"1":"0"); }catch(e){} }},
+  {k:"linkX",label:"Link the X zoom of graphs",get:()=>!!S.linkX,set:v=>setLinkX(v)},
+  {k:"explorerOver",label:"Project Explorer over the documents",get:()=>!!XPL.over,set:v=>{ XPL.over=v; if(!v) XPL.open=true; S.xplNarrow=false; xplSave(); }}];
+const setPrefSay=(q,v)=>q.of?(q.of.find(o=>o[0]===v)||["",String(v)])[1]:v?"on":"off", setPrefOk=(q,v)=>q.of?q.of.some(o=>o[0]===v):typeof v==="boolean";
+// What a thing is apart from when and by whom it was made: two alike in this are the same.
+const setBody=q=>{ const skip=new Set(["id","at","by","name","def","pic","eg"]), sort=(v,top)=>Array.isArray(v)?v.map(x=>sort(x)):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).filter(k=>v[k]!=null&&!(top&&skip.has(k))).sort().map(k=>[k,sort(v[k])])):v; return JSON.stringify(sort(q,true)); };
+function settingsText(ks,prefs){ const d={format:"kurve-settings",fv:SET_FV,saved:new Date().toISOString(),things:{}}; SET_KINDS.forEach(K=>{ if(ks.includes(K.k)){ const L=K.read(); if(L.length) d.things[K.k]=L; } }); if(prefs) d.preferences=Object.fromEntries(SET_PREFS.map(q=>[q.k,q.get()])); return JSON.stringify(d,null,1); }
+async function settingsSave(){ const L=SET_KINDS.map(K=>[K,K.read()]), n=L.reduce((a,q)=>a+q[1].length,0);
+  const v=await formDlg({title:"Save settings to a file",ok:"Save…",html:`<div class="setdlg">${L.map(([K,A])=>`<label class="chk${A.length?"":" muted"}"${A.length?` title="${esc(A.map(q=>q.name).slice(0,30).join("\n"))}"`:""}><input type="checkbox" id="stS_${K.k}"${A.length?" checked":" disabled"}> ${A.length?`${A.length} ${A.length===1?K.one:K.many}`:`No ${K.many}`}</label>`).join("")}<label class="chk"><input type="checkbox" id="stS_prefs" checked> The preferences</label></div><p class="lab">What ${HOST?"this computer":"this browser"} keeps of yours${n?"":" so far"}, to take to another computer or give to a colleague. No data, and nothing of a project.</p>`,valid:r=>!!r.stS_prefs||SET_KINDS.some(K=>r["stS_"+K.k])});
+  if(!v) return; await saveFile("Kurve settings.kurvesettings",settingsText(SET_KINDS.map(K=>K.k).filter(k=>v["stS_"+k]),v.stS_prefs),"application/json"); }
+const isSettingsFile=f=>!!f&&/\.kurvesettings$/i.test(f.name||"");
+function settingsPick(){ if(HOST){ HOST.pick({kind:"settings",exts:["kurvesettings"],title:"Load settings",what:"Kurve settings"}).then(r=>{ const f=r&&hostFiles(r)[0]; if(f) settingsOpen(f); }); return; } const i=document.createElement("input"); i.type="file"; i.accept=".kurvesettings,.json"; i.id="setFileIn"; i.hidden=true; i.onchange=()=>{ const f=i.files[0]; i.remove(); if(f) settingsOpen(f); }; document.body.appendChild(i); i.click(); }
+// A settings file read against what is here: {rows [{K, q, st: "new"|"other"|"same", mine}], bad [names], prefs [[q, value]]} or {fail}.
+function settingsRead(text){ let d; try{ d=JSON.parse(text); }catch(e){ return {fail:"it is not a settings file"}; } if(!d||d.format!=="kurve-settings"||!d.things||typeof d.things!=="object") return {fail:"it is not a settings file"}; if(!(+d.fv>=1)||d.fv>SET_FV) return {fail:"it was made by a newer Kurve"};
+  const rows=[], bad=[]; SET_KINDS.forEach(K=>{ const A=Array.isArray(d.things[K.k])?d.things[K.k].slice(0,500):[], mine=K.read(), seen=new Set(); A.forEach(a=>{ const nm=a&&typeof a==="object"&&typeof a.name==="string"?setName(a):null; let q=null; if(nm) try{ q=K.clean(Object.assign({},a,{name:nm,id:typeof a.id==="string"&&/^[\w-]{1,40}$/.test(a.id)?a.id:"s"+Math.random().toString(36).slice(2,10)})); }catch(e){} if(!q){ bad.push(nm||`a ${K.one} with no name`); return; } if(seen.has(nm)) return; seen.add(nm);
+    const m=mine.find(x=>x.name===nm)||null; rows.push({K,q,mine:m,st:!m?"new":setBody(m)===setBody(q)?"same":"other"}); }); });
+  const P0=d.preferences&&typeof d.preferences==="object"?d.preferences:{}; return {rows,bad,prefs:SET_PREFS.filter(q=>Object.hasOwn(P0,q.k)&&setPrefOk(q,P0[q.k])&&P0[q.k]!==q.get()).map(q=>[q,P0[q.k]])}; }
+async function settingsOpen(f){ if(f.size>20e6){ toast(`${f.name} is larger than settings can be.`); return; } const R=settingsRead(await f.text()); if(R.fail){ toast(`${f.name} was not loaded: ${R.fail}.`); return; }
+  const same=R.rows.filter(r=>r.st==="same").length, L=R.rows.filter(r=>r.st!=="same"), bad=R.bad.length?`<p class="lab">Not readable, left out: ${esc(R.bad.slice(0,8).join(", "))}${R.bad.length>8?` and ${R.bad.length-8} more`:""}.</p>`:""; if(!L.length&&!R.prefs.length){ toast(R.rows.length?`Everything in ${f.name} is here already.`:`${f.name} holds no settings${R.bad.length?" that can be read":""}.`); return; }
+  const v=await formDlg({title:"Load settings",ok:"Load",html:`<div class="setdlg">${SET_KINDS.map(K=>{ const A=L.filter(r=>r.K===K); return A.length?`<h4>${K.many[0].toUpperCase()+K.many.slice(1)}</h4>`+A.map(r=>{ const i=L.indexOf(r); return r.st==="new"?`<label class="chk"><input type="checkbox" id="stN_${i}" checked> ${esc(r.q.name)}</label>`:`<div class="strow"><label for="stD_${i}">${esc(r.q.name)}</label><select id="stD_${i}"><option value="keep">Keep mine</option><option value="take">Take the file's</option><option value="both">Keep both</option></select></div>`; }).join(""):""; }).join("")}
+    ${R.prefs.length?`<h4>Preferences</h4>${R.prefs.map(([q,x],i)=>`<label class="chk" title="Here: ${esc(setPrefSay(q,q.get()))}"><input type="checkbox" id="stP_${i}"> ${esc(q.label)}: ${esc(setPrefSay(q,x))}</label>`).join("")}`:""}</div>${same?`<p class="lab">${same} ${same===1?"is":"are"} here already, the same.</p>`:""}${bad}`,valid:r=>L.some((q,i)=>q.st==="new"?r["stN_"+i]:r["stD_"+i]&&r["stD_"+i]!=="keep")||R.prefs.some((_,i)=>r["stP_"+i])});
+  if(!v) return; const was=SET_KINDS.map(K=>[K.ls,localStorage.getItem(K.ls)]), old=R.prefs.map(([q])=>[q,q.get()]), setP=A=>{ A.forEach(([q,x])=>q.set(x)); applyAnim(); applyWins(); renderAll(); }; let n=0, full=false;
+  SET_KINDS.forEach(K=>{ const A=L.map((r,i)=>[r,r.st==="new"?(v["stN_"+i]?"new":"keep"):v["stD_"+i]]).filter(([r,h])=>r.K===K&&h&&h!=="keep"); if(!A.length) return; let M; try{ M=JSON.parse(localStorage.getItem(K.ls)||"[]"); }catch(e){ M=[]; } if(!Array.isArray(M)) M=[];
+    A.forEach(([r,h])=>{ const q=clone(r.q); /* which template is the default for its kind is each person's own */ delete q.def; if(h==="take"){ M=M.map(m=>m&&m.id===r.mine.id?Object.assign(q,{id:m.id},m.def?{def:m.def}:{}):m); } else { if(h==="both"){ const names=new Set(M.map(m=>m&&m.name)); let j=2; while(names.has(`${r.q.name} (${j})`)) j++; q.name=`${r.q.name} (${j})`; if(K.k==="loops"&&q.json) q.json.name=q.name; } while(M.some(m=>m&&m.id===q.id)) q.id="s"+Math.random().toString(36).slice(2,10); M=M.concat([q]); } n++; });
+    try{ localStorage.setItem(K.ls,JSON.stringify(M)); }catch(e){ full=true; } });
+  const back=()=>was.forEach(([k,x])=>{ try{ if(x==null) localStorage.removeItem(k); else localStorage.setItem(k,x); }catch(e){} }); if(full){ back(); toast("There is no room left to keep them: nothing was loaded."); return; }
+  const Pn=R.prefs.filter((_,i)=>v["stP_"+i]); if(Pn.length) setP(Pn); toast(`Loaded ${[n?`${n} ${n===1?"setting":"settings"}`:"",Pn.length?`${Pn.length} ${Pn.length===1?"preference":"preferences"}`:""].filter(Boolean).join(" and ")} from ${f.name}.`,{action:"Undo",run:()=>{ back(); if(Pn.length) setP(old.filter(([q])=>Pn.some(z=>z[0]===q))); toast("What the file brought is gone again."); }}); }
 function openPrefs(){
   const m=$("#prefModal"); if(!m) return; if(HOST&&S.updOn==null){ HOST.updates().then(r=>{ S.updOn=r.on; openPrefs(); }); return; }
   const render=()=>{ const th=themeSetting(), st=styleSetting(), errs=errLog(), p=P(), ro=S.readOnly||!p;
@@ -43433,6 +43501,8 @@ function openPrefs(){
       ${HOST?`<section aria-labelledby="prU"><h3 class="gh" id="prU">Updates</h3>
         ${sw("prUpd",S.updOn!==false,"Look for a newer version once a day","Kurve asks GitHub's public list of its releases, and sends nothing of your projects. This is the only thing it asks of the network; off, nothing leaves the computer")}
         <p class="lab">Version ${esc(hostBuild())}${HOSTS.found?`; ${esc(HOSTS.found.version)} is out`:""}</p></section>`:""}
+      <section aria-labelledby="prF"><h3 class="gh" id="prF">Your settings</h3>
+        <div class="actions" style="margin-left:0"><button type="button" class="btn sm" id="prSave" title="Your functions, fit settings, import settings, styles, templates, loops and preferences in one file, for another computer or a colleague">Save to a file…</button><button type="button" class="btn sm" id="prLoad" title="What such a file holds, one by one: taken, left, or kept beside yours">Load from a file…</button></div></section>
       <section aria-labelledby="prE"><h3 class="gh" id="prE">Errors</h3>
         <p class="lab">${errs.length?`${errs.length} error${errs.length===1?"":"s"}`:"No errors."}</p>
         ${errs.length?`<ul class="errs">${errs.slice(-20).reverse().map(e=>`<li><span class="lab" title="${esc(logWhen(e.t))}">${esc(ago(e.t))}</span><span>${esc(e.text)}</span></li>`).join("")}</ul>`:""}${errs.length||HOST?`<div class="actions" style="margin-left:0"><button type="button" class="btn sm" id="prErrCopy"${HOST?` title="With the version, Windows and the screen, for a report of something wrong"`:""}>${errs.length?"Copy":"Copy details"}</button>${errs.length?`<button type="button" class="btn sm" id="prErrClear">Clear</button>`:""}</div>`:""}</section></div>`;
@@ -43452,6 +43522,7 @@ function openPrefs(){
     $("#prefBody").querySelectorAll("[data-pref-text]").forEach(b=>b.onclick=()=>{ setTexMode(b.dataset.prefText==="tex"); render(); });
     const cl=$("#prClear"); if(cl) cl.onclick=()=>{ clearHistory(); render(); };
     const ec=$("#prErrClear"); if(ec) ec.onclick=()=>{ try{ localStorage.removeItem("kurve.errors"); }catch(e){} render(); };
+    $("#prSave").onclick=()=>{ $("#prefDone").click(); settingsSave(); }; $("#prLoad").onclick=()=>{ $("#prefDone").click(); settingsPick(); };
     const cp=$("#prErrCopy"); if(cp) cp.onclick=()=>copyText((HOST?`Kurve ${hostBuild()}, ${HOST.info.platform==="win32"?"Windows":HOST.info.platform} ${HOST.info.system||""}, screen ${screen.width} × ${screen.height} at ${Math.round(devicePixelRatio*100)} %\n`:"")+errLog().map(e=>`${new Date(e.t).toISOString()}\t${e.where}\t${e.text}`).join("\n"),"Copied the error log.");
   };
   render();
@@ -43608,6 +43679,10 @@ function clone(o){ return o===undefined?undefined:JSON.parse(JSON.stringify(o));
    escaped where they are drawn. One place, where every project passes. */
 const DRAW_TXT=new Set(["title","text","label","lab","name","unit","gname","legendTitle","peakLabTpl","cats","f","expr","tpl"]);
 function drawClean(o,k,txt){ if(typeof o==="string") return !txt&&/[<>"]/.test(o)?o.replace(/[<>"]/g,""):o; if(!o||typeof o!=="object") return o; const arr=Array.isArray(o); (arr?o.map((_,i)=>i):Object.keys(o)).forEach(q=>{ const v=o[q]; if(v&&typeof v==="object"||typeof v==="string"){ const w=drawClean(v,arr?k:q,arr?txt:DRAW_TXT.has(q)); if(w!==v) o[q]=w; } }); return o; }
+// A saved style's or a template's settings, and a fit setting, out of a file: the parts that have to be objects or lists are, or are gone.
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+function lookClean(l){ if(!isObj(l)) return null; drawClean(l); ["ax","txt","series"].forEach(k=>{ if(l[k]==null) return; if(!isObj(l[k])){ delete l[k]; return; } Object.keys(l[k]).forEach(q=>{ if(l[k][q]!=null&&!isObj(l[k][q])) delete l[k][q]; }); }); return l; }
+function fitSetClean(s){ ["init","initFx","fixed","dig"].forEach(k=>{ if(s[k]!=null&&!Array.isArray(s[k])) s[k]=null; }); ["fn","lim","ctl","range"].forEach(k=>{ if(s[k]!=null&&typeof s[k]!=="object") s[k]=null; }); if(s.app!=null) s.app=s.app===true; if(s.cons!=null&&typeof s.cons!=="string") s.cons=""; return s; }
 function annoClean(a){ if(!a||typeof a!=="object") return false; drawClean(a); if(a.text!=null&&typeof a.text!=="string") a.text=String(a.text); ["cols","off","st","pk"].forEach(k=>{ if(a[k]!=null&&!(Array.isArray(a[k])&&a[k].every(q=>typeof q==="string"))) delete a[k]; }); ["pts","fpts"].forEach(k=>{ if(a[k]!=null&&!(Array.isArray(a[k])&&a[k].every(q=>Array.isArray(q)&&q.length>1))) delete a[k]; }); return true; }
 function normalize(p){ if(!p) return; const was=p.v||1;
   p.log=p.log||[]; migrate(p); if(!Array.isArray(p.annos)) p.annos=[]; picClean(p); { const ok=a=>annoClean(a)&&(a.t!=="image"||!!(p.pics&&p.pics[a.pic])); p.annos=p.annos.every(ok)?p.annos:p.annos.filter(ok); } if(Array.isArray(p.graphs)) p.graphs.forEach(g=>{ if(g&&g.plot) drawClean(g.plot); }); drawClean(p.trends); drawClean(p.formats);
@@ -43626,11 +43701,11 @@ function normalize(p){ if(!p) return; const was=p.v||1;
   if(p.batch&&!p.batch.glob){ const ys=new Set((p.cols||[]).filter(c=>c.role==="y").map(c=>c.id)); if(p.batch.rows.some(r=>!r||!ys.has(r.col))) p.batch=Object.assign({},p.batch,{rows:p.batch.rows.filter(r=>r&&ys.has(r.col))}); if(!p.batch.rows.length) p.batch=null; }
   if(p.series&&typeof p.series!=="object") p.series=null;
   if(p.trends!=null) p.trends=Array.isArray(p.trends)?p.trends.filter(t=>t&&t.id&&Array.isArray(t.ys)):null;
-  if(p.formats!=null) p.formats=Array.isArray(p.formats)?p.formats.filter(f=>f&&f.id&&f.name&&f.fmt&&typeof f.fmt==="object"):null;
+  if(p.formats!=null) p.formats=Array.isArray(p.formats)?p.formats.filter(f=>f&&f.id&&f.name&&lookClean(f.fmt)):null; if(Array.isArray(p.fitSets)) p.fitSets.forEach(s=>{ if(isObj(s)) fitSetClean(s); });
   if(p.readings!=null){ const ids=new Set(), L=(Array.isArray(p.readings)?p.readings:[]).map(q=>readingCheck(q).ok).filter(q=>q&&q.id&&!ids.has(q.id)&&ids.add(q.id)); p.readings=L.length?L:null; }
   // Templates from storage: those that read, each id and name once, one default a kind (what projCheck asks).
   if(p.templates!=null){ const ids=new Set(), nms=new Set(), defs=new Set(), ok=[];
-    (Array.isArray(p.templates)?p.templates:[]).forEach(t=>{ if(!tplOk(t)||ids.has(t.id)) return; ids.add(t.id); let q=t, n=String(t.name).slice(0,60), k=2; while(nms.has(n)) n=`${String(t.name).slice(0,54)} (${k++})`; nms.add(n); if(n!==t.name) q=Object.assign({},q,{name:n});
+    (Array.isArray(p.templates)?p.templates:[]).forEach(t=>{ if(!tplOk(t)||ids.has(t.id)) return; t.panels.forEach(P=>lookClean(P.look)); ids.add(t.id); let q=t, n=String(t.name).slice(0,60), k=2; while(nms.has(n)) n=`${String(t.name).slice(0,54)} (${k++})`; nms.add(n); if(n!==t.name) q=Object.assign({},q,{name:n});
       if(q.def){ if(defs.has(q.kind)||q.fig) q=Object.assign({},q,{def:false}); else defs.add(q.kind); } ok.push(q); });
     p.templates=ok.length?ok:null; }
   // Graphs keep only spectra that still exist; a graph with none left goes.
@@ -45418,7 +45493,7 @@ async function exportCsv(){
    OK. OK adds the step to the spectrum's pipeline, where it stays editable.
    ============================================================ */
 const TOOL_GROUPS=[
-  ["Clean",["crop","exclude","despike","sort","dedupe","resample"]],
+  ["Clean",["crop","exclude","despike","sort","dedupe","resample","decimate"]],
   ["Background",["bg"]],
   ["Smooth and filter",["smooth","fft","fsd"]],
   ["Arithmetic",["scale","xlin","norm","ref","combine"]],
@@ -45738,7 +45813,7 @@ function dataMenu(){
       {label:"Restore all points", run:unmaskAll, enabled:edit&&!!(p&&maskOf(activeYCol()).length)}]},
     "-",
     t("bg"),
-    {label:"Clean", title:"Crop, exclude, sort, average duplicates, resample", sub:()=>[t("crop"), t("exclude"), t("sort"), t("dedupe"), t("resample")]},
+    {label:"Clean", title:"Crop, exclude, sort, average duplicates, resample, decimate", sub:()=>[t("crop"), t("exclude"), t("sort"), t("dedupe"), t("resample"), t("decimate")]},
     {label:"Transform", title:"Scale, normalize, take logarithms, detrend, combine with other columns", sub:()=>[t("scale"), t("xlin"), t("norm"), t("log"), Object.assign(toolItem("bg",{p:{method:"line"}})||{},{label:"Linear detrend…", title:"A straight line between the ends of the data, subtracted"}),"-",t("ref"), t("combine"),"-",t("fsd")]},
     // Calibrating (11.11, the user's request): X against known peaks or energies, Y against a response.
     {label:"Calibrate", title:"X against known peaks, another column or energies; Y against a reference's response", sub:()=>[t("calib"), Object.assign(toolItem("calib",{p:{mode:"col",order:"0"}})||{},{label:"Align to a column…", title:"Every peak this column shares with another (one already calibrated, say) lined up with it: a shift, a line or a parabola fitted to them all"}), t("ecal"), Object.assign(toolItem("ref",{p:{op:"div",use:"raw"}})||{},{label:"Response correction…", title:"Divides by a lamp's or a white standard's curve, so intensities from different days or instruments compare"})]},
@@ -47721,7 +47796,7 @@ const CMDK_SAY={
   "Efficiency curve":["detector efficiency","efficiency against energy"],
   "Resolution curve":["detector resolution","energy resolution"],
   "Energy calibration":["channels to energy","kev","mca"],
-  "Kaplan–Meier":["survival analysis","survival curve","kaplan meier estimator","product limit","log-rank test","logrank","censored data","time to event","life table","median survival"],"Weibull analysis":["weibull fit","weibull modulus","reliability analysis","life data analysis","b10 life","weibull plot","weibull paper","failure analysis","fracture strength","lifetime distribution"],"2D distribution":["2d histogram","2d frequency counts","2d binning","bivariate histogram","2d kernel density","density plot","density map","hexbin","joint distribution","point density"],"Scatter matrix":["pair plot","scatterplot matrix","pairwise scatter","splom"],"Statistics on rows":["row statistics","average across columns","mean of replicates","average of runs","row-wise mean","statistics per row"],"Tests on rows":["t test on rows","two sample t test on rows","paired t test on rows","row-wise t test","multiple t tests","false discovery rate","benjamini hochberg","volcano"],"Reduce columns":["average every n columns","merge columns","combine columns","reduce columns"],
+  "Decimate":["decimation","downsample","reduce points","fewer points","every nth point","skip points","thin data"],"Kaplan–Meier":["survival analysis","survival curve","kaplan meier estimator","product limit","log-rank test","logrank","censored data","time to event","life table","median survival"],"Weibull analysis":["weibull fit","weibull modulus","reliability analysis","life data analysis","b10 life","weibull plot","weibull paper","failure analysis","fracture strength","lifetime distribution"],"2D distribution":["2d histogram","2d frequency counts","2d binning","bivariate histogram","2d kernel density","density plot","density map","hexbin","joint distribution","point density"],"Scatter matrix":["pair plot","scatterplot matrix","pairwise scatter","splom"],"Statistics on rows":["row statistics","average across columns","mean of replicates","average of runs","row-wise mean","statistics per row"],"Tests on rows":["t test on rows","two sample t test on rows","paired t test on rows","row-wise t test","multiple t tests","false discovery rate","benjamini hochberg","volcano"],"Reduce columns":["average every n columns","merge columns","combine columns","reduce columns"],
   "Column statistics":["descriptive statistics","standard deviation","mean","average","sd","standard error","median","statistics on columns","percentiles","variance"],
   "Quick statistics":["statistics window","signal to noise","mean","average","standard deviation"],
   "Frequency counts":["frequency distribution","bins","count values"],
@@ -47962,6 +48037,7 @@ const CMDK_AS=(()=>{ const A=(k,p,o)=>()=>anaDlg(k,Object.assign({p},o)), T=(op,
   "Variance tests":[L("One sample",["one sample test for variance","one variance test","chi square test of variance","test a standard deviation"],A("vartest",{type:"one"})),L("The F test",["f test","two sample test for variance","two variance test","ratio of variances"],A("vartest",{tests:["f"]},two)),L("Bartlett's test",["bartlett","bartletts test"],A("vartest",{tests:["bart"]},two)),L("Levene's test",["levene","levenes test"],A("vartest",{tests:["lev"]},two)),L("Brown–Forsythe",["brown forsythe"],A("vartest",{tests:["bf"]},two))],
   "Proportion tests":[L("One proportion",["one proportion test","one sample proportion test","binomial test"],A("prop",{type:"one"})),L("Two proportions",["two proportion test","two sample proportion test","compare two proportions"],A("prop",{type:"two"}))],
   "Contingency tables":[L("Pearson's χ²",["cross tabulation","crosstab","cross tabulation and chi square","chi square","chi squared","chi square test","chi squared test","test of independence"],A("xtab",{tests:["chi2"]},two)),L("McNemar's test",["mcnemar","mcnemars test"],A("xtab",{tests:["mcnemar"]},two)),L("Likelihood ratio G",["g test","likelihood ratio test"],A("xtab",{tests:["g"]},two))],
+  "Preferences":[L("Save to a file",["export settings","save settings","back up settings","transfer settings","transfer user files","settings to another computer"],()=>settingsSave()),L("Load from a file",["load settings","restore settings","import preferences","settings from another computer"],()=>settingsPick())],
   "2D distribution":[L("Counts in a grid of bins",["2d frequency counts","2d frequency counts binning","2d binning","2d histogram","bivariate histogram","hexbin"],A("dist2",{mode:"bins"})),L("A smooth density",["2d kernel density","kernel density 2d","density map","point density","2d density"],A("dist2",{mode:"kde"}))],
   "Frequency counts":[L("Each value",["discrete frequency","count categories","tally","value counts"],A("freq",{levels:true}))],
   "Normality tests":[L("Shapiro–Wilk",["shapiro wilk","shapiro"],A("norm",{tests:["sw"]})),L("Lilliefors",["lilliefors"],A("norm",{tests:["lf"]})),L("Anderson–Darling",["anderson darling"],A("norm",{tests:["ad"]})),L("D'Agostino's K²",["dagostino","k squared"],A("norm",{tests:["dk"]})),L("Kolmogorov–Smirnov",["kolmogorov smirnov normality","one sample kolmogorov smirnov"],A("norm",{tests:["ks"]}))],
@@ -48563,9 +48639,9 @@ ${DL([["X column","<em>Channel number</em>: each line's position, counted from <
 <h2>What is refused</h2>
 <p>Binary files of other kinds are refused with a reason. Export them as text from the instrument software first.</p>
 <p>After an import that plots one column the ${DA("overview","Overview")} opens. Its <em>Show the overview after every import</em> box turns that off.</p>`},
-{id:"prefs", g:"Basics", t:"Preferences", kw:"preferences settings options history log track tracking privacy record off animation animations motion theme dark light style errors overview messages notifications toast pop-up popup quiet",
+{id:"prefs", g:"Basics", t:"Preferences", kw:"export import settings file transfer another computer backup kurvesettings preferences settings options history log track tracking privacy record off animation animations motion theme dark light style errors overview messages notifications toast pop-up popup quiet",
  lead:"Whether Kurve keeps a history of your changes, how it looks and moves, and the errors it has met. Kept in this browser.",
- body:`<p>Open it from the gear at the right of the title bar, ${MP("File › Preferences…")}, ${MP("File › Preferences…")} or ${K("Ctrl",",")}. Every switch takes effect at once.</p>
+ body:`<p>Open it from the gear at the right of the title bar, ${MP("File › Preferences…")} or ${K("Ctrl",",")}. Every switch takes effect at once.</p>
 <h2 id="history">History</h2>
 ${DL([["Keep a history of changes","On (the default), Kurve keeps the log of every change, with who made it and when, the earlier fits of each column, and the original data's record with its check code. <strong>Off</strong>, none of that is kept, from then on: no log lines, no names or times on steps, no fit history, no record entries. Only errors are logged, so a problem can still be reported. Your processing steps stay either way: they are what makes the processed data, not a record of it."],["Open History when a column is first processed","The History window docks by itself when a column gets its first step. Never while the history is off."],["Clear history…","Deletes the log, the fit history and the original data's record of the project open, after asking. The data, the steps and the fits stay."]])}
 <p>The switch belongs to this browser, not to the project: a colleague who opens a shared project keeps their own. Turning it on again starts a new history from that moment.</p>
@@ -48575,6 +48651,8 @@ ${DL([["Theme","Light, Dark, or System: as the system is."],["Style","Bench (blu
 ${DL([["Show a message after each action","Off (the default), what only says that something was done (an import, a plot, a step recorded, graphs merged) is written in the status bar for a few seconds, its button beside it (Undo, Plot…); on, it pops up over the desk as well. A warning, a refusal or an error pops up either way."]])}
 <h2>Typing text</h2>
 <p><em>Text input</em>: <em>Formatted</em> (raised and lowered characters and symbols shown as they are, as in a word processor) or <em>LaTeX</em> (the source, with a preview), for titles, labels and the legend. ${DA("latex","Text: formatted or LaTeX")}</p>
+<h2 id="file">Your settings in a file</h2>
+<p><em>Save to a file…</em> writes what Kurve keeps of yours outside any project into one file, <code>Kurve settings.kurvesettings</code>: functions, fit settings, import settings, saved styles, templates, loops and the preferences, each kind ticked or not. It holds no data and nothing of a project. <em>Load from a file…</em>, or the file dropped on the window, lists what is in it: new things are ticked; one that is here under the same name but different is kept, taken from the file, or kept beside yours under a name with a number; what is the same is only counted. Preferences that differ are ticked one by one. The message's <em>Undo</em> takes it all back.</p>
 <h2>Displays</h2>
 <p>Where the browser can list the screens: <em>New graphs</em> (on this display, or in a window of their own on another one) and <em>Offer to reopen detached windows with the project</em>. ${DA("desk#away","Two displays")}</p>
 <h2>After an import</h2>
@@ -49871,6 +49949,7 @@ const DOC_STEP={
   norm:`${DL([["Maximum = 1","Divide by the largest value."],["Range 0 to 1","Minimum to 0, maximum to 1."],["Area = 1","Divide by the area."],["Vector length = 1","Divide by √(Σy²)."],["Standard normal variate","Subtract the mean, divide by the standard deviation."],["A band","Divide by a band's height or area: an internal standard."]])}${TIP("Normalise after subtracting the background, or the background's size sets the scale.")}`,
   scale:`<p>A dark level to subtract, a gain to correct, a sign to flip.</p>`,
   ref:`<p>The other column (a Y column or a data column) is interpolated onto this one's X, after shifting its X if asked; points outside its range are left out. To subtract a solvent or a background whose strength is not this column's, set <em>Scale</em> to <em>Fitted</em>: the scale, and with an offset the level too, are found by least squares so the difference is smallest, over the range given (a stretch where only the other column's features are) or wherever both have values. The scale found is in the step's note. A dashed line in the History shows which column the step reads, and the step is redone when that column changes.</p>`,
+  decimate:`<p>A trace of a million points that holds nothing narrower than a thousand of them is slow to fit and its points are not independent of each other. This step keeps one in every n.</p>${DL([["A low-pass filter","What changes faster than the points kept can show is taken out first: a Chebyshev filter of order 9 with its edge at 0.8 of the new Nyquist frequency (half the new sampling rate), run forwards and backwards so nothing is delayed. It is SciPy's <code>decimate</code> with an odd order, so that a level stays what it is (SciPy's makes everything 1.1 % smaller). Without it a 50 Hz hum sampled at 60 Hz would be seen as a wave of 10 Hz. Error bars are carried through the filter."],["The mean of each group","Every n points next to each other become one, at their mean X, with the error of a mean. Simple, and right for X not evenly spaced; it lets through more of what lies just above the new Nyquist frequency."],["Nothing","Every nth point as it was recorded."]])}<p>The first n is measured from the narrowest clear band, which keeps about eight points. The step says so when a band keeps fewer than four, or loses height.</p>`,
   deriv:`<p>A Savitzky–Golay derivative of the order chosen, over the window chosen. Needs even spacing (resample first). ${MP("Analyze › Calculus › Derivative…")} keeps the column and adds its derivative beside it.</p>`,
   log:`<p>Points at or below zero have no logarithm and are left out.</p>`,
   absorb:`<div class="eq">A = −log₁₀ T</div><p>With transmittance in percent, T is divided by 100 first.</p>`,
@@ -49922,8 +50001,8 @@ const DOC_KW={ecal:"energy calibration channel kev gamma mca gain offset quadrat
   despike:"cosmic ray spike outlier dead pixel",norm:"normalise normalization internal standard snv",deriv:"derivative savitzky golay shoulder",shift:"raman laser wavelength wavenumber",
   xunit:"units nm wavelength wavenumber ev energy frequency convert",calib:"calibration silicon neon lamp reference align line up shift match peaks curves",combine:"average mean median repeated scans sum",
   fft:"fourier low-pass high-pass drift noise butterworth power spectrum frequency",fsd:"fourier self deconvolution FSD band narrowing resolution enhancement overlapping bands apodization Bessel Happ Genzel",cumint:"integral running area",hist:"histogram distribution bins frequency count probability density cumulative freedman diaconis sturges",ref:"dark reference white lamp subtract divide",crop:"range cut trim",
-  exclude:"region remove notch laser line",resample:"interpolate even spacing grid",dedupe:"duplicate repeated average",sort:"order ascending",correct:"correction typo reason fix wrong value",python:"code script"};
-const DOC_MENU={crop:"Data › Clean",exclude:"Data › Clean",despike:"Analyze › Spectroscopy",sort:"Data › Clean",dedupe:"Data › Clean",resample:"Data › Clean",
+  exclude:"region remove notch laser line",resample:"interpolate even spacing grid",decimate:"downsample reduce points fewer every nth thin aliasing nyquist skip points",dedupe:"duplicate repeated average",sort:"order ascending",correct:"correction typo reason fix wrong value",python:"code script"};
+const DOC_MENU={crop:"Data › Clean",exclude:"Data › Clean",despike:"Analyze › Spectroscopy",sort:"Data › Clean",dedupe:"Data › Clean",resample:"Data › Clean",decimate:"Data › Clean",
   bg:"Data",smooth:"Analyze › Signal processing",fft:"Analyze › Signal processing",filt:"Analyze › Signal processing",notch:"Analyze › Signal processing",conv:"Analyze › Signal processing",deconv:"Analyze › Signal processing",env:"Analyze › Signal processing",wden:"Analyze › Signal processing › Wavelets",fsd:"Data › Transform",scale:"Data › Transform",xlin:"Data › Transform",norm:"Data › Transform",
   ref:"Data › Transform",combine:"Data › Transform",deriv:"Analyze › Calculus",cumint:"Analyze › Calculus",hist:"Analyze › Statistics › Descriptive",log:"Data › Transform",absorb:"Analyze › Spectroscopy",
   km:"Analyze › Spectroscopy",shift:"Analyze › Spectroscopy",xunit:"Analyze › Spectroscopy",calib:"Data › Calibrate",ecal:"Data › Calibrate",bose:"Analyze › Spectroscopy"};
@@ -53850,7 +53929,7 @@ function setupDrop(){ if(LOOPRUN) return;
     // A folder dropped is read with its subfolders, each file keeping where it was (the entries taken now: they go with the event).
     const ents=[...(e.dataTransfer.items||[])].filter(it=>it.kind==="file"&&it.webkitGetAsEntry).map(it=>it.webkitGetAsEntry()).filter(Boolean);
     if(ents.some(en=>en.isDirectory)){ dropWalk(ents).then(list=>{ const fs=list.filter(f=>!isProjFile(f)); if(fs.length) dropFiles(fs,t); else toast("The folder holds no files to import."); }); return; }
-    const all=[...e.dataTransfer.files].filter(f=>!isLoopFile(f)||(openLoopFile(f),false)), fs=all.filter(f=>!isProjFile(f)); if(!all.length) return;
+    const all=[...e.dataTransfer.files].filter(f=>!isLoopFile(f)||(openLoopFile(f),false)).filter(f=>!isSettingsFile(f)||(settingsOpen(f),false)), fs=all.filter(f=>!isProjFile(f)); if(!all.length) return;
     // A project file is opened as a project, wherever it is dropped; the rest are read as data.
     all.filter(isProjFile).reduce((q,f)=>q.then(()=>openProjectFile(f)),Promise.resolve());
     if(fs.length) dropFiles(fs,t); });
@@ -53863,8 +53942,8 @@ function setupDrop(){ if(LOOPRUN) return;
    worksheet's cursor move instead of jumping. flowAuto: the History window opens
    with a column's first processing step (never while history is off). */
 const PREF_DEF={history:true, anim:true, flowAuto:true, texLatex:false, awayReopen:true, newGraphsOn:"here", notify:false};
-function prefGet(k){ try{ const v=localStorage.getItem("kurve.pref."+k); return v==null?PREF_DEF[k]:v==="1"; }catch(e){ return PREF_DEF[k]; } }
-function prefSet(k,v){ try{ localStorage.setItem("kurve.pref."+k,v?"1":"0"); }catch(e){} }
+function prefGet(k){ try{ const v=localStorage.getItem("kurve.pref."+k); return v==null?PREF_DEF[k]:typeof PREF_DEF[k]==="string"?v:v==="1"; }catch(e){ return PREF_DEF[k]; } }
+function prefSet(k,v){ try{ localStorage.setItem("kurve.pref."+k,typeof PREF_DEF[k]==="string"?String(v):v?"1":"0"); }catch(e){} }
 function histOn(){ return prefGet("history"); }
 // Movement is on unless switched off here or by the system's reduced-motion setting.
 function animOn(){ return prefGet("anim")&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches); }
@@ -53995,7 +54074,7 @@ function pickDataTypes(){ const a=($("#fileIn")&&$("#fileIn").getAttribute("acce
   const ex=a.split(",").map(s=>s.trim()).filter(s=>/^\.[A-Za-z0-9+]{1,15}$/.test(s));
   return ex.length?[{description:"Data files",accept:{"application/octet-stream":ex}}]:null; }
 // What the import box does with what is chosen, whichever way it was chosen.
-function takeFiles(fs){ fs.filter(isLoopFile).forEach(openLoopFile); fs=fs.filter(f=>!isLoopFile(f)); const pf=fs.filter(isProjFile), rest=fs.filter(f=>!isProjFile(f));
+function takeFiles(fs){ fs.filter(isLoopFile).forEach(openLoopFile); fs.filter(isSettingsFile).forEach(settingsOpen); fs=fs.filter(f=>!isLoopFile(f)&&!isSettingsFile(f)); const pf=fs.filter(isProjFile), rest=fs.filter(f=>!isProjFile(f));
   pf.reduce((q,f)=>q.then(()=>openProjectFile(f)),Promise.resolve()); if(rest.length>1) readFilesIn(rest); else if(rest[0]) readFileIn(rest[0]); }
 function takeFolder(fs){ fs=fs.filter(f=>!/(^|\/)\./.test(f._kpath||f.webkitRelativePath||f.name)&&!isProjFile(f));
   if(fs.length) readFilesIn(fs,{dir:true}); else toast("The folder holds no files to import."); }

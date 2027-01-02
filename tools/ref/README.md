@@ -242,6 +242,8 @@ JPEG, symbols) and writes where every tick and every curve lies in them, by matp
 
 `tools/ref/life_fixtures.py` (COVERAGE_SPEC C.12) works survival curves out in exact fractions and Weibull fits in 40 digits, statsmodels and SciPy's `CensoredData` beside them (`fixtures/life.json`); the fuzzer imports it.
 
+`tools/ref/decimate_fixtures.py` (COVERAGE_SPEC C.13) decimates with SciPy's filter functions, the filter of odd order (`fixtures/decimate.json`).
+
 `tools/ref/dist2_fixtures.py` (COVERAGE_SPEC C.11) counts with `numpy.histogram2d` and sums the kernels in 80 bits, with SciPy's `gaussian_kde` beside them to 1e-11 (`fixtures/dist2.json`).
 
 ## Adding a function

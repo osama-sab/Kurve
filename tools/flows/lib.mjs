@@ -15,7 +15,7 @@ export const FILE = resolve(process.argv[2] && !process.argv[2].startsWith("-") 
 export const FIX = join(here, "fixtures");
 
 // What read() may call: functions that only look.
-export const READ = ["P", "peakMetrics", "digView", "digToS", "digHandles", "compileModel", "fitWarnings", "autoYOf", "yfOf", "seriesOf", "sheetList", "sheetName", "sheetOf", "sheetCols", "curSheet", "xColFor", "cellTxt", "treeOf", "xRows", "xFolderName", "xMany", "colById",
+export const READ = ["P", "fmtLib", "fitSetLib", "rdLib", "loopLib", "styleSetting", "prefGet", "peakMetrics", "digView", "digToS", "digHandles", "compileModel", "fitWarnings", "autoYOf", "yfOf", "seriesOf", "sheetList", "sheetName", "sheetOf", "sheetCols", "curSheet", "xColFor", "cellTxt", "treeOf", "xRows", "xFolderName", "xMany", "colById",
   "colLetter", "colRef", "specName", "ownName", "yCols", "hasVals", "finalOf", "pipeOf", "graphCols", "graphName", "graphOf", "drawGraphIds",
   "deskGraphIds", "graphShut", "isFigId", "winOpen", "winMin", "frontWinId", "projCheck", "prefGet", "activeYCol", "xKeysOf", "projName",
   "anaList", "matBooks", "wsHandCol", "graphIds", "toastKind", "winOfGraph", "wsWinOf", "mainSheet",

@@ -2132,6 +2132,15 @@ def _kde2_post(c, out):
     if not isinstance(out, dict) or "z" not in out: return float("inf"), f"refused: {str(out)[:80]}"
     top = max(w["d"]); e = max(np.abs(np.array(out["z"]) - w["z"]).max(), np.abs(np.array(out["d"]) - w["d"]).max()) / top; return e, f"{e:.2e} of the highest"
 POST["kde2"] = _kde2_post
+@gen("decimateY", 1e-10, 0.3)
+def _():
+    from scipy import signal
+    q = int(rng.integers(2, 60)); n = int(rng.integers(max(40, 6 * q), 60 * q)); x = float(rng.uniform(-10, 10)) + np.cumsum(rng.normal(size=n)) * .1 + rng.normal(size=n); return [x.tolist(), q], signal.sosfiltfilt(signal.cheby1(9, 0.01, 0.8 / q, output="sos"), x)[::q].tolist()
+def _dec_post(c, out):
+    w = c["want"]
+    if not isinstance(out, list) or len(out) != len(w): return float("inf"), f"refused: {str(out)[:80]}"
+    e = max(abs(val(a) - b) for a, b in zip(out, w)) / max(1, max(abs(b) for b in w)); return e, f"{e:.2e} of the largest"
+POST["decimateY"] = _dec_post
 @gen("kmCurve", 1e-12, 0.3)
 def _():
     import life_fixtures as LF

@@ -3650,6 +3650,12 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **Points, line and limits are one thing in one colour.** Two groups on one plot gave eight curves in eight colours. A group of curves may now step nothing: it counts as one curve to the colour scheme.
 - **A list under a heading is a column with a name.** The simplest file a person can make had been read as an analyser's counts. Numbers with a name are what the name says.
 
+### 2027-01-02: settings that travel (COVERAGE_SPEC C.14)
+
+- **Nothing of one's own is overwritten unasked.** A thing that is new comes in ticked; one of the same name that differs stays as it is until one says otherwise; what is the same is a number, not a row.
+- **A colleague's preferences are theirs.** They are listed, one by one, and not ticked: who loads a file for its functions does not want the interface turned dark.
+- **No name twice for two things.** *Import settings* is how files are read; so this is *Save to a file* and *Load from a file*, under *Your settings*.
+
 ### 2027-01-02: fits in loops (LOOP_SPEC 9)
 
 - **A wrong fit looks like a right one.** With one fit, the eye checks it. With forty, nobody does. So a loop never counts on the eye: each sample is begun at several places, and what is doubtful says so in words, on its card, in the table and in the run file.

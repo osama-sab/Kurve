@@ -66,6 +66,7 @@ Average Multiple Curves | Average columns | Mean
 Subtract Reference Data | Column arithmetic | Subtract
 Reduce Duplicate X Data | Average duplicate X
 Reduce by Group | Pivot table
+Decimation | Decimate
 Reduce to Evenly Spaced X | Resample
 Linear Fit | Curve fit | Straight line
 Fit Linear with X Error | Curve fit | the X errors included
@@ -172,6 +173,7 @@ Profile plot | Heat map
 Template Library | Save as template
 Recently used | Plot setup
 # Tools and the tool strip
+Transfer User Files | Preferences | Save to a file
 Options | Preferences
 Protect Project | Lock original data
 Audit Log | History

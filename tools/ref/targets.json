@@ -207,6 +207,9 @@
  "pAdjust": {
   "tol": 1e-15
  },
+ "decimateY": {
+  "tol": 1e-11
+ },
  "kmCurve.counts": {
   "tol": 0
  },
