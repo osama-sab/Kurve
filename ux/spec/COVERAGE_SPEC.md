@@ -300,6 +300,10 @@ X kept first with its Ys; the columns move, nothing else. *Clear sheet*: the val
 *Split into sheets* by a group's levels or every n rows, each sheet named after its level. *Keep values only* for a column with a formula,
 as a matrix has. *The rows shown, to a new sheet*: a filter's result kept. **Checks**: each one undo step and a record entry where values
 change; the rows' recorded identity kept; a split's sheets add up to the whole.
+**Done 2.1.2027.** *Edit › Cut* and *Copy as* (*Names and values*, *Digits as shown*; *Copy* gives every digit already); *Data › Columns › Copy columns to…* and *Sort columns…*, *Data › Sheets › Split into
+sheets…* and *Clear sheet…*, *Data › Filter › Rows shown to sheet*; *Copy to sheet…* and *Keep values only* in a column's menu. Numbers in names are ordered by their value (*5 K, 5.5 K, 10 K, 100 K*). Two things decided on the
+way: a copy of some of the rows takes the values alone, since a background subtracted from part of a curve is another background (the message says that the steps stayed behind); and a split goes into a workbook of its own unless told
+otherwise, as twenty tabs in the row of the sheet one works in are in the way. `tools/flows/columns.mjs` the story, `tools/cover-test.mjs` C.7.
 
 **C.10 Across columns.** <a id="c10"></a> Replicates stored side by side. *Statistics on rows…*: for the columns ticked, each row's n,
 mean, SD, SE, median, minimum, maximum, sum (as chosen) as columns that follow their inputs. *Reduce columns…*: every n columns merged (by

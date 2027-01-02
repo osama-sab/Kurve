@@ -98,9 +98,14 @@ Hilbert Transform | Envelope | Hilbert transform
 Envelope | Envelope
 # Worksheet and column menus
 Sort Range | Ascending
-Sort Columns | Ascending
+Sort Columns | Sort columns
 Sort Worksheet | Sorted copy
 Worksheet Query | Filter column *
+Cut | Cut
+Copy Columns to | Copy columns to
+Sort Columns by Label | Sort columns
+Clear Worksheet | Clear sheet
+Split Worksheet | Split into sheets
 Split Columns | Split by groups
 Append Worksheet | Append sheets
 Pivot Table | Pivot table

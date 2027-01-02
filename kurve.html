@@ -175,6 +175,8 @@ select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;paddi
 input[inputmode="decimal"]:not(.wsed),output.pv,.pd-panel output{font-family:var(--mono);font-size:var(--fs-tab)}
 select:disabled,input:disabled{color:var(--ink-off);background-color:transparent;border-color:var(--rule-2);border-style:dashed}
 .chk{display:inline-flex;align-items:center;gap:var(--sp-4);cursor:pointer;user-select:none}
+.ccopt{display:grid;gap:var(--sp-4);justify-items:start;margin-top:var(--sp-5)}
+.ccopt .chk{align-items:flex-start}
 /* Checkboxes and radios, drawn. A checkbox that switches a setting on or off
    (inside .chk or .switch) is a switch; one that picks from a list (.colpick)
    or holds a fit parameter stays a box. The switch's knob is a gradient whose
@@ -11474,6 +11476,23 @@ ANA_KINDS.qq={label:"Q–Q plot", base:"Q–Q", noMiss:true,
    cells keep numbers and text apart (anaWrite's cells). */
 const rsKey=v=>v==null?"e":typeof v==="number"?"n:"+(v===0?0:v):"s:"+v;
 const RS_COLL=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
+/* Two names as a person orders them: the numbers in them by their value, decimals and a leading minus included ("0.05 mW" before "0.5 mW" before
+   "10 mW"), the words between them as words. */
+function natCmp(a,b){ const cut=s=>{ const out=[]; let at=0; for(const m of String(s).matchAll(/\d+(?:\.\d+)?/g)){ let w=s.slice(at,m.index), v=+m[0]; if(/(^|[\s(=_])[-\u2212]$/.test(w)){ w=w.slice(0,-1); v=-v; } out.push(w,v); at=m.index+m[0].length; } out.push(s.slice(at)); return out; }, A=cut(String(a)), B=cut(String(b));
+  for(let i=0;i<Math.min(A.length,B.length);i++){ const c=i%2?A[i]-B[i]:RS_COLL.compare(A[i],B[i]); if(c) return c; } return A.length-B.length; }
+/* Columns put in order by what they are called or hold (COVERAGE_SPEC C.7): cols [{id, role, of, key (a number, a text or null)}] as they stand →
+   {ids, how}. An X column stays before the columns plotted against it (those up to the next X), an error column behind its Y. Where every X has one
+   column of its own, the pairs are put in order ("pairs"); else the columns behind each X ("within"). Numbers before words, nothing last either way. */
+function colOrder(cols,dir){ dir=dir<0?-1:1; const no=v=>v==null||v==="", val=(a,b)=>no(a)||no(b)?no(a)&&no(b)?0:no(a)?1:-1:typeof a==="number"&&typeof b==="number"?(a-b)*dir:typeof a==="number"?-1:typeof b==="number"?1:natCmp(a,b)*dir;
+  const has=new Set(cols.filter(c=>c.role!=="e").map(c=>c.id)), err=new Map(), tied=c=>c.role==="e"&&has.has(c.of); cols.forEach(c=>{ if(tied(c)){ if(!err.has(c.of)) err.set(c.of,[]); err.get(c.of).push(c); } });
+  const G=[]; let g={x:[],u:[]}; cols.forEach(c=>{ if(tied(c)) return; const q=[c].concat(err.get(c.id)||[]); if(c.role==="x"){ if(g.x.length||g.u.length) G.push(g); g={x:q,u:[]}; } else g.u.push(q); }); if(g.x.length||g.u.length) G.push(g);
+  const sort=(L,key)=>L.map((q,i)=>[q,i]).sort((a,b)=>val(key(a[0]),key(b[0]))||a[1]-b[1]).map(q=>q[0]), pairs=G.length>1&&G.every(q=>q.x.length&&q.u.length===1);
+  const H=pairs?sort(G,q=>q.u[0][0].key):G.map(q=>({x:q.x,u:sort(q.u,w=>w[0].key)})); return {ids:H.flatMap(q=>q.x.concat(...q.u)).map(c=>c.id),how:pairs?"pairs":"within"}; }
+/* The rows of a sheet taken apart (COVERAGE_SPEC C.7): by the values of a column, [{v, rows}] with the numbers ascending, then the words, then the
+   empty rows (v null), or in the order given (a categorical column's levels); or every n rows, v the part's number. */
+function rowParts(rows,vals,o){ if(o.every){ const n=Math.max(1,Math.floor(o.every)), out=[]; for(let i=0;i<rows.length;i+=n) out.push({v:out.length+1,rows:rows.slice(i,i+n)}); return out; }
+  const M=new Map(), key=v=>v==null||v===""?"":typeof v==="number"?"n"+Number(v.toPrecision(12)):"t"+v; rows.forEach(r=>{ const k=key(vals[r]); let q=M.get(k); if(!q) M.set(k,q={v:k===""?null:vals[r],rows:[],k}); q.rows.push(r); });
+  const rk=o.order?new Map(o.order.map((v,i)=>[key(v),i])):null; return [...M.values()].sort((a,b)=>a.v==null||b.v==null?(a.v==null?1:0)-(b.v==null?1:0):rk?(rk.get(a.k)??1e9)-(rk.get(b.k)??1e9):typeof a.v==="number"&&typeof b.v==="number"?a.v-b.v:typeof a.v==="number"?-1:typeof b.v==="number"?1:natCmp(a.v,b.v)).map(q=>({v:q.v,rows:q.rows})); }
 function rsCmp(a,b){ if(a==null) return b==null?0:1; if(b==null) return -1; if(typeof a==="number"&&typeof b==="number") return a<b?-1:a>b?1:0;
   if(typeof a==="number") return -1; if(typeof b==="number") return 1; return RS_COLL.compare(a,b)||(a<b?-1:a>b?1:0); }
 const RS_AGGS=[["count","Count"],["sum","Sum"],["mean","Mean"],["sd","SD"],["min","Minimum"],["max","Maximum"],["median","Median"],["first","First"]];
@@ -29933,7 +29952,8 @@ function filterItems(id){ const m=S.wsm, p=P(), raw=!!m&&m.kind==="raw", ro=S.re
   return [{label:c?`Filter column ${colLetter(c)}…`:"Filter column…", enabled:!ro&&raw&&!!c, title:c?"Keep the rows whose value is ticked, or that meet one or two conditions: a view, the data untouched":"Select a cell of the column first", run:()=>filtDlg(cid)},
     ...(c&&F[cid]?[{label:`Clear filter of column ${colLetter(c)}`, enabled:!ro, run:()=>setFilter(sid,cid,null)}]:[]),
     {label:"Reapply filter", enabled:!!(st&&st.stale), title:"The data changed since it was set: the rows it hides worked out again", run:()=>filtReapply(sid)},
-    {label:`Clear all filters${n>1?` (${n})`:""}`, enabled:!ro&&n>0, run:()=>setFilter(sid,null,null)}]; }
+    {label:`Clear all filters${n>1?` (${n})`:""}`, enabled:!ro&&n>0, run:()=>setFilter(sid,null,null)},
+    "-",{label:"Rows shown to sheet", enabled:!ro&&raw&&!!m.ord, title:"A new sheet with the rows in view, in the order they are shown: a filter's or a sort's result, kept", run:()=>rowsShownToSheet()}]; }
 
 /* ---- Filling -------------------------------------------------------------------
    The fill handle, as in a spreadsheet: drag the square at the corner of the
@@ -33117,9 +33137,11 @@ function wsMakeCols(ci){
   for(let i=raw.length;i<=ci;i++){ const role=!hasX&&i===0?"x":"y"; last=Object.assign(makeCol(role,"",""),{sheet:curSheet()},role==="y"?{pipe:[],mask:[]}:{}); p.cols.push(last); }
   migrate(p); return last;
 }
-function wsCopyText(){
+function wsCopyText(o){ o=o||{};
   const m=S.wsm; if(!m) return ""; const {r0,r1,c0,c1}=wsSelRect(), out=[];
-  for(let r=r0;r<=r1;r++){ const row=[]; for(let c=c0;c<=c1;c++){ const s=wsText(m,r,c,true); row.push(/[\t\n\r"]/.test(s)?csvQ(s):s); } out.push(row.join("\t")); }
+  // With names: a line "Name (unit)" over the values, as an import reads one; a column without a name by its letter.
+  if(o.names) out.push(m.cols.slice(c0,c1+1).map(q=>{ const n=q.phantom?"":(q.lab.name||q.letter)+(q.lab.unit?` (${q.lab.unit})`:""); return /[\t\n\r"]/.test(n)?csvQ(n):n; }).join("\t"));
+  for(let r=o.names?Math.max(0,r0):r0;r<=r1;r++){ const row=[]; for(let c=c0;c<=c1;c++){ const s=wsText(m,r,c,!o.shown); row.push(/[\t\n\r"]/.test(s)?csvQ(s):s); } out.push(row.join("\t")); }
   return out.join("\n");
 }
 /* A block pasted at the active cell: label rows take text, data rows take
@@ -33185,7 +33207,7 @@ function wsPasteText(text){ if(anaRO()) return;
 }
 // Delete: labels and values are cleared; with the raw data locked, values are
 // corrected instead (one) or kept (several).
-function wsClear(){ if(anaRO()) return;
+function wsClear(o){ if(anaRO()) return; const cut=!!(o&&o.cut);
   const p=P(), m=wsLive(); if(!p||!m) return;
   if(m.kind!=="raw"){ toast("The Processed view is read only."); return; }
   if(S.readOnly) return;
@@ -33195,13 +33217,13 @@ function wsClear(){ if(anaRO()) return;
     if(!q.col.fx) for(let r=Math.max(r0,0);r<=Math.min(r1,m.n-1);r++){ const k=wsDR(m,r); if(q.col.data[k]!=null||cellTxt(q.col,k)!=null) vals.push([q.col,k]); } }
   if(!rawLocked()){
     if(!labs.length&&!vals.length) return;
-    pushUndo("clearing cells");
+    pushUndo(cut?"cutting cells":"clearing cells");
     labs.forEach(([col,L])=>{ if(L.k==="fx"){ delete col.fx; col.data=[]; } else col[L.k]=""; });
     const by=new Map(); vals.forEach(([col,k])=>{ let a=by.get(col); if(!a){ a={d:col.data.slice(),t:Object.assign({},txtOf(col)||{})}; by.set(col,a); } a.d[k]=null; delete a.t[k]; });
     by.forEach((a,col)=>{ if(Object.keys(a.t).length){ col.txt=a.t; TXT_OK.add(a.t); } else delete col.txt; trimTail(a.d); const L=txtLen(col); while(a.d.length<L) a.d.push(null); col.data=a.d; });
-    const raw=vals.length?recordRaw(`cleared ${vals.length} value${vals.length===1?"":"s"} in the worksheet`):null;
-    save(Object.assign({cols:p.cols,activeY:p.activeY},raw?{raw}:{}),`cleared ${[vals.length?`${vals.length} value${vals.length===1?"":"s"}`:"",labs.length?`${labs.length} label${labs.length===1?"":"s"}`:""].filter(Boolean).join(" and ")} in the worksheet`); renderAll();
-    if(vals.length>1) toast(`Cleared ${vals.length} values.`,{action:"Undo",run:undo});
+    const raw=vals.length?recordRaw(`${cut?"cut":"cleared"} ${vals.length} value${vals.length===1?"":"s"} in the worksheet`):null;
+    save(Object.assign({cols:p.cols,activeY:p.activeY},raw?{raw}:{}),`${cut?"cut":"cleared"} ${[vals.length?`${vals.length} value${vals.length===1?"":"s"}`:"",labs.length?`${labs.length} label${labs.length===1?"":"s"}`:""].filter(Boolean).join(" and ")} in the worksheet`); renderAll();
+    if(cut) toast("Cut: paste it where it belongs.",{kind:"done",action:"Undo",run:undo}); else if(vals.length>1) toast(`Cleared ${vals.length} values.`,{action:"Undo",run:undo});
     return; }
   if(labs.length){ pushUndo("clearing labels"); labs.forEach(([col,L])=>{ if(L.k==="fx"){ delete col.fx; col.data=[]; } else col[L.k]=""; }); save({cols:p.cols},`cleared ${labs.length} label${labs.length===1?"":"s"}`); renderWs(); renderPlot(); }
   if(vals.length===1&&!labs.length){ correctCell(vals[0][0],vals[0][1],null); return; }
@@ -33230,9 +33252,11 @@ function wsCellMenu(ev,r,c){
   for(let k=Math.max(r0,0);k<=Math.min(r1,m.n-1);k++){ const j=wsDR(m,k); rows.push(m.kind==="final"?m.d.idx[j]:j); }
   const act=activeYCol(), mk=new Set(maskOf(act)), allMasked=rows.length&&rows.every(i=>mk.has(i));
   const items=[{group:$("#wsAddr").textContent||"Cells",plain:true},
+    {label:"Cut", kbd:"Ctrl+X", enabled:raw&&!S.readOnly, run:()=>wsCut()},
     {label:"Copy", kbd:"Ctrl+C", run:()=>copyText(wsCopyText(),"Copied the selected cells.")},
+    copyAsItem(true),
     {label:"Paste", kbd:"Ctrl+V", enabled:raw&&!S.readOnly, run:wsPasteMenu},
-    {label:"Clear", kbd:"Delete", enabled:raw&&!S.readOnly, run:wsClear},
+    {label:"Clear", kbd:"Delete", enabled:raw&&!S.readOnly, run:()=>wsClear()},
     raw?{label:"Insert", enabled:!S.readOnly, sub:wsInsertItems}:null,
     raw?{label:"Delete", enabled:!S.readOnly, sub:wsDeleteItems}:null,
     "-",
@@ -33423,6 +33447,7 @@ function setupWs(){
     // its text in the cell's own box: open it empty and let the text arrive there.
     if(!ctrl&&(k==="Process"||k==="Dead"||k==="Unidentified"||e.isComposing)){ wsBeginEdit("","enter"); return; }
   });
+  box.addEventListener("cut",e=>{ if(e.target.closest&&e.target.closest("input.wsed")) return; if(!S.wsm) return; e.preventDefault(); wsCut(e); });
   box.addEventListener("copy",e=>{ if(e.target.closest&&e.target.closest("input.wsed")) return; if(!S.wsm) return; e.preventDefault(); e.clipboardData.setData("text/plain",wsCopyText());
     const {r0,r1,c0,c1}=wsSelRect(), n=(r1-r0+1)*(c1-c0+1); setStatus(`Copied ${n} cell${n===1?"":"s"}.`); });
   box.addEventListener("paste",e=>{
@@ -33584,6 +33609,7 @@ function colMenuItems(id){
     :c.role==="ignore"||(c.role==="x"&&plotWhat(plotTargets(id)).ys.length)?{label:c.role==="x"?"Plot the selected columns":"Plot (it becomes a spectrum)", enabled:!ro, sub:()=>plotItems(plotTargets(id))}:null;
   const rawIdx=cols.filter(o=>!o.src).indexOf(c), recorded=!c.fx&&hasVals(c);
   items.push("-",plotIt,{label:c.fx?"Edit the formula…":"Set column values…", enabled:!ro&&!recorded, title:recorded?"This column holds original values; type a formula into an empty column":"", run:()=>{ openWin("sheet"); wsEditFormula(rawIdx); }},
+    c.fx?{label:"Keep values only", enabled:!ro&&!c.ana, title:"The formula goes; the values stay, as original data", run:()=>colKeepValues(colMenuTargets(id))}:null,
     {label:"Fill column with", enabled:!ro&&!c.fx, title:c.fx?"A computed column is filled by its formula":"A series, row numbers, a list, random numbers or a trend", sub:()=>FILL_KINDS.map(([k,l,t])=>({label:l+"…", title:t, run:()=>openFillDlg(k,{col:id})}))},
     {label:"Sort the view by this column", title:"The data keep their recorded order", sub:()=>{ const m=S.wsm, on=m&&m.sorted&&m.cols[m.sortCi]&&m.cols[m.sortCi].id===id; return [
       {label:"Ascending", radio:true, checked:!!(on&&m.sortDir>0), run:()=>{ if(S.sheet!=="raw") setSheet("raw"); wsSortBy(id,1); }},
@@ -33594,7 +33620,7 @@ function colMenuItems(id){
     {label:"Conditional formatting", title:"Cells filled by their values: a colour scale, or the ones that meet a condition", enabled:!S.readOnly&&!c.ana, sub:()=>cfItems(id)});
   if(c.fx&&FX_ERR.get(c.id)) items.push({group:"Formula: "+FX_ERR.get(c.id),plain:true});
   else if(c.fx&&FX_NOTE.get(c.id)) items.push({group:FX_NOTE.get(c.id),plain:true});
-  { const n=colMenuTargets(id).length; items.push("-",{label:n>1?`Move the ${n} columns`:"Move", title:"Or drag the selected columns by their letters", sub:()=>colMoveItems(id)},{label:"Align", sub:()=>colAlignItems(id)}); }
+  { const n=colMenuTargets(id).length; items.push("-",{label:n>1?`Move the ${n} columns`:"Move", title:"Or drag the selected columns by their letters", sub:()=>colMoveItems(id)},{label:"Copy to sheet…", enabled:!ro, title:"A copy on another sheet or workbook, new or there: values, steps and formulas as chosen", run:()=>copyColsDlg(colMenuTargets(id))},{label:"Align", sub:()=>colAlignItems(id)}); }
   { const ids=colMenuTargets(id), h=wsHideOf(p), raw=sheetCols(), i=raw.indexOf(c), near=[];
     for(let j=i-1;j>=0&&h.cols.includes(raw[j].id);j--) near.push(raw[j].id); for(let j=i+1;j<raw.length&&h.cols.includes(raw[j].id);j++) near.push(raw[j].id);
     items.push({label:ids.length>1?`Hide the ${ids.length} columns`:"Hide", title:"Off the worksheet, still in the data: plotted, fitted and exported as before", enabled:!ro, run:()=>wsHideCols(ids)});
@@ -33722,6 +33748,16 @@ function deleteCol(id){
 /* `pad` empty columns go before the moved ones when they are put past the sheet's last column, into the empty columns there (the
    user's report of 25.11: a column could not be moved right into them). Only this sheet's columns are reordered: the list had
    been written over every sheet's, which left holes in it with two sheets and froze the worksheet (the same report). */
+// A sheet's columns (raw) in the order next among the project's: each Y keeps the X it is plotted against, named where it is no longer the nearest
+// (those that had to be are returned). The caller makes the undo step and saves.
+function colsPut(raw,next){ const p=P(), xOf=new Map(raw.filter(c=>c.role==="y").map(c=>[c.id,xColFor(c)])), mine=new Set(raw.map(c=>c.id)); let k=0, last=-1; p.cols.forEach((c,i)=>{ if(mine.has(c.id)) last=i; });
+  p.cols=p.cols.flatMap((c,i)=>!mine.has(c.id)?[c]:i===last?next.slice(k):[next[k++]]);
+  const kept=[];
+  xOf.forEach((x,id)=>{ const y=colById(id); if(!y||!x) return;
+    const cols=allCols(), i=cols.indexOf(y); let near=null; for(let j=i-1;j>=0;j--) if(cols[j].role==="x"){ near=cols[j]; break; }
+    if(xColFor(y)!==x){ y.xcol=x.id; kept.push(y); }
+    else if(y.xcol&&near&&near.id===y.xcol) delete y.xcol; });
+  return kept; }
 function moveColsBefore(ids,beforeId,pad){
   const p=P(); if(!p||S.readOnly) return false; pad=Math.max(0,Math.min(1000,pad|0));
   if(S.ws&&S.ws.edit) wsCommit(0,0,true);
@@ -33729,15 +33765,8 @@ function moveColsBefore(ids,beforeId,pad){
   const rest=raw.filter(c=>!set.has(c.id)), bi=beforeId==null||pad?rest.length:rest.findIndex(c=>c.id===beforeId); if(bi<0) return false;
   const sid=curSheet(), blanks=Array.from({length:pad},()=>Object.assign(makeCol("y","",""),{pipe:[],mask:[],sheet:sid}));
   const next=rest.slice(0,bi).concat(blanks,moving,rest.slice(bi)); if(!pad&&next.every((c,i)=>c===raw[i])) return false;
-  const was=new Map(raw.map(c=>[c.id,colLetter(c)])), xOf=new Map(raw.filter(c=>c.role==="y").map(c=>[c.id,xColFor(c)]));
-  pushUndo("moving columns");
-  const mine=new Set(raw.map(c=>c.id)); let k=0, last=-1; p.cols.forEach((c,i)=>{ if(mine.has(c.id)) last=i; });
-  p.cols=p.cols.flatMap((c,i)=>!mine.has(c.id)?[c]:i===last?next.slice(k):[next[k++]]);
-  const kept=[];
-  xOf.forEach((x,id)=>{ const y=colById(id); if(!y||!x) return;
-    const cols=allCols(), i=cols.indexOf(y); let near=null; for(let j=i-1;j>=0;j--) if(cols[j].role==="x"){ near=cols[j]; break; }
-    if(xColFor(y)!==x){ y.xcol=x.id; kept.push(y); }
-    else if(y.xcol&&near&&near.id===y.xcol) delete y.xcol; });
+  const was=new Map(raw.map(c=>[c.id,colLetter(c)]));
+  pushUndo("moving columns"); const kept=colsPut(raw,next);
   const nm=c=>`${was.get(c.id)}${c.name?` (${c.name})`:""}`, what=moving.length===1?`column ${nm(moving[0])}`:`columns ${moving.map(nm).join(", ")}`;
   const after=next[next.indexOf(moving[moving.length-1])+1], where=pad?`to column ${wsLetter(next.indexOf(moving[0]))}`:after?`before ${nm(after)}`:"to the end";
   const raw2=recordRaw(`moved ${what} ${where}`);
@@ -33772,6 +33801,87 @@ function wsMoveMark(x){
   if(!bar){ bar=document.createElement("div"); bar.className="wsmovebar"; box.appendChild(bar); }
   bar.style.left=(at-br.left+box.scrollLeft)+"px"; bar.style.top=box.scrollTop+"px"; bar.style.height=box.clientHeight+"px";
   return to; }
+/* ---- Small commands of the worksheet (COVERAGE_SPEC C.7) ----
+   Cut; columns copied to another sheet; columns put in order; a sheet cleared, or taken apart into sheets; a formula's values kept; the rows shown put
+   on a sheet of their own. Each one undo step, a log line, and an entry in the original data's record where values come, go or change their order.
+   A copy is a copy: it has ids of its own and follows nothing. */
+const copyAsItem=on=>({label:"Copy as", enabled:!!on, sub:()=>[{label:"Names and values", title:"A line of the columns' names over the values", run:()=>copyText(wsCopyText({names:true}),"Copied the cells with their names.")},
+  {label:"Digits as shown", title:"Each number as its number format shows it; Copy gives every digit", run:()=>copyText(wsCopyText({shown:true}),"Copied the cells as they are shown.")}]});
+// e: the browser's own cut, whose clipboard is written at once; else from a menu, cleared only when the copy was made.
+async function wsCut(e){ if(anaRO()) return; const m=wsLive(); if(!P()||!m||S.readOnly) return;
+  if(m.kind!=="raw"){ toast("The Processed view is read only."); return; }
+  if(rawLocked()){ toast("Original data is locked.",{action:"Unlock",run:()=>setRawLock(false)}); return; }
+  const {r1,c0,c1}=wsSelRect(), calc=r1>=0?m.cols.slice(c0,c1+1).find(q=>!q.phantom&&q.col.fx):null; if(calc){ toast(`Column ${calc.letter} is computed by a formula: it can be copied, not cut.`); return; }
+  const t=wsCopyText(); if(e) e.clipboardData.setData("text/plain",t); else if(!await copyText(t,"Copied.")) return; wsClear({cut:true}); }
+/* Copies of columns as plain objects: ids of their own, what they name among themselves (an error column's Y, an X, a formula's or a step's column)
+   the copies, anything else as it was. o.rows: only these rows, in this order (values alone: no formula, no step; masks go with their rows).
+   o.fx, o.steps: formulas and steps come along. {cols, left (columns whose steps stayed behind)}. */
+function colsCopied(cols,o){ const map=new Map(cols.map(c=>[c.id,newColId()])), m=id=>map.get(id)||id, left=[];
+  const out=cloneCols(cols).map((n,k)=>{ const c=cols[k]; n.id=map.get(c.id); ["ana","ak","gown","origin"].forEach(q=>delete n[q]);
+    if(n.role==="e"){ if(map.has(n.of)) n.of=m(n.of); else { n.role="ignore"; ["of","ax","side"].forEach(q=>delete n[q]); } } else delete n.of;
+    const x=n.role==="y"?xColFor(c):null; if(n.xcol&&n.xcol!=="row") n.xcol=m(n.xcol); else if(x&&!map.has(x.id)&&!o.rows) n.xcol=x.id;
+    if(n.fx){ const R=Object.values(n.fx.refs||{}); if(o.fx&&!o.rows&&(!n.fx.fit||R.every(r=>map.has(r)))) n.fx=Object.assign({},n.fx,{refs:Object.fromEntries(Object.entries(n.fx.refs||{}).map(([q,r])=>[q,m(r)]))}); else delete n.fx; }
+    const on=(c.pipe||[]).some(s=>s.on!==false); if(n.pipe&&o.steps&&!o.rows) n.pipe=n.pipe.map(s=>stepCopied(s,m)); else { if(on) left.push(c); if(n.role==="y") n.pipe=[]; else delete n.pipe; }
+    if(o.rows){ ["fc","fs","rd"].forEach(q=>delete n[q]); const D=c.data, T=txtOf(c), at=new Map(o.rows.map((r,i)=>[r,i])), d=o.rows.map(r=>D[r]??null); trimTail(d); delete n.txt; if(T){ const q={}; o.rows.forEach((r,i)=>{ if(T[r]!=null) q[i]=T[r]; }); if(Object.keys(q).length){ n.txt=q; TXT_OK.add(q); const L=txtLen(n); while(d.length<L) d.push(null); } } n.data=d;
+      if(Array.isArray(c.mask)) n.mask=c.mask.map(r=>at.get(r)).filter(r=>r!=null).sort((a,b)=>a-b); }
+    return n; });
+  return {cols:out,left}; }
+/* New sheets with their columns, saved as one undo step: L [{name, cols}], o {book: "new" (a workbook called o.bookName, filed where the source's is),
+   or a workbook's id, else the source's; undo, rec (the record's words), log}. What they were copied from is kept with them (Related). */
+function sheetsWith(L,src,o){ const p=P(); if(S.ws&&S.ws.edit) wsCommit(0,0,true); pushUndo(o.undo); stampSheets(p); const ex=booksExplicit(p), patch={}; let ss=ex.ss, bid=o.book&&o.book!=="new"?o.book:bookOf(src);
+  if(o.book==="new"){ const fd=treeOf(p).at["wb:"+bookOf(src)]||null; bid=bookNewIn(p,patch,o.bookName,fd); }
+  const ids=L.map(q=>{ const id=newSheetId(); ss=ss.concat([Object.assign({id,name:sheetNameFor(q.name,ss,o.book==="new"?o.bookName:null),book:bid},ofClean(["ws:"+src]))]); q.cols.forEach(c=>{ c.sheet=id; }); return id; });
+  p.cols=p.cols.concat(...L.map(q=>q.cols)); p.sheets=ss; if(patch.books) p.books=patch.books; const raw=recordRaw(o.rec); save(Object.assign({sheets:ss,cols:p.cols},patch,raw?{raw}:{}),o.log); renderAll(); return ids; }
+// Where a copy can go: new, or one of the sheets that are not an analysis's.
+const sheetTargets=()=>`<option value="new">A new sheet</option><option value="book">A new workbook</option>${bookList().map(b=>{ const q=bookSheets(b.id).filter(s=>!s.ana); return q.length?`<optgroup label="${esc(b.name)}">${q.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}${s.id===curSheet()?" (this one)":""}</option>`).join("")}</optgroup>`:""; }).join("")}`;
+async function copyColsDlg(ids){ const p=P(); if(!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true); ids=(ids||[]).filter(k=>{ const c=colById(k); return c&&!c.src; }); if(!ids.length){ toast("Select the columns to copy: click their letters."); return; }
+  const src=sheetOf(colById(ids[0])), set=new Set(ids), mates=new Set(); ids.forEach(k=>{ const c=colById(k); if(c.role!=="y") return; const x=xColFor(c); if(x&&!set.has(x.id)) mates.add(x.id); errListOf(k).forEach(e=>{ if(!set.has(e.id)&&!e.src) mates.add(e.id); }); });
+  const all=()=>allCols().filter(c=>set.has(c.id)||mates.has(c.id)), fx=all().some(c=>c.fx&&!c.ana), st=all().some(c=>(c.pipe||[]).length), sw=(id,l,tip,on)=>`<label class="switch" title="${tip}"><input type="checkbox" id="${id}"${on?" checked":""}><span>${l}</span></label>`;
+  const r=await formDlg({title:ids.length===1?`Copy ${colLabel(colById(ids[0]),"column "+colLetter(colById(ids[0])))}`:`Copy ${ids.length} columns`,ok:"Copy",html:`<div class="grid2"><label for="ccTo">To</label><select id="ccTo">${sheetTargets()}</select></div><div class="ccopt">${mates.size?sw("ccM","With their X and error columns","Without them, a copy is plotted against the X where it was",true):""}${st?sw("ccS","With their processing steps","Off: the values as recorded",true):""}${fx?sw("ccF","Formulas, not their values","Each goes on reading the columns it read, or their copies when those come along",false):""}</div>`});
+  if(!r||!P()) return; const cs=sheetCols(src).filter(c=>set.has(c.id)||(r.ccM&&mates.has(c.id))).concat(allCols().filter(c=>r.ccM&&mates.has(c.id)&&!c.src&&sheetOf(c)!==src)); if(!cs.length) return;
+  const was=ids.length===1?`column ${colLetter(colById(ids[0]))}`:`${ids.length} columns`, {cols,left}=colsCopied(cs,{fx:!!r.ccF,steps:!!r.ccS}), from=sheetName(src), tail=left.length?` Their steps stayed behind.`:"";
+  let sid=r.ccTo; if(sid==="new"||sid==="book"){ [sid]=sheetsWith([{name:from,cols}],src,{book:sid==="book"?"new":null,bookName:from,undo:"copying columns",rec:`copied ${was} of ${from} to a new sheet`,log:`copied ${was} of ${from} to a new sheet`}); }
+  else { const q=P(), nm=sheetName(sid); pushUndo("copying columns"); stampSheets(q); cols.forEach(c=>{ c.sheet=sid; }); q.cols=dropBlanks(q.cols,sid,q).concat(cols); const raw=recordRaw(`copied ${was} of ${from} to ${nm}`); migrate(q); save(Object.assign({cols:q.cols,activeY:q.activeY},raw?{raw}:{}),`copied ${was} of ${from} to ${nm}`); renderAll(); }
+  toast(`Copied ${was} to ${sheetName(sid)}.${tail}`,{kind:"done",action:`Show ${sheetName(sid)}`,run:()=>showSheet(sid)}); }
+function colKeepValues(ids){ const p=P(); if(!p||S.readOnly) return; const cs=(ids||[]).map(colById).filter(c=>c&&c.fx&&!c.ana); if(!cs.length) return; pushUndo("keeping a column's values");
+  const nm=cs.map(c=>colLetter(c)).join(", "), what=cs.length===1?`column ${nm}, computed by ${fxShow(cs[0])}`:`columns ${nm}, computed by formulas`; cs.forEach(c=>{ delete c.fx; FX_ERR.delete(c.id); FX_NOTE.delete(c.id); });
+  const raw=recordRaw(`kept the values of ${what}`); save(Object.assign({cols:p.cols},raw?{raw}:{}),`kept the values of ${what}`); renderAll(); toast(`Column${cs.length===1?"":"s"} ${nm} hold${cs.length===1?"s":""} values now; no formula.`,{kind:"done",action:"Undo",run:undo}); }
+/* Columns in order: by a label, a field of their headers, or the values of one row. The selected columns (two or more) among themselves, else the whole sheet. */
+async function sortColsDlg(){ const p=P(), m=wsLive(); if(!p||!m||S.readOnly||anaRO()) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true); const raw=sheetCols(), sel=new Set(wsWholeCols()?wsSelColIds():[]), scope=sel.size>1?raw.filter(c=>sel.has(c.id)):raw, fields=new Map();
+  raw.forEach(c=>Object.keys(c.meta||{}).forEach(k=>fields.set(k,(fields.get(k)||0)+1))); const F=[...fields.entries()].filter(([,n])=>n>1).map(q=>q[0]), by=[["name","Name"],["unit","Unit"],["comm","Comment"],["row","Values of a row"]];
+  const keyOf=(c,v)=>{ if(v.scB==="row"){ const r=Math.round(parseNum(v.scR)||0)-1; return r>=0?cellTxt(c,r)??c.data[r]??null:null; } if(v.scB.startsWith("m:")) return (c.meta||{})[v.scB.slice(2)]??null; return c[v.scB]||null; };
+  const plan=v=>{ const K=scope.map(c=>({id:c.id,role:c.role,of:c.of,key:keyOf(c,v)})), o=colOrder(K,v.scD==="-1"?-1:1), at=new Map(scope.map((c,i)=>[c.id,i])), to=o.ids.map(k=>scope[at.get(k)]); let i=0; const next=raw.map(c=>scope.includes(c)?to[i++]:c); return {next,how:o.how,same:next.every((c,k)=>c===raw[k]),none:K.every(q=>q.key==null||q.key==="")}; };
+  const say=v=>{ const el=$("#scP"); if(!el) return; const q=plan(v), L=q.next.map(c=>colLetter(c)); el.textContent=q.none?"None of them has that.":q.same?"They stand in that order.":`${L.slice(0,24).join(" ")}${L.length>24?" …":""}${q.how==="pairs"?": each X with its column":raw.some(c=>c.role==="x")?": behind their X":""}`; };
+  const v=await formDlg({title:sel.size>1?`Sort ${scope.length} columns`:"Sort columns",ok:"Sort",html:`<div class="grid2"><label for="scB">By</label><select id="scB">${by.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}${F.length?`<optgroup label="Header fields">${F.slice(0,200).map(k=>`<option value="${esc("m:"+k)}">${esc(k)}</option>`).join("")}</optgroup>`:""}</select><label for="scR" data-scr hidden>Row</label><input type="text" id="scR" data-scr inputmode="numeric" value="${Math.max(0,S.ws?wsDR(m,Math.max(0,S.ws.r)):0)+1}" hidden><label for="scD">Order</label><select id="scD"><option value="1">Ascending</option><option value="-1">Descending</option></select></div><p class="lab" id="scP" aria-live="polite"></p>`,
+    valid:q=>{ document.querySelectorAll("#formBody [data-scr]").forEach(el=>{ el.hidden=q.scB!=="row"; }); say(q); const o=plan(q); return !o.same&&!o.none; }});
+  if(!v||!P()) return; const q=plan(v), now=sheetCols(); if(q.same||now.length!==raw.length) return; const nx=q.next.map(c=>now.find(z=>z.id===c.id)); pushUndo("sorting columns"); const kept=colsPut(now,nx), word=v.scB==="row"?`the values of row ${Math.round(parseNum(v.scR))}`:v.scB.startsWith("m:")?v.scB.slice(2):by.find(z=>z[0]===v.scB)[1].toLowerCase();
+  const rec=recordRaw(`sorted the columns of ${sheetName(curSheet())} by ${word}`); save(Object.assign({cols:P().cols},rec?{raw:rec}:{}),`sorted the columns of ${sheetName(curSheet())} by ${word}`); renderAll(); toast(`Columns sorted by ${word}.${kept.length?` ${kept.length} keep${kept.length===1?"s its":" their"} X.`:""}`,{kind:"done",action:"Undo",run:undo}); }
+function sheetPartItems(sid){ const ro=S.readOnly||!P(), a=anaOfSheet(sid), has=sheetCols(sid).some(c=>!blankCol(c));
+  return [{label:"Split into sheets…",enabled:!ro&&!a&&has,title:"By the values of a column, or every so many rows: a sheet each, the sheet itself as it is",run:()=>splitSheetDlg(sid)},
+    {label:"Clear sheet…",enabled:!ro&&!a&&has,title:a?"An analysis's results: delete or cut the analysis instead":"Its values, or everything on it",run:()=>clearSheetDlg(sid)}]; }
+async function clearSheetDlg(sid){ const p=P(), s=sheetList().find(q=>q.id===sid); if(!p||!s||S.readOnly||anaOfSheet(sid)) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
+  if(rawLocked()){ toast("Original data is locked.",{action:"Unlock",run:()=>setRawLock(false)}); return; }
+  const cols=sheetCols(sid), n=cols.filter(c=>!c.fx).reduce((a,c)=>a+c.data.filter(v=>v!=null).length+textCount(c),0), made=allCols().filter(c=>c.src&&cols.some(q=>q.id===rootOf(c).id)).length;
+  const r=await formDlg({title:`Clear ${s.name}`,ok:"Clear",danger:true,html:`<div class="ccopt"><label class="chk"><input type="radio" name="csW" id="csV" checked> Values only: ${fmtCount(n)} of them; names, units, formulas and steps stay</label><label class="chk"><input type="radio" name="csW" id="csA"> Everything: its ${cols.length} columns go${made?`, and ${made} made from them`:""}, off every graph too</label></div>`});
+  const q=P(); if(!r||!q) return; const cs=sheetCols(sid); pushUndo(`clearing ${s.name}`);
+  if(r.csA){ stampSheets(q); const gone=new Set(cs.map(c=>c.id)); let grew=true; while(grew){ grew=false; q.cols.forEach(o=>{ if(!gone.has(o.id)&&((o.src&&gone.has(o.src))||(o.role==="e"&&gone.has(o.of)))){ gone.add(o.id); grew=true; } }); }
+    q.cols=q.cols.filter(o=>!gone.has(o.id)).concat([Object.assign(makeCol("x","",""),{sheet:sid}),Object.assign(makeCol("y","",""),{pipe:[],mask:[],sheet:sid})]); migrate(q); S.draft=null; S.pdraft=null; S.stage=null; S.selStep=null; }
+  else cs.forEach(c=>{ if(c.fx) return; c.data=[]; delete c.txt; if(Array.isArray(c.mask)) c.mask=[]; });
+  const what=`${s.name}: ${r.csA?`its ${cs.length} columns`:`${n} value${n===1?"":"s"}`}`, raw=recordRaw("cleared "+what); S.ws={r:0,c:0,ar:0,ac:0,extra:0}; S.wsm=null;
+  save(Object.assign({cols:q.cols,activeY:q.activeY},raw?{raw}:{}),"cleared "+what); renderAll(); toast(`${s.name} is ${r.csA?"empty":"cleared of its values"}.`,{kind:"done",action:"Undo",run:undo}); }
+// The rows in view: what is left by a filter and hidden rows, in the order they are shown; else every row.
+const rowsInView=m=>m.ord?m.ord.slice():Array.from({length:nRows(m.sid||curSheet())},(_,i)=>i);
+function rowsShownToSheet(){ const p=P(), m=wsLive(); if(!p||!m||m.kind!=="raw"||S.readOnly||!m.ord) return; const src=curSheet(), rows=rowsInView(m); if(!rows.length){ toast("No rows are in view."); return; }
+  const {cols,left}=colsCopied(sheetCols(src).filter(c=>!blankCol(c)),{rows}), from=sheetName(src), why=m.filt||m.hidR?"shown":"sorted", w=`the ${fmtCount(rows.length)} rows ${why} of ${from}`, [sid]=sheetsWith([{name:`${from}, ${why}`,cols}],src,{undo:"copying the rows shown",rec:`copied ${w} to a new sheet`,log:`copied ${w} to a new sheet`});
+  toast(`${fmtCount(rows.length)} rows on ${sheetName(sid)}.${left.length?" Steps stayed behind.":""}`,{kind:"done",action:"Undo",run:undo}); showSheet(sid); }
+const SPLIT_MAX=200;
+async function splitSheetDlg(sid){ const p=P(); if(!p||S.readOnly||anaOfSheet(sid)) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true); if(curSheet()!==sid) showSheet(sid); const m=wsLive(), raw=sheetCols(sid).filter(c=>!blankCol(c)), N=nRows(sid), from=sheetName(sid), part=!!m.ord; if(!N){ toast("The sheet has no rows."); return; }
+  const vals=c=>Array.from({length:N},(_,r)=>cellTxt(c,r)??c.data[r]??null), nl=new Map(raw.map(c=>{ const q=new Set(); for(const v of vals(c)){ q.add(v); if(q.size>SPLIT_MAX) break; } return [c.id,q.size]; })), C=raw.filter(c=>nl.get(c.id)<=SPLIT_MAX&&nl.get(c.id)>1), tx=c=>!!c.cat||textCount(c)>0, best=C.find(tx)||C.slice().sort((a,b)=>nl.get(a.id)-nl.get(b.id))[0];
+  const plan=v=>{ const rows=v.spV?rowsInView(m):Array.from({length:N},(_,i)=>i); if(v.spB==="n"){ const k=Math.round(parseNum(v.spN)||0); return k>0?rowParts(rows,[],{every:k}):[]; } const c=colById(v.spB), lv=c&&c.cat?catLevels(c):null; return c?rowParts(rows,vals(c),{order:Array.isArray(lv)?lv.map(q=>q.v):null}):[]; }, nm=(v,q)=>v.spB==="n"?`${from} ${q.v}`:q.v==null?"(empty)":typeof q.v==="number"?fmt(q.v,8):String(q.v);
+  const r=await formDlg({title:`Split ${from} into sheets`,ok:"Split",html:`<div class="grid2"><label for="spB">By</label><select id="spB">${C.map(c=>`<option value="${esc(c.id)}"${c===best?" selected":""}>${esc(colLabel(c,colLetter(c)))}: ${nl.get(c.id)} values</option>`).join("")}<option value="n"${best?"":" selected"}>Every so many rows</option></select><label for="spN" data-spn hidden>Rows each</label><input type="text" id="spN" data-spn inputmode="numeric" value="${Math.max(1,Math.ceil(N/2))}" hidden><label for="spI">Into</label><select id="spI"><option value="new">A new workbook</option><option value="here">This workbook</option></select></div>${part?`<label class="switch" title="Off: every row of the sheet"><input type="checkbox" id="spV" checked><span>Only the rows shown</span></label>`:""}<p class="lab" id="spP" aria-live="polite"></p>`,
+    valid:v=>{ document.querySelectorAll("#formBody [data-spn]").forEach(el=>{ el.hidden=v.spB!=="n"; }); const L=plan(v), el=$("#spP"); if(el) el.textContent=!L.length?"How many rows each?":L.length>SPLIT_MAX?`${fmtCount(L.length)} sheets: ${SPLIT_MAX} at most.`:`${L.length} sheet${L.length===1?"":"s"}: ${L.slice(0,4).map(q=>`${nm(v,q)} (${fmtCount(q.rows.length)})`).join(", ")}${L.length>4?" …":""}`; return L.length>0&&L.length<=SPLIT_MAX; }});
+  if(!r||!P()) return; const cols=sheetCols(sid).filter(c=>!blankCol(c)), L=plan(r); let left=0; const S1=L.map(q=>{ const o=colsCopied(cols,{rows:q.rows}); left=o.left.length; return {name:nm(r,q),cols:o.cols}; }), w=`${from} into ${L.length} sheet${L.length===1?"":"s"}${r.spB==="n"?`, every ${Math.round(parseNum(r.spN))} rows`:` by ${colLabel(colById(r.spB),colLetter(colById(r.spB)))}`}`;
+  const ids=sheetsWith(S1,sid,{book:r.spI==="new"?"new":null,bookName:`${from}, split`,undo:"splitting a sheet",rec:`split ${w}`,log:`split ${w}`}); showSheet(ids[0]); toast(`${from} is split into ${ids.length} sheet${ids.length===1?"":"s"}.${left?" Steps stayed behind.":""}`,{kind:"done",action:"Undo",run:undo}); }
 function addColumn(){
   const p=P(); if(!p||S.readOnly) return;
   pushUndo("adding a column");
@@ -33934,7 +34044,7 @@ function sheetMenuItems(sid){ const ro=S.readOnly||!P(), ss=bookSheets(bookOf(si
     ...bookMoveItems(sid),
     {label:"Rename…",kbd:"F2",enabled:!ro,run:()=>renameSheet(sid)},labMenu(["ws:"+sid]),relMenu(["ws:"+sid]),
     {label:"Move left",enabled:!ro&&i>0,run:()=>moveSheet(sid,-1)},{label:"Move right",enabled:!ro&&i<ss.length-1,run:()=>moveSheet(sid,1)},
-    "-",{label:"A new sheet",enabled:!ro,run:()=>newSheet({book:bookOf(sid)})},
+    "-",{label:"A new sheet",enabled:!ro,run:()=>newSheet({book:bookOf(sid)})},...sheetPartItems(sid),
     "-",{label:"Delete the sheet…",danger:true,enabled:!ro&&sheetList().length>1,title:sheetList().length>1?"Its columns go with it; Undo brings them back":"A project keeps one sheet",run:()=>deleteSheet(sid)}]); }
 /* ---- Matrices (ux/spec/SHEET_SPEC.md, slice 3.6) ----
    A matrix book of matrix sheets, each a grid of Z with its X and Y (the MAT block). p.mats: [{id,
@@ -38214,7 +38324,7 @@ function importHere(o){ const b=o.book?bookList().find(x=>x.id===o.book):folderB
 // Data › Sheets: every sheet (the one shown ticked), then what to do with it.
 function sheetsMenuItems(){ const p=P(), ro=S.readOnly||!p, cur=curSheet(), bs=bookList(), sheet=s=>({label:s.name,goes:true,radio:true,checked:s.id===cur,run:()=>showSheet(s.id)});
   return (bs.length>1?[].concat(...bs.map(b=>[{group:b.name}].concat(bookSheets(b.id).map(sheet)))):sheetList().map(sheet))
-    .concat(["-",{label:"New sheet",enabled:!ro,run:()=>newSheet()},{label:"New workbook",enabled:!ro,run:()=>newBook()},...bookMoveItems(cur),{label:"Rename sheet…",enabled:!ro,run:()=>renameSheet(cur)},{label:"Delete sheet…",danger:true,enabled:!ro&&sheetList().length>1,run:()=>deleteSheet(cur)}]); }
+    .concat(["-",{label:"New sheet",enabled:!ro,run:()=>newSheet()},{label:"New workbook",enabled:!ro,run:()=>newBook()},...bookMoveItems(cur),{label:"Rename sheet…",enabled:!ro,run:()=>renameSheet(cur)},...sheetPartItems(cur),{label:"Delete sheet…",danger:true,enabled:!ro&&sheetList().length>1,run:()=>deleteSheet(cur)}]); }
 function renderWsTabs(){ const box=$("#wsTabs"), p=P(); if(!box) return;
   if(!p||S.sheet==="final"){ box.hidden=true; box.innerHTML=""; return; }
   box.hidden=false; const cur=curSheet(), ro=S.readOnly;
@@ -45311,7 +45421,9 @@ function columnsMenuItems(){ const p=P(), edit=!!p&&!S.readOnly, m=S.wsm, q=m&&S
   return [{label:"Add column", run:addColumn, enabled:edit},
     anaIt("values",{},{enabled:edit}),
     {label:"Set column values…", title:"A formula of the other columns, typed in the F(x)= row: =log10(B)", run:()=>{ wsFront(); wsEditFormula(S.ws?S.ws.c:0); }, enabled:edit&&!!m&&m.kind==="raw"&&!!q},
-    {label:"Constants…", title:"The project's named constants (k_B, N_A…), read by column formulas by their names", run:constDlg, enabled:edit},"-"]
+    {label:"Constants…", title:"The project's named constants (k_B, N_A…), read by column formulas by their names", run:constDlg, enabled:edit},
+    {label:"Copy columns to…", title:"The selected columns on another sheet or workbook, new or there", run:()=>copyColsDlg(wsSelColIds()), enabled:edit&&!!m&&m.kind==="raw"},
+    {label:"Sort columns…", title:"The sheet's columns in the order of their names, units, comments, a header field or the values of a row", run:()=>sortColsDlg(), enabled:edit&&!!m&&m.kind==="raw"},"-"]
     .concat(spectrumItems().filter(it=>!it.group),"-",
     {label:"Show processed values", checked:S.sheet==="final", enabled:!!p&&anyProcessing(), title:"The active column after its steps, read only, in place of the sheet", run:()=>S.sheet==="final"?setSheet("raw"):showProcessed(null)}); }
 // Sorting the worksheet's view (the data keep their recorded order): by the
@@ -47340,6 +47452,9 @@ const CMDK_SAY={
   "Ascending":["sort","sort a to z","order","sort range","sort columns","sort rows"],
   "Descending":["sort z to a","sort descending"],
   "Filter column":["filter rows","data filter","worksheet query","query","extract rows","filter worksheet"],
+  "Sort columns":["sort columns by label","sort columns by name","order columns","arrange columns","rearrange columns"],"Copy columns to":["copy columns","copy column to another sheet","duplicate column to sheet"],
+  "Split into sheets":["split worksheet","split sheet by group","split workbook","divide sheet","one sheet per sample"],"Clear sheet":["clear worksheet","empty sheet","delete all values","reset sheet"],
+  "Rows shown to sheet":["extract worksheet data","copy filtered rows","filtered rows to new sheet","extract to new sheet"],"Cut":["cut cells","move cells"],
   "Pivot table":["pivot","cross table","summarize table","reduce by group","group by","aggregate by group"],
   "Stack columns":["wide to long","melt","convert to xyz","worksheet to xyz"],
   "Remove duplicates":["duplicate rows","unique values","unique","remove/combine duplicated rows","combine duplicated rows","duplicated rows"],
@@ -48214,6 +48329,12 @@ ${DL([["Long Name","The column's name, used on the axes and in the legend."],["U
 <p>Graphs read text and categories: a column of names gives each point its label (a curve's right-click <em>Labels from</em>, or Plot setup's Labels); box charts are grouped by a column of text (<em>Grouped by</em>), in its categories' order; a column of text or categories as X puts each point at its level's place, 1, 2, 3…, and names X by them; and Plot setup's <em>Group by</em> makes a curve of each value, named after it, the curves of one column a group (each is a derived column with a <em>Keep the rows of one category</em> step, so it follows the column's cells).</p>
 <h2 id="move">Moving columns</h2>
 <p>Select a whole column by its letter (Shift+click or drag across the letters for several) and drag the letters left or right: a line shows where they will land. Or right-click a letter and choose <em>Move</em> › Left, Right, To the start or To the end. A column keeps the X it was plotted against wherever it goes, error bars stay with their column, and formulas keep reading the columns they read. A move is one undo step and an entry in the original-data record, since the order of the columns is part of what the check code hashes.</p>
+<h2 id="sortcols">Sorting columns</h2>
+<p>${MP("Data › Columns › Sort columns…")} puts the columns in the order of their names, units, comments, a field of their headers, or the values of one row. The numbers in names count as numbers: <em>5 K</em>, <em>5.5 K</em>, <em>10 K</em>, <em>100 K</em>. Each X stays before its columns and each error column behind its own; where every X has one column, the pairs are sorted. With two or more columns selected, those alone are sorted. The new order is shown before anything is done.</p>
+<h2 id="copycols">Cutting and copying</h2>
+<p>${K("Ctrl+X")} cuts the selected cells, ${K("Ctrl+C")} copies them with every digit. ${MP("Edit › Copy as")} copies them under their names and units, or with the digits that are shown. <em>Copy to sheet…</em> in a column's menu puts a copy of the selected columns on another sheet or workbook, with their X and error columns, their steps, and their formulas if you like. It is a copy: what is changed there changes nothing here. <em>Keep values only</em>, in the menu of a column with a formula, takes the formula away and leaves its values.</p>
+<h2 id="parts">Splitting and clearing a sheet</h2>
+<p><em>Split into sheets…</em> (a tab's menu, or ${MP("Data › Sheets")}) makes a sheet for each value of a column, such as each sample, or for every so many rows; the sheet itself stays as it is. ${MP("Data › Filter › Rows shown to sheet")} keeps the result of a filter or a sort on a sheet of its own. <em>Clear sheet…</em> takes the values and leaves names, units, formulas and steps, or takes everything. Each is one step to undo.</p>
 <h2 id="hide">Hiding columns and rows</h2>
 <p>As in Excel, columns and rows can be hidden from view: select them and choose <em>Hide</em> from a column's menu, <em>Hide and show</em> from a cell's or a row number's, or ${MP("Data › Hide")}. A hidden column becomes a thin marked strip between its neighbours, so the letters keep their places; hidden rows leave the sheet, and the row number after them carries a mark. Double-click the strip, or the marked row number, to show them again, or use <em>Show every hidden column</em> and <em>Show every hidden row</em>; the bar under the grid says how many are hidden, with a <em>Show</em> link. Hiding is a view of the sheet only: hidden values are still plotted, fitted, counted and exported. It is kept with the project and undone like any change.</p>
 <h2 id="align">Alignment</h2>
@@ -53089,6 +53210,11 @@ function combineDlg(into){
 function projSpectra(q){ return (q.cols||[]).filter(c=>c.role==="y"&&(c.src||colHas(c))); }
 function otherProjects(){ return S.projects.filter(q=>q.id!==S.pid&&!S.gone.has(q.id)&&(projSpectra(q).length||(q.mats||[]).length)); }
 function stepReads(s){ const op=PIPE_OPS[s.op]; try{ return op&&op.deps?op.deps(s.p||{}).map(d=>d[0]):[]; }catch(e){ return []; } }
+// A step for a copy of its column: an id of its own, the columns it reads through m (the copy of one that came along).
+function stepCopied(s,m){ const st=clone(s), pp=st.p||{}; st.id=newStepId();
+  if(typeof pp.ref==="string") pp.ref=m(pp.ref); if(typeof pp.col==="string") pp.col=m(pp.col); if(Array.isArray(pp.cols)) pp.cols=pp.cols.map(m); if(Array.isArray(pp.reads)) pp.reads=pp.reads.map(m);
+  if(pp.readSigs&&typeof pp.readSigs==="object"){ const o={}; Object.keys(pp.readSigs).forEach(k=>{ o[m(k)]=pp.readSigs[k]; }); pp.readSigs=o; }
+  return st; }
 function copySpectra(q,cids){
   const sc=q.cols||[], byId=id=>sc.find(c=>c.id===id), need=new Set();
   const add=id=>{ const c=byId(id); if(!c||c.role!=="y"||need.has(id)) return; need.add(id); if(c.src) add(c.src); (c.pipe||[]).forEach(s=>stepReads(s).forEach(add)); };
@@ -53104,10 +53230,7 @@ function copySpectra(q,cids){
     n.origin={pid:q.id,proj:projName(q),col:c.id,t,by:who()};
     // A computed column arrives as its values: what it was computed from stays there.
     if(n.fx){ delete n.fx; n.origin.computed=true; }
-    if(n.pipe) n.pipe=n.pipe.map(s=>{ const st=clone(s), pp=st.p||{}; st.id=newStepId();
-      if(typeof pp.ref==="string") pp.ref=m(pp.ref); if(Array.isArray(pp.cols)) pp.cols=pp.cols.map(m); if(Array.isArray(pp.reads)) pp.reads=pp.reads.map(m);
-      if(pp.readSigs&&typeof pp.readSigs==="object"){ const o={}; Object.keys(pp.readSigs).forEach(k=>{ o[m(k)]=pp.readSigs[k]; }); pp.readSigs=o; }
-      return st; });
+    if(n.pipe) n.pipe=n.pipe.map(s=>stepCopied(s,m));
     return n; });
   const fits={}; keep.forEach(c=>{ if(c.from!=="fit"||!c.src||fits[m(c.src)]) return; const f=(q.fit&&q.fit.onCol===c.src?q.fit:null)||(q.fitKeep||{})[c.src]||(((q.batch||{}).rows||[]).find(r=>r&&r.col===c.src)||{}).fit; if(f){ const n=clone(f); n.onCol=m(c.src); delete n.batch; delete n.global; fits[n.onCol]=n; } });
   return {cols,map,need:[...need],fits};
@@ -53342,9 +53465,11 @@ function menuItems0(which){
     {label:"Undo list…", run:()=>openUndoList(), enabled:canUndo()||canRedo(), title:"Every change that can be undone or redone: choose one to undo it and the changes after it"},"-"];
     if(sw) return un.concat(mxMenuItems(sw,"edit"));
     return un.concat([
+    {label:"Cut", kbd:"Ctrl+X", title:"The selected cells of the worksheet, copied and cleared", run:()=>wsCut(), enabled:wsRaw},
     {label:"Copy", kbd:"Ctrl+C", title:"The selected cells of the worksheet", run:()=>copyText(wsCopyText(),"Copied the selected cells."), enabled:ws},
+    copyAsItem(ws),
     {label:"Paste", kbd:"Ctrl+V", title:"Into the worksheet, at the selected cell", run:wsPasteMenu, enabled:wsRaw},
-    {label:"Clear", kbd:"Delete", title:"The selected cells of the worksheet", run:wsClear, enabled:wsRaw},
+    {label:"Clear", kbd:"Delete", title:"The selected cells of the worksheet", run:()=>wsClear(), enabled:wsRaw},
     "-",
     {label:"Fill", title:"The selected cells, or a column, with a series, a list or random numbers", sub:fillMenuItems, enabled:edit},
     {label:"Insert", title:"Rows or columns in the worksheet, where the selection is", enabled:wsRaw, sub:wsInsertItems},

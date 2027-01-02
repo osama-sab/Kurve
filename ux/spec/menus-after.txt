@@ -34,7 +34,11 @@ Edit
   Undo (what it takes back)  [Ctrl+Z]
   Redo (what it takes back)  [Ctrl+Y]
   Undo list…
+  Cut  [Ctrl+X]
   Copy  [Ctrl+C]
+  Copy as
+    Names and values
+    Digits as shown
   Paste  [Ctrl+V]
   Clear  [Delete]
   Fill
@@ -67,12 +71,16 @@ Data
     Move to workbook
       (…)
     Rename sheet…
+    Split into sheets…
+    Clear sheet…
     Delete sheet…
   Columns
     Add column
     Values to a sheet…
     Set column values…
     Constants…
+    Copy columns to…
+    Sort columns…
     New from processed data
     Duplicate with steps
     Apply steps to all columns
@@ -86,6 +94,7 @@ Data
     Filter column (its letter)…
     Reapply filter
     Clear all filters
+    Rows shown to sheet
   Hide
     Hide column
     Hide row
