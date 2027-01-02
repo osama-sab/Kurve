@@ -20874,6 +20874,9 @@ function specWhere(c){ const p=P(); if(!p||!specDup(c)) return ""; if(SPN.w.has(
   g.forEach(o=>{ const oth=g.filter(q=>q!==o), f=F.get(o);
     const w=f&&oth.every(q=>F.get(q)!==f)?fName(f):oth.every(q=>B.get(q)!==B.get(o))?bookName(B.get(o),p):oth.every(q=>Sh.get(q)!==Sh.get(o))?sheetName(Sh.get(o)):o.src?"derived":!colLetter(o)?sheetName(Sh.get(o)):oth.every(q=>Sh.get(q)===Sh.get(o))?colLetter(o):sheetName(Sh.get(o))+"!"+colLetter(o);
     SPN.w.set(o.id,w); });
+  /* One is named by its workbook and another by its sheet, and both may be called Book 1 (2.1.2027, the random user): those alike are named by sheet and letter, which no two share; what has no letter is numbered. */
+  const n=new Map(), seen=new Set(); g.forEach(o=>n.set(SPN.w.get(o.id),(n.get(SPN.w.get(o.id))||0)+1));
+  g.forEach(o=>{ let w=SPN.w.get(o.id); if(n.get(w)>1&&!o.src&&colLetter(o)) w=sheetName(Sh.get(o))+"!"+colLetter(o); const b=w; for(let i=2;seen.has(w);i++) w=`${b} ${i}`; seen.add(w); SPN.w.set(o.id,w); });
   return SPN.w.get(c.id)||""; }
 
 // The analysed spectrum is always drawn in the data colour. The others take the

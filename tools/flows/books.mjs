@@ -7,7 +7,7 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
-import { start, read, W, row, menu, ctxItem, FIX, spectrum } from "./lib.mjs";
+import { start, read, W, row, menu, ctxItem, pickFiles, FIX, spectrum } from "./lib.mjs";
 
 const { page, check, done } = await start();
 // The books as the app has them: [{name, folder, sheets}] in order.
@@ -150,6 +150,17 @@ await page("Last week's project, made before workbooks", async p => {
   check("Delete on it: the folder goes, what it held at the top, and the log says so", (await held("Sample B 2024")) === null && top && /deleted the folder Sample B 2024; what it held is at the top of the project now/.test(await last()), await last());
   await p.keyboard.press("Control+z"); await W(p, 700);
   check("Ctrl+Z: the folder back, holding the same", JSON.stringify(await held("Sample B 2024")) === JSON.stringify(inB), JSON.stringify(await held("Sample B 2024")));
+  check("the document's rules hold", (await read(p, () => projCheck())).length === 0, JSON.stringify(await read(p, () => projCheck())));
+});
+// A workbook and a sheet of one name (2.1.2027, found by the random user): one run's column named by its workbook, another's by its sheet, and both called Book 1.
+await page("A sheet named as another workbook", async p => {
+  const into = async () => { await pickFiles(p, [["run_3.csv", spectrum(300, 400, 1, "Signal")]]); await p.waitForSelector("#impModal:not([hidden])"); await p.click("#impGo"); await W(p, 1000); };
+  const names = () => read(p, () => P().cols.filter(c => c.role === "y" && c.name === "Signal").map(c => specName(c)));
+  await p.click('#ws td[data-r="0"][data-ci="0"]'); await p.keyboard.type("7"); await p.keyboard.press("Enter"); await W(p, 900);
+  await into(); await menu(p, "file", "New workbook"); await W(p, 700); await into(); await into(); const tb = await tabs(p), n = await names();
+  check("one file, once in Book 1 and twice in Book 2: three names, by workbook or by sheet", tb.book === "Book 2" && tb.tabs.length === 2 && n.length === 3 && new Set(n).size === 3 && n[0] === "Signal (Book 1)", JSON.stringify([tb, n]));
+  await p.locator("#wsTabs [data-wst][aria-selected=true]").click({ button: "right" }); await W(p); await ctxItem(p, "Rename"); await p.keyboard.press("Control+a"); await p.keyboard.type("Book 1"); await p.keyboard.press("Enter"); await W(p, 600);
+  const m = await names(); check("one of its sheets called Book 1 as well: still three names, those two by sheet and letter", new Set(m).size === 3 && m.filter(q => /![A-Z]\)$/.test(q)).length === 2, JSON.stringify([await tabs(p), m]));
   check("the document's rules hold", (await read(p, () => projCheck())).length === 0, JSON.stringify(await read(p, () => projCheck())));
 });
 await done();

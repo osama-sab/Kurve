@@ -1589,7 +1589,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   where it is, `specWhere(c)`: its folder when the others of its name are in other folders, else its workbook, its sheet, its
   letter (with its sheet's name when another of its name is on another sheet): "sample (Day 2)", "Intensity (B_01)", "run (C)",
   "Intensity (b!D)"; memoised in `SPN.w` with the tree, books and sheets; the user's report
-  of 10.12, FOLDER_BUGS 9). **What a command acts on** (27.11; QUALITY_SPEC S.5, `ux/spec/SUBJECT_SPEC.md`): the subject,
+  of 10.12, FOLDER_BUGS 9; two whose places have one name, a workbook and a sheet both called Book 1, are named by sheet and letter, 2.1.2027). **What a command acts on** (27.11; QUALITY_SPEC S.5, `ux/spec/SUBJECT_SPEC.md`): the subject,
   `subjCol()`, from the last place worked in, `S.place` (`ws`, `graph`, `xpl`, `other`, set by `setupCtx`'s capture listeners,
   which a press on the title bar, toolbar, menus, dialogs or status bar leaves as it was; `S.wsTouch`, `S.xplTouch` its older
   readings): the worksheet's selection holding one Y column (`wsSelY()`; `wsHandCol()` it while the worksheet was pressed last),
@@ -6542,6 +6542,8 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   function. Flow tests drive the interface and only read state (QUALITY_SPEC §3.1).
 - **A test project is blank; a person's is lived in.** Folders made before files, a dozen files whose columns all have one name,
   ten graphs: none of the drives started there, and four of the seven reports need it (QUALITY_SPEC §3.2).
+- **Names of different kinds can be one name.** Two columns called *run_3* were told apart by where they are, one by its workbook, another by its sheet; each rule was right, and a sheet named *Book 1* made them one again. What is told apart by several rules is compared at the end, whatever rule gave it. The document's check said so the moment the random
+  user typed it; no story had.
 - **Two notions of "what I am working on" disagree.** The worksheet's selection and the active column were different things, and
   a command took the one the person could not see. What is selected is what is worked on.
 - **A test against itself passes.** Profile's fitted widths were judged against the same fit of the noise-free scan; both were blurred alike
