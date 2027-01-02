@@ -176,6 +176,7 @@ Plot
     With (the active column)
     With all columns
     One per column
+    Rows as curves…
     Figure, panel per column
     Figure of panels…
   Templates

@@ -11385,12 +11385,34 @@ function rsAppend(ins,p){ const order=[]; ins.forEach(q=>{ if(!order.includes(q.
   groups.forEach(g=>{ const n=rsLen(g); for(let i=0;i<n;i++){ names.forEach((nm,j)=>{ const q=byName?g.find(o=>o.name===nm):g[j]; cols[j].vals.push(q&&q.cells[i]!=null?q.cells[i]:null); }); if(src) src.vals.push(sn[g[0].sheet]||String(g[0].sheet)); } });
   cols.forEach((c,j)=>{ const q=groups.map(g=>byName?g.find(o=>o.name===c.name):g[j]).find(Boolean); if(q){ c.role=q.role==="x"?"x":q.role==="y"?"y":"ignore"; c.unit=q.unit; } });
   return {cols:src?[src].concat(cols):cols,rows:cols.length?cols[0].vals.length:0,notes:[`${groups.length} sheets, ${cols.length?cols[0].vals.length:0} rows.`]}; }
-const RS_FN={stack:rsStack,unstack:rsUnstack,split:rsSplit,pivot:rsPivot,reduce:rsReduce,dedup:rsDedup,sortcopy:rsSort,transp:rsTranspose,join:rsJoin,append:rsAppend};
+/* Rows as curves (COVERAGE_SPEC C.5): a table whose rows are spectra (kinetics, a plate reader, a camera's lines). X from the columns' names read as numbers,
+   from one of the rows, or counted; each row a column of its own, named by the key column, whose value is its header field too, for the series. */
+const ROWS_NUM=/^[^\d+\-.,]*?([-+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[-+]?\d+)?)\s*(.*)$/i;
+const nameNum=s=>{ const m=ROWS_NUM.exec(String(s==null?"":s).trim()), v=m?+m[1].replace(",","."):NaN; return Number.isFinite(v)?v:null; }, nameRest=s=>{ const m=ROWS_NUM.exec(String(s==null?"":s).trim()); return m?m[2].replace(/^[([]\s*|\s*[)\]]$/g,"").trim():""; };
+const runsOne=v=>v.length>1&&v.every(Number.isFinite)&&(v.every((x,i)=>!i||x>v[i-1])||v.every((x,i)=>!i||x<v[i-1]));
+/* Whether a table's rows look like curves: {x: "names" | "row", key: whether the first column names them} or null. The columns' names, or else the first row, run
+   one way over eight columns or more, and most rows do not. The first column names the rows unless it carries the run on at the same step. */
+function rowsWide(C,names){ const m=C.length, step=v=>{ const d=v.slice(1).map((x,i)=>Math.abs(x-v[i])).sort((a,b)=>a-b); return d[d.length>>1]; }; if(m<8) return null;
+  const counts=v=>(v[0]===0||v[0]===1)&&v.every((x,i)=>x===v[0]+i);   // run 1, run 2, run 3 …: numbered, not an axis
+  const look=v=>{ for(const k of [0,1]){ const w=v.slice(k); if(w.length<8||!runsOne(w)) continue; if(!k&&Math.abs(w[1]-w[0])>5*step(w)) continue; return {key:k===1}; } return null; };
+  let r=look((names||[]).map(nameNum)); if(r&&(names||[]).slice(r.key?1:0).filter(s=>/^[^\d+\-.]{0,3}[-+]?[\d.,]/.test(String(s||"").trim())).length>=m-(r.key?1:0)&&!counts((names||[]).map(nameNum).slice(r.key?1:0))) return Object.assign(r,{x:"names"});
+  const num=c=>typeof c[0]==="number"?c[0]:NaN; r=look(C.map(num)); if(!r) return null; const n=Math.min(20,Math.max(...C.map(c=>c.length))); let one=0, all=0; for(let i=1;i<n;i++){ const w=C.slice(r.key?1:0).map(c=>typeof c[i]==="number"?c[i]:NaN); if(!w.some(Number.isFinite)) continue; all++; if(runsOne(w)) one++; }
+  return all&&one<all/2?Object.assign(r,{x:"row"}):null; }
+function rowsCurves(ins,p){ const N=ins.find(q=>q.id===p.key)||null, D=ins.filter(q=>q!==N), n=rsLen(ins), xr=p.x==="row"?Math.round(+p.row||1)-1:-1, every=Math.max(1,Math.round(+p.every||1)), from=Math.max(1,Math.round(+p.from||1)), to=Math.min(n,Math.round(+p.to||n)), notes=[]; if(!D.length) return {fail:"Choose the columns the curves run over"};
+  if(p.x==="row"&&!(xr>=0&&xr<n)) return {fail:`There is no row ${p.row}: the sheet has ${n}`}; const X=D.map((q,j)=>p.x==="names"?nameNum(q.name):p.x==="row"?(typeof q.cells[xr]==="number"?q.cells[xr]:nameNum(q.cells[xr])):j+1), on=X.map((v,j)=>v!=null&&Number.isFinite(v)?j:-1).filter(j=>j>=0);
+  if(on.length<2) return {fail:p.x==="names"?"The columns' names are not numbers: take X from a row, or count the columns":`Row ${xr+1} holds ${on.length?"one number":"no numbers"} over these columns`}; if(on.length<D.length) notes.push(`${D.length-on.length} column${D.length-on.length===1?" has":"s have"} no X and ${D.length-on.length===1?"is":"are"} left out.`);
+  const R=[]; let empty=0, at=0; for(let i=from-1;i<to;i++){ if(i===xr||at++%every) continue; if(on.every(j=>typeof D[j].cells[i]!=="number")){ empty++; continue; } R.push(i); } if(!R.length) return {fail:"These rows hold no numbers"}; if(R.length>2000) return {fail:`${R.length} rows would be ${R.length} curves, and 2000 is the most: take every ${Math.ceil(R.length/2000)}${Math.ceil(R.length/2000)===2?"nd":Math.ceil(R.length/2000)===3?"rd":"th"} row`}; if(empty) notes.push(`${empty} row${empty===1?" has":"s have"} no numbers and ${empty===1?"is":"are"} left out.`);
+  let kn=N?N.name||"":"", ku=N?N.unit||"":""; if(N&&xr>=0&&typeof N.cells[xr]==="string"){ const m=/^(.*?)\s*[([]([^)\]]*)[)\]]\s*$/.exec(N.cells[xr]); kn=m?m[1]:N.cells[xr].trim(); ku=m?m[2]:""; } const lab=i=>{ const v=N?N.cells[i]:null; return v==null?`Row ${i+1}`:typeof v==="number"?rsName(v)+(ku?" "+ku:""):String(v); };
+  const xu=p.xu!=null&&p.xu!==""?p.xu:p.x==="names"?(u=>new Set(u).size===1?u[0]:"")(on.map(j=>nameRest(D[j].name)||D[j].unit||"")):"", yu=p.yu||"", keyed=!!N&&R.every(i=>typeof N.cells[i]==="number");
+  const cols=[rsCol("x",p.xn||(p.x==="n"?"Column":"X"),on.map(j=>X[j]),{role:"x",unit:xu})].concat(R.map(i=>rsCol("r"+i,lab(i),on.map(j=>typeof D[j].cells[i]==="number"?D[j].cells[i]:null),Object.assign({role:"y",unit:yu},N&&N.cells[i]!=null?{meta:{[kn||"Row"]:lab(i)}}:{}))));
+  return {cols,rows:on.length,notes,keyed,key:N?kn||"Row":null,R}; }
+const RS_FN={rows:rowsCurves,stack:rsStack,unstack:rsUnstack,split:rsSplit,pivot:rsPivot,reduce:rsReduce,dedup:rsDedup,sortcopy:rsSort,transp:rsTranspose,join:rsJoin,append:rsAppend};
 // The kinds' common frame: the result into a table, a report of rows in and out and the notes.
 function rsKind(kind,label,base,help,more){ return Object.assign({label,base,help,cells:true,run(ins,p){ const r=RS_FN[kind](ins,p||{}); if(r.fail) return {fail:r.fail};
   const nin=rsLen(ins), report={sections:[{title:label,tables:[{head:["Rows read","Rows made","Columns made"],rows:[[nin,r.rows,r.cols.length]]}]}],method:""};
   return {tables:[{cols:r.cols}],report,notes:r.notes||[]}; }},more||{}); }
 Object.assign(ANA_KINDS,{
+  rows:rsKind("rows","Rows as curves","Rows","Each row of a table a curve: X from the columns' names, from a row, or counted; each curve named by a column, which can be the series."),
   stack:rsKind("stack","Stack columns","Stacked","The columns ticked one under another in a column of values, with a column naming where each came from; the columns kept beside repeated."),
   unstack:rsKind("unstack","Unstack","Unstacked","A column of values made into a column per level of a group column, by their order or matched by an identifier."),
   split:rsKind("split","Split by groups","Split","The rows of each level of a group column, or every n rows, as a block of columns each."),
@@ -24640,7 +24662,7 @@ function buildPlot0(W,H,pal,colEx,opt){
   // Each further axis takes a block of margin on its side, beyond what is there (e.d its distance from the plot's edge).
   yX.forEach(e=>{ const t=axisTicks(e.y0,e.y1,Math.max(60,H-110)/(55*tkDen),cfg.ax[e.k]||{},e.log); let w=0; if(e.A.labs) t.ticks.forEach(q=>{ w=Math.max(w,labW(q.lab,TK)); });
     e.blk=8+e.A.off+tkOut(e.A.dir,e.A.len)+5+(e.A.labs?w+6:1)+(e.A.tshow?AT(e.k).size+2:0)+6; if(e.side==="r"){ e.d=R; R+=e.blk; } else { e.d=L; L+=e.blk; } });
-  if(heat) R+=70+(MAT&&((cfg.ax.y2&&cfg.ax.y2.title)||MAT.zname||MAT.zunit)?TS.axis.size*1.5:0);
+  if(heat) R+=70+((cfg.ax.y2&&cfg.ax.y2.title)||MAT&&(MAT.zname||MAT.zunit)?TS.axis.size*1.5:0);
   // Symbols coloured by a column: a colour bar on the right, for the first series that has one.
   const zb=heat||dist||ins?null:(()=>{ for(const z of [{c:act,pts}].concat(oser)){ if(!z.c) continue; const st=serStyle(z.c.id,z.c===act,pal,colEx,cfg);
       if(st.zcol&&(st.type==="scatter"||st.type==="linesym"||st.type==="tmap")){ const m=zMapOf(st.zcol,z.pts,cfg.cmap,"color"); if(m) return m; } } return null; })();
@@ -25081,7 +25103,7 @@ function buildPlot0(W,H,pal,colEx,opt){
     const zt=axisTicks(z[0],z[1],mh/(50*tkDen),cfg.ax.y2||{},logY), Z=mkY(z[0],z[1],T,mh,logY);
     let zw=0; zt.ticks.forEach(t=>{ const y=Z(t.v); if(y<T-0.5||y>T+mh+0.5) return; const zs=Object.assign({},TK,{size:TK.size*0.85}); s+=`<path d="M${cbx+14},${y}h4" stroke="${fcol}"/>`+tLab(t.lab,cbx+21,y+TK.size*0.3,"start",zs,pal.ink); zw=Math.max(zw,labW(t.lab,zs)); });
     // A matrix's colour bar is titled by its Z (or the title typed for it).
-    const zTit=MAT?(cfg.ax.y2&&cfg.ax.y2.title)||((MAT.zname||MAT.zunit)?axisLabel(MAT.zname||"Z",MAT.zunit||"","Z"):""):"";
+    const zTit=(cfg.ax.y2&&cfg.ax.y2.title)||(MAT&&(MAT.zname||MAT.zunit)?axisLabel(MAT.zname||"Z",MAT.zunit||"","Z"):"");
     if(zTit) s+=richText(zTit,{tf:`translate(${f1(cbx+21+zw+6+TS.axis.size*0.8)},${f1(T+mh/2)}) rotate(90)`,anchor:"middle",st:TS.axis,fill:pal.ink});
     // The contour levels across the bar.
     if((geo.mapLevs||[]).length) s+=`<path d="${geo.mapLevs.map(l=>{ const y=Z(l); return y>=T&&y<=T+mh?`M${cbx},${y.toFixed(1)}h14`:""; }).join("")}" stroke="${pal.bg}" stroke-width="1.2"/><path d="${geo.mapLevs.map(l=>{ const y=Z(l); return y>=T&&y<=T+mh?`M${cbx},${y.toFixed(1)}h14`:""; }).join("")}" stroke="${pal.ink}" stroke-width="0.5" stroke-opacity="0.7"/>`; }
@@ -30302,14 +30324,17 @@ function anaDone(id,j,r,notes){ const p=P(); if(!p||S.pid!==j.pid) return; const
   if(ok&&S.anaOpen===id){ S.anaOpen=null; ijProcOpen(id,true); return; }
   if(ok) toast(`${a.name} worked out.`); else toast(`${a.name} could not be worked out: ${a.res.err.replace(/\.$/,"")}.`); }
 // The table into the result sheet: a column per key, kept by id across recalculations.
-function anaWrite(a,p,t){ const sid=a.out.sheet, have=new Map(p.cols.filter(c=>c.ana===a.id).map(c=>[c.ak,c])), keep=new Set();
-  t.cols.forEach(o=>{ let c=have.get(o.k); if(!c){ c=Object.assign(makeCol(o.role||"ignore",o.name,o.unit||""),{sheet:sid,ana:a.id,ak:o.k}); p.cols.push(c); }
+function anaWrite(a,p,t){ let fresh=false; const sid=a.out.sheet, have=new Map(p.cols.filter(c=>c.ana===a.id).map(c=>[c.ak,c])), keep=new Set();
+  t.cols.forEach(o=>{ let c=have.get(o.k); if(!c){ c=Object.assign(makeCol(o.role||"ignore",o.name,o.unit||""),{sheet:sid,ana:a.id,ak:o.k}); p.cols.push(c); fresh=true; }
     keep.add(c); c.name=o.name; c.comm=a.name; c.role=o.role||(c.role==="y"?"y":"ignore"); /* a column plotted stays a curve */ if(o.ax) c.ax=o.ax; else if(o.of) delete c.ax; if(o.side) c.side=o.side; else if(o.of) delete c.side; if(o.cat) c.cat=o.cat; const text=o.vals.some(v=>typeof v==="string");
+    if(o.meta) c.meta=Object.assign({},o.meta);
     // A reshaped column keeps its cells as they were: numbers as numbers, text as text (SHEET_SPEC 3.5).
     if(o.cells){ const T={}; c.data=o.vals.map((v,i)=>{ if(typeof v==="string"){ if(v!=="") T[i]=v; return null; } return typeof v==="number"&&Number.isFinite(v)?v:null; }); trimTail(c.data);
       delete c.fmt; if(Object.keys(T).length){ c.txt=T; TXT_OK.add(T); if(!o.vals.some(v=>typeof v==="number")) c.fmt="text"; } else delete c.txt; if(o.unit!=null) c.unit=o.unit; }
     else if(text){ const T={}; o.vals.forEach((v,i)=>{ if(v!=null&&v!=="") T[i]=String(v); }); c.data=o.vals.map(()=>null); c.fmt="text"; if(Object.keys(T).length){ c.txt=T; TXT_OK.add(T); } else delete c.txt; }
     else { c.data=o.vals.map(v=>v==null?null:v); delete c.txt; delete c.fmt; } });
+  // New columns among older ones: in the order of the result, not at its end.
+  if(fresh&&have.size){ const ord=new Map(t.cols.map((o,i)=>[o.k,i])), at=[]; p.cols.forEach((c,i)=>{ if(keep.has(c)) at.push(i); }); const L=at.map(i=>p.cols[i]).sort((x,y)=>ord.get(x.ak)-ord.get(y.ak)); at.forEach((i,k)=>{ p.cols[i]=L[k]; }); }
   t.cols.forEach(o=>{ if(!o.of) return; const c=[...keep].find(x=>x.ak===o.k), y=[...keep].find(x=>x.ak===o.of); if(c&&y) c.of=y.id; });
   p.cols=p.cols.filter(c=>c.ana!==a.id||keep.has(c)); }
 // Every analysis set to recalculate by itself, worked out again when what it reads changed: in
@@ -31674,6 +31699,46 @@ function anaResOk(c,a0){ return !a0||(c.ana!==a0.id&&!anaReads(c.ana,a0.id)); }
    analysis without inputs (func; funcz a matrix), or changes the one it was opened on, in one undo step. ---- */
 const FC_NO=new Set(["heat","3d","box","violin","dot","mean","catbar","pie","polar","ternary","radar"]);
 // The graphs a curve of this kind can be drawn on: polar ones for r of θ, for the others those with an X and a Y axis.
+/* Rows as curves… (COVERAGE_SPEC C.5): the sheet shown, how its rows are read, and the graph as it will be. */
+function rowsGuess(sid){ const C=sheetCols(sid).filter(c=>!c.src&&hasVals(c)), L=C.map(c=>Array.from({length:21},(_,i)=>{ const v=catVal(c,i); return v; })), g=rowsWide(L,C.map(c=>c.name||"")); return {C,g}; }
+const rowsLikely=sid=>{ const q=sid&&rowsGuess(sid); return !!(q&&q.g); };
+function rowsPreview(r,as,W,H){ const p=P(), id="__rwg", keep=[], put=(o,k,v)=>{ keep.push([o,k,Object.prototype.hasOwnProperty.call(o,k),o[k]]); o[k]=v; }; if(!p||!r||r.fail) return ""; let svg="";
+  try{ const Y=r.cols.slice(1), n=Y.length, m=as==="map"?120:40, pick=n<=m?Y:Array.from({length:m},(_,i)=>Y[Math.round(i*(n-1)/(m-1))]), xc={id:"__rwx",role:"x",name:r.cols[0].name,unit:r.cols[0].unit||"",data:r.cols[0].vals}, yc=pick.map((q,i)=>({id:"__rw"+i,role:"y",name:q.name,unit:q.unit||"",data:q.vals,xcol:"__rwx",pipe:[],mask:[],meta:q.meta||{}}));
+    put(p,"cols",p.cols.concat([xc],yc)); put(p,"graphs",(p.graphs||[]).concat([{id,name:"",cols:yc.map(c=>c.id),plot:rowsLook(pick.length,as,r)}])); if(r.keyed&&r.key) put(p,"series",{mode:"meta",key:r.key}); S.glead[id]=yc[0].id;
+    withGraph(id,()=>{ svg=buildPlot(W,H,readPalette(),false); }); }catch(e){ svg=""; }
+  finally{ delete S.glead[id]; delete S.gv[id]; for(let i=keep.length-1;i>=0;i--){ const [o,k,had,v]=keep[i]; if(had) o[k]=v; else delete o[k]; } }
+  return svg?svg.replace(/\bid="([^"]+)"/g,'id="rwp-$1"').replace(/url\(#([^)]+)\)/g,"url(#rwp-$1)"):""; }
+// How they are drawn: lines along one range of colours from eight curves on, without a legend past fifteen; or a map, each row at its own value of the series.
+function rowsLook(n,as,r){ const y=r&&r.yt?{ax:{[as==="map"?"y2":"y"]:{title:r.yt}}}:{ax:{}}; return Object.assign({style:"line"},y,as==="map"?{layout:"heat",mapKind:"image",mapY:r&&r.keyed?"series":"index"}:Object.assign({layout:"overlay"},n>=8?{colBy:"graph",scheme:"viridis"}:{},n>15?{legend:"off"}:{})); }
+async function rowsDlg(o){ o=o||{}; const p0=P(); if(!p0||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true); const a0=o.id?anaOf(o.id):null; if(o.id&&!a0) return; const c0=a0&&colById(a0.in.cols[0]), sid=a0?(c0?sheetOf(c0):curSheet()):o.sid||curSheet(), {C,g}=rowsGuess(sid); if(C.length<2){ toast("The sheet shown has no table whose rows could be curves."); return; }
+  const k0=C[0], text=c=>textCount(c)>(c.data||[]).filter(v=>v!=null).length, st=a0?Object.assign({},a0.p,{c0:a0.in.cols.find(id=>id!==a0.p.key),c1:a0.in.cols.filter(id=>id!==a0.p.key).slice(-1)[0]}):{key:(g?g.key:text(k0)||k0.role==="x")?k0.id:"",x:g?g.x:runsOne(C.slice(1).map(c=>nameNum(c.name)))?"names":"n",row:1};
+  if(!st.c0){ st.c0=(C.find(c=>c.id!==st.key)||C[0]).id; st.c1=C.filter(c=>c.id!==st.key).slice(-1)[0].id; } let as=a0?null:"", R=null, cache=null;
+  const cols=()=>{ const ids=C.map(c=>c.id), a=ids.indexOf(st.c0), b=ids.indexOf(st.c1), L=C.slice(Math.min(a,b),Math.max(a,b)+1).filter(c=>c.id!==st.key); return st.key?[colById(st.key)].concat(L):L; };
+  const kp=()=>{ const q={key:st.key||null,x:st.x}; if(st.x==="row") q.row=st.row||1; ["from","to","every"].forEach(k=>{ if(st[k]>0&&!(k==="every"&&st[k]===1)) q[k]=st[k]; }); ["xn","xu","yn","yu"].forEach(k=>{ if(st[k]) q[k]=st[k]; }); return q; };
+  const work=()=>{ const L=cols(), key=L.map(c=>c.id).join(); if(!cache||cache.key!==key) cache={key,ins:anaCells({in:{cols:L.map(c=>c.id)}},L,[])}; R=RS_FN.rows(cache.ins,kp()); if(!R.fail&&st.yn) R.yt=st.yn+(st.yu?` (${st.yu})`:""); return R; }, draws=()=>as||(R&&!R.fail&&R.cols.length>41?"map":"curves");
+  const cl=(id,v,none)=>`<select id="${id}">${none?`<option value="">${none}</option>`:""}${C.map(c=>`<option value="${c.id}"${c.id===v?" selected":""}>${esc(colLetter(c)+(c.name?" "+c.name:""))}</option>`).join("")}</select>`, num=(id,v,ph,w)=>`<input type="text" id="${id}" inputmode="numeric" autocomplete="off" value="${v>0?v:""}"${ph?` placeholder="${ph}"`:""} aria-label="${w}">`, txt=(id,k,l,ph)=>`<label for="${id}">${l}</label><input type="text" id="${id}" data-rwt="${k}" value="${esc(st[k]||"")}"${ph?` placeholder="${esc(ph)}"`:""}>`;
+  const left=()=>`<div class="grid2"><label for="rwX" class="tipd" title="The X of every curve: one value a column">X from</label><select id="rwX"><option value="names">The columns' names</option><option value="row"${st.x==="row"?" selected":""}>A row</option><option value="n"${st.x==="n"?" selected":""}>1, 2, 3…</option></select>
+    <label for="rwR"${st.x==="row"?"":" hidden"}>Row</label><span${st.x==="row"?"":" hidden"}>${num("rwR",st.row||1,"1","The row holding X")}</span>
+    <label for="rwK" class="tipd" title="What each row is: a time, a temperature, a well. Numbers are the series variable of a map">Named by</label>${cl("rwK",st.key,"Their row numbers")}
+    <label for="rwA">Columns</label><span class="anarows">${cl("rwA",st.c0)}<span class="muted">to</span>${cl("rwB",st.c1)}</span>
+    <label for="rwF">Rows</label><span class="anarows">${num("rwF",st.from,"1","From row")}<span class="muted">to</span>${num("rwT",st.to,"the last","To row")}</span><label for="rwN">Every</label><span class="anarows">${num("rwN",st.every,"1","Every so many rows")}<span class="muted">row</span></span></div>
+    <div class="folds">${pfold("rw-nm","Names and units",()=>esc([st.xn,st.yn].filter(Boolean).join(", ")),`<div class="grid2">${txt("rwXn","xn","Name of X","X")}${txt("rwXu","xu","Unit of X",st.x==="names"?"from the names":"")}${txt("rwYn","yn","Name of Y")}${txt("rwYu","yu","Unit of Y")}</div>`,{open:!a0})}</div>
+    ${a0?"":`<div class="frow"><span class="flab">Draw</span><div class="seg" role="radiogroup" aria-label="Draw">${[["curves","Curves"],["map","Map"],["none","Nothing yet"]].map(([k,l])=>`<button type="button" role="radio" data-rwas="${k}" aria-checked="${k===draws()}">${l}</button>`).join("")}</div></div>`}<p class="lab" id="rwMsg" role="status"></p>`;
+  work(); const sh=$("#formModal .sheet"); sh.classList.remove("small"); sh.classList.add("fcsh"); const pr=formDlg({title:a0?a0.name:"Rows as curves",html:`<div class="fcv"><div class="fcv-l">${left()}</div><div class="fcv-r" id="rwPv" role="img" aria-label="The graph as it will be"></div></div>`,ok:a0?"OK":"Make curves",valid:()=>!!(R&&!R.fail)});
+  const box=$("#formBody .fcv"), Lb=box.querySelector(".fcv-l"), pv=$("#rwPv"), again=()=>{ const m=$("#formModal"); if(m.oninput) m.oninput(); }; let raf=0;
+  const draw=()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ if(!document.contains(pv)||R.fail&&pv.firstChild) return; pv.innerHTML=rowsPreview(R,draws()==="map"?"map":"curves",Math.max(260,pv.clientWidth),Math.max(200,pv.clientHeight)); }); };
+  const upd=()=>{ work(); const m=$("#rwMsg"), n=R.fail?0:R.cols.length-1; m.classList.toggle("badt",!!R.fail); m.textContent=R.fail?R.fail+".":`${fmtCount(n)} curve${n===1?"":"s"} of ${fmtCount(R.rows)} points, ${n>1?`${R.cols[1].name} to ${R.cols[n].name}`:R.cols[1].name}.${R.notes.length?" "+R.notes.join(" "):""}`; Lb.querySelectorAll("[data-rwas]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.rwas===draws()))); foldSums(Lb); draw(); again(); };
+  Lb.addEventListener("input",e=>{ const t=e.target, n=()=>{ const v=Math.round(+t.value); return v>0?v:null; }; if(t.dataset.rwt) st[t.dataset.rwt]=t.value.trim(); else if(t.id==="rwR") st.row=n(); else if(t.id==="rwF") st.from=n(); else if(t.id==="rwT") st.to=n(); else if(t.id==="rwN") st.every=n(); else return; upd(); });
+  Lb.addEventListener("change",e=>{ const t=e.target; if(t.id==="rwX"){ st.x=t.value; const on=st.x==="row", l=Lb.querySelector('label[for="rwR"]'); l.hidden=!on; $("#rwR").parentElement.hidden=!on; } else if(t.id==="rwK") st.key=t.value; else if(t.id==="rwA") st.c0=t.value; else if(t.id==="rwB") st.c1=t.value; else return; upd(); });
+  Lb.addEventListener("click",e=>{ const b=e.target.closest("[data-rwas]"); if(b){ as=b.dataset.rwas; upd(); } }); upd(); const ro=window.ResizeObserver?new ResizeObserver(draw):null; if(ro) ro.observe(pv);
+  let yes; try{ yes=await pr; } finally{ sh.classList.remove("fcsh"); sh.classList.add("small"); cancelAnimationFrame(raf); if(ro) ro.disconnect(); }
+  if(!yes||!P()||R.fail) return; const q=kp(), inp={cols:cols().map(c=>c.id)}, how=draws(), n=R.cols.length-1, look=rowsLook(n,how,R), key=R.keyed?R.key:null;
+  if(a0){ anaRekeep(a0.id,inp,q); return; }
+  await undoGroup("rows as curves",()=>{ const id=anaMake("rows",inp,q); if(!id) return; const plot=()=>{ const a=anaOf(id), ys=P().cols.filter(c=>c.ana===id&&c.role==="y").map(c=>c.id); if(!a||!ys.length) return; if(key&&seriesOf().mode==="order") save({series:Object.assign({},P().series||{},{mode:"meta",key})});
+      if(how!=="none") plotCols(ys,{noUndo:true,quiet:true,layout:look.layout,plot:look}); toast(`${fmtCount(ys.length)} curves on ${a.name}${how==="none"?"":how==="map"?", drawn as a map":", plotted"}.`,{action:"Undo",run:undo}); };
+    const a=anaOf(id); if(a&&a.res&&a.res.err) toast(`${a.name} could not be worked out: ${a.res.err}.`,{action:"Change settings…",run:()=>rowsDlg({id})}); else if(a&&a.res) plot(); else S.anaAfter={id,fn:plot}; }); }
+// An analysis of columns with other columns and settings, one undo step.
+function anaRekeep(id,inp,kp){ const q=P(), L=anaList(q).map(x=>Object.assign({},x)), a=L.find(x=>x.id===id); if(!a) return; pushUndo(`changing ${a.name}`); a.in=Object.assign({},a.in,inp); a.p=kp; a.at=Date.now(); a.by=who(); runAna(a,q); save(anaPatch({ana:L,cols:q.cols},q),`changed the settings of ${a.name}`); toast(`${a.name} changed.`,{action:"Undo",run:undo}); }
 const fcGraphs=mode=>mode==="z"?[]:drawGraphIds().filter(id=>{ const pl=(graphOf(id)||{}).plot||{}; return !pl.mat&&!graphShut(figOf(id)?figOf(id).id:id)&&(mode==="polar"?pl.layout==="polar":!FC_NO.has(pl.layout)); });
 // What a graph's curves are in: names, units, the X in view and the lead curve's points.
 function fcOf(gid){ const c=gid&&colById(leadOf(gid)), d=c&&graphShows(c,gid)?finalOf(c):null; if(!d||!d.x.length) return null; const v=viewFor(gid), e=xExtent(d.x), z=v&&v.x0!=null&&!v.xAuto&&(v.xu||"")===(d.xu||""); return {d,xn:d.xn||"",xu:d.xu||"",yu:d.yu||"",a:z?Math.min(v.x0,v.x1):e[0],b:z?Math.max(v.x0,v.x1):e[1]}; }
@@ -36642,7 +36707,7 @@ function ijKeepSub(o,pts,p0){ p0=p0||S.anaP0; if(o.region==="poly"&&pts.br&&pts.
 const ijMacroShort=m=>m.length>200?m.slice(0,150).replace(/,[^,]*$/,"")+", …":m;
 // The dialog's start: the matrix in front, and its window's selection as a rectangle when it is more than one cell.
 // The ROI Manager's Results: its settings (the matrix measured, single precision); its selections are the book's, from Measure.
-ANA_FORMS.func={dlg:o=>funcDlg(o),inp(kp,inp){ if(kp.at) inp.cols=[kp.at]; }}; ANA_FORMS.funcz={dlg:o=>funcDlg(o)};
+ANA_FORMS.func={dlg:o=>funcDlg(o),inp(kp,inp){ if(kp.at) inp.cols=[kp.at]; }}; ANA_FORMS.funcz={dlg:o=>funcDlg(o)}; ANA_FORMS.rows={dlg:o=>rowsDlg(o)};
 ANA_FORMS.ijrois={noGroup:true,
   html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), n=Array.isArray(p.rois)?p.rois.length:0;
     return `<div class="grid2"><label for="aRm">Matrix</label><select id="aRm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
@@ -38014,6 +38079,7 @@ function impFindings(){
   if(ax.length) out.push({id:"axes",level:"info",text:`${ax.length>1?"Columns":"Column"} ${lets(ax)} (${ax.map(nmOf).join(", ")}) ${ax.length>1?"are":"is"} the axis written another way: X is ${nmOf(xj)}, ${ax.length>1?"they are":"it is"} kept as data.`});
   if(dd.length) out.push({id:"idx",level:"info",text:`${dd.length>1?"Columns":"Column"} ${lets(dd)} ${dd.length>1?"number the points or hold one value on every line, so they are":"numbers the points or holds one value on every line, so it is"} kept as data, not ${dd.length>1?"curves":"a curve"}.`});
   if(!r.single&&ny&&!S.imp.use.includes("x")) out.push({id:"nox",level:"info",text:"No column runs one way or is named as an axis, so none is taken as X: the columns are plotted against their row numbers. Make one X in the list of columns if it is."});
+  { const w=ny>7?rowsWide(r.cols,r.headerRow||[]):null; if(w) out.push({id:"wide",level:"info",text:`Each row looks like a curve: the ${w.x==="names"?"columns' names run":"first row runs"} one way over ${r.ncol-(w.key?1:0)} columns. After the import, Plot › New graph › Rows as curves… draws them so.`}); }
   if(r.paired&&S.imp.use.join()===impPairs(r).join()) out.push({id:"paired",level:"info",text:"X,Y pairs: each Y is plotted against the X to its left."});
   else if(r.paired) out.push({id:"paired",level:"info",text:"Every other column rises or falls steadily, as an X column does. If they are X,Y pairs, read them as pairs.",fix:"pairs",fixLabel:"Read as X,Y pairs"});
   if(!ny) out.push({id:"noy",level:"info",text:"No column is a Y column. The columns go into the worksheet, where a formula can make one."});
@@ -38286,6 +38352,7 @@ function afterImport(how,ids,made,msg,undoable){
   renderAll();
   if(how==="none"||!made.length){
     sheetForward();
+    if(ids.length&&rowsLikely(sheetOf(colById(ids[0])||{}))){ toast(`${msg} Each row looks like a curve.`,{action:"Rows as curves…",run:()=>rowsDlg({sid:sheetOf(colById(ids[0]))})}); return; }
     toast(`${msg} ${ids.length?`In the worksheet, not plotted yet: select the columns and press Plot when you are ready.`:"It is in the worksheet."}`,ids.length?{action:ids.length===1?"Plot it now":"Plot them now",run:()=>plotCols(ids,{undo:"plotting the import"})}:undoable?{action:"Undo",run:undo}:{});
     return; }
   made.forEach(id=>{ const w=winOfGraph(id); if(WINS[w]&&!winOpen(w)) openWin(w,{quiet:true}); });
@@ -38794,6 +38861,7 @@ async function autoImport(files,o){
   // Dropped anywhere but on a graph, the columns go into the worksheet and nothing is
   // plotted: a graph is made when it is asked for (Plot, or a drop on a graph).
   if(!o.gid||!(fresh||graphOf(o.gid))){ renderAll(); sheetForward();
+    if(sks.length===1&&rowsLikely(sheetOf(colById(ids[0])))){ toast(`${capFirst(what)} in the worksheet. Each row looks like a curve.`,{action:"Rows as curves…",run:()=>rowsDlg({sid:sheetOf(colById(ids[0]))})}); return {sheets:sks}; }
     const nm=ids.length===1?specName(colById(ids[0])):`${ids.length} columns`, nx=good.filter(b=>b.noX).length;
     toast(`${nm} from ${what} ${ids.length===1?"is":"are"} in the worksheet${nx?`; ${nx===good.length?(nx===1?"the file has":"the files have"):`${nx} of the files have`} no X column, so ${nx===1&&good.length===1?"its":"their"} columns are plotted against their row numbers`:""}${tail}`,
       {action:"Plot",run:()=>plotCols(ids.filter(k=>colById(k)),{})});
@@ -46151,6 +46219,7 @@ const CMDK_SAY={
   "Cumulative integral":["cumulative sum","running integral","running total"],
   "Definite integral":["integrate as an analysis","area","simpson","trapezoid"],
   "Area between curves":["area between two curves"],
+  "Rows as curves":["each row a curve","plot rows","row wise plot","plot a row","wide table","kinetics","time resolved spectra","plate reader"],
   "Lasso":["select points","select data points","regional mask","regional data selector","brush points","pick points","draw round points"],
   "Enclosed area":["polygon area","area of a polygon","loop area","hysteresis loop","hysteresis loss","coercive field","remanence","cyclic voltammetry","cyclic voltammogram","shoelace"],
   "Derivative":["differentiate","differentiation","slope","gradient","dy/dx","second derivative"],
@@ -47098,7 +47167,9 @@ ${DL([["Numbers","equals, does not equal, is less than, is at most, is greater t
  body:`<h2>The kinds</h2>
 ${DL([["Stack columns","The columns ticked one under another in a column of values, with a column naming where each came from; columns ticked under <em>Kept beside</em> are repeated by each value (wide to long). Empty cells are left out unless you say otherwise."],["Unstack","A column of values into a column per level of a group column (long to wide): by their order within each level, or matched by an identifier column (then an identifier seen twice in a level keeps its first value, said)."],["Split by groups","The rows of each level of a group column, or every n rows, as a block of the columns ticked, side by side."],["Pivot table","The levels of one column down and another's across, each cell the count, sum, mean, SD, minimum, maximum, median or first of a column of values (or the number of rows), with totals."],["Reduce rows","Every nth row kept, every n rows merged (by their mean or another aggregate; X by its mean), or rows put into bins of X a width wide, X then each bin's centre."],["Duplicate rows","Rows whose key columns repeat: the first or the last of each kept, all averaged into one, or only the duplicates kept; numbers within a tolerance count as one."],["A sorted copy","The rows sorted by up to three columns, each up or down: numbers, then text, then empty cells; rows that tie keep their order. The only way rows are really reordered, and it is a copy."],["Transpose","Rows turned into columns, the first column ticked naming them when asked."],["Join two sheets","This sheet's rows beside another sheet's whose key matches: only rows matched in both, every row of this sheet, or every row of both. A row matching several gives one each."],["Append sheets","Other sheets' rows under this one's, columns matched by name or by position, with a column naming each row's sheet."]])}
 <h2>How they behave</h2>
-<p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>`},
+<p>Each is an ${DA("analyses","analysis")} under ${MP("Data › Reshape")}: it reads the cells as the worksheet holds them (numbers and text, not processed), writes a result sheet that is worked out again when they change, and can be changed, recalculated, cut from its data (the cells kept on an ordinary sheet) or deleted, each one step to undo. Its rows can be limited, and on a filtered sheet it offers the filter's rows as its own. The report says how many rows it read and made, and what it left out.</p>
+<h2 id="rows">Rows as curves</h2>
+<p>${MP("Plot › New graph › Rows as curves…")}: for a table with a curve in every row: a time course, the wells of a plate. <em>X from</em>: the columns' names (400, 405 nm, A410: the number in each), a row of the table, or 1, 2, 3…; <em>Named by</em>: the column that says what each row is, a time, a temperature, a well; then which columns and rows, and every so many. What the table looks like is chosen already, and the graph beside the fields is as it will be: <em>Curves</em>, along one range of colours from eight on, or a <em>Map</em> with what the rows are up its side; <em>Nothing yet</em> makes the sheet alone. The curves are on a sheet of their own that follows the table (a value put right there changes its curve), and take steps, fits and fits of all columns as any do; numbers that name the rows become the series variable. ${MP("Change settings…")} on the sheet's tab opens the same dialog. The import says when a file looks like this, and its message has the way here.</p>`},
 {id:"objective", g:"Analysis", t:"Testing an objective", kw:"objective saturation curve laser power count rate brightness psat saturation power maximum counts collection efficiency background per mw signal to background saturated emitter nv across the field map field of view field curvature illumination uniformity flat field vignetting off axis edge of the field centre of the field tilt bead slide encircled energy light within a radius ensquared radial profile azimuthal average projection projections sum of rows sum of columns 80 % radius 50 % radius background total counts of an emitter psf point spread function resolution fwhm full width half maximum line scan line profile spot size airy disk diffraction limit numerical aperture na pinhole airy unit confocal lateral axial shape circle by size 2 µm circle square rectangle polygon place click counts along a line theory wavelength immersion emitter bead nv every emitter all emitters table of emitters average fwhm mean resolution spread of widths compare two objectives comparison new old objective second scan difference before after averaged spot averaged psf average point spread function mean spot measured psf tails side lobe asymmetric asymmetry lopsided coma spherical aberration correction collar index mismatch above below focus full width at a tenth sharper brighter brightness collection same emitters calibration of the scanner",
   lead:"How sharp a confocal microscope images a point: a shape of a size you type, put on the scan by a click, the counts along the lines through it, each fitted, beside what theory gives for the objective, or all its light: its projections and the share of it within each radius; every emitter of the scan at once, in a table with their averages, laid on one another as the averaged spot, or on a map of the field; two scans compared, one of each objective; or their counts against the laser's power.",
   body:`<p>${MP("Confocal › Objective test…")} or <b>Objective</b> on the toolbar opens the test beside the scans; it is the test of the scan in front.</p>
@@ -50804,7 +50875,8 @@ function allInOneGraph(){ const ys=yCols(); if(!ys.length) return; newGraphFrom(
 function newGraphItems(){ const act=activeYCol(), ys=yCols(), ro=S.readOnly||!P();
   return [{label:act?`With ${specName(act)}`:"With the active column", enabled:!ro&&!!act, run:()=>newGraphFrom([act.id])},
     {label:"With all columns", enabled:!ro&&ys.length>1, run:allInOneGraph},
-    {label:"One per column", enabled:!ro&&ys.length>1, run:onePerSpectrum},"-",
+    {label:"One per column", enabled:!ro&&ys.length>1, run:onePerSpectrum},
+    {label:"Rows as curves…", enabled:!ro&&sheetCols(curSheet()).filter(c=>!c.src&&hasVals(c)).length>1, title:"Each row of a table a curve (a time course, the wells of a plate): X from the columns' names or a row", run:()=>rowsDlg()},"-",
     {label:"Figure, panel per column", enabled:!ro&&ys.length>1, title:"Every column in a panel of its own, in one figure, their plot areas lined up", run:()=>figPerSpectrum()},
     {label:"Figure of panels…", enabled:!ro&&!!P(), title:"Graphs as the panels of one figure: a grid, a column sharing X, rows of different heights", run:()=>newFigureDlg()},
     // A trend needs a series: it is offered once there are several columns.

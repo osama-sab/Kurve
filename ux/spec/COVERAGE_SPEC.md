@@ -239,6 +239,13 @@ Made as a sheet turned round that follows its source (as an analysis's sheet doe
 maps work on it unchanged. The import offers it when a file's first line is numbers running one way and the rest are rows of the same
 length. **Checks**: a file of 200 rows by 1024 wavelengths plotted, drawn as a map and fitted in a batch; a cell of the source edited
 changes its curve; names and the series from the first column; the import's offer.
+**Worked out and done 2.1.2027.** Two kinds of file need two places for X: with an empty corner or units in the names the first line is the columns' names; with a word or a
+number in the corner (*Time (s), 400, 405…*) the import reads the wavelengths as the first row. The dialog looks at both and is right on each; numbered repeats
+(*run 1 … run 9*) and tables whose every row rises are not offered. The corner's words name what the rows are. The graph is drawn in the dialog as it will be;
+past 40 curves a map against the key is the suggestion, its side the key and its colour bar the quantity (a series' map can have a title on its colour bar now).
+Eight curves or more go along one range of colours. *Every 3rd row* counts curves, not the row of X. 200 curves of 1024 points made and drawn in 1.5 s. The sheet
+follows its table; its settings are changed from its tab. Found on the way: a result sheet that grew columns put them at its end; they are in order now.
+`tools/flows/rows.mjs` the story. Left: one key column (not two), and at most 2000 curves.
 
 **C.6 How numbers are shown.** <a id="c6"></a> A column's *Number format…* (its menu, and for the columns selected): automatic (as now),
 a number of decimals (0 to 15), of significant digits (1 to 17), scientific (1.23 × 10⁻⁴ or 1.23E-4), engineering (the exponent a multiple

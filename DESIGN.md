@@ -387,6 +387,8 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **Rows as curves guesses, and shows** (2 January 2027). Where X is and what names the rows is read from the table; the graph beside the fields is the proof, so a wrong guess is seen
+  before anything is made. The import only says what it noticed and offers the way; it turns no table round by itself.
 - **Points are selected, then acted on** (2 January 2027). The Lasso selects and does nothing else; what can be done stands in one menu (right-click, and *Points* on the graph's
   bar). Shift adds and Alt takes away, as with areas on a scan; Ctrl takes every curve. What is selected shows in three places at once: rings, rows, numbers.
 - **A loop is cut where it closes** (2 January 2027). *Enclosed area…* asks for no cycles: it finds them from X, leaves out what belongs to none (a first
