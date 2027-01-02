@@ -18,7 +18,7 @@ await k.answer("open",null); await w.keyboard.press("Control+i"); await wait(400
 await k.answer("save",null); await menu(w,"Export","Graph (.png)"); await wait(1200); check("…and the next export where the figure went",path.dirname((await asked("save")).at)===out);
 
 // A TIFF chosen like any file (FIJI_SPEC F.11): its stack, in the file's own unit; saved as one TIFF where it is asked to go.
-await k.answer("open",[path.join(ROOT,"tools/ref/tiff/i-stack.tif")]); await w.keyboard.press("Control+i"); await until(()=>read(w,()=>!!(P().mats&&P().mats.length))); check("a TIFF stack imported: five slices, in µm",await read(w,()=>P().mats[0].sheets.length===5&&P().mats[0].sheets[0].xunit==="\u00B5m"));
+await k.answer("open",[path.join(ROOT,"tools/flows/fixtures/stack.tif")]); await w.keyboard.press("Control+i"); await until(()=>read(w,()=>!!(P().mats&&P().mats.length))); check("a TIFF stack imported: five slices, in µm",await read(w,()=>P().mats[0].sheets.length===5&&P().mats[0].sheets[0].xunit==="\u00B5m"));
 { const o=path.join(out,"stack out.tif"); await k.answer("save",o); await menu(w,"File","Save image as","TIFF (.tif)"); await until(()=>fs.existsSync(o)); await wait(300); check("…and saved as one",fs.statSync(o).size>5*23*17*4,fs.statSync(o).size); await read(w,()=>undo()); await wait(300); }
 
 // A data file by Open with, while Kurve runs and its window has a project: a new project of its own.

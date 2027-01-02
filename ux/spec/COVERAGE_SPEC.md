@@ -1,0 +1,330 @@
+# What is still missing, and what to build of it
+
+The user's request of 2.1.2027, with sixteen screenshots of a desktop analysis program (its Statistics, Analysis, Worksheet and Tools
+menus, a column's right-click menu, its plot gallery and its tool strips): *"look at these images and find what is missing in kurve,
+what we should prioritize, what we should keep and what we should leave"*.
+
+This plan is the answer. Every command in the screenshots was looked up in Kurve: in its menus (`menus-after.txt`) and inside its
+dialogs, where most of them turned out to be, by each dialog's own help. What is missing is sorted into three priorities. What Kurve
+already does its own way is kept. What does not belong in Kurve is left, with the reason. Nothing is built yet.
+
+## 1. How it was counted <a id="1-how"></a>
+
+Each item of the screenshots, leaf by leaf (a submenu's commands, not the submenu), against `kurve.html` on this branch as of 1.1.2027
+(commit 78f621e). ✓ Kurve has it; ≈ Kurve has it another way, named beside it; — missing. A command shown twice (Sort Columns by Label is
+in the worksheet's menu and in the column's) is counted twice. *Peaks and Baseline* was not opened in the screenshots and is not counted:
+it is Kurve's strongest part (the peak fit, the finder, twelve backgrounds). The second tool strip (a colour, a column's role, set values,
+statistics, recalculate, templates, a new sheet) is in Kurve's menus and tool row entire, and is not counted item by item.
+
+How each missing command should behave was read from its public documentation and from the method's own papers (§9).
+
+## 2. Where it stands, counted <a id="2-count"></a>
+
+**245 commands: 149 in Kurve as they are, 28 another way, 68 missing.** Of the 68, 36 are proposed to be built (§5) and 32 are left (§7).
+
+| Screenshot | Commands | ✓ | ≈ | — | Of the missing, built / left |
+|---|---|---|---|---|---|
+| Statistics | 54 | 43 | 4 | 7 | 6 / 1 |
+| Analysis: Mathematics, Data Manipulation, Fitting, Signal Processing | 51 | 38 | 3 | 10 | 7 / 3 |
+| Worksheet | 24 | 9 | 8 | 7 | 5 / 2 |
+| A column's right-click menu | 24 | 16 | 4 | 4 | 4 / 0 |
+| Plot gallery | 47 | 25 | 5 | 17 | 8 / 9 |
+| Tools | 26 | 6 | 2 | 18 | 3 / 15 |
+| Tool strip | 19 | 12 | 2 | 5 | 3 / 2 |
+| **All** | **245** | **149** | **28** | **68** | **36 / 32** |
+
+What this says: statistics, fitting and signal processing are all but whole, and one dialog in Kurve often does what takes a menu of
+eight items there. The worksheet has every reshaping command but lacks small everyday ones (Cut, number formats, copying columns to
+another sheet). The real gaps are elsewhere: a formula cannot be drawn as a curve, a loop's area cannot be measured, points cannot be
+picked by drawing round them, spectra stored as rows cannot be plotted as they are, and a published curve cannot be read off a picture.
+
+### Each screenshot, command by command <a id="2-list"></a>
+
+**Statistics.** Descriptive: Statistics on Columns ✓ (Column statistics…); Statistics on Rows —; Cross Tabulation and Chi-Square ✓
+(Contingency tables…: Pearson's χ², Fisher's exact, McNemar); Discrete Frequency ✓ and Frequency Counts ✓ (Frequency counts…: bins, or
+each distinct value or text); 2D Frequency Counts/Binning —; Distribution Fit ≈ (the histogram's fitted normal, log-normal and
+exponential, with the Kolmogorov–Smirnov distance; no Weibull or gamma); Normality Test ✓ (Shapiro–Wilk, Lilliefors, Kolmogorov–Smirnov);
+Correlation Coefficient ✓ and Partial Correlation ✓ (Correlation…: Pearson, Spearman, Kendall's τ-b, partial r); Grubbs ✓, Dixon's Q ✓
+(Outliers…). Hypothesis tests: one-sample, paired and two-sample t ✓ (t tests…); one- and two-sample variance ✓ (Comparing spreads…);
+one- and two-sample proportion ✓ (Proportions…); two-sample and paired t-test on rows — (two). ANOVA: one-way ✓, one-way and two-way
+repeated measures ✓ (with Mauchly, Greenhouse–Geisser and Huynh–Feldt), two- and three-way ✓. Nonparametric: one-sample and paired
+Wilcoxon ✓, sign test ✓, two-sample Kolmogorov–Smirnov ✓, Mann–Whitney ✓, Kruskal–Wallis ✓ (with Dunn's comparisons), Mood's median
+✓, Friedman ✓; the three combined dialogs for k independent, paired and two independent samples ≈ (the same tests, one dialog each).
+Survival: Kaplan–Meier —, Cox model —, Weibull fit —. Multivariate: PCA ✓, k-means ✓, hierarchical clustering ✓, partial least squares ✓
+(under Regression), discriminant analysis ✓. Power and sample size: all eight ✓ (Power and sample size…: t tests one, two and paired,
+one and two proportions, one and two variances, one-way ANOVA). ROC curve ✓.
+
+**Analysis.** Mathematics: Interpolate/Extrapolate Y from X ✓ and Interpolate/Extrapolate ✓ (Interpolate…: straight lines, three cubic
+splines, Akima, PCHIP, a smoothing spline, extrapolation only when asked; a fit's *Y at X*); Trace Interpolation —; Interpolate Z from
+XY —; 3D Interpolation —; XYZ Trace Interpolation —; Set Column Values ✓; Simple Curve Math ✓ (Scale and offset, Column arithmetic);
+Normalize Columns ✓; Simple Column Math ✓; Differentiate ✓; Integrate ✓; Polygon Area —; XYZ Surface Area —; Average Multiple Curves ✓
+(Average columns…, interpolated onto one X). Data manipulation: Subtract Reference Data ✓ (a reference column, interpolated, scaled by
+hand or fitted); Reduce Duplicate X ✓; Reduce by Group ≈ (Pivot table…, Reduce rows…); Reduce to Evenly Spaced X ✓ (Resample…).
+Fitting: linear ✓, linear with X errors ✓ (orthogonal distance), polynomial ✓, multiple linear regression ✓, nonlinear curve ✓, implicit
+✓, surface ✓, exponential, single peak and sigmoidal ✓ (106 models), Compare Datasets ✓, Compare Models ✓ and Rank Models ✓ (Compare
+models…: AIC, AICc, BIC, ΔAICc and Akaike's weights over any number); Simulate Curve —; Simulate Surface —. Signal processing: Smooth ✓,
+FFT filters ✓, IIR filter ✓ (Digital filter…: Butterworth, Chebyshev I and II, elliptic, Bessel, FIR), STFT ✓ (Spectrogram…), FFT ✓
+(FFT, inverse, power spectrum), continuous wavelet ✓, decompose ✓, reconstruction ≈ (the decomposition gives each level's share, which
+add up to the column), multi-scale DWT — (of images), wavelet denoise ✓, wavelet smooth ≈ (denoising), convolution ✓ (and
+deconvolution), coherence ✓, correlation ✓ (cross and auto), Hilbert transform ✓ and envelope ✓ (Envelope…: the transform itself, the
+amplitude, phase and instantaneous frequency), Decimation —.
+
+**Worksheet.** Sort Range ascending, descending and custom ≈, Sort Columns ≈, Sort Worksheet ≈ (the view is sorted; rows are put in a
+new order only as *A sorted copy*, by up to three keys); Sort Columns by Label —; Clear Worksheet —; Worksheet Script —; Worksheet Query ≈
+(Filter, a view); Copy Columns to —; Split Columns ≈ (Split by groups: a group's levels or every n rows, side by side); Append ✓; Split
+Worksheet —; Split Workbooks —; Pivot Table ✓; Stack ✓; Unstack ✓; Remove/Combine Duplicated Rows ✓; Reduce Columns —; Reduce Rows ✓;
+Transpose ✓; Convert to XYZ ≈ (Stack columns; a matrix's *To columns*); Convert to Matrix ✓ (From columns, From XYZ points: Delaunay,
+thin-plate spline, Shepard); Conditional Formatting ✓.
+
+**A column's right-click menu.** Plot ✓; Cut —; Copy ≈ (values only: not the names and units, nor every digit on demand); Copy Columns to
+—; Paste ✓; Insert ✓; Delete ✓; Clear ✓; Remove Links ≈ (an analysis's *Cut from its data*; a column's formula cannot yet be turned into its values, C.7); Set As ✓ (Use as); Set As Categorical ✓;
+Set Column Values ✓; Fill Column with ✓; Sort Column ✓ (the view); Sort Worksheet ≈; Sort Columns by Label —; Normalize ✓; Frequency
+Count ✓; Statistics on Column ✓; Hide/Unhide ✓; Move Columns ✓; Format Cells — (decimals, significant digits, scientific); Conditional
+Formatting ✓; Properties ≈ (name, unit and comment typed in the label rows; *Its history and processing…*).
+
+**Plot gallery.** 2D: Line ✓, Scatter ✓, Line + Symbol ✓, Function —, Bar ✓ (columns, stacked, to 100 %), Pie ✓ (with a hole), Area ✓,
+Multi-Y ✓ (up to four Y axes), Multi-Panel ✓ (figures), Zoom ✓ (Inset, with its lines to the region), Box ✓, Grouped Box ✓, Violin ✓,
+Histogram ✓, 2D Kernel Density —, Scatter Matrix —, Probability ✓ (Q–Q plot, a probability axis), Pareto and QC ✓, Contour ✓, Heatmap ✓,
+Vector ✓, Ternary ✓, Stock —, Bridge Chart —, Profile ≈ (a map's profile at one X; a scan's Plot profile), Smith Chart —, Windrose —,
+Radar ✓, Polar ✓, Parallel Plot —, Trellis ✓ (Plot setup's panels by a group), Double Y Trellis —, Cluster ≈ (panels by a group, each its
+own scales with Share X and Share Y off), Row-wise —. 3D: Line + Symbol ✓ (3D points), Function —, Vector —, Bar —, Surface ✓, Ternary —,
+Tetrahedral —, Waterfall ≈ (the waterfall layout, in 2D), Multi-Y —, Walls and Ribbons —. Templates: your own ✓, a library shipped with
+the program ≈ (Styles). Recently used ≈ (*Plot like last time*).
+
+**Tools.** Options ✓ (Preferences); System Variables —; 3D OpenGL Settings —; Protect Project ≈ (*Lock original data*; no password);
+Audit Log ✓ (the History's log, the original data's record and its check code); Fitting Function Builder ✓ (New function…); Fitting
+Function Organizer ✓ (Function library…); Theme Organizer ✓ (Styles); Import Filters Manager ✓ (Import settings…); Package Manager —;
+Custom Menu Organizer —; Virtual Matrix Manager —; a script function builder and its samples — (two); a LabVIEW link —; a group folder's
+place and manager — (two); Transfer User Files —; Palette Editor ≈ (Colour scheme…); Digitizer —; Video Builder —; MATLAB, R, Rserve,
+Python and Mathematica consoles — (five).
+
+**Tool strip.** Pointer ✓, Zoom in ✓, Zoom out ≈ (Show all, the wheel), Screen reader ✓ (X–Y lines), Data reader ✓, Data selector ≈ (a
+curve's Range…, Integrate's windows, a fit's range), Regional data selector —, Mask ✓, Draw data —, Text ✓, a table on the graph —, Arrow
+✓, Line ✓, Rectangle and ellipse ✓, Pan ✓, Equation ✓ (LaTeX in any text), a graph in the graph ✓ (Inset), Layers —, a picture on the
+graph —.
+
+## 3. Decisions proposed <a id="3-decisions"></a>
+
+1. **Kurve's way stays where it is a choice, and the names people bring find it.** Rows are sorted as a view and put in a new order only
+   as a copy, because every step, mask and selection refers to the row as recorded. A filter is a view. Processing is a step in the
+   History, never an edit. One dialog covers a family (t tests, power, proportions) rather than a menu item per variant. Someone who
+   looks for *Paired t-test*, *Rank models* or *Hilbert transform* by that name finds the command, opened on that choice (C.1).
+2. **The first priority is what a physicist meets in a week**: theory drawn over data, loops, picking points off a graph, spectra stored
+   as rows, numbers shown with the digits wanted, a table of results on the figure, and a published curve read off its picture. The
+   second is the rest of the table and statistics work; the third waits until someone asks.
+3. **Its place in the plan**: C.1 now (it is small), the first priority after versions and AutoSave (VERSIONS_SPEC, agreed 1.1.2027),
+   before the project at a glance (DESKTOP_SPEC D.9). *For your decision.*
+4. **Lifetimes come in; the Cox model stays out.** Survival analysis was left until asked. Two of its methods are physics: the strength
+   of a brittle material and the breakdown field of an insulator are read as Weibull distributions, and parts tested until they fail, some
+   still working at the end, need Kaplan–Meier (C.12). The Cox model's regression on covariates is medical, and stays out until asked.
+   *For your decision.*
+5. **No code.** Consoles for other languages, a worksheet's scripts, building functions in code, packages and custom menus stay out: Kurve
+   runs no one's code (the user removed Python), and its recipes, loops, templates and saved settings do the repeating.
+6. **Every number against a reference**, as every analysis in Kurve is: SciPy, R, statsmodels, shapely, lifelines, matplotlib, each used
+   to make fixtures and never copied from. Each slice says which.
+7. **Charts for other trades are left**: stock, bridge, wind rose and Smith charts; and 3D bars, 3D ternary, tetrahedral, walls and
+   ribbons, which Kurve's own 3D renderer would draw at great cost for few users.
+
+## 4. The slices at a glance <a id="4-glance"></a>
+
+| Slice | What | Priority | Replaces (—) |
+|---|---|---|---|
+| [C.1](#c1) | The names people bring find their commands | 1, first | (the 28 ≈) |
+| [C.2](#c2) | A formula as a curve, and made-up data | 1 | Function, 3D Function, Simulate Curve, Simulate Surface |
+| [C.3](#c3) | Loops: their area, and points along them | 1 | Polygon Area, Trace Interpolation |
+| [C.4](#c4) | Picking points by drawing round them | 1 | Regional data selector |
+| [C.5](#c5) | Rows as curves | 1 | Row-wise |
+| [C.6](#c6) | How numbers are shown | 1 | Format Cells |
+| [C.8](#c8) | A table and a picture on the graph | 1 | the table, the picture |
+| [C.9](#c9) | Reading a published curve | 1 | Digitizer |
+| [C.7](#c7) | The worksheet's small commands | 2 | Cut, Copy Columns to (2), Sort Columns by Label (2), Clear Worksheet, Split Worksheet |
+| [C.10](#c10) | Across columns | 2 | Statistics on Rows, t-tests on rows (2), Reduce Columns |
+| [C.11](#c11) | Many points, many variables | 2 | 2D Frequency Counts, 2D Kernel Density, Scatter Matrix |
+| [C.12](#c12) | Lifetimes and strengths | 2 | Kaplan–Meier, Weibull Fit |
+| [C.13](#c13) | Decimation | 2 | Decimation |
+| [C.14](#c14) | Your settings in one file | 2 | Transfer User Files |
+| [C.15](#c15) | A graph in motion | 3 | Video Builder |
+| [C.16](#c16) | Three more plots | 3 | Parallel Plot, Double Y Trellis, 3D Vector |
+| [C.17](#c17) | A scan at given points, and a surface's area | 3 | Interpolate Z from XY, XYZ Surface Area |
+
+## 5. Slices <a id="5-slices"></a>
+
+Every slice ends as every slice does: its drive and flow through the interface (each new menu item, button and field clicked once), its
+numbers against the reference named, the suite green, CLAUDE.md, DESIGN.md, the Help and `menus-after.txt` brought up to date, one undo
+step for each change of the project, and nothing non-finite saved as anything but null.
+
+### Priority 1
+
+**C.1 The names people bring find their commands.** <a id="c1"></a> Search… (Ctrl+K) and the Help's search find a command by the names
+other programs give it, and open it on the choice the name means: *Paired t-test* opens t tests… on Paired; *One-sample test for variance*
+Comparing spreads… on one sample; *Rank models* Compare models…; *Hilbert transform* Envelope… on the transform; *STFT* Spectrogram…;
+*IIR filter* Digital filter…; *Cross tabulation* Contingency tables…; *Simple curve math* Scale and offset; *Reduce by group* Pivot table…;
+*Subtract reference data* Column arithmetic… on a reference; *Zoom plot* Inset; *Trellis* and *Cluster plot* Plot setup's panels by a
+group; *Fit linear with X error* Curve fit… with *Include the X errors*; *Worksheet query* Filter; *Split columns* Split by groups…. The
+words are never shown, as the fit models' search words (`kw`) are not; one table holds them, each with the command and the choice.
+**Checks**: every name of the 28 ≈ and of the ✓ filed under another name, typed into Search, lands on its command with its choice made
+(a flow types each); a name that means two commands lists both.
+
+**C.2 A formula as a curve, and made-up data.** <a id="c2"></a> *Plot › New graph › From a formula…*: y = f(x) typed in the worksheet's
+formula language (`compileExpr`: named values on lines above, pi and e, every function), with parameters typed beside it (a = 2.5, tau =
+3e-6) and changed with the graph live, over an X range; drawn on the graph in front or a new one. Also a curve x(t), y(t) over t (a loop,
+a Lissajous figure, a spiral) and r(θ) on a polar graph. The curve is a column that follows its formula: plotted, exported, analysed and
+fitted like any other, its points as `fitCurve` places them (even, doubled until straight lines between them are within a thousandth of
+its height). *Made-up data* (Analyze › Fit tools › Simulate…): a model of the library or a function of yours at parameters typed, at the
+X of a column or an even grid, with noise if asked (normal of an SD, or counts by Poisson, from a seed as the fills' random numbers) into
+a sheet: data whose answer is known, to try a fit on. The same for z = f(x, y) into a matrix (a formula or a surface model), drawn as a
+map or a 3D surface. **Checks**: the curve equals the formula at each point to rounding; the sampling's thousandth; a parameter changed is
+one undo step and redraws; a seed gives the same noise, and the noise's mean and spread are right over 10⁵ points; a column and a matrix
+survive saving and opening; a fit to noise-free made-up data returns the parameters to 1e-9.
+
+**C.3 Loops: their area, and points along them.** <a id="c3"></a> A hysteresis loop (B against H, polarisation against field,
+magnetisation against field), a cyclic voltammogram or a sweep up and down is a curve whose X goes out and back. *Analyze › Calculus ›
+Enclosed area…*: the area inside it by the shoelace formula over its points in order, signed by the direction it runs (anticlockwise
+above zero), per cycle when X is swept several times (the cycles split at the turning points, as the import's `sweepLike` finds a sweep),
+each cycle closed from its last point to its first with the gap said; a curve that crosses itself (a figure eight) has each lobe's signed
+area and their sum; the error from the points' error bars carried through the sum, as a band's integral carries it; the unit X·Y, or none
+when either is missing (`unitFor`'s rule). The Help says what the area means for the common pairs: field in A/m and flux density in T give
+J/m³ lost per cycle. *Interpolate…* gains **Along the curve**: points evenly spaced along the path (by its length, with X and Y each scaled
+by its range, or by the points' order), in straight lines, a spline in the length, or PCHIP; n points, or n per cycle; into X and Y
+columns, so a loop's two branches stay two and loops of different runs can be averaged point for point. **Checks**: areas against
+shapely's for random simple polygons; an ellipse of 2000 points gives πab to 1e-6; a square loop gives 4·Hc·Ms exactly; the sign turns with
+the direction; a figure eight's lobes; three cycles found in a swept file; a loop starting on its descending branch; along the curve against
+SciPy's `splprep`/`splev` and straight lines by length.
+
+**C.4 Picking points by drawing round them.** <a id="c4"></a> A *Lasso* tool on the graph's row beside Mask: drawn freehand or clicked
+corner by corner round points; those inside (of the curve in front, or of every curve with Ctrl) are selected (Shift adds, Alt takes
+away), counted in the status bar, and their rows selected in the worksheet. Their right-click: Mask, Restore, Copy (with names and units),
+To a new sheet, Fit only these. The Mask tool takes the lasso's shape as well as its rectangle. **Checks**: inside or not against
+matplotlib's `Path.contains_points` for random polygons; on a logarithmic, a reversed and a right axis; the rows right after sorting,
+cropping and averaging steps (each point's recorded row); one undo step.
+
+**C.5 Rows as curves.** <a id="c5"></a> A sheet whose rows are spectra (kinetics, a time-resolved series, a plate reader, a camera's
+lines): *Plot › New graph › Rows as curves…* takes the rows chosen (all, a range, every nth) as curves against X from a row (the first, the
+column names read as numbers, or one chosen), each named by the first column, which can be the series variable (a time, a temperature).
+Made as a sheet turned round that follows its source (as an analysis's sheet does, marked *the rows of …*), so steps, fits, batch fits and
+maps work on it unchanged. The import offers it when a file's first line is numbers running one way and the rest are rows of the same
+length. **Checks**: a file of 200 rows by 1024 wavelengths plotted, drawn as a map and fitted in a batch; a cell of the source edited
+changes its curve; names and the series from the first column; the import's offer.
+
+**C.6 How numbers are shown.** <a id="c6"></a> A column's *Number format…* (its menu, and for the columns selected): automatic (as now),
+a number of decimals (0 to 15), of significant digits (1 to 17), scientific (1.23 × 10⁻⁴ or 1.23E-4), engineering (the exponent a multiple
+of three). It changes what is shown, never the value: the formula bar shows every digit, the CSV keeps every digit, the xlsx writes the
+format with the number, and a workbook's formats come in with its numbers. **Checks**: each format on 0, a negative, 1e-300, 1e300, an
+empty cell, a text cell (left alone); saved and opened; an xlsx out read by openpyxl with its format code; an xlsx in keeps its decimals.
+
+**C.8 A table and a picture on the graph.** <a id="c8"></a> *Figure › Annotate › Table*: a fit's parameters with their errors and units,
+and the statistics chosen (R², reduced χ², n), as a table on the graph that follows the fit (refitted, it changes; out of date, it says so),
+or a block of a sheet; in the graph's text style, dragged and sized, and in every export as text (searchable in a PDF and an SVG).
+*Figure › Annotate › Picture*: a PNG, JPEG or SVG on the graph (the sample, the setup, a logo), kept in the project and drawn in every
+export. **Checks**: the table's values are Results' to the digit after a refit; the exports hold them as text; a picture survives saving
+and opening; a picture past 5 MB is refused in words.
+
+**C.9 Reading a published curve.** <a id="c9"></a> PARITY_SPEC 9.5, brought forward. A picture of a graph (a file or pasted) behind a graph
+window; each axis set by two points on it (linear or logarithmic, either way round), a picture that is turned or skewed set by three
+points; points picked by clicks or traced along a colour with a step; into a sheet of X and Y named and united as typed, plotted over the
+user's data; the picture kept with the sheet, so the points can be checked and moved later. **Checks**: graphs Kurve draws of known
+curves, exported as PNG at three sizes and two turns, read back within a pixel; logarithmic axes; a traced curve against its formula.
+
+### Priority 2
+
+**C.7 The worksheet's small commands.** <a id="c7"></a> *Cut* (Ctrl+X: copied, then cleared, one undo step; refused in words on a
+computed column). *Copy* with a choice: values, with names and units, every digit. *Copy columns to…* another sheet or workbook, new or
+there, values or their formulas: a copy, never a link. *Sort columns by* name, unit, comment, a header field, or the values of a row: each
+X kept first with its Ys; the columns move, nothing else. *Clear sheet*: the values, keeping names and roles, or everything; asked first.
+*Split into sheets* by a group's levels or every n rows, each sheet named after its level. *Keep values only* for a column with a formula,
+as a matrix has. *The rows shown, to a new sheet*: a filter's result kept. **Checks**: each one undo step and a record entry where values
+change; the rows' recorded identity kept; a split's sheets add up to the whole.
+
+**C.10 Across columns.** <a id="c10"></a> Replicates stored side by side. *Statistics on rows…*: for the columns ticked, each row's n,
+mean, SD, SE, median, minimum, maximum, sum (as chosen) as columns that follow their inputs. *Reduce columns…*: every n columns merged (by
+the mean, the sum, the first) or every nth kept. *Tests on rows…*: in each row two sets of columns compared by Welch's, Student's or the
+paired t, with the difference, its interval and p, and p adjusted over the rows (Holm, Benjamini–Hochberg). **Checks**: against SciPy's
+`ttest_ind` and `ttest_rel` along rows and statsmodels' `multipletests`; missing cells (n per row); 10⁵ rows in the compute worker.
+
+**C.11 Many points, many variables.** <a id="c11"></a> *2D frequency counts…*: X and Y counted into a grid of bins (each axis by the
+histogram's rules or typed) as a matrix of counts, probability or density, drawn as a map, with the two histograms beside it if asked.
+*2D density…*: Gaussian kernels (a bandwidth per axis by Scott's or Silverman's rule, or typed) on a grid, and the points coloured by their
+density. *Scatter matrix*: every pair of the columns ticked as a figure of small scatter plots, each diagonal its histogram, r in the
+corners if asked; also from Correlation…. **Checks**: counts against NumPy's `histogram2d` (its last edge included); the density against
+SciPy's `gaussian_kde` to 1e-12; each panel's points equal its columns; 10⁶ points in the worker.
+
+**C.12 Lifetimes and strengths.** <a id="c12"></a> Times to failure, or strengths at failure, some stopped short (still working when the
+test ended). *Analyze › Statistics › Lifetimes › Kaplan–Meier…*: the survival curve as steps with Greenwood's interval, the median and its
+interval, stopped units marked; groups compared by the log-rank test. *Weibull analysis…*: the shape β (the Weibull modulus) and scale η by
+maximum likelihood, stopped units included, and by median-rank regression (Bénard's ranks), with intervals, the B10 life, on Weibull paper:
+a new axis scale, ln(−ln(1 − F)) against ln t, beside Probability (%); a threshold (three parameters) if asked. The histogram's fitted
+distributions gain Weibull and gamma. **Checks**: against R's `survfit` and `survdiff`, lifelines' Weibull fitter with stopped units, and
+SciPy's `weibull_min.fit` without them; Bénard's ranks to their formula; β and η recovered from 10⁴ simulated samples within their
+intervals 95 % of the time.
+
+**C.13 Decimation.** <a id="c13"></a> *Data › Clean › Decimate…*: every nth point kept after a low-pass filter at the new Nyquist frequency,
+run forwards and backwards so nothing is delayed (as SciPy's `decimate` with `zero_phase`), a step in the History that warns when it takes
+away a band. **Checks**: against `scipy.signal.decimate`; a sine above the new Nyquist frequency gone, one below it kept.
+
+**C.14 Your settings in one file.** <a id="c14"></a> Preferences' *Export your settings…* and *Import…*: what this computer keeps of yours
+(your functions, saved fit settings, import settings, styles, templates, colour schemes, preferences) as one file, to carry to another
+computer or give to a colleague; an import lists what is new, what differs and what is the same, and adds or replaces as chosen.
+**Checks**: out and back in unchanged; a name that clashes is asked about; no project's data is in it.
+
+### Priority 3
+
+**C.15 A graph in motion.** <a id="c15"></a> A graph stepped through the series (each spectrum in turn over the rest in grey, a map's cut
+moving, a stack's slices) saved as a video (WebM through the browser's recorder, MP4 where the program can) or as numbered PNG frames; the
+frame rate and the series' value in the title chosen. **Checks**: each frame equals the still export at that step; the video's length.
+
+**C.16 Three more plots.** <a id="c16"></a> Parallel coordinates (each row a line across the columns' axes, coloured by a group or a value;
+beside PCA). Panels by a group with a right Y axis each. Vectors in the 3D box (from X, Y, Z and dX, dY, dZ). **Checks**: each drawn from
+known data; each in every export.
+
+**C.17 A scan at given points, and a surface's area.** <a id="c17"></a> *Values at points…*: a matrix read at the X and Y of a sheet's rows
+into a column (nearest, bilinear, or a thin-plate spline through scattered points): a scan at its emitters' places, a map at the samples'.
+*Surface area…*: the area of z(x, y) by two triangles a cell, X, Y and Z in one unit, over the matrix or a selection, for topography.
+**Checks**: bilinear against SciPy's `RegularGridInterpolator`; a plane's and a spherical cap's areas against their formulas.
+
+## 6. Kept as Kurve does it <a id="6-kept"></a>
+
+The 28 ≈ are kept. Each is either Kurve's way on purpose, or a command inside a larger dialog; C.1 makes them findable by their other
+names, and C.7 adds the one piece Remove Links lacks.
+
+- **Sorting and filtering are views** (the worksheet's three sorts, Sort Worksheet, Worksheet Query): the recorded row is what steps, masks,
+  selections and the record refer to. A new order is made as a copy.
+- **Processing is steps** (Simple Curve Math, Subtract Reference, Reduce Duplicate X, Evenly Spaced X, Normalize): seen in the History,
+  each checking its own work, undone one by one, run again on new data by a loop.
+- **One dialog for a family**: the three combined nonparametric dialogs, t tests, variances, proportions, the eight power analyses.
+- **Figures instead of free layers** (Cluster plot, Profile plot, Zoom plot): panels with shared or own axes, insets and the readers.
+- **Another name for the same thing**: Split Columns is Split by groups; Convert to XYZ is Stack columns; Reduce by Group is the pivot
+  table; wavelet reconstruction and smoothing are in decomposition and denoising; a column's properties are its label rows; the palette
+  editor is Colour scheme…; the audit log is the History's log with the original data's record; a project is protected by *Lock original
+  data*, not a password; recently used is *Plot like last time*; the shipped template library is Styles.
+
+## 7. Left, and why <a id="7-left"></a>
+
+- **Code, and reshaping the program** (11): the MATLAB, R, Rserve, Python and Mathematica consoles, a worksheet's script, building
+  functions in code and their samples, the package manager, custom menus, system variables. Decision 5; Kurve's menus are laid out once
+  for everyone (FRAME_SPEC).
+- **That program's own machinery** (5): 3D OpenGL settings, virtual matrices, a LabVIEW link, a group folder's place and manager. Kurve
+  has no such parts; a shared folder of functions and templates may come with working together (PARITY_SPEC wave 11).
+- **Charts for other trades** (4): stock, bridge, wind rose, Smith chart. A Smith chart comes if someone measuring in radio frequencies asks.
+- **3D drawn at great cost** (5): 3D bars, 3D ternary, tetrahedral, 3D several Y, walls and ribbons. Decision 7.
+- **Rare** (4): 3D interpolation of values in space, trace interpolation of XYZ points, two-dimensional wavelets of images, splitting a
+  project into several workbooks at once.
+- **The Cox model** (1). Decision 4.
+- **Layers** (1): free layers were decided against (PARITY_SPEC decision 6); figures, insets and several Y axes do their work.
+- **Drawing data by hand** (1): points made up by clicking are data nobody measured. A background's anchors are placed by hand already,
+  and a published curve is read by C.9.
+
+## 8. The order <a id="8-order"></a>
+
+C.1 at once. Then the first priority in the order C.2, C.3, C.4, C.5, C.6, C.8, C.9: each of them alone gives the user something, and
+the later ones build on nothing before them, so the order can change at a word. The second priority after the first, in the order of
+the table; the third when asked.
+
+## 9. Sources <a id="9-sources"></a>
+
+- The sixteen screenshots of 2.1.2027, and each missing command's public documentation for what it does.
+- Kaplan, E. L. and Meier, P. (1958), Nonparametric estimation from incomplete observations, *J. Am. Stat. Assoc.* 53, 457–481;
+  Greenwood, M. (1926), the variance of the survival curve.
+- Weibull, W. (1951), A statistical distribution function of wide applicability, *J. Appl. Mech.* 18, 293–297; Bénard, A. and
+  Bos-Levenbach, E. C. (1953), median ranks; IEC 61649 (Weibull analysis); ASTM C1239 (the strength of advanced ceramics).
+- The shoelace formula for the area of a polygon; Scott, D. W. (1992), *Multivariate Density Estimation* (the kernels' bandwidth).
+- The references for the checks: SciPy, NumPy, statsmodels, R's survival package, lifelines, shapely, matplotlib, openpyxl.
