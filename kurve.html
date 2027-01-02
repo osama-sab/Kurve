@@ -43121,7 +43121,7 @@ const hostShort=f=>{ const p=hostFolder(f).split(/[\\/]/).filter(Boolean), s=/\\
 // Which Kurve this is, for About and for a report of something wrong.
 const hostBuild=()=>{ const i=HOST.info, b=i.build||{}; return `${i.version||""}${b.at?`, built ${new Date(b.at).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"})}`:""}${b.commit?` from ${b.commit}`:""}${i.portable?", portable":""}`; };
 const hostWhen=t=>{ if(!t) return ""; const d=new Date(t), h={hour:"2-digit",minute:"2-digit"}; return d.toDateString()===new Date().toDateString()?"today, "+d.toLocaleTimeString([],h):d.toLocaleString([],Object.assign({day:"numeric",month:"short",year:"numeric"},h)); };
-const HOSTS={win:[],recent:[],prev:null,sig:"",msg:"",closing:false,saving:false,found:null}, HOST_OWN=new Set(["file","unsaved","updated","log","activeY"]);
+const HOSTS={win:[],recent:[],prev:null,sig:"",msg:"",closing:false,saving:false,renaming:false,found:null}, HOST_OWN=new Set(["file","unsaved","updated","log","activeY"]);
 // A save that is no change of the project: the column worked on, a tab closed or opened, where its file is, a record's check code worked out later, an older document brought up to date.
 function hostQuiet(f){ const w=S.quietSave; S.quietSave=true; try{ return f(); } finally{ S.quietSave=w; } }
 function hostStore(st){ const save=st.save, edit=st.editComments; S.chg=0;
@@ -43191,7 +43191,7 @@ async function hostAside(fn){ if(!HOST||!S.pid||hostFree()) return fn(); const a
 
 /* Saving: the file it came from, or one asked for. A file changed by somebody else, or gone, is said before anything is written. */
 async function hostSave(as){ const p=P(); if(!p||HOSTS.saving) return false; HOSTS.saving=true;
-  try{ flushEdits(); fpSettle(); const pid=S.pid, f=hostFile(); let path=f&&!as?f.path:null, expect=path?{size:f.size,mtime:f.mtime,sha:f.sha}:null, force=!path;
+  try{ flushEdits(); fpSettle(); while(HOSTS.renaming) await hostWait(); const pid=S.pid, f=hostFile(); let path=f&&!as?f.path:null, expect=path?{size:f.size,mtime:f.mtime,sha:f.sha}:null, force=!path;
     for(;;){ if(!path){ const t=await HOST.askSave({name:safeName(projName(P()),".kurve",true)}); if(!t) return false; if(t.error){ toast(t.error); return false; } path=t.path; force=true; }
       const chg=S.chg, name=hostBase(path.replace(/^.*[\\/]/,"")), doc=pfDoc(pid); if(!doc) return false; doc.project.name=name; $("#status").textContent="Saving…";
       const bytes=new Uint8Array(await (await pfGzip(pfText(doc))).arrayBuffer()), r=await HOST.save({path,bytes,expect,force,holds:hostAbout(P()),pic:await hostPic()}); if(S.pid!==pid) return false;
@@ -43203,11 +43203,13 @@ async function hostSave(as){ const p=P(); if(!p||HOSTS.saving) return false; HOS
 // Whether there is a save before the last one, for the menu.
 async function hostLook(){ const f=hostFile(), pid=S.pid; HOSTS.prev=null; if(f){ const q=await HOST.previous({path:f.path}); if(S.pid===pid) HOSTS.prev=q; } }
 async function hostInstead(bytes,name,file,unsaved,said){ const r=await pfRead(new File([bytes],name)); if(r.fail||!r.doc){ toast(`${name} ${r.fail||"holds several projects"}.`); return; } const old=S.pid, pid=await pfOpenDoc(r.doc,name,{file,unsaved,layout:null}); if(!pid) return; await hostDrop(old); hostLook(); sbSay(said,{}); }
-async function hostRevert(){ flushEdits(); const f=hostFile(); if(!f) return; if(P().unsaved&&!await confirmDlg(`Go back to ${f.name}?`,`The changes made since ${hostWhen(P().unsaved)} are not in it and will be gone. This cannot be undone.`,"Revert",true)) return; const r=await HOST.read({path:f.path}); if(r.error){ toast(`${f.name}: ${r.error}.`); return; } hostInstead(r.bytes,f.name,{path:r.path,name:r.name,size:r.size,mtime:r.mtime,sha:r.sha,at:r.mtime},null,`As it is in ${f.name}`); }
-async function hostPrevious(){ flushEdits(); const f=hostFile(); if(!f) return; const r=await HOST.previous({path:f.path,bytes:true}); if(!r){ toast(`${f.name} has no earlier save in the cache.`); return; }
+async function hostRevert(){ flushEdits(); if(!await hostTurn()) return; const f=hostFile(); if(P().unsaved&&!await confirmDlg(`Go back to ${f.name}?`,`The changes made since ${hostWhen(P().unsaved)} are not in it and will be gone. This cannot be undone.`,"Revert",true)) return; const r=await HOST.read({path:f.path}); if(r.error){ toast(`${f.name}: ${r.error}.`); return; } hostInstead(r.bytes,f.name,{path:r.path,name:r.name,size:r.size,mtime:r.mtime,sha:r.sha,at:r.mtime},null,`As it is in ${f.name}`); }
+async function hostPrevious(){ flushEdits(); if(!await hostTurn()) return; const f=hostFile(); const r=await HOST.previous({path:f.path,bytes:true}); if(!r){ toast(`${f.name} has no earlier save in the cache.`); return; }
   if(!await confirmDlg("Go back to the previous save?",`The project becomes what it was ${hostWhen(r.at)}${P().unsaved?", without the changes not saved yet":""}. ${f.name} itself changes only when you save.`,"Go back",!!P().unsaved)) return; hostInstead(r.bytes,f.name,Object.assign({},f),Date.now(),`As it was ${hostWhen(r.at)}`); }
-async function hostRename(v){ const f=hostFile(), n=safeName(v,".kurve",true), r=await HOST.rename({name:n}); if(r.error){ toast(`Not renamed: ${r.error}.`); $("#projName").value=projName(P()); return; } /* its size and time stay as this project last knew them: another's change made before the renaming is still one to ask about */
-  await hostQuiet(()=>save({name:hostBase(r.name),file:Object.assign({},f,{path:r.path,name:r.name})})); renderTop(); renderTaskbar(); sbSay(`Renamed the file to ${r.name}`,{}); }
+// The file is one thing at a time: renamed while a save was still being written, it came back under its old name with the window on it.
+const hostWait=()=>new Promise(r=>setTimeout(r,40)), hostTurn=async()=>{ const pid=S.pid; while(HOSTS.saving||HOSTS.renaming) await hostWait(); return S.pid===pid&&!!hostFile(); };
+async function hostRename(v){ if(!await hostTurn()) return; HOSTS.renaming=true; try{ const f=hostFile(), n=safeName(v,".kurve",true), r=await HOST.rename({name:n}); if(r.error){ toast(`Not renamed: ${r.error}.`); $("#projName").value=projName(P()); return; } /* its size and time stay as this project last knew them: another's change made before the renaming is still one to ask about */
+  await hostQuiet(()=>save({name:hostBase(r.name),file:Object.assign({},f,{path:r.path,name:r.name})})); renderTop(); renderTaskbar(); sbSay(`Renamed the file to ${r.name}`,{}); } finally{ HOSTS.renaming=false; } }
 
 /* Closing (decision 3, the person's own design): saved, kept in the cache, or not closed. */
 function hostAskClose(){ const f=hostFile(); return choiceDlg(`Save “${projName(P())}” before closing?`,f?`${f.name} does not have the changes made since ${hostWhen(P().unsaved)}.`:"It has never been saved to a file.","Save","Close and keep in the cache"); }

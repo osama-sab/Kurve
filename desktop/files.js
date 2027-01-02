@@ -39,7 +39,7 @@ async function previous(p,prevDir,withBytes){ const k=path.join(prevDir,keyOf(p)
 // A file given another name where it is; a name that is taken refused.
 async function rename(p,name,prevDir){ const q=path.join(path.dirname(p),name); if(q===p) return stat(p);
   const same=q.toLowerCase()===p.toLowerCase(), there=await stat(q); if(!same&&!there.missing) return {error:`there is a file named ${name} already`};
-  try{ await fsp.rename(p,q); }catch(e){ return {error:why(e)}; }
+  for(let i=0;;i++){ try{ await fsp.rename(p,q); break; }catch(e){ if(!["EPERM","EACCES","EBUSY"].includes(e.code)||i>=10) return {error:why(e)}; await sleep(200); } }   // a scanner looking at what was just saved
   if(prevDir){ const a=path.join(prevDir,keyOf(p)), b=path.join(prevDir,keyOf(q)); for(const x of [".kurve",".json"]) await fsp.rename(a+x,b+x).catch(()=>{}); }
   return stat(q); }
 // A name the page gave for a file in a folder the person chose: a name, never a path.

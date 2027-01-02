@@ -236,4 +236,4 @@ else {
     app.on("activate",()=>{ if(!W.size) openWindow({kind:"start"}); }); setTimeout(()=>updates.look(),8000); });
 }
 // For the tests, through Playwright: what was refused, and the windows.
-if(!app.isPackaged) global.kurveTest={refused,W,prefs,recent,updates,dirFor,handOver,DATA,leave(){ quitting="session"; app.quit(); }};
+if(!app.isPackaged) global.kurveTest={refused,F,W,prefs,recent,updates,dirFor,handOver,DATA,leave(){ quitting="session"; app.quit(); }};
