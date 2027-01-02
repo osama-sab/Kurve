@@ -207,27 +207,46 @@ given to others whose light, place, widths and background differ.
 
 ### 9.4 The format <a id="fits-format"></a>
 
-A column may have a `fit`; a field may come from a fit; a column may be made from a fit's curve:
+A column may have a `fit`; a field may come from a fit; a column may be made from a fit's curve. As built:
 
 ```json
-"columns": [
-  {"name": "signal", "file": "signal", "column": "Counts", "steps": [ … ],
-   "fit": {"model": "peaks", "baseline": "straight-line", "range": {"ask": [600, 750]}, "weights": "counting",
-           "peaks": [{"name": "ZPL", "shape": "lorentzian", "centre": 637.3, "area": 20009, "fwhm": {"start": 1.94, "lowest": 0.5}},
-                     {"name": "sideband", "shape": "gaussian", "centre": 690.5, "area": 64239, "fwhm": 57.9}]}},
+{
+ "columns": [
+  {
+   "name": "signal",
+   "file": "signal",
+   "column": "Counts",
+   "fit": {
+    "model": "peaks",
+    "baseline": "straight-line",
+    "range": {"ask": [600, 750]},
+    "weights": "counting",
+    "peaks": [
+     {"name": "ZPL", "shape": "lorentzian", "centre": 637.3, "area": 20009, "fwhm": 1.94},
+     {"name": "sideband", "shape": "gaussian", "centre": 690.5, "area": 64239, "fwhm": 57.9}
+    ]
+   }
+  },
   {"name": "residuals", "from": "signal", "part": "residuals"}
-],
-"fields": {"width": {"fit": "signal", "value": "ZPL fwhm", "error": true, "unit": "nm"}}
+ ],
+ "fields": {
+  "width": {"fit": "signal", "peak": "ZPL", "value": "fwhm", "error": true, "unit": "nm"}
+ }
+}
 ```
 
-- A model of the list: `{"model": "lorentzian-peak", "parameters": {"y0": 82, "H": 6732, "xc": {"start": 637.3, "lowest": 630}, "w": 2.16}}`. A parameter is a number, or `{start, fixed, lowest, highest, follows}`; a start
-  can be a formula. Your own function travels as its formula, read by `compileExpr`: text, never code.
-- **Names for good**, as the steps' (section 4): the models, the peak shapes, the baselines, the weights, and the values a field can name. Looked up now: the parameters' names are plain letters in all 114 models and
-  no two models share a name, so what is typed in *Constraints* today can be the public name.
+- **A peak's value** is a number, `{"fixed": 2}`, `{"fixed": {"ask": 2}}`, or `{"follows": "ZPL", "times": 0.5, "plus": 0}`. Only `centre` has to be written; the rest is found in the data (the least that can be written is
+  `{"peaks": [{"centre": 637}]}`). *Changed from the plan:* a peak's value has no limits of its own, as the app's peak fits have none.
+- **A curve of the list:** `{"model": "exponential-decay", "parameters": {"y0": 5, "A": "max(y) - min(y)", "t": {"start": 5, "above": 0, "digits": 3}}}`: a number, a formula of the data, or `start` with `lowest`/`above`,
+  `highest`/`below`, `digits`, or `{"fixed": …}`; `constraints` and `apparent` as in the Fit window. Your own function travels as its formula, `"model": {"formula": "y = …", "parameters": {…}}`, and as a peak's shape,
+  `"shape": {"formula": …, "centre": "xc", "area": "A", "fwhm": "w"}`; read by `compileExpr`: text, never code.
+- **Names for good**, as the steps' (section 4): 114 models, nine peak shapes with their values, seven backgrounds, the weights, and the values a field can name; frozen in `tools/ref/loop-fit-names.json`. A curve's parameters go by the
+  letters typed in *Constraints*.
 - **`"range": "all"`** when the fit was over all the data. A fit keeps the ends of its points either way; copied, they would have cut every longer file at the first one's ends.
 - **Version 2, only for a loop with a fit.** An older Kurve then says *made by a newer Kurve* in place of a list of mistakes, and loops without a fit still open there.
 - **Carried:** model or peaks, baseline (Shirley's and Tougaard's worked out from each sample), ties, fixed values, limits, constraints, weights, robust weights, the apparent fit, the confidence level, the peaks'
-  names and labels, the residuals and bands drawn. **Not carried, and said:** points masked by hand (with a fit this changes its numbers, so it stands first), bootstrap intervals (a thousand fits a sample), a fit of every column together.
+  names and labels (moved ones too), the residuals and bands drawn, which curve is the one worked on. **Not carried, and said:** points masked by hand (with a fit this changes its numbers, so it stands first), weights out of a column,
+  bootstrap intervals (a thousand fits a sample), a fit of every column together.
 
 ### 9.5 What is said, and what happens then <a id="fits-said"></a>
 
@@ -272,8 +291,12 @@ Each is driven as a person's story first, and each is useful by itself.
   lines among them. A line of the example that is not there is said in all but 2 of 1 200: its area within four errors of zero, a width three times off, or no line at all. The fitter itself now adds a model up part by part, to
   the same last bit, four times sooner, so that four starts cost less than one did. `tools/cover-test.mjs` FL.1; `tools/flows/fitmany.mjs` the story.
 - **FL.2 The fit in the format.** Read off a graph, written, read, every mistake thrown at it; names frozen; the description for an assistant; the check on the example.
+  **Done 2.1.2027** ([9.4](#fits-format)). 2 700 random fits of every model and shape come back the same; 5 000 loops with junk in one place are read or refused in words. Figures with a fit made by hand and by their loop are alike to a
+  thousandth of a pixel in eight kinds (`tools/loop-drive.mjs`).
 - **FL.3 The run.** The new order, fits beside the page, cards filling, *To look at*, columns made from a fit.
+  **Done 2.1.2027.** Up to four samples are fitted at once; a fit is kept by its data and its settings, so a changed title fits nothing again; *Stop*, and *Fit the rest*. Said too: a sample whose data cover only part of the range.
 - **FL.4 Values.** In labels and file names; `values.xlsx`; kept in the run file and compared; the lines of `--loop`.
+  **Done 2.1.2027**, but for the lines of `--loop` and C.8's table. *Values* beside *Pictures* and *List*: every value of every fit, sorted by a press on a heading. `tools/flows/loopfit.mjs` the story.
 - **FL.5 Bands.** The Integrate window's bands go through the same door: a window in X with its area, height, position and width. No start, nothing to settle, so it is the surest value of all.
 - **FL.6 Values as a graph.** Any value against a header's field, the number in the sample's name or another value, with error bars; saved as a figure; *Open in Kurve* gives its sheet and graph.
 - **FL.7 One put right**, for one sample alone.
