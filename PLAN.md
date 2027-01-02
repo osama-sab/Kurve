@@ -50,7 +50,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 ### 2.1.2027
 
 - **The loop's windows and the start page, reworked: done** (your words: *it is not easy to use visually*).
-  *Save as loop…* shows your real file names with the part marked that changes from sample to sample, and the title as it will read; drag over other letters to mark those, press *+ Exposure Time* to put it in. The loop's page is a gallery of the figures beside three steps, and a sample without its background is a card that is put right on the spot. The start page has four large ways to begin (data files among them), projects as pictures, and your loops. [Read](ux/spec/LOOP_SPEC.md#5-windows), [Read](ux/spec/DESKTOP_SPEC.md#startpage)
+  *Save as loop…* shows your real file names with the part marked that changes from sample to sample, and the title as it will read; drag over other letters to mark those, press *+ Exposure Time* to put it in. The loop's page is a gallery of the figures beside three steps, and a sample without its background is a card that is put right on the spot. The start page has four large ways to begin (data files among them), projects as pictures, and your loops. [Read](ux/spec/LOOP_SPEC.md#5-windows), [Read](ux/spec/DESKTOP_SPEC.md#startpage) · [Diff](https://github.com/osama-sab/Kurve/commit/b6e40c2)
 
 ### 1.1.2027
 
