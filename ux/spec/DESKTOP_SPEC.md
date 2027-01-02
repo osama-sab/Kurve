@@ -622,7 +622,7 @@ compute worker and the graphs work, with no error) and a Windows build was made 
   name, which is its file's; a dot stands beside it while something is unsaved. Typing another name renames the file.
 - **The start page** (D.1) is what a window without a project shows: *New project*, *Open project…*, *Unsaved work*, *Recent files*, the
   examples. A project opened from it takes that window. *File › Close project* comes back to it; the window's × closes the window.
-  <a name="startpage"></a>**Reworked on 1.1.2027** (the user's word, with the loop's windows: [LOOP_SPEC](LOOP_SPEC.md#5-windows)). It was three small buttons on a dark grey field, pictures the size of a stamp and three lines of text beside each; that one
+  <a name="startpage"></a>**Reworked on 2.1.2027** (the user's word, with the loop's windows: [LOOP_SPEC](LOOP_SPEC.md#5-windows)). It was three small buttons on a dark grey field, pictures the size of a stamp and three lines of text beside each; that one
   can begin with data files stood nowhere once there were projects, and loops could be reached only from inside a project. Now:
   - **How to begin, as four large tiles:** *New project*, *Import data…* (a new project from files), *Open project…*, *Examples*. Each with one line that says what comes of it. Files dropped anywhere still do what they did.
   - **Unsaved work** first under them while there is any, on a ground of its own, with *Save* and *Discard…*.

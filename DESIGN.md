@@ -3571,3 +3571,15 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A press gives the keys to the document**, where a press in the tree keeps them there: nobody walks through this list, they go somewhere by it.
 - **One of an analysis's two outputs in the list.** What Process makes is an image with a sheet of settings beside it. The image is listed; its sheet stands in the image's own list. Ten steps of processing would be twenty rows otherwise.
 - **Renamed together: shown before it is done.** The dialog lists each name as it would become while the new one is typed. Renaming silently, as Prism does, changes names a person may have cited; asking afterwards is a second dialog.
+
+### 2027-01-02: the loop's windows and the start page (LOOP_SPEC 5, DESKTOP_SPEC "startpage")
+
+- **Show the thing, not its description.** The loop's windows were correct and hard: `Nr*_BG` describes a name, *Nr**1**_BG.asc* is one. Where a rule stands for real things that are at hand, the real thing is shown and the part the rule is about is marked; the
+  rule itself is behind a pencil.
+- **One mark for one idea, everywhere.** What changes from sample to sample looks the same in a file's name, in a label, on the loop's page and on the start page. Nobody is told what it means; *Another sample would be Nr2, with Nr2_BG* says it by an example that is worked out from the names.
+- **A value shown as its value.** A label reads *NV 1, 1.25 s* while it is edited, as the title will. The name of a field is a thing of the program's; its decimals and unit come when the value is pressed, where a table of fields stood before.
+- **What one came for is the page.** The loop's page is its figures; files, settings and saving are three numbered steps beside them, in the order one does them. A sample that lacks something keeps its place among the figures and is put right there, where the eye is when it notices.
+- **Nothing flickers.** A figure stays until its next one is drawn; one that is not ticked stays, pale. A page of thirty pictures that goes blank at every digit typed cannot be looked at.
+- **The next step is the button.** After saving a loop one opens it: *Save and open* is the main button, *Save* stands beside it. A message with a link was a step to be found.
+- **Empty pages say what goes in and what comes out,** as a picture: the names expected, and the figure the loop was made from.
+- **The start page begins with what one has:** nothing yet, data, a project, curiosity. Four tiles with a line each. Projects are known by their picture long before their path is read, so the picture is large and the path in the tooltip. It lies on a light ground: the desk is dark because windows lie on it, and here none do.

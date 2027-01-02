@@ -113,6 +113,8 @@ or a field's name. And the word is **sample** (a file's own word stays `group`).
 - **Empty**, it shows what it does as a picture: the names it expects + … → the figure it was made from (kept with the loop, in this browser).
 - Nothing flickers: a figure stays until the new one is drawn.
 
+**Done on 2.1.2027.** All of it, and seen on the way: a label's fields that no label names any more were kept in the loop, and a header without them left a sample out; they go now. The pattern is still there for who wants it, and the format has not changed: a loop saved before opens as it was.
+
 **The way there.** *Save as loop…* is in the graph's ⋯ menu as well; *File › Loops* has the loops first after it, then the file and the description; the program's start page lists the loops with their figures
 ([DESKTOP_SPEC](DESKTOP_SPEC.md#startpage)).
 
