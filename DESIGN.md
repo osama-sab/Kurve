@@ -387,6 +387,14 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **A formula is a curve** (2 January 2027). *Plot › Formula curve…* is one dialog for y of x, a model, x and y of t, r of θ and z of x and y,
+  not a menu item each. Its right half is the graph itself with the curve on it, drawn as one types: a theory is judged against the data, so the
+  data have to be there while it is turned. Each name in the formula becomes a field with a slider from 0 to twice its value, which is the
+  range one turns a parameter in by eye; the slider's reach follows what is typed. Parameters start from the data as a fit's do, so the
+  first picture is already near. While a formula is half typed the last picture stays and the mistake is said in words. Over measured data a
+  theory curve is a guest: it has no say in the automatic Y title, and the measured column stays the one worked on. *Simulate data…* is the
+  same dialog opened on a model with noise, for one who wants to know what a fit can tell.
+
 ## Fitting
 
 The fit is set up in the docked Fit window, beside the live graph, never in a dialog: a

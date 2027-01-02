@@ -181,6 +181,17 @@ a sheet: data whose answer is known, to try a fit on. The same for z = f(x, y) i
 map or a 3D surface. **Checks**: the curve equals the formula at each point to rounding; the sampling's thousandth; a parameter changed is
 one undo step and redraws; a seed gives the same noise, and the noise's mean and spread are right over 10⁵ points; a column and a matrix
 survive saving and opening; a fit to noise-free made-up data returns the parameters to 1e-9.
+**Worked out against the code (2.1.2027).** One dialog for the family, *Plot › Formula curve…*: y of x, a model of the library, x and y of t, r of θ,
+z of x and y. Left the formula, each name in it a parameter with a field and a slider; right the graph itself, with the curve on it, drawn as one
+types. It starts from what is in front: the graph's range and units, and a name such as *tau* or *A* from its data, as the fit's starts are. OK
+makes it an analysis without inputs (kinds `func` and, for a matrix, `funcz`): its sheet holds X and Y, its settings the formula, so undo, the History,
+the report and the project file have it already, and *Formula…* on the curve's right-click opens it again. *Analyze › Fit tools › Simulate data…* is the same
+dialog opened on a model with noise. What to look out for, and what is done: a theory curve must not change the Y title of measured data
+(it has no say in the automatic title) nor become what the next command works on (the measured column stays active); a pole leaves a gap, not a line
+across; θ is in radians in the formula whatever the graph is numbered in; a loop leaves the curve out and says so.
+**Done 2.1.2027.** As worked out. `tools/cover-test.mjs` the formula at every point, the sampling's thousandth, poles, the noise's mean and SD over 100 000
+points, eleven models made and fitted back to 1e-9; `tools/flows/formula.mjs` the story, 1440 to 390 px. Left: noise on a curve in t; a theory curve in a loop (L.2's
+format would need a formula column).
 
 **C.3 Loops: their area, and points along them.** <a id="c3"></a> A hysteresis loop (B against H, polarisation against field,
 magnetisation against field), a cyclic voltammogram or a sweep up and down is a curve whose X goes out and back. *Analyze › Calculus ›

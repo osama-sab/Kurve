@@ -839,6 +839,11 @@ graph first, with the taskbar kept at the bottom of the screen.
   `anaMake(kind, inp, kp)` an analysis without its dialog; the kind `values`, Data › Columns, any column's processed X and Y); a curve's menu
   *Its fit*. `fitBack()` takes the commands that fit back to the column. `fitReads(cfg, off)` the readers' curves of fits (`rc.f` the formula,
   read exactly in `xhCrossings`; `rc.color`, `rc.home`). `removeFit` takes the columns made from it.
+- **Formula curves and made-up data** (COVERAGE_SPEC C.2): in ANA, before `fitCompare`: `FUNC_MODES` (y, model, xy, polar, z), `FUNC_NOISE`, `curveSample(fn, a, b, {n, log, two})` (1 001 points doubled to 16 001 until straight
+  lines are within a thousandth of the height; `fitCurve` uses it too), `fxInVar` (t or θ read as x, the same length so a mistake is shown where it is), `funcOf(p)` → `{params, f(x, P) | f2, two, name, text, m}` | `{fail, at, empty}`, `funcPars`, `addNoise(y, {kind: norm|rel|pois, sd,
+  seed})`, `funcCurve(p, X)` → `{x, y, t, y0 (without noise), F, P}`, `funcSurf(p)`; the kinds `func` (typed, no inputs but `p.at`, a column of X; the sheet `t`, `x` (X), `y` (Y), `y0`) and `funcz` (`mat`), settings `{mode, src | sx, sy | set | surf, pv {name: value}, a, b, c, d, n, nx, ny,
+  log, at, tu, noise, xn, xu, yu, name}`. The page (before `anaDlg`, which hands over when a form has `dlg`): `funcDlg({id | mode, sim})` (`#fc_src`, `#fc_sx`, `#fc_sy`, `#fcModel`, `#fcSurf`, `[data-fcm]`, `#fcP_<i>` with `[data-fcs]` sliders, `#fcA`–`#fcD`, `#fcTu`, folds `fc-pts`, `fc-nz`, `fc-nm`, `#fcOn`, `#fcAs`, `#fcPv`,
+  `#fcMsg`), `fcPreview(st, r, W, H)` (the graph itself with a column and a graph made for one drawing), `fcGraphs(mode)`, `fcOf(gid)`; `isTheory(c)` a formula's curve without noise, which `autoYTitle` leaves out. `tools/cover-test.mjs` (every pure part of COVERAGE_SPEC), `tools/flows/formula.mjs`.
 - **Batch fits and series** (`p.batch`, `p.series`, both in `UNDO_KEYS`): the analysed
   spectrum's fit is the template (`batchTemplate`: model, peaks with shapes, ties and fixed
   parameters, baseline or curve model, X range, weighting, X units). `runBatch({tmpl, seed,

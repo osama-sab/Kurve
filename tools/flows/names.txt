@@ -73,6 +73,8 @@ Nonlinear Surface Fit | Surface fit
 Exponential Fit | Curve fit | Exponential decay
 Single Peak Fit | Curve fit | Gaussian
 Sigmoidal Fit | Curve fit | Boltzmann
+Simulate Curve | Simulate data
+Simulate Surface | Simulate data | a surface
 Compare Datasets | Compare data sets
 Compare Models | Compare models
 Rank Models | Compare models
@@ -119,6 +121,9 @@ Hide Columns | Hide *
 Move Columns to First | Move*: To the start
 Column Properties | Rename column
 # Plots
+2D Function Plot | Formula curve
+2D Parametric Function Plot | Formula curve | x, y of t
+3D Function Plot | Formula curve | z of x, y
 Line + Symbol | Line + symbols
 Scatter | Symbols
 Bar chart | Columns

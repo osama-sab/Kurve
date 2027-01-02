@@ -1857,6 +1857,14 @@ body.looppage #app{visibility:hidden}
 .pdlg-sk{border:1px solid var(--rule);border-radius:var(--r);background:var(--panel)}
 .pdlg-sk svg{display:block;width:100%;height:auto}
 .sheet.plotdlg.psuw{width:min(1120px,100%)}
+/* Formula curve…: what it is on the left, the graph as it will be on the right */
+.sheet.fcsh{width:min(1020px,100%)}
+.fcv{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:var(--sp-6);align-items:stretch;min-height:470px}
+.fcv-l{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0} .fcv-l>.lab{margin:0;min-height:1.3em}
+.fcv-l .seg{align-self:flex-start;flex-wrap:wrap} .fcw-f{display:grid;gap:var(--sp-2)} .fcw-f textarea{width:100%;resize:vertical;padding:var(--sp-2) var(--sp-3);font-family:var(--mono)} .fcw-f .mbtn{width:100%}
+.fcp{display:grid;grid-template-columns:auto 8em minmax(80px,1fr);gap:var(--sp-2) var(--sp-4);align-items:center} .fcp input[type=text]{width:100%}
+.fcr{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap} .fcr input{width:7em}
+.fcv-r{min-height:380px;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);overflow:hidden} .fcv-r svg{display:block}
 .psu{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top top" "tabs tabs" "cols pv" "cur pv";grid-template-rows:auto auto auto 1fr;gap:var(--sp-5) var(--sp-6);align-items:start}
 .psu-top{grid-area:top;display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 .psu-top .sp{flex:1}
@@ -1934,6 +1942,7 @@ body.psu-dragging,body.psu-dragging *{cursor:grabbing!important;user-select:none
 .psu-on{display:inline-flex;align-items:baseline;gap:var(--sp-2)}
 .psu-where{display:inline-flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 @media (max-width:860px){
+  .fcv{grid-template-columns:minmax(0,1fr)} .fcv-r{order:-1;min-height:220px;height:220px} .fcp{grid-template-columns:auto 6em minmax(60px,1fr)}
   .psu{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "tabs" "cols" "cur" "pv";grid-template-rows:none}
   .psu-tabs{display:flex}
   .psu-pvp{position:static}
@@ -10474,6 +10483,71 @@ function fitByDesc(s,X,Y,E,wk){ const m=fitDescModel(s); if(!m) return {fail:"it
 /* The numbers that compare fits on the same points: rows [{n, k, chi2}] (k the free parameters, chi2 the sum each minimised)
    → each row's AIC = n ln(χ²/n) + 2(k + 1), AICc (its small-sample correction), BIC, ΔAICc from the smallest and Akaike's
    weight from them (exp(−Δ/2) over their sum); pairs [[i, j]] with j nested in i → the F test of the parameters i has beyond j */
+/* ---- A formula's curve and made-up data (COVERAGE_SPEC C.2): y of x, x and y of t, r of θ, a model with its parameters, z of x and y;
+   sampled so that straight lines between its points are within a thousandth of its height; with noise from a seed when asked. ---- */
+const FUNC_MODES=[["y","y of x"],["model","Model"],["xy","x, y of t"],["polar","r of θ"],["z","z of x, y"]];
+const FUNC_NOISE=[["none","None"],["norm","Normal, one SD"],["rel","Normal, % of the value"],["pois","Counts (Poisson)"]];
+const FUNC_TURN={deg:360,rad:2*Math.PI,grad:400}, FUNC_MAX=1000000;
+/* fn sampled over [a, b]: n points when given, else 1 001, doubled up to 16 001 until the middle of every step is within a thousandth of the
+   height of the straight line across it. fn gives a number or, for a curve in the plane, [x, y]. What is not a number stays NaN (a pole, a root of a
+   negative), and is no height. */
+function curveSample(fn,a,b,o){ o=o||{}; const lg=!!o.log, at=(k,n)=>k===0?a:k===n?b:lg?Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*k/n):a+(b-a)*k/n, two=!!o.two, num=Number.isFinite;
+  let n=o.n>=2?Math.round(o.n)-1:1000, t=null, V=null;
+  for(;;){ t=new Array(n+1); V=two?[new Array(n+1),new Array(n+1)]:[new Array(n+1)]; const lo=V.map(()=>Infinity), hi=V.map(()=>-Infinity);
+    for(let k=0;k<=n;k++){ t[k]=at(k,n); const v=fn(t[k]); for(let j=0;j<V.length;j++){ const w=two?v[j]:v; V[j][k]=w; if(num(w)){ if(w<lo[j]) lo[j]=w; if(w>hi[j]) hi[j]=w; } } }
+    if(o.n>=2||n>=16000||!V.some((_,j)=>hi[j]>lo[j])) break; let bad=false;
+    for(let k=0;k<n&&!bad;k++){ const v=fn(at(2*k+1,2*n)); for(let j=0;j<V.length;j++){ const w=two?v[j]:v; if(hi[j]>lo[j]&&num(w)&&Math.abs(w-(V[j][k]+V[j][k+1])/2)>1e-3*(hi[j]-lo[j])) bad=true; } }
+    if(!bad) break; n*=2; }
+  return two?{t,x:V[0],y:V[1]}:{t,x:t,y:V[0]}; }
+// A formula written in t or θ (theta too) for compileExpr, which reads x: the same length, so a mistake is shown where it is.
+const FX_T=/(^|[^\p{L}\p{N}_.])t(?![\p{L}\p{N}_])/gu, FX_TH=/(^|[^\p{L}\p{N}_.])(theta|θ)(?![\p{L}\p{N}_])/gu;
+function fxInVar(src,v){ src=String(src||""); if(/(^|[^\p{L}\p{N}_.])x(?![\p{L}\p{N}_(])/u.test(src)) return {err:`This curve is written in ${v}, not in x.`};
+  return {src:src.replace(v==="t"?FX_T:FX_TH,(m,a,w)=>a+"x"+" ".repeat((w||"t").length-1))}; }
+// What a formula's settings say, compiled: {params, f(x, P), two, name, text} or {fail} with the field it is in.
+function funcOf(p){ p=p||{}; const mode=p.mode||"y", C=(src,v,at)=>{ if(!String(src||"").trim()) return {fail:"Write a formula.",at,empty:true}; let s=src; if(v!=="x"){ const q=fxInVar(src,v); if(q.err) return {fail:q.err,at}; s=q.src; }
+    try{ const c=compileExpr(s,{allowNone:true}); return c; }catch(e){ return {fail:String(e.message||e),at,line:e.line,col:e.col}; } };
+  if(mode==="model"){ const m=fitDescModel(p.set); return m?{params:m.params,f:(x,P)=>m.f(x,P),name:m.name,text:m.user?`y = ${p.set.fn.expr}`:m.name,m}:{fail:"Choose a model.",empty:!p.set}; }
+  if(mode==="xy"){ const a=C(p.sx,"t","sx"); if(a.fail) return a; const b=C(p.sy,"t","sy"); if(b.fail) return b; const ps=a.params.concat(b.params.filter(n=>!a.params.includes(n))), ia=a.params.map(n=>ps.indexOf(n)), ib=b.params.map(n=>ps.indexOf(n));
+    return {params:ps,two:true,f:(t,P)=>[a.f(t,ia.map(i=>P[i])),b.f(t,ib.map(i=>P[i]))],name:"y(t)",text:`x = ${oneLine(p.sx)}; y = ${oneLine(p.sy)}`}; }
+  if(mode==="z"){ if(p.surf&&p.surf!=="formula"){ const m=SURF_MODELS[p.surf]; return m?{params:m.params,f2:m.f,name:m.name,text:m.name,m}:{fail:"Choose a surface."}; }
+    if(!String(p.src||"").trim()) return {fail:"Write a formula.",at:"src",empty:true}; let c; try{ c=compileExpr(String(p.src).replace(/(^|[^A-Za-z0-9_.])y(?![A-Za-z0-9_])/g,"$1y__"),{allowNone:true}); }catch(e){ return {fail:String(e.message||e).replace(/y__/g,"y"),at:"src",line:e.line,col:e.col}; }
+    const yi=c.params.indexOf("y__"), ps=c.params.filter(n=>n!=="y__"), at=ps.map(n=>c.params.indexOf(n)), q=new Array(c.params.length); return {params:ps,f2:(x,y,P)=>{ for(let k=0;k<at.length;k++) q[at[k]]=P[k]; if(yi>=0) q[yi]=y; return c.f(x,q); },name:oneLine(p.src),text:`z = ${oneLine(p.src)}`}; }
+  const c=C(p.src,mode==="polar"?"θ":"x","src"); if(c.fail) return c; return {params:c.params,f:(x,P)=>c.f(x,P),name:oneLine(p.src),text:`${mode==="polar"?"r":"y"} = ${oneLine(p.src)}`}; }
+const oneLine=s=>String(s||"").split(/[\n;]+/).map(l=>l.replace(/#.*$/,"").trim()).filter(Boolean).join("; ").replace(/^[yrz]\s*=\s*/,"").replace(/; [yrz]\s*=\s*/,"; ");
+// The values of its parameters, in its order, or the first that has none.
+function funcPars(F,p){ const P=F.params.map(n=>{ const v=(p.pv||{})[n]; return v==null||v===""?NaN:+v; }), k=P.findIndex(v=>!Number.isFinite(v)); return k<0?{P}:{fail:`Give ${F.params[k]} a value.`}; }
+// Values with noise: a normal error of one SD or of a part of the value, or a count drawn for each (the value its mean).
+function addNoise(y,o){ const k=o&&o.kind||"none"; if(k==="none") return {y}; const rnd=mulberry32(Number.isFinite(+o.seed)?+o.seed:1), g=()=>{ const u=1-rnd(), w=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*w); }, sd=+o.sd;
+  if(k==="pois"){ const i=y.findIndex(v=>v<0); if(i>=0) return {fail:"Counts need a curve that is never below 0."}; if(y.some(v=>v>1e9)) return {fail:"Counts of mean above 10⁹ are not made: take normal noise."}; return {y:y.map(v=>Number.isFinite(v)?poissonRand(v,rnd):v)}; }
+  if(!(sd>=0&&Number.isFinite(sd))) return {fail:k==="rel"?"Give the noise as a part of the value, in %.":"Give the noise an SD of 0 or more."}; return {y:y.map(v=>v+g()*(k==="rel"?Math.abs(v)*sd/100:sd))}; }
+/* The curve of a formula's settings: p.mode, its formula (src; sx, sy) or model (set), pv {name: value}, from a to b (θ in p.tu), n points or none for as many
+   as it needs, log; X the values of a column instead. {x, y, t, y0 (without the noise), F, P} or {fail, at, line, col}. */
+function funcCurve(p,X){ const F=funcOf(p); if(F.fail) return F; const q=funcPars(F,p); if(q.fail) return {fail:q.fail,F}; const P=q.P, mode=p.mode||"y", no=p.noise&&p.noise.kind&&p.noise.kind!=="none"&&!F.two;
+  let a=p.a==null||p.a===""?NaN:+p.a, b=p.b==null||p.b===""?NaN:+p.b; if(a>b) [a,b]=[b,a]; const v=mode==="xy"?"t":mode==="polar"?"θ":"X"; let s;
+  if(X){ if(!X.length) return {fail:"That column has no values.",F}; if(F.two||mode==="polar") return {fail:"Only a curve of x takes its X from a column.",F}; s={t:X,x:X.slice(),y:X.map(x=>x==null?NaN:F.f(x,P))}; }
+  else { if(!Number.isFinite(a)||!Number.isFinite(b)||!(b>a)) return {fail:`Give ${v} a range: two different numbers.`,F,at:"rng"}; const lg=!!p.log&&!F.two&&mode!=="polar"; if(lg&&!(a>0)) return {fail:"Points evenly spaced on a log scale need a range above 0.",F,at:"rng"};
+    if(p.n!=null&&p.n!==""&&!(+p.n>=2&&+p.n<=FUNC_MAX)) return {fail:"Take 2 to 1 000 000 points.",F,at:"n"}; const k=mode==="polar"?2*Math.PI/(FUNC_TURN[p.tu]||360):1;
+    s=curveSample(k===1?x=>F.f(x,P):x=>F.f(x*k,P),a,b,{n:+p.n||0,log:lg,two:F.two}); }
+  if(!s.y.some(Number.isFinite)||F.two&&!s.x.some(Number.isFinite)) return {fail:`The formula gives no number ${X?"at these X":`between ${fmt(a,4)} and ${fmt(b,4)}`}.`,F};
+  const out={x:s.x,y:s.y,t:F.two?s.t:null,F,P}; if(no){ const r=addNoise(s.y,p.noise); if(r.fail) return {fail:r.fail,F,at:"noise"}; out.y0=s.y; out.y=r.y; } return out; }
+// The same for z of x and y, on a grid of nx by ny.
+function funcSurf(p){ p=Object.assign({},p,{mode:"z"}); const F=funcOf(p); if(F.fail) return F; const q=funcPars(F,p); if(q.fail) return {fail:q.fail,F}; const n=v=>v==null||v===""?NaN:+v, a=n(p.a), b=n(p.b), c=n(p.c), d=n(p.d); if(![a,b,c,d].every(Number.isFinite)||a===b||c===d) return {fail:"Give X and Y a range each: two different numbers.",F,at:"rng"};
+  const m=matNew({nx:n(p.nx)||101,ny:n(p.ny)||101,x:{a:Math.min(a,b),b:Math.max(a,b)},y:{a:Math.min(c,d),b:Math.max(c,d)},fn:(x,y)=>F.f2(x,y,q.P)}); if(m.fail) return {fail:m.fail,F,at:"n"}; if(!m.z.some(v=>v!=null)) return {fail:"The formula gives no number over this range.",F};
+  const no=p.noise&&p.noise.kind&&p.noise.kind!=="none"; if(no){ const r=addNoise(m.z.map(v=>v==null?NaN:v),p.noise); if(r.fail) return {fail:r.fail,F,at:"noise"}; m.z=r.y.map(v=>Number.isFinite(v)?v:null); } return {m,F,P:q.P}; }
+const funcSay=(F,P)=>F.params.map((n,i)=>`${n} = ${anaNum(P[i])}`).join(", ");
+const noiseSay=o=>!o||!o.kind||o.kind==="none"?"":o.kind==="pois"?`Counts drawn by Poisson's law, seed ${+o.seed||1}.`:`Normal noise, ${o.kind==="rel"?`SD ${+o.sd} % of the value`:`SD ${+o.sd}`}, seed ${+o.seed||1}.`;
+ANA_KINDS.func={label:"Formula curve", base:"Formula", baseOf:p=>p&&p.noise&&p.noise.kind&&p.noise.kind!=="none"?"Simulated":"Formula", typed:true, xs:true, typedWhat:p=>p&&p.mode==="model"?"a model":"a formula",
+  help:"y = f(x), a model, x and y of t, or r of θ, typed with its parameters and drawn as a curve like any other; with noise, data whose answer is known.",
+  run(ins,p){ p=p||{}; const q=p.at?ins.find(i=>i.id===p.at):null; if(p.at&&!q) return {fail:"The column of X it was worked out at is gone"}; const r=funcCurve(p,q?q.vals:null); if(r.fail) return {fail:r.fail.replace(/\.$/,"")};
+    const v=a=>a.map(z=>Number.isFinite(z)?z:null), two=!!r.t, xn=p.xn||(p.mode==="polar"?"θ":"x"), xu=p.xu||(p.mode==="polar"?{deg:"°",rad:"rad",grad:"gon"}[p.tu||"deg"]:"");
+    const cols=(two?[{k:"t",name:"t",unit:"",vals:v(r.t)}]:[]).concat([{k:"x",name:xn,unit:xu,role:"x",vals:v(r.x)},{k:"y",name:p.name||r.F.name,unit:p.yu||"",role:"y",vals:v(r.y)}],r.y0?[{k:"y0",name:"Without noise",unit:p.yu||"",vals:v(r.y0)}]:[]);
+    const rows=r.F.params.map((n,i)=>[n,anaNum(r.P[i])]), from=q?`at the ${r.x.length} values of ${q.name}`:`${two?"t":p.mode==="polar"?"θ":"x"} from ${fmt(Math.min(+p.a,+p.b),6)} to ${fmt(Math.max(+p.a,+p.b),6)}, ${r.y.length} points${p.log&&!two&&p.mode!=="polar"?" evenly spaced on a log scale":""}`;
+    return {tables:[{cols}],report:{sections:rows.length?[{title:"Parameters",tables:[{head:["Parameter","Value"],rows}]}]:[],method:`${r.F.text}${rows.length?`; ${funcSay(r.F,r.P)}`:""}; ${from}.${r.y0?" "+noiseSay(p.noise):""}`},notes:[]}; }};
+ANA_KINDS.funcz={label:"Formula surface", base:"Surface", typed:true, mat:true, typedWhat:"a formula of x and y",
+  help:"z of x and y, typed or a surface of the library, with its parameters, over a grid, as a matrix.",
+  run(ins,p){ p=p||{}; const r=funcSurf(p); if(r.fail) return {fail:r.fail.replace(/\.$/,"")}; const m=r.m, rows=r.F.params.map((n,i)=>[n,anaNum(r.P[i])]).concat([["Columns",m.nx],["Rows",m.ny]]);
+    return {tables:[{cols:[{k:"what",name:"Setting",unit:"",vals:rows.map(q=>q[0])},{k:"val",name:"Value",unit:"",vals:rows.map(q=>q[1])}]}],report:{sections:[{title:"Settings",tables:[{head:["","Value"],rows}]}],method:`${r.F.text}${r.F.params.length?`; ${funcSay(r.F,r.P)}`:""}.${noiseSay(p.noise)?" "+noiseSay(p.noise):""}`},notes:[],
+      mat:{nx:m.nx,ny:m.ny,x:m.x,y:m.y,z:m.z,xname:p.xn||"x",xunit:p.xu||"",yname:p.yn||"y",yunit:p.yu||"",zname:p.name||"z",zunit:p.zu||""}}; }};
 function fitCompare(rows,pairs){ const K=r=>r.k+1;
   const out=rows.map(r=>{ const aic=r.n*Math.log(r.chi2/r.n)+2*K(r), d=r.n-K(r)-1; return Object.assign({},r,{aic,aicc:d>0?aic+2*K(r)*(K(r)+1)/d:null,bic:r.n*Math.log(r.chi2/r.n)+K(r)*Math.log(r.n)}); });
   const ok=out.filter(r=>r.aicc!=null&&Number.isFinite(r.aicc)), lo=ok.length?Math.min(...ok.map(r=>r.aicc)):null, tot=ok.reduce((a,r)=>a+Math.exp(-(r.aicc-lo)/2),0);
@@ -21049,7 +21123,10 @@ function pointsAll(){ const p=P(); if(!p) return [];
 /* The Y axis's automatic title (UX_SPEC 3.7): the active column's name and unit; with
    several columns overlaid or offset on one axis, their name when they share one, else
    their shared unit ("Value" when none has a unit). A title typed by hand stays. */
+const isTheory=c=>{ if(c&&c.theory) return true; const a=c&&c.ana?anaOf(c.ana):null; return !!a&&a.kind==="func"&&!((a.p||{}).noise&&a.p.noise.kind&&a.p.noise.kind!=="none"); };   // a formula's curve without noise: drawn over data, never the data
 function autoYTitle(d,cols,layout){
+  // A theory curve has no say in the title of what was measured (COVERAGE_SPEC C.2).
+  if(cols&&cols.length){ const real=cols.filter(c=>!isTheory(c)), me=activeYCol(); if(me&&isTheory(me)&&real.length) return autoYTitle(finalOf(real[0]),real.slice(1),layout); cols=real; }
   if(!cols||!cols.length||!(layout==="overlay"||layout==="offset"||!layout)) return axisLabel(d.yn,d.yu,"Y");
   const ds=[d].concat(cols.map(finalOf)), nm=new Set(ds.map(q=>(q.yn||"").trim())), un=new Set(ds.map(q=>(q.yu||"").trim()));
   if(nm.size===1) return axisLabel(d.yn,un.size===1?d.yu:"","Y");
@@ -26043,6 +26120,7 @@ function graphMenuItems(id,at){
   if(c){
     items.push({group:(st.label?texPlain(st.label):specName(c))+(isAct?" (analysed)":""),plain:true},
       {swatches:SER_COLORS,current:st.color,pick:col=>setSeriesStyle(c.id,{color:col},`changed the colour of ${specName(c)}`),enabled:!ro},
+      ...(c.ana&&(anaOf(c.ana)||{}).kind==="func"?[{label:"Formula…",enabled:!ro,title:"Its formula, parameters, range and noise",run:()=>funcDlg({id:c.ana})}]:[]),
       {label:"Line, symbols and colour…",run:()=>openPlotDetails(c.id,"series")},
       {label:"Plot type",sub:()=>plotTypeItems(c,ro)},
       ...(st.type==="scatter"||st.type==="linesym"?[{label:"Symbol…",note:symName(st.sym),enabled:!ro,title:"Every symbol, to see and choose from",
@@ -31465,7 +31543,97 @@ Object.assign(ANA_FORMS,RS_FORMS);
 function anaReads(x,y,seen){ seen=seen||new Set(); if(!x||seen.has(x)) return false; seen.add(x); const a=anaOf(x); if(!a) return false; if(a.in.res&&(a.in.res===y||anaReads(a.in.res,y,seen))) return true;
   return (a.in.cols||[]).some(id=>{ const c=colById(id); return c&&c.ana&&(c.ana===y||anaReads(c.ana,y,seen)); }); }
 function anaResOk(c,a0){ return !a0||(c.ana!==a0.id&&!anaReads(c.ana,a0.id)); }
-async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kind]||{}, p=P(); if(!K||!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
+/* ---- Formula curve… and Simulate data… (COVERAGE_SPEC C.2): one dialog for a formula in x, a model with its parameters, a curve in t, one in θ
+   and a surface. Left what it is, each name in the formula a field and a slider; right the graph it goes on, as it will be. OK makes an
+   analysis without inputs (func; funcz a matrix), or changes the one it was opened on, in one undo step. ---- */
+const FC_NO=new Set(["heat","3d","box","violin","dot","mean","catbar","pie","polar","ternary","radar"]);
+// The graphs a curve of this kind can be drawn on: polar ones for r of θ, for the others those with an X and a Y axis.
+const fcGraphs=mode=>mode==="z"?[]:drawGraphIds().filter(id=>{ const pl=(graphOf(id)||{}).plot||{}; return !pl.mat&&!graphShut(figOf(id)?figOf(id).id:id)&&(mode==="polar"?pl.layout==="polar":!FC_NO.has(pl.layout)); });
+// What a graph's curves are in: names, units, the X in view and the lead curve's points.
+function fcOf(gid){ const c=gid&&colById(leadOf(gid)), d=c&&graphShows(c,gid)?finalOf(c):null; if(!d||!d.x.length) return null; const v=viewFor(gid), e=xExtent(d.x), z=v&&v.x0!=null&&!v.xAuto&&(v.xu||"")===(d.xu||""); return {d,xn:d.xn||"",xu:d.xu||"",yu:d.yu||"",a:z?Math.min(v.x0,v.x1):e[0],b:z?Math.max(v.x0,v.x1):e[1]}; }
+const fcNum=(v,n)=>v==null||v===""||!Number.isFinite(+v)?"":String(+(+v).toPrecision(n||12)), fcRd=t=>{ const s=String(t==null?"":t).trim().replace(",",".").replace("−","-"); return s===""||!Number.isFinite(+s)?null:+s; };
+function fcPreview(st,r,W,H){ const p=P(), id="__fcg", keep=[], put=(o,k,v)=>{ keep.push([o,k,Object.prototype.hasOwnProperty.call(o,k),o[k]]); o[k]=v; }; const none=!r||r.fail; if(!p||none&&!st.on) return ""; let svg="";
+  try{ if(st.p.mode==="z"){ const q=st.p, s=Object.assign({id:"__fcm",name:"",xname:q.xn||"x",xunit:q.xu||"",yname:q.yn||"y",yunit:q.yu||"",zname:q.name||"z",zunit:q.zu||""},r.m); put(p,"mats",matBooks(p).concat([{id:"__fcb",name:"",sheets:[s]}])); put(p,"graphs",(p.graphs||[]).concat([{id,name:"",cols:[],plot:{layout:st.as==="image"?"heat":"3d",mat:"__fcm",mapKind:"image",ax:{}}}])); }
+    else { const num=a=>a.map(v=>Number.isFinite(v)?v:null), q=st.p, on=st.on&&graphOf(st.on), xc={id:"__fcx",role:"x",name:q.xn||"x",unit:q.xu||"",data:none?[]:num(r.x)}, yc={id:"__fcy",role:"y",name:none?"":q.name||r.F.name,unit:q.yu||"",data:none?[]:num(r.y),xcol:"__fcx",pipe:[],mask:[],theory:!fcNoisy(q)};
+      const pl=on?clone(on.plot||{}):plotBase(GID()?GP():{}), own=st.y, cols=on?on.cols.filter(k=>!none||k!==own).map(k=>k===own?"__fcy":k):[]; if(!none&&!cols.includes("__fcy")) cols.push("__fcy"); if(!cols.length) return ""; if(!on&&q.mode==="polar"){ pl.layout="polar"; pl.polUnit=q.tu||"deg"; } pl.shut=false;
+      pl.series=Object.assign({},pl.series); pl.series.__fcy=Object.assign({},own&&pl.series[own]||fcStyle(q)); pl.use=Object.assign({},pl.use); if(own&&pl.use[own]) pl.use.__fcy=pl.use[own];
+      put(p,"cols",p.cols.concat([xc,yc])); put(p,"graphs",(p.graphs||[]).concat([{id,name:"",cols,plot:pl}])); S.glead[id]=on&&leadOf(st.on)!==own?leadOf(st.on):"__fcy"; if(on){ const v=viewFor(st.on); if(v) S.gv[id]=v; } }
+    withGraph(id,()=>{ svg=buildPlot(W,H,readPalette(),false); }); }catch(e){ svg=""; }
+  finally{ delete S.glead[id]; delete S.gv[id]; for(let i=keep.length-1;i>=0;i--){ const [o,k,had,v]=keep[i]; if(had) o[k]=v; else delete o[k]; } }
+  return svg?svg.replace(/\bid="([^"]+)"/g,'id="fcp-$1"').replace(/url\(#([^)]+)\)/g,"url(#fcp-$1)"):""; }
+const fcNoisy=p=>!!(p&&p.noise&&p.noise.kind&&p.noise.kind!=="none"&&p.mode!=="xy");
+const fcStyle=p=>Object.assign({type:fcNoisy(p)?"scatter":"line",gap:true},p.mode==="xy"||p.mode==="polar"?{lord:"data"}:{});
+async function funcDlg(o){ o=o||{}; const p=P(); if(!p||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true);
+  const a0=o.id?anaOf(o.id):null, y0=a0?allCols().find(c=>c.ana===a0.id&&c.ak==="y"):null, gid0=a0?(y0&&(GID()&&inGraph(y0,GID())?GID():(drawGraphIds().find(id=>inGraph(y0,id))||"")))||"":"";
+  const st={id:a0?a0.id:null,y:y0?y0.id:null,on:gid0,as:"3d",vals:{},p:a0?JSON.parse(JSON.stringify(a0.p||{})):null}, src={};
+  if(a0){ if(a0.kind==="funcz") st.p.mode="z"; Object.assign(st.vals,st.p.pv); }
+  else { const mode=o.mode||(o.sim?"model":"y"), f=o.sim&&activeFit(), fm=f&&f.kind!=="composite"&&!f.app&&f.model&&getModel(f.model)?f:null;
+    st.p={mode,src:"",sx:"",sy:"",surf:"formula",pv:{},a:null,b:null,n:null,tu:"deg"}; const L=fcGraphs(mode); st.on=!o.sim&&L.includes(GID())?GID():""; const g=fcOf(st.on||(o.sim?GID():""));
+    if(o.sim&&mode==="z") Object.assign(st.p,{surf:"gauss2d",noise:{kind:"norm",sd:0.1,seed:1+Math.floor(Math.random()*99999)}});
+    else if(o.sim){ Object.assign(st.p,{n:101,noise:{kind:"norm",sd:null,seed:1+Math.floor(Math.random()*99999)}}); setModel(fm?fm.model:"gauss",fm); if(fm){ const r=fm.range; if(r){ st.p.a=+fcNum(Math.min(...r),6); st.p.b=+fcNum(Math.max(...r),6); } const u=colById(fm.onCol), d=u&&finalOf(u); if(d) Object.assign(st.p,{xn:d.xn,xu:d.xu,yu:d.yu}); } }
+    else units(g); }
+  function units(g){ const q=st.p; if(!g) return; Object.assign(q,{xn:g.xn,xu:g.xu,yu:g.yu}); if(q.a==null||q.auto){ q.a=+fcNum(g.a,4); q.b=+fcNum(g.b,4); q.auto=1; } }
+  const range0=m=>m==="polar"?[0,{deg:360,rad:+(2*Math.PI).toPrecision(8),grad:400}[st.p.tu||"deg"]]:m==="xy"?[0,+(2*Math.PI).toPrecision(8)]:m==="z"?[-5,5]:m==="model"&&st.p.set&&((MODELS[st.p.set.model]||{}).sketch||{}).x?MODELS[st.p.set.model].sketch.x.map(v=>+fcNum(v,4)):[0,10];
+  function setRange(){ const q=st.p; if(q.a==null||q.auto){ const g=q.mode==="y"||q.mode==="model"?fcOf(st.on):null; if(g) units(g); else { [q.a,q.b]=range0(q.mode); q.auto=1; } } if(q.mode==="z"&&q.c==null){ q.c=-5; q.d=5; } }
+  // A parameter's first value: what was typed for that name before, the project's constant of that name, the fit's, or a guess from the graph's data.
+  function first(F){ const need=F.params.filter(n=>st.vals[n]==null); if(!need.length) return; const g=st.p.mode==="y"||st.p.mode==="model"?fcOf(st.on):null, m=F.m; let v=null;
+    if(st.p.mode==="model"&&m){ try{ v=g?m.guess(g.d.x,g.d.y):null; }catch(e){} if(!v||!v.every(Number.isFinite)) v=(MODELS[st.p.set.model]||{}).sketch?MODELS[st.p.set.model].sketch.p:F.params.map(()=>1); }
+    else if(st.p.mode==="z"&&m) v={gauss2d:[0,10,0,0,3,2,0],lor2d:[0,10,0,0,3,2,0]}[st.p.surf]||F.params.map(()=>1); else v=g?guessUserParams(F.params,g.d.x,g.d.y):F.params.map(()=>1);
+    F.params.forEach((n,i)=>{ if(st.vals[n]!=null) return; const k=constByName(n); st.vals[n]=k&&Number.isFinite(+k.v)?+k.v:+fcNum(v[i],3)||0; }); }
+  function setModel(id,f){ const m=getModel(id); if(!m) return; st.p.mode="model"; st.p.set=id.startsWith("u:")?{model:id,fn:{name:m.name,expr:(m.def&&m.def.expr)||m.expr}}:{model:id}; st.vals={}; if(f) m.params.forEach((n,i)=>{ st.vals[n]=+fcNum(f.params[i],6); });
+    else if(st.p.auto) st.p.a=null; if(st.p.noise&&!st.p.noise.own) st.p.noise=Object.assign({},st.p.noise,{sd:null}); }
+  setRange(); let R=null, names="";
+  const work=quick=>{ const q=Object.assign({},st.p), F=funcOf(q); if(!F.fail) first(F); q.pv={}; if(!F.fail) F.params.forEach(n=>{ q.pv[n]=st.vals[n]; }); st.p.pv=q.pv;
+    if(fcNoisy(q)&&q.noise.sd==null&&!F.fail&&q.mode!=="z"){ const r0=funcCurve(Object.assign({},q,{noise:null,n:101,at:null})); if(!r0.fail){ const fin=r0.y.filter(Number.isFinite), h=amax(fin)-amin(fin); q.noise=st.p.noise=Object.assign({},q.noise,{sd:+fcNum(h>0?h/50:1,1)}); } }
+    if(quick&&q.mode==="z"){ q.nx=Math.min(61,+q.nx||61); q.ny=Math.min(61,+q.ny||61); } const xc=q.at?colById(q.at):null; R=q.mode==="z"?funcSurf(q):q.at&&!xc?{fail:"That column has gone.",F}:funcCurve(q,xc?(xc.data||[]).filter(v=>v!=null):null); return R; };
+  const num=(id,v,ph,x)=>`<input type="text" id="${id}" inputmode="decimal" autocomplete="off" value="${esc(fcNum(v))}"${ph?` placeholder="${esc(ph)}"`:""}${x||""}>`;
+  const modes=a0?(st.p.mode==="z"?["z"]:["y","model","xy","polar"]):FUNC_MODES.map(m=>m[0]), TIP={y:"y = f(x), typed",model:"One of the built-in models, or a function of yours",xy:"A curve in the plane: a loop, an ellipse, a Lissajous figure",polar:"For a polar graph",z:"A surface, as a matrix drawn in 3D or as a map"};
+  const what=()=>{ const q=st.p, ta=(k,lab,ph,rows)=>`<label for="fc_${k}">${lab}</label><textarea id="fc_${k}" class="code" rows="${rows}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${esc(ph)}">${esc(q[k]||"")}</textarea>`;
+    return q.mode==="model"?`<button type="button" class="mbtn fcm" id="fcModel" aria-haspopup="dialog" aria-expanded="false"></button>`:q.mode==="xy"?ta("sx","x =","a*cos(t)",1)+ta("sy","y =","b*sin(t)",1):q.mode==="z"?`<div class="grid2"><label for="fcSurf">Surface</label><select id="fcSurf">${SURF_KINDS.map(([k,l])=>`<option value="${k}"${k===(q.surf||"formula")?" selected":""}>${esc(l)}</option>`).join("")}</select></div>${(q.surf||"formula")==="formula"?ta("src","z =","A*exp(-(x^2 + y^2)/w^2)",2):""}`:ta("src",q.mode==="polar"?"r =":"y =",q.mode==="polar"?"a*(1 + cos(theta))":"A*exp(-x/tau) + y0",3); };
+  const modelBtn=()=>{ const b=$("#fcModel"), m=b&&fitDescModel(st.p.set), M=m&&(MODELS[st.p.set.model]||getModel(st.p.set.model)); if(b&&m) b.innerHTML=(M?modelSketch(M):"")+`<span class="mb-n">${esc(m.name)}</span>${ICON("chev","sm")}`; };
+  const parHtml=F=>!F||F.fail||!F.params.length?"":`<div class="fcp" role="group" aria-label="Parameters">${F.params.map((n,i)=>{ const v=st.vals[n], m=F.m, lab=m&&m.ph&&m.ph[i]?m.ph[i]:esc(n), mean=m&&m.mean&&m.mean[i]||""; return `<label for="fcP_${i}"${mean?` class="tipd" title="${esc(mean)}"`:""}>${lab}</label><input type="text" id="fcP_${i}" data-fcp="${i}" inputmode="decimal" autocomplete="off" value="${esc(fcNum(v))}"><input type="range" data-fcs="${i}" aria-label="${esc(n)}, by a slider" ${fcSpan(v)}>`; }).join("")}</div>`;
+  const X="X", v=()=>st.p.mode==="xy"?"t":st.p.mode==="polar"?"θ":X;
+  const rngHtml=()=>{ const q=st.p; return `<div class="fcr"><label for="fcA">${v()} from</label>${num("fcA",q.a)}<label for="fcB">to</label>${num("fcB",q.b)}${q.mode==="polar"?`<select id="fcTu" aria-label="The angle's unit">${[["deg","degrees"],["rad","radians"],["grad","gradians"]].map(([k,l])=>`<option value="${k}"${k===(q.tu||"deg")?" selected":""}>${l}</option>`).join("")}</select>`:""}</div>${q.mode==="z"?`<div class="fcr"><label for="fcC">Y from</label>${num("fcC",q.c)}<label for="fcD">to</label>${num("fcD",q.d)}</div>`:""}`; };
+  const xcs=allCols().filter(c=>c.role==="x"&&anyVal(c.data)&&c.ana!==(a0&&a0.id)), nzOf=()=>st.p.noise||{kind:"none"};
+  const ptSum=()=>{ const q=st.p; return q.mode==="z"?`${+q.nx||101} × ${+q.ny||101}`:q.at?"at a column's X":R&&!R.fail?`${R.y.length.toLocaleString("en-US").replace(/,/g," ")}${q.log&&q.mode!=="xy"&&q.mode!=="polar"?", on a log scale":""}`:""; };
+  const nzSum=()=>{ const n=nzOf(); return n.kind==="none"?"none":n.kind==="pois"?"counts":`SD ${fcNum(n.sd,4)}${n.kind==="rel"?" %":""}`; }, nmSum=()=>esc(st.p.name||(R&&R.F&&!R.F.fail?R.F.name.slice(0,30):""));
+  const ptHtml=()=>{ const q=st.p, one=q.mode==="y"||q.mode==="model"; return `<div class="grid2">${q.mode==="z"?`<label for="fcNx">Columns</label>${num("fcNx",q.nx,"101")}<label for="fcNy">Rows</label>${num("fcNy",q.ny,"101")}`:`${one&&xcs.length?`<label for="fcAt">At</label><select id="fcAt"><option value="">Evenly spaced</option>${xcs.map(c=>`<option value="${c.id}"${q.at===c.id?" selected":""}>The X of ${esc(colRef(c)+(c.name?" "+c.name:""))}</option>`).join("")}</select>`:""}<label for="fcN" class="tipd" title="Empty: as many as it needs, so that the line between two points is within a thousandth of the curve's height">Points</label>${num("fcN",q.n,"as many as it needs")}`}</div>${one?`<label class="chk"><input type="checkbox" id="fcLog"${q.log?" checked":""}> Evenly on a log scale</label>`:""}`; };
+  const nzHtml=()=>{ const n=nzOf(); return `<div class="grid2"><label for="fcNk">Noise</label><select id="fcNk">${FUNC_NOISE.map(([k,l])=>`<option value="${k}"${k===n.kind?" selected":""}>${l}</option>`).join("")}</select><label for="fcSd">${n.kind==="rel"?"SD, % of the value":"SD"}</label>${num("fcSd",n.sd)}<label for="fcSeed" class="tipd" title="The same seed gives the same noise again">Seed</label><span class="anarows">${num("fcSeed",n.seed==null?1:n.seed)}<button type="button" class="btn sm" id="fcNew">New</button></span></div>`; };
+  const nmHtml=()=>{ const q=st.p, z=q.mode==="z", t=(id,k,l,ph)=>`<label for="${id}">${l}</label><input type="text" id="${id}" data-fct="${k}" value="${esc(q[k]||"")}"${ph?` placeholder="${esc(ph)}"`:""}>`; return `<div class="grid2">${t("fcNm","name",z?"Name of Z":"Name","the formula")}${t("fcXn","xn","Name of X","x")}${t("fcXu","xu","Unit of X")}${z?t("fcYn","yn","Name of Y","y"):""}${t("fcYu","yu","Unit of Y")}${z?t("fcZu","zu","Unit of Z"):""}</div>`; };
+  const onHtml=()=>{ if(a0) return ""; if(st.p.mode==="z") return `<div class="frow"><label for="fcAs">Draw it as</label><select id="fcAs"><option value="3d">A 3D surface</option><option value="image"${st.as==="image"?" selected":""}>A map</option></select></div>`; const L=fcGraphs(st.p.mode); return `<div class="frow"><label for="fcOn">On</label><select id="fcOn"><option value="">A new graph</option>${L.map(id=>`<option value="${id}"${id===st.on?" selected":""}>${esc(graphTitle(id))}</option>`).join("")}</select></div>`; };
+  const left=()=>`${modes.length>1?`<div class="seg" role="radiogroup" aria-label="What kind of curve">${FUNC_MODES.filter(m=>modes.includes(m[0])).map(([k,l])=>`<button type="button" role="radio" data-fcm="${k}" aria-checked="${k===st.p.mode}" title="${TIP[k]}">${l}</button>`).join("")}</div>`:""}<div class="fcw-f">${what()}</div><p class="lab" id="fcMsg" role="status"></p><div id="fcPar"></div>${rngHtml()}<div class="folds">${pfold("fc-pts","Points",ptSum,ptHtml())}${st.p.mode==="xy"?"":pfold("fc-nz","Noise",nzSum,nzHtml(),{open:!!o.sim})}${pfold("fc-nm","Names and units",nmSum,nmHtml())}</div>${onHtml()}`;
+  const sh=$("#formModal .sheet"); sh.classList.remove("small"); sh.classList.add("fcsh");
+  const pr=formDlg({title:a0?`${a0.name}: formula`:o.sim?"Simulate data":"Formula curve",html:`<div class="fcv"><div class="fcv-l"></div><div class="fcv-r" id="fcPv" role="img" aria-label="The graph as it will be"></div></div>`,ok:a0?"OK":"Plot",valid:()=>!!(R&&!R.fail)});
+  const box=$("#formBody .fcv"), Lb=box.querySelector(".fcv-l"), pv=$("#fcPv"), again=()=>{ const m=$("#formModal"); if(m.oninput) m.oninput(); }; let raf=0;
+  const draw=()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ if(!document.contains(pv)) return; const W=Math.max(260,pv.clientWidth), H=Math.max(200,pv.clientHeight); if(R&&R.fail&&!R.empty&&pv.firstChild) return; pv.innerHTML=fcPreview(st,R,W,H); }); };   // a formula half typed leaves the last picture
+  const say=()=>{ const m=$("#fcMsg"); if(!m) return; const f=R&&R.fail; m.classList.toggle("badt",!!f&&!R.empty); m.hidden=st.p.mode==="model"&&!f; m.textContent=f?(R.empty?st.p.mode==="model"?"":"Every name but the variable is a parameter.":R.fail):""; };
+  // What was typed is worked out at once; the parameters' rows are written again only when their names have changed.
+  const upd=()=>{ work(true); const F=R&&(R.F||(R.params?R:null)), key=F&&!F.fail?st.p.mode+"|"+F.params.join():names; if(key!==names){ names=key; $("#fcPar").innerHTML=F&&!F.fail?parHtml(F):""; Lb.querySelectorAll('input[type="range"]').forEach(paintRange); } say(); foldSums(Lb); draw(); again(); };
+  const all=()=>{ closeFontPicker(); work(true); Lb.innerHTML=left(); names=""; modelBtn(); wireF(); upd(); };
+  function wireF(){ Lb.querySelectorAll("textarea.code").forEach(t=>fxsAttach(t,{on:()=>!!t.value.trim(),items:()=>{ const vs=st.p.mode==="xy"?["t"]:st.p.mode==="polar"?["theta"]:st.p.mode==="z"?["x","y"]:["x"], F=funcOf(st.p), ps=F.fail?[]:F.params; return vs.map(n=>({kind:"var",name:n,ins:n,desc:"the variable"})).concat(ps.map(n=>({kind:"var",name:n,ins:n,desc:"a parameter"})),fxsBase()); }})); }
+  Lb.addEventListener("input",e=>{ const t=e.target, q=st.p, id=t.id, n=()=>fcRd(t.value); if(t.dataset.fcp!=null){ const F=funcOf(q); st.vals[F.params[+t.dataset.fcp]]=n(); const s=Lb.querySelector(`[data-fcs="${t.dataset.fcp}"]`), k=n(); if(s&&k!=null){ const [lo,hi]=fcSpanOf(k); s.min=lo; s.max=hi; s.step=(hi-lo)/200; s.value=k; paintRange(s); } }
+    else if(t.dataset.fcs!=null){ const F=funcOf(q), i=+t.dataset.fcs, w=(+t.max-+t.min)/200, k=+(Math.round(+t.value/w)*w).toPrecision(4); st.vals[F.params[i]]=k; $("#fcP_"+i).value=fcNum(k,4); }
+    else if(id.startsWith("fc_")){ q[id.slice(3)]=t.value; } else if(id==="fcA"||id==="fcB"||id==="fcC"||id==="fcD"){ q[{fcA:"a",fcB:"b",fcC:"c",fcD:"d"}[id]]=n(); delete q.auto; } else if(id==="fcN") q.n=n(); else if(id==="fcNx") q.nx=n(); else if(id==="fcNy") q.ny=n();
+    else if(id==="fcSd") q.noise=Object.assign({},nzOf(),{sd:n(),own:1}); else if(id==="fcSeed") q.noise=Object.assign({},nzOf(),{seed:n()==null?1:n()}); else if(t.dataset.fct) q[t.dataset.fct]=t.value.trim(); else return; upd(); });
+  Lb.addEventListener("change",e=>{ const t=e.target, q=st.p, id=t.id; if(id==="fcLog") q.log=t.checked; else if(id==="fcAt"){ q.at=t.value||null; } else if(id==="fcNk"){ q.noise=Object.assign({},nzOf(),{kind:t.value}); if(t.value==="rel"&&!(q.noise.sd>0&&q.noise.sd<=100)) q.noise.sd=2; } else if(id==="fcSurf"){ q.surf=t.value; st.vals={}; all(); return; } else if(id==="fcTu"){ q.tu=t.value; if(q.auto||q.a===0&&Object.values(FUNC_TURN).some(w=>Math.abs(w-q.b)<1e-6)){ [q.a,q.b]=range0("polar"); q.auto=1; } all(); return; } else if(id==="fcAs") st.as=t.value; else if(id==="fcOn"){ st.on=t.value; if(st.p.auto){ st.p.a=null; } units(fcOf(st.on)); setRange(); all(); $("#fcOn").focus(); return; } else return; upd(); });
+  Lb.addEventListener("keydown",e=>{ const t=e.target; if(t.dataset.fcp==null||t.type==="range"||(e.key!=="ArrowUp"&&e.key!=="ArrowDown")) return; const k=fcRd(t.value); if(k==null) return; e.preventDefault(); const u=(k?Math.pow(10,Math.floor(Math.log10(Math.abs(k))-1)):0.1)*(e.shiftKey?10:1); t.value=fcNum(k+(e.key==="ArrowUp"?u:-u),8); t.dispatchEvent(new Event("input",{bubbles:true})); });
+  Lb.addEventListener("click",e=>{ const m=e.target.closest("[data-fcm]"); if(m){ if(m.dataset.fcm===st.p.mode) return; src[st.p.mode]={p:st.p,vals:st.vals}; const k=m.dataset.fcm, old=src[k], q=st.p; if(old){ st.p=Object.assign(old.p,{name:q.name}); st.vals=old.vals; } else { st.vals={}; st.p=Object.assign({},q,{mode:k,src:"",pv:{},a:null,b:null,at:null,n:q.n&&fcNoisy(q)?q.n:null}); if(k!=="y"&&k!=="model") Object.assign(st.p,{xn:"",xu:"",yu:""}); if(k==="model") setModel(st.p.set?st.p.set.model:"gauss"); }
+      if(!fcGraphs(k).includes(st.on)||k==="xy"&&!old) st.on=""; if(!st.on&&fcGraphs(k).includes(GID())&&!o.sim&&(k==="y"||k==="model"||k==="polar")) st.on=GID(); setRange(); all(); const f=Lb.querySelector("textarea.code,#fcModel,#fcSurf"); if(f) f.focus(); return; }
+    const b=e.target.closest("#fcModel"); if(b){ openModelPicker(b,(st.p.set||{}).model,id=>{ setModel(id); setRange(); all(); $("#fcModel").focus(); },{pickOnly:true}); return; }
+    if(e.target.closest("#fcNew")){ st.p.noise=Object.assign({},nzOf(),{seed:1+Math.floor(Math.random()*99999)}); $("#fcSeed").value=st.p.noise.seed; upd(); } });
+  all(); const ro=window.ResizeObserver?new ResizeObserver(draw):null; if(ro) ro.observe(pv); setTimeout(()=>{ const f=Lb.querySelector("textarea.code,#fcModel"); if(f) f.focus(); },0);
+  let yes; try{ yes=await pr; } finally{ sh.classList.remove("fcsh"); sh.classList.add("small"); cancelAnimationFrame(raf); if(ro) ro.disconnect(); closeFontPicker(); }
+  if(!yes||!P()) return; const z=st.p.mode==="z", kp={mode:st.p.mode,pv:st.p.pv}, q=st.p, take=ks=>ks.forEach(k=>{ if(q[k]!=null&&q[k]!=="") kp[k]=q[k]; });
+  take(z?["surf","a","b","c","d","nx","ny","xn","xu","yn","yu","zu","name"]:["a","b","n","log","at","xn","xu","yu","name"]); if(z){ if((q.surf||"formula")==="formula") kp.src=q.src; } else if(q.mode==="model") kp.set=q.set; else if(q.mode==="xy") take(["sx","sy"]); else { kp.src=q.src; if(q.mode==="polar") kp.tu=q.tu||"deg"; } if(fcNoisy(q)) kp.noise={kind:q.noise.kind,sd:q.noise.sd,seed:q.noise.seed==null?1:q.noise.seed};
+  const F=funcOf(kp), kind=z?"funcz":"func", said=F.fail?"a formula":F.text.slice(0,80);
+  if(a0){ anaMakeTyped(kind,kp,{id:a0.id,undo:`the formula of ${a0.name}`,log:`changed ${a0.name} to ${said}`}); toast(`${a0.name} changed.`,{action:"Undo",run:undo}); return; }
+  const was=P().activeY; let nm=""; await undoGroup(fcNoisy(kp)?"simulated data":z?"a formula's surface":"a formula's curve",()=>{ const id=anaMakeTyped(kind,kp,{log:`${fcNoisy(kp)?"simulated data from":"drew"} ${said}`}), a=anaOf(id); if(!a) return; nm=a.name; if(a.res&&a.res.err) return;
+    if(z){ const ms=anaMatSheet(a); if(ms) plotMatrix(ms.id,st.as); return; }
+    const y=P().cols.find(c=>c.ana===id&&c.ak==="y"); if(!y) return; const on=st.on&&graphOf(st.on)?st.on:null; plotCols([y.id],Object.assign({noUndo:true,quiet:true,series:{[y.id]:fcStyle(kp)}},on?{into:on}:kp.mode==="polar"?{layout:"polar",plot:{polUnit:kp.tu}}:{})); if(on&&was&&was!==y.id) pickCol(was); });
+  const a1=anaList(P()).find(x=>x.name===nm); if(a1&&a1.res&&a1.res.err) toast(`${nm} could not be worked out: ${a1.res.err}.`,{action:"Change settings…",run:()=>funcDlg({id:a1.id})}); else if(nm&&!z) toast(`${nm} is on ${st.on&&graphOf(st.on)?graphTitle(st.on):graphName(GID())}.`,{action:"Undo",run:undo}); }
+// A slider's reach about a value: from 0 to twice it, or 1 either side of 0.
+const fcSpanOf=v=>!v?[-1,1]:v>0?[0,2*v]:[2*v,0], fcSpan=v=>{ const [a,b]=fcSpanOf(+v||0); return `min="${a}" max="${b}" step="${(b-a)/200}" value="${+v||0}"`; };
+async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kind]||{}, p=P(); if(!K||!p||S.readOnly) return; if(F.dlg) return F.dlg(o); if(S.ws&&S.ws.edit) wsCommit(0,0,true);
   const a0=o.id?anaOf(o.id):null, sid=a0?sheetOf(colById(a0.in.cols[0])||{})||curSheet():anaOfSheet(curSheet())&&!K.resIn?SHEET0.id:curSheet();
   S.anaP0=a0?a0.p||{}:o.p||{};   // what its form opens with (ijKeepSub)
   S.anaEdit=a0?a0.id:null;   // a Process analysis is never offered a matrix made from its own (matFromAna)
@@ -36348,6 +36516,7 @@ function ijKeepSub(o,pts,p0){ p0=p0||S.anaP0; if(o.region==="poly"&&pts.br&&pts.
 const ijMacroShort=m=>m.length>200?m.slice(0,150).replace(/,[^,]*$/,"")+", …":m;
 // The dialog's start: the matrix in front, and its window's selection as a rectangle when it is more than one cell.
 // The ROI Manager's Results: its settings (the matrix measured, single precision); its selections are the book's, from Measure.
+ANA_FORMS.func={dlg:o=>funcDlg(o),inp(kp,inp){ if(kp.at) inp.cols=[kp.at]; }}; ANA_FORMS.funcz={dlg:o=>funcDlg(o)};
 ANA_FORMS.ijrois={noGroup:true,
   html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), n=Array.isArray(p.rois)?p.rois.length:0;
     return `<div class="grid2"><label for="aRm">Matrix</label><select id="aRm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
@@ -40348,7 +40517,7 @@ function openModelPicker(btn,cur,pick,opt){
     return cs.map(c=>`<div class="fp-g">${esc(c?`${t}: ${c}`:t)}</div>`+list.filter(([fn])=>String(fn.cat||"").trim()===c).map(([fn,m])=>row("u:"+fn.id,m)).join("")).join(""); };
   if(mine.length) h+=byCat(mine,"Your functions"); if(ff) h+=(mine.length?"":`<div class="fp-g">Your functions</div>`)+row(ff.id,ff.m,"from the fit");
   if(fl.length) h+=byCat(fl,"From this browser's library");
-  h+=`<p class="mp-none" hidden>No model matches. Write your own with New function.</p></div><div class="fp-f"><button type="button" class="btn sm" data-mnew>${ICON("plus","sm")}New function…</button>${ufs.length||lib.length?`<button type="button" class="btn sm ghost" data-morg>Your functions…</button>`:""}<span class="lab">${Object.values(MODELS).filter(m=>!m.hide).length} models</span></div>`;
+  h+=`<p class="mp-none" hidden>No model matches. Write your own with New function.</p></div><div class="fp-f"${opt.pickOnly?" hidden":""}><button type="button" class="btn sm" data-mnew>${ICON("plus","sm")}New function…</button>${ufs.length||lib.length?`<button type="button" class="btn sm ghost" data-morg>Your functions…</button>`:""}<span class="lab">${Object.values(MODELS).filter(m=>!m.hide).length} models</span></div>`;
   const el=document.createElement("div"); el.className="fpick mpick"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Models"); el.innerHTML=h;
   document.body.appendChild(el); placePop(el,btn); btn.setAttribute("aria-expanded","true");
   const q=el.querySelector('input[type="search"]'), list=el.querySelector(".mp-l"), none=el.querySelector(".mp-none");
@@ -43045,7 +43214,7 @@ function valSum(a){ const n=(a||[]).length, f=new Float64Array(n); for(let i=0;i
 function loopRole(base,first,used){ const t=lpKey(base).split(" "), w=[["background",/^(bg|bkg|bckg|background|untergrund|hintergrund|blank)$/],["dark",/^(dark|dunkel|dc)$/],["reference",/^(ref|reference|referenz)$/]].find(q=>t.some(x=>q[1].test(x))); let n=first?"signal":w?w[0]:"other"; if(used.has(n)){ let i=2; while(used.has(`${n} ${i}`)) i++; n=`${n} ${i}`; } used.add(n); return n; }
 function loopOf(gid){
   const p=P(), g=graphOf(gid), lost=[]; if(!p||!g) return {fail:"there is no graph"}; if(g.fig) return {fail:"a figure of several graphs: use one of them"}; const pl=g.plot||{}; if(pl.mat) return {fail:"a scan's graph: a loop reads files of columns"};
-  const cs=graphCols(gid).filter(c=>!(pl.hidden||[]).includes(c.id)); if(!cs.length) return {fail:"it draws no curve"}; if(cs.length>50) return {fail:"it draws more than fifty curves"};
+  const isF=c=>!!c.ana&&(anaOf(c.ana)||{}).kind==="func", cs0=graphCols(gid).filter(c=>!(pl.hidden||[]).includes(c.id)), cs=cs0.filter(c=>!isF(c)); cs0.filter(isF).forEach(c=>lost.push(`the formula's curve ${specName(c)}`)); if(!cs.length) return {fail:cs0.length?"it draws formulas alone: a loop reads files":"it draws no curve"}; if(cs.length>50) return {fail:"it draws more than fifty curves"};
   try{
     const nodes=new Map(), files=new Map(), used=new Set(), say=s=>{ if(!lost.includes(s)) lost.push(s); };
     const fileOf=c=>{ if(!c.fid||!c.file) throw `${specName(c)} was typed or pasted, not read from a file`; let f=files.get(c.fid); if(!f){ const all=allCols().filter(q=>q.fid===c.fid&&!q.src), rd=(all.find(q=>q.rd)||{}).rd||null; files.set(c.fid,f={fid:c.fid,name:c.file,as:loopRole(lpBase(c.file),!files.size,used),cols:all,rd,meta:(c.meta||{}),dec:c.mdec}); } return f; };
@@ -43946,6 +44115,7 @@ function analyzeMenu(){
       {label:"Fit all columns…", run:openBatchDialog, enabled:edit&&!!f&&two, title:!two?"Two columns are needed":f?"The active column's fit is the template":"Fit the active column first: its fit is the template"},
       {label:"Fit to worksheet", run:()=>fitToSheet(), enabled:edit&&!!f, title:f?"The fitted values and the residuals as columns beside the column fitted":"Fit the active column first"},
       {label:"Integrate fit…", run:()=>fitIntegralDlg(), enabled:edit&&!!f, title:f?"The area under the fitted curve over a range, with its error from the parameters":"Fit the active column first"},
+      {label:"Simulate data…", run:()=>funcDlg({sim:true}), enabled:edit, title:"A model at parameters you type, with noise from a seed: data whose answer is known, to try a fit on"},
       "-",
       {label:"New function…", run:()=>{ S.fitMode="curve"; showTab("fit"); editUserFn(null); }, enabled:edit},
       {label:"Function library…", title:"Every function of yours, by category: rename, file, edit, delete, or copy between the project and this browser", run:()=>openFnOrganizer(), enabled:!!p},
@@ -45922,6 +46092,8 @@ const CMDK_SAY={
   "Plot setup":["recently used","error bars","plot setup","bubble chart","colour mapped","labels from a column","insert chart","customize plot"],
   "Graph contents":["layer contents","what this graph plots","add a curve","add data to graph","change plotted columns","legend entries"],
   "New plot":["new graph","blank graph"],
+  "Formula curve":["function plot","2d function plot","plot a function","plot a formula","new function graph","y = f(x)","theory curve","theoretical curve","equation plot","draw a formula","overlay a model"],
+  "Simulate data":["simulate curve","simulated data","synthetic data","made up data","fake data","test data","data with noise","monte carlo"],
   "Line":["line plot","line graph","xy plot"],
   "Symbols":["scatter","scatter plot","points","xy scatter"],
   "Columns":["bar chart","column chart","bar graph","stacked column","stacked bar","bar"],
@@ -46142,6 +46314,8 @@ const CMDK_AS=(()=>{ const A=(k,p,o)=>()=>anaDlg(k,Object.assign({p},o)), T=(op,
   "Hierarchical clustering":[L("Heat map",["cluster heat map","clustergram","heat map with dendrogram"],A("hclust",{heat:true},{all:true}))],
   "Q–Q plot":[L("Normal",["normal probability plot","probability plot","p p plot"],A("qq",{dist:"normal"})),L("Weibull",["weibull probability plot","weibull plot"],A("qq",{dist:"weibull"}))],
   "Control chart":[L("X̄ and R",["x bar r chart","xbar r"],A("ctrl",{chart:"xbar-r"})),L("X̄ and S",["x bar s chart","xbar s"],A("ctrl",{chart:"xbar-s"})),L("Individuals and moving range",["individuals chart","i mr chart","moving range chart"],A("ctrl",{chart:"imr"}))],
+  "Formula curve":[["xy","x, y of t",["2d parametric function plot","parametric function plot","parametric plot","parametric curve","lissajous","spiral"]],["polar","r of θ",["polar function plot","cardioid"]],["z","z of x, y",["3d function plot","function surface","plot z of x and y","surface from a formula"]],["model","Model",["draw a model","plot a fit function"]]].map(([k,on,n])=>L(on,n,()=>funcDlg({mode:k}))),
+  "Simulate data":[L("a surface",["simulate surface"],()=>funcDlg({mode:"z",sim:true}))],
   "Surface fit":[L("Plane",["fit a plane","plane fit"],A("surf",{model:"poly1"})),L("Gaussian surface",["two dimensional gaussian fit","gauss2d","fit a gaussian surface"],A("surf",{model:"gauss2d"}))],
   "Implicit fit":[L("Circle",["fit a circle","circle fit"],A("impl",{model:"circle"})),L("Ellipse",["fit an ellipse","ellipse fit"],A("impl",{model:"ellipse"}))],
   "From XYZ points":[L("Thin-plate spline",["xyz gridding","gridding","thin plate spline"],A("grid",{method:"tps"}))],
@@ -47155,6 +47329,15 @@ ${DL([["A Y column","As it is: a column, with its processing."],["Other data","P
 <h2 id="close">Closing a graph</h2>
 <p>The × on a graph's tab (or <em>Close this graph</em> in its ⋯ menu) closes it: it leaves the desk but stays in the project with its columns, format and labels, for everyone who opens the project. ${MP("Window › Graphs")} lists every graph, the closed ones marked, and open one again; so does its box in the History. The message has <em>Undo</em>. Deleting a graph is in its ⋯ menu.</p>
 <p>The tools that work on the graph (${MP("Analyze › Find peaks…")}, the Fit window, ${MP("Analyze › Integrate…")}) open it when it is closed, and when the active column is on no graph they plot it.</p>`},
+{id:"fcurve", g:"Graph", t:"Formula curves and made-up data", kw:"formula curve function plot graph of a function y = f(x) theory over data model overlay parameters slider parametric x(t) y(t) ellipse lissajous spiral cardioid r(theta) surface z = f(x, y) 3d function simulate simulation synthetic made-up fake test data noise poisson normal seed random known answer",
+lead:"Draw a formula as a curve: the law you expect over what you measured, a loop in t, a cardioid, a surface. Or make data from a model with noise, to see what a fit makes of them.",
+body:`<h2 id="curve">A curve from a formula</h2>
+<p>${MP("Plot › Formula curve…")}. Type the formula; each name in it other than the variable is a parameter with a field and a slider. On a graph with data they start from the data (<code>A</code> from its height, <code>tau</code> from its range), and a name you gave one of the project's constants starts at its value. The graph beside shows the curve as you type and turn. ${K("↑")} and ${K("↓")} in a field change its second figure.</p>
+${DL([["y of x","<code>A*exp(-x/tau) + y0</code>. Name a value on a line above and use it below: <code>u = (x - xc)/w</code>."],["Model","One of the built-in fit models, or a function of yours, at parameters you choose."],["x, y of t","A curve in the plane: <code>x = a*cos(t)</code>, <code>y = b*sin(t)</code> is an ellipse. Its points stay in the order of t."],["r of θ","For a polar graph. In the formula the angle is in radians, <code>1 + cos(theta)</code>; the range is in the unit the graph is numbered in."],["z of x, y","A surface: a matrix with these values, drawn in 3D or as a map."]])}
+<p>The curve takes as many points as it needs for the line between two of them to be within a thousandth of its height; <em>Points</em> sets a number, a log spacing, or the X of a column. Where the formula has no number (a pole, the root of a negative) the curve has a gap.</p>
+<p>It is a curve like any other: styled, read, exported, fitted, subtracted from a column. Over measured data it does not change the Y title, and the measured column stays the one you work on. To change it, right-click it and choose <em>Formula…</em>. Its numbers are on a sheet of its own.</p>
+<h2 id="sim">Made-up data</h2>
+<p>${MP("Analyze › Fit tools › Simulate data…")} opens the same dialog on a model (the one on screen, with its fitted values) with noise: normal with one SD, normal with an SD in percent of each value, or counts drawn by Poisson's law. The same seed gives the same noise again. The values without noise are on the sheet beside them. Fit what comes out and compare with what you put in: that shows how well such data can tell.</p>`},
 {id:"graphs", g:"Graph", t:"Several graphs", kw:"graphs windows several many multiple each spectrum own graph tile grid link zoom compare sample series panel figure new duplicate rename delete combine merge drag drop hold together one graph overlay add",
  lead:"A project can have as many graphs as it needs, each in its own window: one per sample, or a few columns together. The graph you click is the one you work on; the others wait beside it.",
  body:`<h2>Making graphs</h2>
@@ -49095,10 +49278,7 @@ const fitKeyOf=f=>`${f.at||0}|${f.model||f.kind||""}|${(f.params||[]).join(",")}
    the peak with the baseline under it, as the graph draws it. */
 function fitCurve(f,part,pk,base){ const key=`${fitKeyOf(f)}|${part}|${pk||""}|${base?1:0}`, h=FITSER.get(key); if(h) return h;
   const fn=fitFn(f,part,pk,base), r=f.range; if(!fn||!r||!(Math.abs(r[1]-r[0])>0)) return null; const a=Math.min(r[0],r[1]), b=Math.max(r[0],r[1]), lg=!!(f.app&&f.app.x)&&a>0;
-  const at=(k,n)=>k===0?a:k===n?b:lg?Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*k/n):a+(b-a)*k/n;
-  let n=1000, x=null, y=null; for(;;){ x=new Array(n+1); y=new Array(n+1); let lo=Infinity, hi=-Infinity; for(let k=0;k<=n;k++){ x[k]=at(k,n); const v=fn(x[k]); y[k]=v; if(Number.isFinite(v)){ if(v<lo) lo=v; if(v>hi) hi=v; } }
-    if(n>=16000||!(hi>lo)) break; let bad=false; for(let k=0;k<n&&!bad;k++){ const v=fn(at(2*k+1,2*n)); if(Number.isFinite(v)&&Math.abs(v-(y[k]+y[k+1])/2)>1e-3*(hi-lo)) bad=true; } if(!bad) break; n*=2; }
-  const X=[], Y=[]; x.forEach((v,k)=>{ if(Number.isFinite(y[k])){ X.push(v); Y.push(y[k]); } }); const out={x:X,y:Y,fn}; if(FITSER.size>200) FITSER.clear(); FITSER.set(key,out); return out; }
+  const {x,y}=curveSample(fn,a,b,{log:lg}), X=[], Y=[]; x.forEach((v,k)=>{ if(Number.isFinite(y[k])){ X.push(v); Y.push(y[k]); } }); const out={x:X,y:Y,fn}; if(FITSER.size>200) FITSER.clear(); FITSER.set(key,out); return out; }
 // The formula of a fit's part, in the data's terms.
 function fitFn(f,part,pk,base){ const FM=fitModel(f); if(!FM) return null; const p=f.params; if(part==="fit") return x=>FM.f(x,p); if(!FM.composite) return null; const m=FM.model;
   if(part==="base") return x=>m.baseF(x,p); const k=(f.spec.peaks||[]).findIndex((q,i)=>pkKey(q,i)===pk); if(k<0) return null; const g=m.peakF(k); return base?x=>g(x,p)+m.baseF(x,p):x=>g(x,p); }
@@ -51780,6 +51960,7 @@ function plotMenu(){
   return [{label:"Plot setup…", run:()=>openPlotDlg(wsSelColIds()), enabled:!!p&&!S.readOnly, title:"Choose the kind of plot, what each column is and the curves on the graph, drawn as it will be"},
     {label:"New plot…", run:()=>openPlotDlg(null,{fresh:true}), enabled:!!p&&!S.readOnly, title:"Plot setup with nothing in it: tick the columns for a new graph, whatever is selected"},
     {label:"Graph contents…", run:()=>plotsOf(), enabled:edit&&g&&!isFigId(GID()), title:"Its curves: tick columns to add them, take them off, order them, and what each draws; or the same on a new graph"},
+    {label:"Formula curve…", run:()=>funcDlg(), enabled:edit, title:"y = f(x), x and y of t, r of θ or z of x and y, typed with its parameters: theory over the data, or a graph of its own"},
     "-",
     {label:"Plot selected", title:"The columns selected in the worksheet, as a new graph", sub:()=>plotItems(wsSelColIds()), enabled:!!p&&!S.readOnly},
     {label:"New graph", sub:()=>newGraphItems(), enabled:edit},
