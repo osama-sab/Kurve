@@ -272,9 +272,9 @@ const ACTIONS = [
     return menuWalk('.menubar .mb[data-menu="data"], .menubar .mb[data-menu="analyze"]'); }],
   // COVERAGE_SPEC's first and second priority: a formula as a curve, made-up data, rows as curves, an enclosed area, a number format, a table and
   // a picture on the graph, each opened by its name; its lists, ticks, tiles and fields changed at random, then run or left.
-  [4, "a new command", async () => { const name = pick(["From a formula", "Made-up data", "Rows as curves", "Enclosed area", "Number format", "Table on the graph", "Interpolate", "Random numbers",
-      "Split into sheets", "Clear sheet", "Copy columns to", "Sort columns", "Reduce columns", "Statistics on rows", "Tests on rows", "2D distribution", "Kaplan", "Weibull analysis", "Export settings"]); await key("Control+k"); await pause(200, 350); if (!(await page.isVisible("#cmdkModal"))) return "no search"; await type(name); await pause(250, 400); await key("Enter"); await pause(400, 800);
-    if (!(await page.isVisible("#formOk"))) { await key("Escape"); return name + ": no dialog"; }
+  [4, "a new command", async () => { const name = pick(["Formula curve", "Made-up data", "Rows as curves", "Enclosed area", "Number format", "Table on the graph", "Interpolate", "Random numbers",
+      "Split into sheets", "Clear sheet", "Copy columns to", "Sort columns", "Reduce columns", "Statistics on rows", "Tests on rows", "2D distribution", "Kaplan", "Weibull analysis", "Export settings"]); if ((await vis(".menu")).length) await key("Escape", 2); await key("Control+k"); await pause(200, 350); if (!(await page.isVisible("#cmdkModal"))) return "no search: " + await ev(() => `${MODALS.map(m => m.id)} ${menuOpen ? "menu" : ""} ${document.activeElement && (document.activeElement.id || document.activeElement.className)} ${document.hidden}`); await type(name); await pause(250, 400); await key("Enter"); await pause(400, 800);
+    if (!(await page.isVisible("#formOk"))) { const s = await ev(() => document.querySelector("#sbMsg").innerText || document.querySelector("#toastMsg").innerText); await key("Escape"); return name + ": no dialog, " + s; }
     for (let i = Math.round(between(1, 6)); i > 0; i--) { const k = R(), b = k < .5 ? await vis("#formBody button:not(:disabled), #formBody [role=radio], #formBody summary, #formBody input[type=checkbox]") : []; if (b.length) { await clickAt(...mid(pick(b).b)); await pause(80, 250); if ((await vis(".menu")).length) await pickFromMenu(); continue; }
       if (k < .7) { await ev(k => { const s = [...document.querySelectorAll("#formBody select")].filter(x => x.offsetParent && !x.disabled); if (s.length) { const q = s[Math.floor(k * s.length)]; q.selectedIndex = Math.floor((k * 97) % 1 * q.options.length); q.dispatchEvent(new Event("change", { bubbles: true })); } }, R()); continue; }
       const fs = await vis("#formBody input[type=text], #formBody textarea"); if (fs.length) { const f = pick(fs); await clickAt(f.b.x + 8, f.b.y + Math.min(12, f.b.height / 2)); await key("Control+a"); await type(pick(["sin(x)", "a*exp(-x/t) + c", "x^2", "3", "0", "-1", "1e9", "1000", "", "A3:C9", junk().slice(0, 12)])); } }
@@ -309,6 +309,8 @@ while (Date.now() - t0 < MIN * 60000) {
   let x = R() * total, q = ACTIONS[0]; for (const c of ACTIONS) { x -= c[0]; if (x <= 0) { q = c; break; } }
   n++; if (await modalOpen().catch(() => false)) await act("a dialog", dialog); else await act(q[1], q[2]);
   await pause();
+  // What is shut must not count as open: the keys of the whole page (Ctrl+K, Ctrl+Z, F1) wait while a dialog or a menu is.
+  { const w = await ev(() => { const m = MODALS.find(x => x.hidden), q = menuOpen && !document.contains(menuOpen.el); return m ? "a dialog that is shut counts as open: " + m.id : q ? "a menu that is gone counts as open" : ""; }).catch(() => ""); if (w) issue("state", w); }
   if (Date.now() - last > 30000) { last = Date.now(); await sample(); }
   if (!(await ev(() => typeof S !== "undefined" && !!S.proj).catch(() => false))) { issue("state", "no project on the desk"); await page.waitForTimeout(2000); }
 }

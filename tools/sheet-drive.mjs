@@ -512,7 +512,7 @@ if (want("3.5")) {
   await page(async p => {
     await p.evaluate(SET35); await p.waitForTimeout(300); const I = await ids(p);
     let r = await p.evaluate(() => dataMenu().find(i => i.label === "Reshape").sub().map(i => i.label));
-    check("Data › Reshape lists the ten kinds", JSON.stringify(r) === JSON.stringify(["Stack columns…", "Unstack…", "Split by groups…", "Pivot table…", "Reduce rows…", "Remove duplicates…", "Sorted copy…", "Transpose…", "Join sheets…", "Append sheets…"]), JSON.stringify(r));
+    check("Data › Reshape lists the eleven kinds", JSON.stringify(r) === JSON.stringify(["Stack columns…", "Unstack…", "Split by groups…", "Pivot table…", "Reduce rows…", "Reduce columns…", "Remove duplicates…", "Sorted copy…", "Transpose…", "Join sheets…", "Append sheets…"]), JSON.stringify(r));
     // Stack: A stacked with X kept beside.
     await open(p, "stack"); await tickOnly(p, ["X", "A"]); await p.click("#aSk_" + I.X); await p.click("#formOk"); await p.waitForTimeout(400);
     r = await result(p);
