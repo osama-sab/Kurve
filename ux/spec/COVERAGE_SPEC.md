@@ -20,23 +20,24 @@ How each missing command should behave was read from its public documentation an
 
 ## 2. Where it stands, counted <a id="2-count"></a>
 
-**245 commands: 149 in Kurve as they are, 28 another way, 68 missing.** Of the 68, 36 are proposed to be built (§5) and 32 are left (§7).
+**245 commands: 161 in Kurve as they are, 28 another way, 56 missing.** Of the 56, 24 are still to be built (§5) and 32 are left (§7). When it was
+first counted, the same morning, it was 149, 28 and 68: the first priority brought twelve.
 
 | Screenshot | Commands | ✓ | ≈ | — | Of the missing, built / left |
 |---|---|---|---|---|---|
 | Statistics | 54 | 43 | 4 | 7 | 6 / 1 |
-| Analysis: Mathematics, Data Manipulation, Fitting, Signal Processing | 51 | 38 | 3 | 10 | 7 / 3 |
+| Analysis: Mathematics, Data Manipulation, Fitting, Signal Processing | 51 | 42 | 3 | 6 | 3 / 3 |
 | Worksheet | 24 | 9 | 8 | 7 | 5 / 2 |
-| A column's right-click menu | 24 | 16 | 4 | 4 | 4 / 0 |
-| Plot gallery | 47 | 25 | 5 | 17 | 8 / 9 |
-| Tools | 26 | 6 | 2 | 18 | 3 / 15 |
-| Tool strip | 19 | 12 | 2 | 5 | 3 / 2 |
-| **All** | **245** | **149** | **28** | **68** | **36 / 32** |
+| A column's right-click menu | 24 | 17 | 4 | 3 | 3 / 0 |
+| Plot gallery | 47 | 28 | 5 | 14 | 5 / 9 |
+| Tools | 26 | 7 | 2 | 17 | 2 / 15 |
+| Tool strip | 19 | 15 | 2 | 2 | 0 / 2 |
+| **All** | **245** | **161** | **28** | **56** | **24 / 32** |
 
 What this says: statistics, fitting and signal processing are all but whole, and one dialog in Kurve often does what takes a menu of
 eight items there. The worksheet has every reshaping command but lacks small everyday ones (Cut, number formats, copying columns to
-another sheet). The real gaps are elsewhere: a formula cannot be drawn as a curve, a loop's area cannot be measured, points cannot be
-picked by drawing round them, spectra stored as rows cannot be plotted as they are, and a published curve cannot be read off a picture.
+another sheet). The real gaps were elsewhere, and the first priority closed them: a formula could not be drawn as a curve, a loop's area not be
+measured, points not be picked by drawing round them, spectra stored as rows not be plotted as they are, and a published curve not be read off a picture.
 
 ### Each screenshot, command by command <a id="2-list"></a>
 
@@ -55,14 +56,14 @@ Survival: Kaplan–Meier —, Cox model —, Weibull fit —. Multivariate: PCA 
 one and two proportions, one and two variances, one-way ANOVA). ROC curve ✓.
 
 **Analysis.** Mathematics: Interpolate/Extrapolate Y from X ✓ and Interpolate/Extrapolate ✓ (Interpolate…: straight lines, three cubic
-splines, Akima, PCHIP, a smoothing spline, extrapolation only when asked; a fit's *Y at X*); Trace Interpolation —; Interpolate Z from
+splines, Akima, PCHIP, a smoothing spline, extrapolation only when asked; a fit's *Y at X*); Trace Interpolation ✓ (C.3); Interpolate Z from
 XY —; 3D Interpolation —; XYZ Trace Interpolation —; Set Column Values ✓; Simple Curve Math ✓ (Scale and offset, Column arithmetic);
-Normalize Columns ✓; Simple Column Math ✓; Differentiate ✓; Integrate ✓; Polygon Area —; XYZ Surface Area —; Average Multiple Curves ✓
+Normalize Columns ✓; Simple Column Math ✓; Differentiate ✓; Integrate ✓; Polygon Area ✓ (C.3); XYZ Surface Area —; Average Multiple Curves ✓
 (Average columns…, interpolated onto one X). Data manipulation: Subtract Reference Data ✓ (a reference column, interpolated, scaled by
 hand or fitted); Reduce Duplicate X ✓; Reduce by Group ≈ (Pivot table…, Reduce rows…); Reduce to Evenly Spaced X ✓ (Resample…).
 Fitting: linear ✓, linear with X errors ✓ (orthogonal distance), polynomial ✓, multiple linear regression ✓, nonlinear curve ✓, implicit
 ✓, surface ✓, exponential, single peak and sigmoidal ✓ (106 models), Compare Datasets ✓, Compare Models ✓ and Rank Models ✓ (Compare
-models…: AIC, AICc, BIC, ΔAICc and Akaike's weights over any number); Simulate Curve —; Simulate Surface —. Signal processing: Smooth ✓,
+models…: AIC, AICc, BIC, ΔAICc and Akaike's weights over any number); Simulate Curve ✓ and Simulate Surface ✓ (C.2). Signal processing: Smooth ✓,
 FFT filters ✓, IIR filter ✓ (Digital filter…: Butterworth, Chebyshev I and II, elliptic, Bessel, FIR), STFT ✓ (Spectrogram…), FFT ✓
 (FFT, inverse, power spectrum), continuous wavelet ✓, decompose ✓, reconstruction ≈ (the decomposition gives each level's share, which
 add up to the column), multi-scale DWT — (of images), wavelet denoise ✓, wavelet smooth ≈ (denoising), convolution ✓ (and
@@ -79,15 +80,15 @@ thin-plate spline, Shepard); Conditional Formatting ✓.
 **A column's right-click menu.** Plot ✓; Cut —; Copy ≈ (values only: not the names and units, nor every digit on demand); Copy Columns to
 —; Paste ✓; Insert ✓; Delete ✓; Clear ✓; Remove Links ≈ (an analysis's *Cut from its data*; a column's formula cannot yet be turned into its values, C.7); Set As ✓ (Use as); Set As Categorical ✓;
 Set Column Values ✓; Fill Column with ✓; Sort Column ✓ (the view); Sort Worksheet ≈; Sort Columns by Label —; Normalize ✓; Frequency
-Count ✓; Statistics on Column ✓; Hide/Unhide ✓; Move Columns ✓; Format Cells — (decimals, significant digits, scientific); Conditional
+Count ✓; Statistics on Column ✓; Hide/Unhide ✓; Move Columns ✓; Format Cells ✓ (C.6); Conditional
 Formatting ✓; Properties ≈ (name, unit and comment typed in the label rows; *Its history and processing…*).
 
-**Plot gallery.** 2D: Line ✓, Scatter ✓, Line + Symbol ✓, Function —, Bar ✓ (columns, stacked, to 100 %), Pie ✓ (with a hole), Area ✓,
+**Plot gallery.** 2D: Line ✓, Scatter ✓, Line + Symbol ✓, Function ✓ (C.2), Bar ✓ (columns, stacked, to 100 %), Pie ✓ (with a hole), Area ✓,
 Multi-Y ✓ (up to four Y axes), Multi-Panel ✓ (figures), Zoom ✓ (Inset, with its lines to the region), Box ✓, Grouped Box ✓, Violin ✓,
 Histogram ✓, 2D Kernel Density —, Scatter Matrix —, Probability ✓ (Q–Q plot, a probability axis), Pareto and QC ✓, Contour ✓, Heatmap ✓,
 Vector ✓, Ternary ✓, Stock —, Bridge Chart —, Profile ≈ (a map's profile at one X; a scan's Plot profile), Smith Chart —, Windrose —,
 Radar ✓, Polar ✓, Parallel Plot —, Trellis ✓ (Plot setup's panels by a group), Double Y Trellis —, Cluster ≈ (panels by a group, each its
-own scales with Share X and Share Y off), Row-wise —. 3D: Line + Symbol ✓ (3D points), Function —, Vector —, Bar —, Surface ✓, Ternary —,
+own scales with Share X and Share Y off), Row-wise ✓ (C.5). 3D: Line + Symbol ✓ (3D points), Function ✓ (C.2), Vector —, Bar —, Surface ✓, Ternary —,
 Tetrahedral —, Waterfall ≈ (the waterfall layout, in 2D), Multi-Y —, Walls and Ribbons —. Templates: your own ✓, a library shipped with
 the program ≈ (Styles). Recently used ≈ (*Plot like last time*).
 
@@ -95,13 +96,13 @@ the program ≈ (Styles). Recently used ≈ (*Plot like last time*).
 Audit Log ✓ (the History's log, the original data's record and its check code); Fitting Function Builder ✓ (New function…); Fitting
 Function Organizer ✓ (Function library…); Theme Organizer ✓ (Styles); Import Filters Manager ✓ (Import settings…); Package Manager —;
 Custom Menu Organizer —; Virtual Matrix Manager —; a script function builder and its samples — (two); a LabVIEW link —; a group folder's
-place and manager — (two); Transfer User Files —; Palette Editor ≈ (Colour scheme…); Digitizer —; Video Builder —; MATLAB, R, Rserve,
+place and manager — (two); Transfer User Files —; Palette Editor ≈ (Colour scheme…); Digitizer ✓ (C.9); Video Builder —; MATLAB, R, Rserve,
 Python and Mathematica consoles — (five).
 
 **Tool strip.** Pointer ✓, Zoom in ✓, Zoom out ≈ (Show all, the wheel), Screen reader ✓ (X–Y lines), Data reader ✓, Data selector ≈ (a
-curve's Range…, Integrate's windows, a fit's range), Regional data selector —, Mask ✓, Draw data —, Text ✓, a table on the graph —, Arrow
+curve's Range…, Integrate's windows, a fit's range), Regional data selector ✓ (C.4), Mask ✓, Draw data —, Text ✓, a table on the graph ✓ (C.8), Arrow
 ✓, Line ✓, Rectangle and ellipse ✓, Pan ✓, Equation ✓ (LaTeX in any text), a graph in the graph ✓ (Inset), Layers —, a picture on the
-graph —.
+graph ✓ (C.8).
 
 ## 3. Decisions proposed <a id="3-decisions"></a>
 
@@ -279,6 +280,16 @@ window; each axis set by two points on it (linear or logarithmic, either way rou
 points; points picked by clicks or traced along a colour with a step; into a sheet of X and Y named and united as typed, plotted over the
 user's data; the picture kept with the sheet, so the points can be checked and moved later. **Checks**: graphs Kurve draws of known
 curves, exported as PNG at three sizes and two turns, read back within a pixel; logarithmic axes; a traced curve against its formula.
+**Worked out and done 2.1.2027.** *File › Curve from picture…*, a window of its own and not a picture behind a graph: one marks on the picture, zoomed to its pixels, and the
+graph comes after. Three steps: the picture (a file, a drop, Ctrl+V); two ticks of each axis, clicked and typed, a click going onto the tick beside it; the curves, each by its
+colour or by clicks. **Four marks are enough for a turned and a skewed picture** (not three points and a setting); what the turn is, is said. A line is followed through the
+picture as the best way along its colour, so a crossing line, a legend's sample or the gaps of a dashed one do not lead it astray, and its thickness is taken off at a narrow
+peak; symbols by their middles, also where a line joins them; points clicked, moved, selected and deleted afterwards, with a glass on the pixels and an undo of their own. Out comes an
+analysis's sheet that keeps the picture (*Change settings…* opens it with everything marked) and a graph, or the points on a graph of the user's, named and with the marks' scales. **Measured** on 13
+pictures drawn by matplotlib (three sizes, turned 1.7° and 90°, skewed, logarithmic, a grid, dashed in a JPEG, symbols with and without lines;
+`tools/ref/graph_fixtures.py`): a line's points lie 0.003 to 0.05 px from the curve in the middle, 1.3 px at worst (the JPEG); all 31 symbols found, the worst 1.1 px off; the ticks' values within a pixel's
+share. Kurve's own graph, exported and read, gives its curve back. **Left**: a loop along its colour (by hand, or in two boxes), polar and ternary graphs, a photograph of a bent page, the axis' numbers read by
+themselves (they are typed: a wrong one would be silent), bars. `tools/flows/readcurve.mjs` the story; 375 hostile settings in `tools/safe-test.mjs`; `tools/cover-test.mjs` C.9.
 
 ### Priority 2
 

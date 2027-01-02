@@ -513,7 +513,7 @@ their files arrive (F.1 to F.5), checked on a corpus of real files. Then each re
 - **9.4 JSON and HTML tables.**
 - **9.5 The digitiser.** A picture of a graph (a file or pasted) behind a graph, its axes set by two
   points each (linear or log), points picked by clicks or traced along a colour, into a sheet;
-  tested on pictures of known curves to within a pixel.
+  tested on pictures of known curves to within a pixel. Done 2.1.2027 as [COVERAGE_SPEC C.9](COVERAGE_SPEC.md#c9).
 
 ## Wave 10: the first start
 

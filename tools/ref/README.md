@@ -232,6 +232,9 @@ each through Kurve's function (one `node tools/ref/run.mjs` for all of them) and
 and reports every case past its tolerance with the seed that makes it again. It ends 1 when
 something failed.
 
+`tools/ref/graph_fixtures.py` (COVERAGE_SPEC C.9) draws 13 graphs with matplotlib into `tools/ref/graphs/` (three sizes, turned, skewed, logarithmic, with a grid, dashed in a
+JPEG, symbols) and writes where every tick and every curve lies in them, by matplotlib's own transforms: what Kurve reads back is judged in pixels.
+
 ## Adding a function
 
 1. Its cases in `make-fixtures.py` (from a fixed seed), and the file made again.

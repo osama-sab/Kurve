@@ -387,6 +387,9 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **Reading a picture shows what it read, on the picture** (2 January 2027). The points lie on the curve they came from, so a wrong one is seen where it is wrong, and every mark can be
+  pulled. What has to be known is asked for one at a time, in the order of the work, and the next thing to do stands in one line. Nothing is read by itself that would be silent when
+  wrong: the axis' values are typed. What a pixel is worth is said, as that is what the numbers are good to.
 - **A table on the graph is a view, not a copy** (2 January 2027). It holds no numbers of its own, so it cannot say something else than Results; out of date, it says so, in the
   exported figure too, as that is the one that leaves the house. It is set as papers set tables (a rule above, under the headings and below; the grid is there to choose), its
   values lined up at the ±. It keeps to its corner whatever its numbers become, and a new one looks for the place where it covers nothing.

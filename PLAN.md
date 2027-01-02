@@ -11,9 +11,9 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 ## Where the plan stands
 
 - **What is still missing, and what to build of it** ([COVERAGE_SPEC](ux/spec/COVERAGE_SPEC.md)), your request of 2.1.2027 with sixteen
-  screenshots. [Counted](ux/spec/COVERAGE_SPEC.md#2-count): of 245 commands Kurve has 149 as they are and 28 another way; 68 are missing,
-  36 of them proposed in three priorities (a formula as a curve, loops, picking points by drawing round them, rows as curves, number
-  formats, a table on the graph, reading a published curve first) and 32 left. **Before versions and AutoSave** (your word of 2.1.2027), and before fits in loops. [C.1](ux/spec/COVERAGE_SPEC.md#c1), [C.2](ux/spec/COVERAGE_SPEC.md#c2), [C.3](ux/spec/COVERAGE_SPEC.md#c3), [C.4](ux/spec/COVERAGE_SPEC.md#c4), [C.5](ux/spec/COVERAGE_SPEC.md#c5), [C.6](ux/spec/COVERAGE_SPEC.md#c6) and [C.8](ux/spec/COVERAGE_SPEC.md#c8) done the same day.
+  screenshots. [Counted](ux/spec/COVERAGE_SPEC.md#2-count): of 245 commands Kurve has 161 as they are and 28 another way; 56 are missing,
+  24 of them to be built in two priorities and 32 left. (Before the first priority, a formula as a curve, loops, picking points by drawing round them, rows as curves, number
+  formats, a table on the graph and reading a published curve, it was 149.) **Before versions and AutoSave** (your word of 2.1.2027), and before fits in loops. [C.1](ux/spec/COVERAGE_SPEC.md#c1), [C.2](ux/spec/COVERAGE_SPEC.md#c2), [C.3](ux/spec/COVERAGE_SPEC.md#c3), [C.4](ux/spec/COVERAGE_SPEC.md#c4), [C.5](ux/spec/COVERAGE_SPEC.md#c5), [C.6](ux/spec/COVERAGE_SPEC.md#c6), [C.8](ux/spec/COVERAGE_SPEC.md#c8) and [C.9](ux/spec/COVERAGE_SPEC.md#c9) done the same day: the first priority is complete.
 - **The interface reworked: one frame, and every command where it is looked for** ([FRAME_SPEC](ux/spec/FRAME_SPEC.md)), your words of 26.12.
   Six slices: the menus (one bar for what is in front, sorted and renamed), one tool row and one side panel, messages and the status bar,
   panels that do not scroll, tabs and splits with the tree beside them, one box to go anywhere. All six done 26.12, the tree's colour labels, one folder at a time and the filter in a folder last.
@@ -57,7 +57,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 2.1.2027
 
-- **C.8 done: a table and a picture on the graph.** *Figure › Annotate › Table…*: a fit's parameters with their errors, in Results' own digits, following every new fit and saying when it is out of date; or cells of a sheet. *Picture…*: a PNG, JPEG or SVG, kept in the project. Both in every export. [Read](ux/spec/COVERAGE_SPEC.md#c8)
+- **C.9 done: a curve read off a picture.** *File › Curve from picture…*: a published graph (a file, a drop, a screenshot pasted), two ticks of each axis, then each curve by its colour or by clicks; out comes a sheet and a graph, beside your own data if you like, and the picture stays with the sheet to check or read on. Read back from 13 drawn pictures to a tenth of a pixel. [Read](ux/spec/COVERAGE_SPEC.md#c9)
+- **C.8 done: a table and a picture on the graph.** *Figure › Annotate › Table…*: a fit's parameters with their errors, in Results' own digits, following every new fit and saying when it is out of date; or cells of a sheet. *Picture…*: a PNG, JPEG or SVG, kept in the project. Both in every export. [Read](ux/spec/COVERAGE_SPEC.md#c8) · [Diff](https://github.com/osama-sab/Kurve/commit/d68cb7e)
 - **C.6 done: how numbers are shown.** A column's *Number format…*: decimals, significant digits, scientific or engineering, for what is shown alone; every digit stays. Excel's formats come in and go out. [Read](ux/spec/COVERAGE_SPEC.md#c6) · [Diff](https://github.com/osama-sab/Kurve/commit/c429e03)
 - **C.5 done: rows as curves.** A table with a spectrum a line (kinetics, a plate reader): the import notices it, and *Plot › New graph › Rows as curves…* draws it as curves or as a map against time, on a sheet that follows the table. [Read](ux/spec/COVERAGE_SPEC.md#c5) · [Diff](https://github.com/osama-sab/Kurve/commit/05df06a)
 - **C.4 done: points picked by drawing round them.** *Lasso* on the toolbar: the points inside are ringed, their rows marked in the sheet, their number, mean and range said; a right-click masks or restores them, masks the others, copies them, puts them on a sheet or fits only them. [Read](ux/spec/COVERAGE_SPEC.md#c4) · [Diff](https://github.com/osama-sab/Kurve/commit/f8a14ba)

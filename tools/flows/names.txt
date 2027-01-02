@@ -182,6 +182,8 @@ Circle tool | Ellipse
 Equation | Text
 Insert Graph | Inset
 Insert Table | Table
+Digitizer | Curve from picture
+Digitize Image | Curve from picture
 Fit table on graph | Table
 Insert Image from File | Picture
 Add logo | Picture

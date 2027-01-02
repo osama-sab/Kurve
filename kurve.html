@@ -1598,6 +1598,46 @@ details.more>table{margin-top:var(--sp-4)}
 .batb{flex:1;min-height:0;display:grid;grid-template-columns:288px minmax(0,1fr)}
 .batl{overflow:auto;padding:var(--sp-5) var(--sp-6);border-right:1px solid var(--rule);background:var(--panel)}
 .batl section+section{margin-top:var(--sp-6)}
+.digb{grid-template-columns:336px minmax(0,1fr)}
+.digl h3{display:flex;align-items:center;gap:var(--sp-3)}
+.digl section.off{opacity:.55}
+.dgst{width:20px;height:20px;border-radius:50%;background:var(--ctl-on);color:var(--on-fill);display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:700}
+.digf{display:flex;align-items:center;gap:var(--sp-3)}
+.digfn{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgax{display:grid;grid-template-columns:14px auto minmax(0,1fr) auto minmax(0,1fr);gap:var(--sp-2);align-items:center;margin-bottom:var(--sp-4)}
+.dgax input{width:100%;min-width:0}
+.dgax .dgan{font-weight:700}
+.dgax .dgm{padding:0 var(--sp-2);gap:var(--sp-1)}
+.dgax .dgm.on{background:var(--ctl-on);border-color:var(--ctl-on);color:var(--on-fill)}
+.dgax .seg{grid-column:2/-1;justify-self:start}
+.dgax input.bad,.digl input.bad{border-color:var(--bad)}
+.digl .note.dghint{margin:0}
+.dgcs{display:grid;gap:var(--sp-1)}
+.dgc{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-1) var(--sp-3);border:1px solid transparent;border-radius:var(--r);cursor:pointer}
+.dgc[aria-selected="true"]{background:var(--panel-3);border-color:var(--rule)}
+.dgc .sw{width:12px;height:12px;border-radius:50%;flex:0 0 12px}
+.dgc input{flex:1;min-width:0;width:auto}
+.dgc .lab{white-space:nowrap}
+.digl .actions{margin:var(--sp-2) 0 var(--sp-4)}
+.digl .seg{margin-bottom:var(--sp-3)}
+.digl .grid2{margin:var(--sp-3) 0 0}.digl .grid2 .seg{margin:0;justify-self:start}
+.digl .grid2 input{min-width:0;width:100%}.digl .grid2 #dgStep{width:5em}.digl .grid2 select{max-width:100%}
+.dgsw{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0}
+.dgs{width:30px;height:24px;border-radius:var(--r-s);border:1px solid var(--cb-bd);padding:0;cursor:pointer}
+.dgs[aria-pressed="true"]{outline:3px solid var(--focus);outline-offset:1px}
+.digr{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--well)}
+.digbar{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4);background:var(--panel);border-bottom:1px solid var(--rule)}
+.digbar .sp{flex:1}
+#digXY{font-family:var(--mono);font-size:var(--fs-tab);white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.digv{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:crosshair;user-select:none}
+.digv:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.digv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dignone{position:absolute;inset:var(--sp-6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-3);border:2px dashed var(--rule);border-radius:var(--r-l);text-align:center;cursor:default}
+.dignone[hidden]{display:none}
+.dignone p{margin:0}.dignone .ic{width:40px;height:40px;color:var(--muted)}
+.digw .sheet-f #digSay{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:861px){ .digw #digSay[data-hint]{visibility:hidden} }   /* said beside the fields already */
+@media (max-width:860px){ .batb.digb{display:flex;flex-direction:column}.digb .digr{order:-1;flex:0 0 44vh;position:sticky;top:0;z-index:2}.digb .digl{flex:0 0 auto} }
 .batl h3{margin:0 0 var(--sp-3);font-size:var(--fs-body);overflow-wrap:anywhere}
 .batl p{margin:var(--sp-3) 0 0}
 .batw .batck{display:flex;flex-direction:row;align-items:flex-start;gap:var(--sp-3);max-height:none;overflow:visible;padding:var(--sp-1) 0;min-width:0}
@@ -3490,6 +3530,19 @@ input[type=search]:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0
     <div class="batb"><div class="batl" id="batL"></div><div class="batr"><div class="batbar" id="batBar" hidden></div><div class="batm" id="batM" tabindex="-1"></div></div></div>
     <div class="sheet-f"><span class="lab" id="batSay" role="status"></span><span class="sp"></span><button type="button" class="btn" id="batClose">Close</button><button type="button" class="btn" id="batImgs" aria-haspopup="menu">Save images…</button><button type="button" class="btn primary" id="batPut">Put numbers in project</button></div>
     <input type="file" id="batF" multiple hidden accept=".tif,.tiff,.btf,.lsm,.png,.jpg,.jpeg,.bmp,.gif,.webp,.dat" aria-label="Images"><input type="file" id="batD" webkitdirectory multiple hidden aria-label="A folder of images">
+  </div>
+</div>
+<div class="modal" id="digModal" hidden role="dialog" aria-modal="true" aria-labelledby="digTitle">
+  <div class="sheet batw digw">
+    <div class="sheet-h"><h2 id="digTitle">Curve from picture</h2></div>
+    <div class="batb digb"><div class="batl digl" id="digL"></div>
+      <div class="digr"><div class="digbar" id="digBar" hidden><span id="digXY"></span><span class="sp"></span>
+          <button type="button" class="btn icon ghost sm" id="digUn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic sm"><use href="#i-undo"/></svg></button><button type="button" class="btn icon ghost sm" id="digRe" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic sm"><use href="#i-redo"/></svg></button>
+          <button type="button" class="btn sm ghost" id="digOut" title="Smaller (−)" aria-label="Smaller">−</button><button type="button" class="btn sm ghost" id="digFit" title="The whole picture (0)">Fit</button><button type="button" class="btn sm ghost" id="digIn" title="Larger (+, or the wheel)" aria-label="Larger">+</button></div>
+        <div class="digv" id="digV" tabindex="0" role="application" aria-label="The picture: click to mark and read, the wheel to zoom, Space and drag to move"><canvas id="digC"></canvas>
+          <div class="dignone" id="digNone"><svg class="ic"><use href="#i-image"/></svg><p><b>A picture of a graph</b></p><p>Drop it here, paste it (Ctrl+V) or</p><button type="button" class="btn primary" id="dgOpen2">Open…</button></div></div></div></div>
+    <div class="sheet-f"><span class="lab" id="digSay" role="status"></span><span class="sp"></span><button type="button" class="btn" id="digX">Cancel</button><button type="button" class="btn primary" id="digGo">Add to project</button></div>
+    <input type="file" id="digF" hidden accept="image/*" aria-label="Picture">
   </div>
 </div>
 <datalist id="ptSizes"><option value="6"><option value="7"><option value="8"><option value="9"><option value="10"><option value="11"><option value="12"><option value="14"><option value="16"><option value="18"><option value="20"><option value="24"><option value="28"><option value="32"><option value="36"></datalist>
@@ -10561,6 +10614,114 @@ ANA_KINDS.funcz={label:"Formula surface", base:"Surface", typed:true, mat:true, 
   run(ins,p){ p=p||{}; const r=funcSurf(p); if(r.fail) return {fail:r.fail.replace(/\.$/,"")}; const m=r.m, rows=r.F.params.map((n,i)=>[n,anaNum(r.P[i])]).concat([["Columns",m.nx],["Rows",m.ny]]);
     return {tables:[{cols:[{k:"what",name:"Setting",unit:"",vals:rows.map(q=>q[0])},{k:"val",name:"Value",unit:"",vals:rows.map(q=>q[1])}]}],report:{sections:[{title:"Settings",tables:[{head:["","Value"],rows}]}],method:`${r.F.text}${r.F.params.length?`; ${funcSay(r.F,r.P)}`:""}.${noiseSay(p.noise)?" "+noiseSay(p.noise):""}`},notes:[],
       mat:{nx:m.nx,ny:m.ny,x:m.x,y:m.y,z:m.z,xname:p.xn||"x",xunit:p.xu||"",yname:p.yn||"y",yunit:p.yu||"",zname:p.name||"z",zunit:p.zu||""}}; }};
+/* ---- Reading a curve off its picture (COVERAGE_SPEC C.9) ----------------------
+   A picture is {w, h, d: its RGBA bytes, on white}; a place in it is counted in its pixels, pixel i from i to i + 1. Four marks say what the
+   picture's axes are: two places on the X axis and two on the Y axis, each with its value. X is the same along the direction of the Y axis'
+   marks and Y along the X axis', so the same four undo a picture that is turned or skewed. */
+function digMap(p){
+  const m=(p&&p.m)||{}, K=["x1","x2","y1","y2"], N={x1:"the first place on the X axis",x2:"the second place on the X axis",y1:"the first place on the Y axis",y2:"the second place on the Y axis"};
+  for(const k of K){ const q=m[k]; if(!q||!Number.isFinite(q[0])||!Number.isFinite(q[1])) return {fail:`Mark ${N[k]}`,at:k}; if(!Number.isFinite(q[2])||q[2]===null) return {fail:`Type the value of ${N[k]}`,at:k}; }
+  for(const a of ["x","y"]){ const u=m[a+1][2], v=m[a+2][2], A=a.toUpperCase(); if(u===v) return {fail:`The two places on the ${A} axis have one value`,at:a+2}; if(p["l"+a]&&!(u>0&&v>0)) return {fail:`A logarithmic ${A} axis has values above zero`,at:u>0?a+2:a+1}; }
+  const X=[m.x2[0]-m.x1[0],m.x2[1]-m.x1[1]], Y=[m.y2[0]-m.y1[0],m.y2[1]-m.y1[1]], lx=Math.hypot(...X), ly=Math.hypot(...Y), D=X[0]*Y[1]-X[1]*Y[0];
+  if(lx<4) return {fail:"The two places on the X axis are one",at:"x2"}; if(ly<4) return {fail:"The two places on the Y axis are one",at:"y2"}; if(Math.abs(D)<0.3*lx*ly) return {fail:"The marks of both axes lie along one line",at:"y2"};
+  const tf=(v,l)=>l?Math.log10(v):v, ti=(v,l)=>l?10**v:v, a=tf(m.x1[2],p.lx), b=tf(m.x2[2],p.lx), c=tf(m.y1[2],p.ly), e=tf(m.y2[2],p.ly);
+  // Where the two lines meet on which the first marks stand: a place is O + s·X + t·Y.
+  const be=-(X[0]*(m.x1[1]-m.y1[1])-X[1]*(m.x1[0]-m.y1[0]))/D, O=[m.x1[0]+be*Y[0],m.x1[1]+be*Y[1]];
+  const st=(px,py)=>{ const u=px-O[0], v=py-O[1]; return [(u*Y[1]-v*Y[0])/D,(X[0]*v-X[1]*u)/D]; };
+  return {O,X,Y,st,at:(px,py)=>{ const [s,t]=st(px,py); return [ti(a+s*(b-a),p.lx),ti(c+t*(e-c),p.ly)]; },
+    to:(x,y)=>{ const s=(tf(x,p.lx)-a)/(b-a), t=(tf(y,p.ly)-c)/(e-c); return [O[0]+s*X[0]+t*Y[0],O[1]+s*X[1]+t*Y[1]]; },
+    turn:(g=>g>90?g-180:g<=-90?g+180:g)(-Math.atan2(X[1],X[0])*180/Math.PI), skew:90-Math.acos(Math.min(1,Math.abs(X[0]*Y[0]+X[1]*Y[1])/(lx*ly)))*180/Math.PI,
+    // One pixel in X and in Y: a difference, or on a logarithmic axis a factor.
+    ux:p.lx?10**Math.abs((b-a)/lx):Math.abs((b-a)/lx), uy:p.ly?10**Math.abs((e-c)/ly):Math.abs((e-c)/ly)}; }
+// The background: the most frequent colour of a box (or of the whole picture).
+function digBg(im,box){ const [l,t,r,b]=digBox(im,box), N=new Int32Array(32768), st=Math.max(1,Math.floor(Math.sqrt((r-l)*(b-t)/2e5))), d=im.d; let top=0, at=0;
+  for(let y=t;y<b;y+=st) for(let x=l;x<r;x+=st){ const i=4*(y*im.w+x), k=(d[i]>>3)<<10|(d[i+1]>>3)<<5|d[i+2]>>3; if(++N[k]>top){ top=N[k]; at=k; } }
+  let n=0, R=0, G=0, B=0; for(let y=t;y<b;y+=st) for(let x=l;x<r;x+=st){ const i=4*(y*im.w+x); if(((d[i]>>3)<<10|(d[i+1]>>3)<<5|d[i+2]>>3)===at){ R+=d[i]; G+=d[i+1]; B+=d[i+2]; n++; } } return n?[R/n,G/n,B/n]:[255,255,255]; }
+const digBox=(im,box)=>{ const c=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)); if(!box) return [0,0,im.w,im.h]; const l=c(Math.round(Math.min(box[0],box[2])),0,im.w-1), t=c(Math.round(Math.min(box[1],box[3])),0,im.h-1); return [l,t,c(Math.round(Math.max(box[0],box[2])),l+1,im.w),c(Math.round(Math.max(box[1],box[3])),t+1,im.h)]; };
+/* The picture with its axes upright: itself when it is so to within three quarters of a pixel over its size, else read between its pixels along the
+   axes. `fwd` and `back` take a place there and here. */
+function digStraight(im,M,bg){
+  // Along the X axis to the right and the Y axis down; of a picture on its side, whichever way that is.
+  const n=(v)=>{ const l=Math.hypot(...v), q=Math.abs(v[0])>=Math.abs(v[1])?v[0]:v[1], e=q<0?-1/l:1/l; return [v[0]*e,v[1]*e]; }, ex=n(M.X), ey=n(M.Y); if(Math.hypot(ex[0]-1,ex[1])*im.w<0.75&&Math.hypot(ey[0],ey[1]-1)*im.h<0.75) return {im,same:true,fwd:(x,y)=>[x,y],back:(x,y)=>[x,y]};
+  const D=ex[0]*ey[1]-ex[1]*ey[0], f=(x,y)=>[(x*ey[1]-y*ey[0])/D,(ex[0]*y-ex[1]*x)/D], C=[f(0,0),f(im.w,0),f(0,im.h),f(im.w,im.h)], s0=Math.floor(Math.min(...C.map(q=>q[0]))), t0=Math.floor(Math.min(...C.map(q=>q[1]))), w=Math.ceil(Math.max(...C.map(q=>q[0])))-s0, h=Math.ceil(Math.max(...C.map(q=>q[1])))-t0;
+  const out=new Uint8ClampedArray(4*w*h), d=im.d, W=im.w, H=im.h, g=bg||digBg(im);
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const s=i+0.5+s0, t=j+0.5+t0, x=s*ex[0]+t*ey[0]-0.5, y=s*ex[1]+t*ey[1]-0.5, x0=Math.floor(x), y0=Math.floor(y), u=x-x0, v=y-y0, o=4*(j*w+i); out[o+3]=255;
+    for(let c=0;c<3;c++){ const q=(a,b)=>a<0||b<0||a>=W||b>=H?g[c]:d[4*(b*W+a)+c]; out[o+c]=(q(x0,y0)*(1-u)+q(x0+1,y0)*u)*(1-v)+(q(x0,y0+1)*(1-u)+q(x0+1,y0+1)*u)*v; } }
+  return {im:{w,h,d:out},fwd:(x,y)=>{ const q=f(x,y); return [q[0]-s0,q[1]-t0]; },back:(s,t)=>[(s+s0)*ex[0]+(t+t0)*ey[0],(s+s0)*ex[1]+(t+t0)*ey[1]]}; }
+// How much of each pixel is a colour laid over the background, 0 to 1: a line's soft edge is a part of it, another colour (farther than tol from the way between the two) none.
+function digCover(im,box,bg,c,tol){ const [l,t,r,b]=box, W=r-l, H=b-t, A=new Float32Array(W*H), v=[c[0]-bg[0],c[1]-bg[1],c[2]-bg[2]], L2=v[0]*v[0]+v[1]*v[1]+v[2]*v[2], d=im.d; if(L2<400) return null;
+  for(let y=0;y<H;y++) for(let x=0,i=4*((y+t)*im.w+l),o=y*W;x<W;x++,i+=4,o++){ const p=d[i]-bg[0], q=d[i+1]-bg[1], s=d[i+2]-bg[2], a=(p*v[0]+q*v[1]+s*v[2])/L2; if(a<=0.05||a>1.4) continue; const f=tol*(0.3+0.7*Math.min(1,a)); if(p*p+q*q+s*s-a*a*L2<=f*f) A[o]=a>1?1:a; } return A; }   // a pale pixel is to be as near in its proportion: a grey grid is no soft edge of a blue line
+/* A line followed column by column: in each column the stretches of its colour; of all ways through them, one a column, the one that goes through most columns
+   and jumps least (so a legend's sample or another line's letters are left alone); then the middle of the line from its two edges, its own thickness
+   taken off: at a narrow peak the stretch runs down its side and only its upper edge says where the top is, in a narrow dip its lower one.
+   o {c, tol (50), box, step (columns)} on a picture upright -> {pts [[x, y]], thick, cols} or {fail}. */
+function digTrace(im,o){ const box=digBox(im,o.box), [l,t,r,b]=box, bg=o.bg||digBg(im,box), A=digCover(im,box,bg,o.c,o.tol||50); if(!A) return {fail:"That colour is the background's"}; const W=r-l, H=b-t, R=[], TH=0.42, CAP=24;
+  for(let x=0;x<W;x++){ let L=[]; for(let y=0;y<H;y++){ if(A[y*W+x]<TH) continue; const y0=y; while(y+1<H&&A[(y+1)*W+x]>=TH) y++; const up=y0>0?A[(y0-1)*W+x]:0, dn=y+1<H?A[(y+1)*W+x]:0, T=y0+(y>y0?1-A[y0*W+x]:0)-up, B=y+1-(y>y0?1-A[y*W+x]:0)+dn; L.push({T,B,x}); } if(L.length>CAP) L=L.sort((p,q)=>q.B-q.T-p.B+p.T).slice(0,CAP).sort((p,q)=>p.T-q.T); R.push(L); }
+  // The best way through: a column gained is worth 1, a column skipped costs 0.15, each pixel jumped 0.3.
+  let best=null; const G=40, last=[]; for(let x=0;x<W;x++){ for(const q of R[x]){ q.s=1; q.p=null; for(let k=last.length-1;k>=0;k--){ const xp=last[k], g=x-xp; if(g>G) break; for(const u of R[xp]){ const dy=Math.max(0,q.T-u.B,u.T-q.B), s=u.s+1-0.15*(g-1)-0.3*Math.max(0,dy-0.5); if(s>q.s){ q.s=s; q.p=u; } } } if(!best||q.s>best.s) best=q; } if(R[x].length) last.push(x); }
+  if(!best) return {fail:"Nothing of that colour is in the box"}; const ch=[]; for(let q=best;q;q=q.p) ch.push(q); ch.reverse(); const n=ch.length, at=new Map(ch.map((q,i)=>[q.x,i]));
+  const mid=ch.map(q=>(q.T+q.B)/2), sl=ch.map((q,i)=>{ const a=at.has(q.x-2)?at.get(q.x-2):Math.max(0,i-1), c=at.has(q.x+2)?at.get(q.x+2):Math.min(n-1,i+1); return ch[c].x>ch[a].x?(mid[c]-mid[a])/(ch[c].x-ch[a].x):0; });
+  const th=ch.map((q,i)=>(q.B-q.T)/Math.sqrt(1+sl[i]*sl[i])).filter((v,i)=>Math.abs(sl[i])<3).sort((p,q)=>p-q), two=Math.max(0.6,th.length?th[Math.floor(th.length*0.4)]:Math.min(...ch.map(q=>q.B-q.T))), h=two/2, D=Math.floor(h), k=Math.max(2,Math.ceil(2*h+1));
+  const pts=ch.map((q,i)=>{ let U=-Infinity, L=Infinity; for(let e=-D;e<=D;e++){ const j=at.get(q.x+e); if(j==null) continue; const s=Math.sqrt(h*h-e*e); U=Math.max(U,ch[j].T+s); L=Math.min(L,ch[j].B-s); } let y=(U+L)/2;
+    if(L-U>0.6){ const a=at.get(q.x-k), c=at.get(q.x+k); if(a!=null&&c!=null){ const A1=mid[a], C1=mid[c]; if(y<Math.min(A1,C1)) y=U; else if(y>Math.max(A1,C1)) y=L; } } return [q.x+l+0.5,Math.max(q.T,Math.min(q.B,y))+t]; });
+  // A column where the line is half hidden (another drawn over it, the end of a dash) would be read off its middle: left out.
+  const whole=ch.map((q,i)=>q.B-q.T>=0.8*two*Math.sqrt(1+Math.min(9,sl[i]*sl[i])));
+  // A line's end is drawn half its thickness past its last point, unless the box cuts it there.
+  const cut=Math.floor(h+0.25), e0=ch[0].x>1?cut:0, e1=ch[n-1].x<W-2?cut:0, L2=pts.filter((q,i)=>whole[i]&&(n<=4*cut||i>=e0&&i<n-e1)), step=Math.max(1,Math.round(o.step||1)); return {pts:step===1?L2:L2.filter((q,i)=>i===0||i===L2.length-1||(Math.round(q[0]-0.5)-l)%step===0),thick:two,cols:n}; }
+/* The middles of symbols of one colour: the patches of it that are about as large as most of them. {pts, size, left (patches of another size)} or {fail}. */
+function digSymbols(im,o){ const box=digBox(im,o.box), [l,t,r,b]=box, bg=o.bg||digBg(im,box), A=digCover(im,box,bg,o.c,o.tol||50); if(!A) return {fail:"That colour is the background's"}; const W=r-l, H=b-t, seen=new Uint8Array(W*H), L=[], Q=[];
+  for(let i=0;i<W*H;i++){ if(seen[i]||A[i]<0.42) continue; seen[i]=1; Q.length=0; Q.push(i); let x0=W, x1=0, y0=H, y1=0, n=0; for(let k=0;k<Q.length;k++){ const q=Q[k], x=q%W, y=(q-x)/W; n++; if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; for(let v=-2;v<=2;v++) for(let u=-2;u<=2;u++){ const X=x+u, Y=y+v; if(X<0||Y<0||X>=W||Y>=H) continue; const j=Y*W+X; if(!seen[j]&&A[j]>=0.42){ seen[j]=1; Q.push(j); } } }
+    // Its middle is that of its edges, each to a part of a pixel (a triangle's is, and a line drawn across it takes nothing from it); with a bar standing out of it, that of its broad part.
+    const w=x1-x0+1, hh=y1-y0+1, cx=new Float64Array(w+2), cy=new Float64Array(hh+2), ex=new Int32Array(w), ey=new Int32Array(hh); for(let j=0;j<hh+2;j++) for(let i=0;i<w+2;i++){ const X=x0-1+i, Y=y0-1+j, a=X<0||Y<0||X>=W||Y>=H?0:A[Y*W+X]; if(a>cx[i]) cx[i]=a; if(a>cy[j]) cy[j]=a; if(a>=0.42&&i>0&&j>0&&i<=w&&j<=hh){ ex[i-1]++; ey[j-1]++; } }
+    const mid=(c,e,m,o,broad)=>{ let a=0, b=m-1; if(broad){ const top=Math.max(...e); while(a<b&&e[a]<top*0.5) a++; while(b>a&&e[b]<top*0.5) b--; return o+(a+b+1)/2; } return o+(1-c[1]-c[0]+m-1+c[m]+c[m+1])/2; }; L.push({n,w,h:hh,x:mid(cx,ex,w,x0,w>1.3*hh)+l,y:mid(cy,ey,hh,y0,hh>1.3*w)+t}); }
+  const big=L.filter(q=>q.w>=3&&q.h>=3&&q.w<3*q.h&&q.h<3*q.w); if(!big.length) return {fail:"No symbols of that colour are in the box"}; 
+  // The usual size: the one most of the colour's area goes by, so that specks do not decide it.
+  const S0=big.map(q=>Math.sqrt(q.w*q.h)).sort((p,q)=>p-q); let size=S0[0], top=0; S0.forEach(s=>{ const n=S0.filter(v=>v>s/1.25&&v<s*1.25).length*Math.min(s,12); if(n>top){ top=n; size=s; } });
+  const ok=big.filter(q=>{ const s=Math.sqrt(q.w*q.h); return s>size/1.5&&s<size*1.5; }); return {pts:ok.map(q=>[q.x,q.y]).sort((p,q)=>p[0]-q[0]),size,left:big.length-ok.length}; }
+/* The colours a picture's curves are drawn in, the most used first: pixels off the background put together by their hue (the way they lie from it), each
+   colour the full one of its soft edges. [{c, n (pixels)}], eight at most. */
+function digColours(im,box,bg0){ const B=digBox(im,box), [l,t,r,b]=B, bg=bg0||digBg(im,B), st=Math.max(1,Math.floor(Math.sqrt((r-l)*(b-t)/6e5))), d=im.d, C=new Map();
+  for(let y=t;y<b;y+=st) for(let x=l;x<r;x+=st){ const i=4*(y*im.w+x), p=d[i]-bg[0], q=d[i+1]-bg[1], s=d[i+2]-bg[2]; if(p*p+q*q+s*s<2500) continue; const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|d[i+2]>>4; let g=C.get(k); if(!g) C.set(k,g=[0,0,0,0]); g[0]++; g[1]+=d[i]; g[2]+=d[i+1]; g[3]+=d[i+2]; }
+  const L=[...C.values()].map(g=>{ const c=[g[1]/g[0],g[2]/g[0],g[3]/g[0]], v=c.map((z,i)=>z-bg[i]), m=Math.hypot(...v); return {c,n:g[0],m,u:v.map(z=>z/m)}; }).sort((p,q)=>q.n*q.m-p.n*p.m), K=[];
+  L.forEach(q=>{ const k=K.find(g=>g.u[0]*q.u[0]+g.u[1]*q.u[1]+g.u[2]*q.u[2]>0.975&&q.m<g.m*1.5); if(k){ k.n+=q.n; if(q.m>k.m&&q.n>k.top*0.15){ k.c=q.c; k.m=q.m; k.u=q.u; } k.top=Math.max(k.top,q.n); } else K.push({c:q.c,n:q.n,m:q.m,u:q.u,top:q.n}); });
+  // A pale one of another's hue, no more of it than of the other: that one's soft edges.
+  const pale=k=>K.some(g=>g!==k&&g.m>k.m*1.4&&k.n<g.n*1.5&&g.u[0]*k.u[0]+g.u[1]*k.u[1]+g.u[2]*k.u[2]>0.975);
+  const many=Math.max(0,...K.map(k=>k.n)); return K.filter(k=>!pale(k)&&k.n*st*st>=25&&k.n>many*0.025).sort((p,q)=>q.n-p.n).slice(0,8).map(k=>({c:k.c.map(Math.round),n:k.n*st*st})); }
+/* A click near a tick brought onto it: in the pixels about the place the axis' own line (ink right across) and the tick standing on it, each to a part of a
+   pixel. `ax` "x": a tick of the X axis, a short upright line. Nothing there: the place as it was clicked. */
+function digSnap(im,px,py,ax,bg0){ const R=7, bg=bg0||digBg(im), N=2*R+1, I=new Float64Array(N*N), x0=Math.floor(px)-R, y0=Math.floor(py)-R; let top=0;
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const X=x0+i, Y=y0+j; if(X<0||Y<0||X>=im.w||Y>=im.h) continue; const o=4*(Y*im.w+X), v=Math.hypot(im.d[o]-bg[0],im.d[o+1]-bg[1],im.d[o+2]-bg[2]); I[ax==="x"?j*N+i:i*N+j]=v; if(v>top) top=v; }
+  if(top<60) return [px,py]; for(let k=0;k<I.length;k++) I[k]/=top; const row=Array.from({length:N},(_,j)=>{ let s=0; for(let i=0;i<N;i++) s+=I[j*N+i]; return s/N; });
+  // Rows are along the axis now: the line of the axis is a row inked nearly all across, the nearest of them.
+  const c0=ax==="x"?py-y0:px-x0, a0=ax==="x"?px-x0:py-y0, line=row.map((v,j)=>[v,j]).filter(q=>q[0]>0.75).sort((p,q)=>Math.abs(p[1]+0.5-c0)-Math.abs(q[1]+0.5-c0))[0]; let c=c0; const on=new Set();
+  if(line){ let a=line[1], b=line[1]; while(a>0&&row[a-1]>0.25) a--; while(b<N-1&&row[b+1]>0.25) b++; if(b-a<7){ let s=0, m=0; for(let j=a;j<=b;j++){ s+=row[j]; m+=row[j]*(j+0.5); on.add(j); } c=m/s; } }
+  // A tick stands on the line: the ink that goes on from it without a gap, so a number beside the axis is none.
+  const js=[...on], j0=Math.min(...js), j1=Math.max(...js), grow=(i,j,e)=>{ let s=0; for(;j>=0&&j<N;j+=e){ const v=I[j*N+i]; if(v<0.25) break; s+=v; } return s; };
+  const col=Array.from({length:N},(_,i)=>{ if(on.size) return grow(i,j0-1,-1)+grow(i,j1+1,1); let s=0; for(let j=0;j<N;j++) s+=I[j*N+i]; return s; }), base=col.slice().sort((p,q)=>p-q)[R], hit=col.map((v,i)=>[v-base,i]).filter(q=>q[0]>=1.5&&Math.abs(q[1]+0.5-a0)<=5.5).sort((p,q)=>(q[0]-Math.abs(q[1]+0.5-a0)*0.6)-(p[0]-Math.abs(p[1]+0.5-a0)*0.6))[0]; let a=a0;
+  if(hit){ let i0=hit[1], i1=hit[1]; while(i0>0&&col[i0-1]-base>hit[0]*0.2&&hit[1]-i0<3) i0--; while(i1<N-1&&col[i1+1]-base>hit[0]*0.2&&i1-hit[1]<3) i1++; let s=0, m=0; for(let i=i0;i<=i1;i++){ const v=col[i]-base; s+=v; m+=v*(i+0.5); } a=m/s; }
+  return ax==="x"?[x0+a,y0+c]:[x0+c,y0+a]; }
+/* The plot's inside on an upright picture, where the axes' lines stand at x = L and y = B and span sx by sy pixels: up to the frame's other two sides where
+   they are drawn, else to the picture's edges; the lines themselves left out. */
+function digInside(im,L,B,sx,sy,bg0){ const bg=bg0||digBg(im), {w,h,d}=im, ink=(x,y)=>{ const o=4*(y*w+x); return Math.abs(d[o]-bg[0])+Math.abs(d[o+1]-bg[1])+Math.abs(d[o+2]-bg[2])>110; };
+  const runC=x=>{ let m=0, n=0; for(let y=0;y<Math.min(h,Math.ceil(B)+3);y++){ if(ink(x,y)){ if(++n>m) m=n; } else n=0; } return m; }, runR=y=>{ let m=0, n=0; for(let x=Math.max(0,Math.floor(L)-3);x<w;x++){ if(ink(x,y)){ if(++n>m) m=n; } else n=0; } return m; };
+  let r=w, t=0; for(let x=w-1;x>L+0.3*sx;x--) if(runC(x)>=0.8*sy){ while(x-1>L&&runC(x-1)>=0.8*sy) x--; r=x-1; break; } for(let y=0;y<B-0.3*sy;y++) if(runR(y)>=0.8*sx){ while(y+1<B&&runR(y+1)>=0.8*sx) y++; t=y+2; break; }
+  let l=Math.max(0,Math.round(L)), b=Math.min(h,Math.round(B)); for(let k=0;k<6&&l<w-1&&runC(l)>=0.8*sy;k++) l++; for(let k=0;k<6&&b>1&&runR(b-1)>=0.8*sx;k++) b--; return [l+1,t,Math.max(l+3,r),Math.max(t+2,b-1)]; }
+// A reading as it may be kept, whatever a file holds: numbers that are numbers, places with both their parts, words of a length.
+function digClean(p){ p=p&&typeof p==="object"?p:{}; const num=v=>typeof v==="number"&&Number.isFinite(v)?v:null, str=(v,n)=>typeof v==="string"?v.slice(0,n):"", two=q=>Array.isArray(q)&&num(q[0])!=null&&num(q[1])!=null, m={}, M=p.m&&typeof p.m==="object"?p.m:{}; ["x1","x2","y1","y2"].forEach(k=>{ if(two(M[k])) m[k]=[M[k][0],M[k][1],num(M[k][2])]; });
+  const how=h=>h&&typeof h==="object"&&Array.isArray(h.c)&&h.c.length===3&&h.c.every(v=>num(v)!=null)?{c:h.c.map(v=>Math.max(0,Math.min(255,v))),kind:h.kind==="symbols"?"symbols":"line",tol:Math.max(15,Math.min(120,num(h.tol)||50)),step:Math.max(1,Math.min(500,Math.round(num(h.step)||2)))}:null;
+  return {m,lx:p.lx===true,ly:p.ly===true,sort:p.sort!==false,pic:str(p.pic,60),pname:str(p.pname,200),xn:str(p.xn,80),xu:str(p.xu,40),yn:str(p.yn,80),yu:str(p.yu,40),box:Array.isArray(p.box)&&two(p.box[0])&&two(p.box[1])?[p.box[0].slice(0,2),p.box[1].slice(0,2)]:null,
+    curves:(Array.isArray(p.curves)?p.curves:[]).filter(c=>c&&typeof c==="object").slice(0,50).map(c=>({name:str(c.name,80),pts:(Array.isArray(c.pts)?c.pts:[]).filter(two),how:how(c.how)}))}; }
+// The values read: for each curve its places in the picture as X and Y, in the order of X unless kept as clicked.
+function digRun(p){ p=digClean(p); const M=digMap(p); if(M.fail) return M; const C=p.curves.filter(c=>c.pts.length); if(!C.length) return {fail:"No point is read yet"};
+  return {M,curves:C.map((c,i)=>{ let L=c.pts.map(q=>M.at(q[0],q[1])); if(p.sort!==false) L=L.map((q,k)=>[q,k]).sort((a,b)=>a[0][0]-b[0][0]||a[1]-b[1]).map(q=>q[0]); return {name:c.name||(C.length>1?`Curve ${i+1}`:p.yn||p.pname.replace(/\.[a-z0-9]{2,4}$/i,"")||"Curve"),x:L.map(q=>q[0]),y:L.map(q=>q[1]),c:c.c||null}; })}; }
+ANA_KINDS.digit={label:"Curve from picture", base:"Read curve", typed:true, typedWhat:"a picture of a graph",
+  help:"Points picked or traced on a picture of a graph, as X and Y by the values marked on its axes.",
+  run(ins,p){ p=digClean(p); const R=digRun(p); if(R.fail) return {fail:R.fail.replace(/\.$/,"")}; const M=R.M, xn=p.xn||"X", cols=[], dig=(v,u,lg)=>{ const w=lg?Math.abs(v)*(u-1):u; return Number.isFinite(v)&&w>0?+v.toPrecision(Math.max(3,Math.min(15,Math.ceil(Math.log10(Math.max(Math.abs(v),w)/w))+2))):v; };
+    // Written to a hundredth of a pixel or so: more digits than the picture holds would only look like a measurement.
+    R.curves.forEach((c,i)=>{ const k=R.curves.length>1?i+1:""; cols.push({k:"x"+k,name:xn,unit:p.xu||"",role:"x",vals:c.x.map(v=>dig(v,M.ux,p.lx))},{k:"y"+k,name:c.name,unit:p.yu||"",role:"y",vals:c.y.map(v=>dig(v,M.uy,p.ly))}); });
+    const ax=(a,n,u,lg)=>`${n} from ${fmt(p.m[a+1][2],8)} to ${fmt(p.m[a+2][2],8)}${u?" "+u:""}${lg?", logarithmic":""}`, one=(v,lg,u)=>lg?`a factor of ${fmt(v,6)}`:`${fmt(v,3)}${u?" "+u:""}`, rows=[["One pixel in "+xn,one(M.ux,p.lx,p.xu)],["One pixel in "+(p.yn||"Y"),one(M.uy,p.ly,p.yu)],["The picture's turn",`${fmt(M.turn,3)}°`]].concat(Math.abs(M.skew)>0.05?[["Its skew",`${fmt(M.skew,3)}°`]]:[]);
+    return {tables:[{cols}],report:{sections:[{title:"Reading",tables:[{head:["","Value"],rows}]},{title:"Curves",tables:[{head:["Curve","Points","X from","to"],rows:R.curves.map(c=>[c.name,c.x.length,anaNum(amin(c.x)),anaNum(amax(c.x))])}]}],
+      method:`Read off ${p.pname?`the picture ${p.pname}`:"a picture"} by two places marked on each axis: ${ax("x",xn,p.xu,p.lx)}; ${ax("y",p.yn||"Y",p.yu,p.ly)}.`},notes:[]}; }};
 function fitCompare(rows,pairs){ const K=r=>r.k+1;
   const out=rows.map(r=>{ const aic=r.n*Math.log(r.chi2/r.n)+2*K(r), d=r.n-K(r)-1; return Object.assign({},r,{aic,aicc:d>0?aic+2*K(r)*(K(r)+1)/d:null,bic:r.n*Math.log(r.chi2/r.n)+K(r)*Math.log(r.n)}); });
   const ok=out.filter(r=>r.aicc!=null&&Number.isFinite(r.aicc)), lo=ok.length?Math.min(...ok.map(r=>r.aicc)):null, tot=ok.reduce((a,r)=>a+Math.exp(-(r.aicc-lo)/2),0);
@@ -23463,8 +23624,8 @@ function picUrl(id,q){ const k=S.pid+":"+id, h=PICU.get(k); if(h&&h.d===q.d) ret
 // A drawing that is to be made an image of its own takes its pictures with it.
 const picInline=s=>s.includes("blob:")?s.replace(/href="(blob:[^"]+)"/g,(m,u)=>{ for(const h of PICU.values()) if(h.u===u) return `href="${h.d}"`; return m; }):s;
 function picClean(p){ if(p.pics==null) return; const o={}; if(typeof p.pics==="object"&&!Array.isArray(p.pics)) Object.keys(p.pics).forEach(k=>{ const q=p.pics[k]; if(q&&typeof q==="object"&&typeof q.d==="string"&&q.d.length<PIC_MAX*1.4&&PIC_RE.test(q.d)&&q.w>0&&q.h>0&&Number.isFinite(+q.w)&&Number.isFinite(+q.h)) o[k]={d:q.d,w:+q.w,h:+q.h,name:String(q.name||"").slice(0,120)}; }); p.pics=Object.keys(o).length?o:null; }
-// In save: a picture no annotation names any more goes (an undo brings it back with its annotation).
-function picRule(p,patch){ if(!p.pics||!("annos" in patch||"graphs" in patch||"pics" in patch)) return; const use=new Set((p.annos||[]).filter(a=>a.t==="image").map(a=>a.pic)), ks=Object.keys(p.pics); if(ks.every(k=>use.has(k))) return; const o={}; ks.forEach(k=>{ if(use.has(k)) o[k]=p.pics[k]; }); p.pics=patch.pics=Object.keys(o).length?o:null; }
+// In save: a picture no annotation and no curve read off it (C.9) names any more goes (an undo brings it back with its annotation).
+function picRule(p,patch){ if(!p.pics||!("annos" in patch||"graphs" in patch||"pics" in patch||"ana" in patch)) return; const use=new Set((p.annos||[]).filter(a=>a.t==="image").map(a=>a.pic).concat((p.ana||[]).map(a=>a&&a.p&&a.p.pic).filter(Boolean))), ks=Object.keys(p.pics); if(ks.every(k=>use.has(k))) return; const o={}; ks.forEach(k=>{ if(use.has(k)) o[k]=p.pics[k]; }); p.pics=patch.pics=Object.keys(o).length?o:null; }
 const u8b64=u8=>{ let s=""; for(let i=0;i<u8.length;i+=32768) s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return btoa(s); };
 // A file of a picture as the project keeps it: {d, w, h, name} or {fail} in words.
 async function picRead(f){ const name=String(f.name||"picture"), bad=s=>({fail:`${name}: ${s}`}); let u8; try{ u8=new Uint8Array(await f.arrayBuffer()); }catch(e){ return bad("it could not be read"); }
@@ -36282,7 +36443,7 @@ function mxProfile(id,vert){ const st=mxSt(mxBid(id)), s=matOf(st.sid); if(!s||S
 // An analysis of a typed kind made, or its settings changed, without its dialog (the selections' M, K and Measure).
 function anaMakeTyped(kind,kp,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kind]||{}, q=P(); if(!K||!q||S.readOnly) return null;
   const inp={cols:[],by:null,read:{},masked:false}; if(F.inp) F.inp(kp,inp); else if(kp.mat) inp.mat=kp.mat;
-  const ana=anaList(q).map(x=>Object.assign({},x)), a0=o.id?ana.find(x=>x.id===o.id):null, mt=r=>o.pre?Object.assign(r,{mats:q.mats}):r;
+  const ana=anaList(q).map(x=>Object.assign({},x)), a0=o.id?ana.find(x=>x.id===o.id):null, mt=r=>o.pre?Object.assign(r,{mats:q.mats},q.pics?{pics:q.pics}:{}):r;
   if(a0){ pushUndo(o.undo||`the settings of ${a0.name}`); if(o.pre) o.pre(q); Object.assign(a0,{in:inp,p:kp,by:who()}); runAna(a0,q); save(mt(anaPatch({ana,cols:q.cols},q)),o.log||`changed the settings of ${a0.name}`); return a0.id; }
   pushUndo(o.undo||K.label.toLowerCase()); if(o.pre) o.pre(q); stampSheets(q);
   const base=K.baseOf?K.baseOf(kp):K.base, used=new Set(ana.map(x=>x.name).concat(sheetList(q).map(x=>x.name))); let n=1; while(used.has(`${base} ${n}`)) n++;
@@ -36978,6 +37139,143 @@ const ijMacroShort=m=>m.length>200?m.slice(0,150).replace(/,[^,]*$/,"")+", …":
 // The dialog's start: the matrix in front, and its window's selection as a rectangle when it is more than one cell.
 // The ROI Manager's Results: its settings (the matrix measured, single precision); its selections are the book's, from Measure.
 ANA_FORMS.func={dlg:o=>funcDlg(o),inp(kp,inp){ if(kp.at) inp.cols=[kp.at]; }}; ANA_FORMS.funcz={dlg:o=>funcDlg(o)}; ANA_FORMS.rows={dlg:o=>rowsDlg(o)};
+ANA_FORMS.digit={dlg:o=>digitDlg(o)};
+/* ---- Its window (File › Curve from picture…) -----------------------------------
+   Three steps at the left (the axes' marks with their values; the points of each curve, along its colour or by hand; the columns they go
+   to), the picture at the right with everything read drawn on it, and a glass that shows the pixels under the pointer. Nothing in the
+   project changes until Add; its own undo until then. S.dig: {id (an analysis changed) or null, pic, cv, im, pos {x1: [px, py]…}, val {x1: as
+   typed}, lx, ly, curves [{name, pts, how {c, kind, tol, step} | null}], cur, mode "color"|"hand", act (the mark to place next), mk (the mark last
+   touched), sel (points selected), box (two corners in the picture), own (the box is the person's), v {z, x, y}, un, re}. */
+const DG_COL=["#d6006c","#0079b8","#b45f00","#5b2be0","#007a55","#a10000"], DG_K=["x1","x2","y1","y2"], DG_N={x1:"X\u2081",x2:"X\u2082",y1:"Y\u2081",y2:"Y\u2082"};
+function digitDlg(o){ o=o||{}; if(S.readOnly||!P()||LOOPRUN) return; const a=o.id?anaOf(o.id):null, m=$("#digModal");
+  if(o.again&&S.digLast&&S.digLast.pid===S.pid) S.dig=S.digLast;
+  else { const p=digClean(a?a.p:null), D=S.dig={pid:S.pid,id:a?a.id:null,pic:null,im:null,pos:{},val:{},lx:p.lx,ly:p.ly,curves:p.curves,cur:0,mode:"color",act:null,mk:null,sel:new Set(),box:p.box||null,own:!!p.box,tr:{kind:"line",tol:50,step:2,own:false},sort:p.sort,xn:p.xn,xu:p.xu,yn:p.yn,yu:p.yu,on:"new",un:[],re:[],v:null,ptr:new Map()};
+    DG_K.forEach(k=>{ const q=(p.m||{})[k]; if(q){ D.pos[k]=[q[0],q[1]]; D.val[k]=q[2]==null?"":String(q[2]); } }); if(!D.curves.length) D.curves=[{name:"",pts:[],how:null}]; const h=D.curves[0].how; if(h) Object.assign(D.tr,{kind:h.kind,tol:h.tol,step:h.step,own:true}); else if(D.curves[0].pts.length) D.mode="hand";
+    const q=a&&(P().pics||{})[p.pic]; if(a&&!q) D.gone="The picture of this curve is gone: its points stay, and another picture of the same size can be opened"; if(q) digSetPic(q,true); }
+  $("#digGo").textContent=S.dig.id?"OK":"Add to project"; m._cancel=digEsc; digPanel(); openModal(m,S.dig.im?$("#digV"):$("#dgOpen")); requestAnimationFrame(()=>{ if(S.dig) S.dig.v=S.dig.v||null; digDraw(); }); if(o.file) digLoad(o.file); }
+const digShown=()=>!!S.dig&&!$("#digModal").hidden;
+async function digLoad(f){ const D=S.dig; if(!D||!f) return; D.busy=true; digSay(); const q=await picRead(f); if(S.dig!==D) return; D.busy=false; if(q.fail){ D.msg=capFirst(q.fail); digSay(); return; } digSetPic(q,false); }
+// The picture on white, as the engine reads it; a drawing (SVG) at 1600 points at least. Another picture starts afresh, one of the same size keeps what is marked.
+async function digSetPic(q,keep){ const D=S.dig, im=new Image(); try{ await new Promise((r,x)=>{ im.onload=r; im.onerror=x; im.src=q.d; }); }catch(e){ D.msg="The picture could not be read"; digSay(); return; } if(S.dig!==D) return;
+  const k=q.d.startsWith("data:image/svg")?Math.max(1,1600/Math.max(q.w,q.h)):1, cv=document.createElement("canvas"), same=keep||D.im&&D.im.w===Math.round(q.w*k)&&D.im.h===Math.round(q.h*k)||!!D.gone; cv.width=Math.round(q.w*k); cv.height=Math.round(q.h*k); const g=cv.getContext("2d",{willReadFrequently:true}); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(im,0,0,cv.width,cv.height);
+  D.pic=q; D.cv=cv; D.im={w:cv.width,h:cv.height,d:g.getImageData(0,0,cv.width,cv.height).data}; D.bg=digBg(D.im); D.gone=null; D.msg=null; D.v=null; if(!same){ D.pos={}; D.val={}; D.lx=D.ly=false; D.curves=[{name:"",pts:[],how:null}]; D.cur=0; D.box=null; D.own=false; D.un=[]; D.re=[]; D.mode="color"; D.sel.clear(); }
+  D.act=DG_K.find(z=>!D.pos[z])||null; digGeo(); digPanel(); digDraw(); if(digShown()) $("#digV").focus({preventScroll:true}); }
+const digVal=s=>{ const v=parseNum(String(s==null?"":s).trim()); return v==null?null:v; };
+const digP=()=>{ const D=S.dig, m={}; DG_K.forEach(k=>{ if(D.pos[k]) m[k]=[+D.pos[k][0].toFixed(2),+D.pos[k][1].toFixed(2),digVal(D.val[k])]; }); return {m,lx:D.lx,ly:D.ly,curves:D.curves,sort:D.sort,xn:D.xn.trim(),xu:D.xu.trim(),yn:D.yn.trim(),yu:D.yu.trim()}; };
+// What follows from where the marks are, whatever their values: the picture upright, the plot's inside, its colours.
+function digGeo(){ const D=S.dig; D.geo=null; if(!D.im||!DG_K.every(k=>D.pos[k])) return; const u=(k,v)=>[D.pos[k][0],D.pos[k][1],v], M=digMap({m:{x1:u("x1",0),x2:u("x2",1),y1:u("y1",0),y2:u("y2",1)}}); if(M.fail){ D.geo={fail:M.fail}; return; }
+  const Z=digStraight(D.im,M,D.bg), f=k=>Z.fwd(...D.pos[k]); if(!D.own||!D.box){ const b=digInside(Z.im,f("y1")[0],Math.max(f("x1")[1],f("x2")[1]),Math.abs(f("x2")[0]-f("x1")[0]),Math.abs(f("y2")[1]-f("y1")[1])); D.box=[Z.back(b[0],b[1]),Z.back(b[2],b[3])]; }
+  D.geo={Z,M}; digCols(); }
+const digBoxS=()=>{ const D=S.dig, a=D.geo.Z.fwd(...D.box[0]), b=D.geo.Z.fwd(...D.box[1]); return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]; };
+function digCols(){ const D=S.dig; if(!D.geo||D.geo.fail) return; const b=digBoxS(); D.geo.bg=digBg(D.geo.Z.im,b); D.geo.cols=digColours(D.geo.Z.im,b,D.geo.bg); }
+const digSnapS=()=>{ const D=S.dig; return JSON.stringify({pos:D.pos,val:D.val,lx:D.lx,ly:D.ly,curves:D.curves,box:D.box,own:D.own,cur:D.cur}); };
+function digPush(k){ const D=S.dig, now=Date.now(); if(k&&D.lk===k&&now-D.lt<1500){ D.lt=now; return; } D.lk=k||null; D.lt=now; D.un.push(digSnapS()); if(D.un.length>60) D.un.shift(); D.re=[]; }
+function digUndo(re){ const D=S.dig, A=re?D.re:D.un, B=re?D.un:D.re; if(!A.length) return; B.push(digSnapS()); Object.assign(D,JSON.parse(A.pop())); D.lk=null; D.sel.clear(); D.act=DG_K.find(z=>!D.pos[z])||null; digGeo(); digPanel(); digDraw(); }
+// The curve in hand read along its colour with the settings shown.
+function digGo(){ const D=S.dig, c=D.curves[D.cur], h=c.how; D.msg=null; if(!h||!D.geo||D.geo.fail) return; const Z=D.geo.Z, o={c:h.c,tol:h.tol,step:h.step,box:digBoxS(),bg:D.geo.bg};
+  if(!D.tr.own){ const a=digTrace(Z.im,o), b=digSymbols(Z.im,o), W=o.box[2]-o.box[0]; h.kind=D.tr.kind=!b.fail&&b.pts.length>=4&&b.size>=4&&(a.fail||a.cols<0.6*W)?"symbols":"line"; }
+  const r=h.kind==="symbols"?digSymbols(Z.im,o):digTrace(Z.im,o); c.pts=r.fail?[]:r.pts.map(q=>Z.back(...q).map(v=>+v.toFixed(2))); D.sel.clear(); D.msg=r.fail||(r.left?`${r.left} patch${r.left>1?"es":""} of another size left out`:null); }
+// What is to be done next, in a line: the same words in the panel's first step and at the foot.
+function digNext(){ const D=S.dig; if(D.busy) return "Reading the picture\u2026"; if(!D.im) return D.gone||"Open, paste or drop a picture of a graph"; const A={x1:"Click a tick of the X axis whose value you know",x2:"Click another tick of the X axis, far from the first",y1:"Click a tick of the Y axis whose value you know",y2:"Click another tick of the Y axis, far from the first"}; if(D.act) return A[D.act];
+  if(D.geo&&D.geo.fail) return D.geo.fail; const M=digMap(digP()); if(M.fail) return M.fail; return D.curves.some(c=>c.pts.length)?"":D.mode==="hand"?"Click the curve, point after point":"Press a curve's colour, or click the curve"; }
+function digSay(){ const D=S.dig; if(!D) return; const n=D.curves.reduce((s,c)=>s+c.pts.length,0), nx=digNext(), ok=!nx&&!digRun(digP()).fail; $("#digGo").disabled=!ok; $("#digSay").textContent=D.msg||(nx||`${fmtCount(n)} point${n===1?"":"s"}${D.curves.filter(c=>c.pts.length).length>1?` of ${D.curves.filter(c=>c.pts.length).length} curves`:""}${(M=>M.fail?"":`; one pixel is ${M.ux&&D.lx?"\u00d7":""}${fmt(M.ux,3)} in X, ${D.ly?"\u00d7":""}${fmt(M.uy,3)} in Y`)(digMap(digP()))}`);
+  $("#digSay").toggleAttribute("data-hint",!D.msg&&!!nx&&!!D.im); const h=$("#dgHint"); if(h){ const w=nx||""; h.textContent=w; h.hidden=!w||!D.im; } $("#digUn").disabled=!D.un.length; $("#digRe").disabled=!D.re.length; }
+function digPanel(){ const D=S.dig, L=$("#digL"), on=!!D.im, geo=!!D.geo&&!D.geo.fail, c=D.curves[D.cur], h=c.how, ae=document.activeElement, keep=ae&&L.contains(ae)?{s:ae.id?"#"+ae.id:Object.keys(ae.dataset).map(k=>`[data-${k}="${CSS.escape(ae.dataset[k])}"]`).join(""),a:ae.selectionStart,b:ae.selectionEnd}:null;
+  const seg=(k,lab,A,cur)=>`<div class="seg" role="radiogroup" aria-label="${lab}" data-dgs="${k}">${A.map(([v,l,t])=>`<button type="button" role="radio" data-v="${v}" aria-checked="${cur===v}" tabindex="${cur===v?0:-1}"${t?` title="${esc(t)}"`:""}>${l}</button>`).join("")}</div>`, css=q=>`rgb(${q.map(v=>Math.round(+v)||0).join(",")})`;
+  const mark=k=>`<button type="button" class="btn sm dgm${D.act===k?" on":""}" data-dgm="${k}" aria-pressed="${D.act===k}" title="${D.pos[k]?"Place it again":"Place it"} on the picture">${ICON("target","sm")}${DG_N[k]}</button><input type="text" inputmode="text" autocomplete="off" data-dgv="${k}" aria-label="Value of ${DG_N[k]}" placeholder="value" value="${esc(D.val[k]||"")}">`;
+  const ax=(a,A)=>`<div class="dgax"><span class="dgan">${A}</span>${mark(a+"1")}${mark(a+"2")}${seg("l"+a,`${A} axis`,[["","Linear"],["1","Log"]],D["l"+a]?"1":"")}</div>`;
+  L.innerHTML=`<section><div class="digf"><b class="digfn" title="${esc(D.pic?D.pic.name:"")}">${D.pic?esc(D.pic.name):"No picture yet"}</b><button type="button" class="btn sm" id="dgOpen">${D.pic?"Another\u2026":"Open\u2026"}</button></div></section>
+    <section${on?"":" inert class=\"off\""}><h3><span class="dgst">1</span>Axes</h3>${ax("x","X")}${ax("y","Y")}<p class="note dghint" id="dgHint" hidden></p></section>
+    <section${geo?"":" inert class=\"off\""}><h3><span class="dgst">2</span>Points</h3><div class="dgcs" role="listbox" aria-label="Curves">${D.curves.map((q,i)=>`<div class="dgc" role="option" tabindex="${i===D.cur?0:-1}" aria-selected="${i===D.cur}" data-dgc="${i}"><span class="sw" style="background:${DG_COL[i%DG_COL.length]}"></span><input type="text" data-dgn="${i}" aria-label="Name of curve ${i+1}" placeholder="Curve ${i+1}" maxlength="80" autocomplete="off" value="${esc(q.name)}"><span class="lab">${q.pts.length?fmtCount(q.pts.length):"none"}</span>${D.curves.length>1?`<button type="button" class="btn icon ghost sm" data-dgx="${i}" title="Remove this curve" aria-label="Remove curve ${i+1}">${ICON("x","sm")}</button>`:""}</div>`).join("")}</div>
+      <div class="actions"><button type="button" class="btn sm" id="dgAdd"${D.curves.length>=12?" disabled":""}>${ICON("plus","sm")}Curve</button></div>
+      ${seg("mode","How its points are read",[["color","Along its colour"],["hand","By hand"]],D.mode)}
+      ${D.mode==="color"?`<div class="dgsw" role="group" aria-label="Colours in the picture">${geo?D.geo.cols.map((q,i)=>`<button type="button" class="dgs" data-dgcol="${i}" aria-pressed="${!!h&&q.c.every((v,j)=>Math.abs(v-h.c[j])<2)}" style="background:${css(q.c)}" title="Read the curve of this colour" aria-label="Colour ${q.c.join(", ")}"></button>`).join("")+(h&&!D.geo.cols.some(q=>q.c.every((v,j)=>Math.abs(v-h.c[j])<2))?`<button type="button" class="dgs" aria-pressed="true" disabled style="background:${css(h.c)}" title="The colour clicked" aria-label="The colour clicked"></button>`:""):""}</div><p class="lab">Or click the curve in the picture. It is read inside the box.</p>
+        ${h?`<div class="grid2"><span class="flab">It is a</span>${seg("kind","What is read",[["line","Line","Followed column by column, its middle"],["symbols","Symbols","The middle of each"]],h.kind)}${h.kind==="line"?`<label for="dgStep">Every</label><div class="pair"><input id="dgStep" type="text" inputmode="numeric" size="3" value="${h.step}"><span class="lab">pixels</span></div>`:""}<label for="dgTol" class="tipd" title="How far from the colour a pixel may be: lower where another colour is taken with it, higher for a blurred picture">Likeness</label><input type="range" id="dgTol" min="15" max="120" step="5" value="${h.tol}"></div>`:""}${D.own?`<button type="button" class="btn sm ghost" id="dgBox">Box back to the plot</button>`:""}`
+        :`<p class="lab">A click adds a point, a drag moves one. Drag a box round points to select them: the arrows move them a pixel (${K("Alt")} a tenth), ${K("Delete")} takes them off.</p>`}
+      <label class="chk" title="Off for a loop or a curve that turns back: the points stay in the order they were read"><input type="checkbox" id="dgSort"${D.sort?" checked":""}> In order of X</label></section>
+    <section${geo?"":" inert class=\"off\""}><h3><span class="dgst">3</span>Columns</h3><div class="grid2"><label for="dgXn">X</label><div class="pair"><input id="dgXn" type="text" maxlength="80" autocomplete="off" placeholder="Name" value="${esc(D.xn)}"><input id="dgXu" type="text" maxlength="40" autocomplete="off" placeholder="Unit" aria-label="Unit of X" value="${esc(D.xu)}"></div><label for="dgYn">Y</label><div class="pair"><input id="dgYn" type="text" maxlength="80" autocomplete="off" placeholder="Name" value="${esc(D.yn)}"><input id="dgYu" type="text" maxlength="40" autocomplete="off" placeholder="Unit" aria-label="Unit of Y" value="${esc(D.yu)}"></div>
+      ${D.id?"":`<label for="dgOn">Plot on</label><select id="dgOn"><option value="new">New graph</option>${(P().graphs||[]).filter(g=>!g.fig&&!(g.plot||{}).mat&&graphOpen(g.id)).map(g=>`<option value="${g.id}"${D.on===g.id?" selected":""}>${esc(graphTitle(g.id))}</option>`).join("")}<option value=""${D.on===""?" selected":""}>No graph</option></select>`}</div></section>`;
+  $("#digNone").hidden=on; $("#digBar").hidden=!on; if(keep&&keep.s){ const el=L.querySelector(keep.s); if(el&&!el.disabled){ el.focus({preventScroll:true}); if(keep.a!=null&&el.setSelectionRange) try{ el.setSelectionRange(keep.a,keep.b); }catch(e){} } } digSay(); }
+// The view: z screen points a pixel of the picture, x and y the place at its middle.
+function digView(){ const D=S.dig, V=$("#digV"), w=V.clientWidth, h=V.clientHeight; if(!D.v&&D.im&&w>20&&h>20) D.v={z:Math.min(4,0.97*Math.min(w/D.im.w,h/D.im.h)),x:D.im.w/2,y:D.im.h/2}; return {w,h,v:D.v}; }
+const digToS=(G,x,y)=>[(x-G.v.x)*G.v.z+G.w/2,(y-G.v.y)*G.v.z+G.h/2], digToP=(G,x,y)=>[(x-G.w/2)/G.v.z+G.v.x,(y-G.h/2)/G.v.z+G.v.y];
+function digZoom(f,sx,sy){ const D=S.dig, G=digView(); if(!G.v) return; if(sx==null){ sx=G.w/2; sy=G.h/2; } const p=digToP(G,sx,sy), z=Math.max(0.05,Math.min(40,G.v.z*f)); D.v={z,x:p[0]-(sx-G.w/2)/z,y:p[1]-(sy-G.h/2)/z}; digDraw(); }
+let digRaf=0; function digDraw(){ if(!digRaf) digRaf=requestAnimationFrame(()=>{ digRaf=0; if(digShown()) digPaint(); }); }
+function digPaint(){ const D=S.dig, G=digView(), c=$("#digC"), dpr=window.devicePixelRatio||1, g=c.getContext("2d"); if(c.width!==Math.round(G.w*dpr)||c.height!==Math.round(G.h*dpr)){ c.width=Math.round(G.w*dpr); c.height=Math.round(G.h*dpr); } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,G.w,G.h); if(!D.im||!G.v) return; const z=G.v.z, s=(x,y)=>digToS(G,x,y), o=s(0,0);
+  g.imageSmoothingEnabled=z<2; g.imageSmoothingQuality="high"; g.drawImage(D.cv,o[0],o[1],D.im.w*z,D.im.h*z); g.strokeStyle="rgba(90,100,120,.6)"; g.lineWidth=1; g.strokeRect(o[0]-0.5,o[1]-0.5,D.im.w*z+1,D.im.h*z+1);
+  const geo=D.geo&&!D.geo.fail?D.geo:null, two=(f,w,col)=>{ g.lineWidth=w+2; g.strokeStyle="#fff"; f(); g.stroke(); g.lineWidth=w; g.strokeStyle=col; f(); g.stroke(); };
+  if(geo&&D.mode==="color"){ const q=digCorners(); two(()=>{ g.beginPath(); q.forEach((p,i)=>{ const t=s(...p); i?g.lineTo(...t):g.moveTo(...t); }); g.closePath(); },1.2,"#1d4ed8"); digHandles().forEach(p=>{ const t=s(p[0],p[1]); g.fillStyle="#fff"; g.strokeStyle="#1d4ed8"; g.lineWidth=1.5; g.beginPath(); g.rect(t[0]-4,t[1]-4,8,8); g.fill(); g.stroke(); }); }
+  // Each curve's points: dots, or while they lie closer than that a thin line beside what it was read from.
+  D.curves.forEach((q,i)=>{ if(!q.pts.length) return; const col=DG_COL[i%DG_COL.length], L=q.pts.map(p=>s(...p)), cur=i===D.cur, gap=L.length>1?Math.hypot(L[L.length-1][0]-L[0][0],L[L.length-1][1]-L[0][1])/L.length:99;
+    if(gap<6&&q.how&&q.how.kind==="line"){ two(()=>{ g.beginPath(); L.forEach((t,k)=>{ k&&t[0]-L[k-1][0]<Math.max(30,40*z)?g.lineTo(...t):g.moveTo(...t); }); },cur?1.6:1.2,col); if(!cur||D.mode!=="hand") return; }
+    const r=cur?3.6:2.8; g.lineWidth=1.3; L.forEach((t,k)=>{ if(t[0]<-9||t[1]<-9||t[0]>G.w+9||t[1]>G.h+9) return; const on=cur&&D.sel.has(k); g.beginPath(); g.arc(t[0],t[1],on?r+1.4:r,0,7); g.fillStyle=on?"#ffd400":col; g.strokeStyle=on?"#111":"#fff"; g.fill(); g.stroke(); }); });
+  // The marks: a cross on the place, its axis' way drawn longer, and a tag with its name and value.
+  DG_K.forEach(k=>{ const p=D.pos[k]; if(!p) return; const t=s(...p), x=k[0]==="x", on=D.mk===k, col=x?"#1d4ed8":"#b42318"; two(()=>{ g.beginPath(); g.moveTo(t[0]-(x?6:13),t[1]); g.lineTo(t[0]+(x?6:13),t[1]); g.moveTo(t[0],t[1]-(x?13:6)); g.lineTo(t[0],t[1]+(x?13:6)); },on?2.2:1.6,col); const v=(D.val[k]||"").trim(), txt=DG_N[k]+(v?" = "+v:""); g.font="600 12px "+KSANS; const w=g.measureText(txt).width+10, X=x?Math.max(2,Math.min(G.w-w-2,t[0]-w/2)):Math.max(2,t[0]-w-Math.max(16,Math.min(110,36*z))), Y=x?Math.min(G.h-20,t[1]+Math.max(16,Math.min(70,24*z))):t[1]-9; /* past the axis' own numbers */ g.fillStyle=col; g.beginPath(); g.roundRect?g.roundRect(X,Y,w,18,4):g.rect(X,Y,w,18); g.fill(); g.fillStyle="#fff"; g.textBaseline="middle"; g.textAlign="left"; g.fillText(txt,X+5,Y+9.5); });
+  if(D.rub){ const r=D.rub; g.fillStyle="rgba(29,78,216,.12)"; g.strokeStyle="#1d4ed8"; g.lineWidth=1; g.beginPath(); g.rect(Math.min(r[0],r[2]),Math.min(r[1],r[3]),Math.abs(r[2]-r[0]),Math.abs(r[3]-r[1])); g.fill(); g.stroke(); }
+  // The glass: the pixels about the pointer, nine times their size, in the corner the pointer is not in.
+  const M=D.hov; if(M&&z<7&&G.w>300){ const p=digToP(G,...M), n=17, e=9, W=n*e, X=M[0]>G.w-W-40&&M[1]<W+40?10:G.w-W-10, Y=10, a=Math.floor(p[0])-(n-1)/2, b=Math.floor(p[1])-(n-1)/2; g.save(); g.beginPath(); g.rect(X,Y,W,W); g.clip(); g.fillStyle="#fff"; g.fillRect(X,Y,W,W); g.imageSmoothingEnabled=false; g.drawImage(D.cv,a,b,n,n,X,Y,W,W); const q=(x,y)=>[X+(x-a)*e,Y+(y-b)*e];
+    const cur=D.curves[D.cur]; g.fillStyle=DG_COL[D.cur%DG_COL.length]; cur.pts.forEach(t=>{ if(t[0]<a||t[1]<b||t[0]>a+n||t[1]>b+n) return; const u=q(...t); g.beginPath(); g.arc(u[0],u[1],2.6,0,7); g.fill(); }); const u=q(...p); two(()=>{ g.beginPath(); g.moveTo(X,u[1]); g.lineTo(u[0]-5,u[1]); g.moveTo(u[0]+5,u[1]); g.lineTo(X+W,u[1]); g.moveTo(u[0],Y); g.lineTo(u[0],u[1]-5); g.moveTo(u[0],u[1]+5); g.lineTo(u[0],Y+W); },0.8,"#1d4ed8"); g.restore(); g.strokeStyle="#334155"; g.lineWidth=1.5; g.strokeRect(X,Y,W,W); }
+  const Mv=digMap(digP()), at=M&&!Mv.fail?Mv.at(...digToP(G,...M)):null; $("#digXY").textContent=at?`X ${fmt(at[0],5)}${D.xu.trim()?" "+D.xu.trim():""}   Y ${fmt(at[1],5)}${D.yu.trim()?" "+D.yu.trim():""}`:M?(q=>`Pixel ${Math.floor(q[0])}, ${Math.floor(q[1])}`)(digToP(G,...M)):""; }
+// The box as it lies in the picture (a parallelogram where that is turned): its corners in order, and its handles [x, y, which].
+const digCorners=()=>{ const b=digBoxS(), Z=S.dig.geo.Z; return [[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(q=>Z.back(...q)); };
+const digHandles=()=>{ const b=digBoxS(), Z=S.dig.geo.Z, x=(b[0]+b[2])/2, y=(b[1]+b[3])/2; return [[b[0],b[1],"lt"],[x,b[1],"t"],[b[2],b[1],"rt"],[b[2],y,"r"],[b[2],b[3],"rb"],[x,b[3],"b"],[b[0],b[3],"lb"],[b[0],y,"l"]].map(q=>Z.back(q[0],q[1]).concat(q[2])); };
+// A place clicked for a mark: brought onto the tick it is near (Alt: as clicked).
+function digPlace(k,x,y,free){ const D=S.dig; D.pos[k]=free||!D.im?[x,y]:digSnap(D.im,x,y,k[0],D.bg).map(v=>+v.toFixed(2)); D.mk=k; }
+function digPick(x,y){ const D=S.dig, im=D.im, bg=D.geo.bg||D.bg; let top=0, c=null; for(let v=-3;v<=3;v++) for(let u=-3;u<=3;u++){ const X=Math.floor(x)+u, Y=Math.floor(y)+v; if(X<0||Y<0||X>=im.w||Y>=im.h) continue; const i=4*(Y*im.w+X), q=[im.d[i],im.d[i+1],im.d[i+2]], m=Math.hypot(q[0]-bg[0],q[1]-bg[1],q[2]-bg[2])*(1-0.06*Math.hypot(u,v)); if(m>top){ top=m; c=q; } }
+  if(top<45){ D.msg="That is the background: click on the curve itself"; digSay(); return; } const near=(D.geo.cols||[]).find(q=>Math.hypot(...q.c.map((v,i)=>v-c[i]))<40); digColour(near?near.c:c); }
+function digColour(c){ const D=S.dig; digPush(); const q=D.curves[D.cur]; q.how={c:c.slice(),kind:D.tr.kind,tol:q.how?q.how.tol:D.tr.tol,step:q.how?q.how.step:D.tr.step}; digGo(); digPanel(); digDraw(); }
+function digMode(m){ const D=S.dig; D.mode=m; D.sel.clear(); digPanel(); digDraw(); }
+function digNudge(dx,dy){ const D=S.dig, c=D.curves[D.cur]; if(D.sel.size){ digPush("nudge"); D.sel.forEach(i=>{ c.pts[i]=[+(c.pts[i][0]+dx).toFixed(2),+(c.pts[i][1]+dy).toFixed(2)]; }); } else if(D.mk&&D.pos[D.mk]){ digPush("nudge"); D.pos[D.mk]=[+(D.pos[D.mk][0]+dx).toFixed(2),+(D.pos[D.mk][1]+dy).toFixed(2)]; digGeo(); } else return; digSay(); digDraw(); }
+function digDel(){ const D=S.dig, c=D.curves[D.cur]; if(!D.sel.size) return; digPush(); c.pts=c.pts.filter((_,i)=>!D.sel.has(i)); D.sel.clear(); digPanel(); digDraw(); }
+function digEsc(){ const D=S.dig; if(!D){ closeModal($("#digModal")); return; } if(D.drag||D.rub){ D.drag=null; D.rub=null; digDraw(); return; } if(D.sel.size){ D.sel.clear(); digDraw(); return; } digClose(); }
+// Closed without Add, what was read is kept for the session: the message opens it again.
+function digClose(){ const D=S.dig; closeModal($("#digModal")); S.dig=null; if(D&&D.un.length&&D.im){ S.digLast=D; const n=D.curves.reduce((s,c)=>s+c.pts.length,0); toast(n?`${fmtCount(n)} point${n===1?"":"s"} read, not added.`:"The axes' marks are not kept.",{action:"Open again",run:()=>digitDlg({again:true})}); } }
+function digAdd(){ const D=S.dig, p=digP(); if(!D||digRun(p).fail||digNext()) return; p.curves=D.curves.filter(c=>c.pts.length).map(c=>({name:c.name.trim(),pts:c.pts,how:c.how})); if(D.own&&D.box) p.box=D.box.map(q=>q.map(v=>+v.toFixed(2))); const old=D.id?anaOf(D.id):null, had=old&&(P().pics||{})[old.p.pic], id=had&&had.d===D.pic.d?old.p.pic:"p"+annoId(); p.pic=id; p.pname=D.pic.name;
+  const pre=q=>{ if(!(q.pics||{})[id]) q.pics=Object.assign({},q.pics||{},{[id]:D.pic}); }, n=p.curves.reduce((s,c)=>s+c.pts.length,0), said=`${p.curves.length>1?`${p.curves.length} curves, `:""}${fmtCount(n)} point${n===1?"":"s"} off ${D.pic.name}`; closeModal($("#digModal")); S.dig=null; S.digLast=null;
+  if(old){ anaMakeTyped("digit",p,{id:old.id,pre,undo:`what ${old.name} reads`,log:`read ${old.name} again: ${said}`}); toast(`${old.name} changed.`,{action:"Undo",run:undo}); return; }
+  const was=D.on!=="new"&&graphOf(D.on)&&graphCols(D.on).includes(P().activeY)?P().activeY:null; let nm="", err=""; undoGroup("a curve read from a picture",()=>{ const aid=anaMakeTyped("digit",p,{pre,log:`read ${said}`}), a=anaOf(aid); if(!a) return; nm=a.name; err=a.res&&a.res.err||""; const ys=P().cols.filter(c=>c.ana===aid&&c.role==="y"); if(!ys.length||D.on==="") { if(!err) showSheet(a.out.sheet); return; } showSheet(a.out.sheet,{quiet:true});
+    const ser={}; ys.forEach((c,i)=>{ const h=p.curves[i].how; ser[c.id]={type:h&&h.kind==="line"?"line":"scatter"}; }); const into=D.on!=="new"&&graphOf(D.on)?D.on:null, ax=ys.length>1&&p.yn?{y:{title:p.yn+(p.yu?` (${p.yu})`:"")}}:null; plotCols(ys.map(c=>c.id),Object.assign({noUndo:true,quiet:true,series:ser},into?{into}:{plot:Object.assign({logX:p.lx,logY:p.ly},ax?{ax}:{})})); if(into&&was) pickCol(was); });   // on the person's own graph their curve stays the one worked on, and its names on the axes
+  toast(err?`${nm}: ${err}.`:`${fmtCount(n)} point${n===1?"":"s"} read${D.on===""?"":`, on ${D.on!=="new"&&graphOf(D.on)?graphTitle(D.on):graphName(GID())}`}.`,{action:"Undo",run:undo}); }
+function setupDigit(){ const m=$("#digModal"); if(!m) return; const V=$("#digV"), at=e=>{ const r=V.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
+  const open=()=>pickOpen("pic",{types:PIC_TYPES}).then(r=>{ if(r===false) $("#digF").click(); else if(r) digLoad(r[0]); });
+  const pick=(sg,v)=>{ const D=S.dig, k=sg.dataset.dgs; if(k==="lx"||k==="ly"){ if(D[k]===!!v) return; digPush(); D[k]=!!v; } else if(k==="mode"){ digMode(v); return; } else if(k==="kind"){ digPush(); D.tr.kind=v; D.tr.own=true; D.curves[D.cur].how.kind=v; digGo(); } digPanel(); digDraw(); };
+  m.addEventListener("click",e=>{ const D=S.dig; if(!D) return; const t=e.target.closest("button,[data-dgc]"); if(!t||t.disabled) return; const d=t.dataset, sg=t.closest("[data-dgs]");
+    if(t.id==="dgOpen"||t.id==="dgOpen2") open(); else if(t.id==="digX") digClose(); else if(t.id==="digGo") digAdd(); else if(t.id==="digUn") digUndo(false); else if(t.id==="digRe") digUndo(true); else if(t.id==="digIn") digZoom(1.5); else if(t.id==="digOut") digZoom(1/1.5); else if(t.id==="digFit"){ D.v=null; digDraw(); }
+    else if(sg&&d.v!=null) pick(sg,d.v); else if(d.dgm){ D.act=D.act===d.dgm?null:d.dgm; digPanel(); digDraw(); } else if(d.dgcol) digColour(D.geo.cols[+d.dgcol].c); else if(t.id==="dgAdd"){ digPush(); D.curves.push({name:"",pts:[],how:null}); D.cur=D.curves.length-1; D.sel.clear(); D.tr.own=false; digPanel(); digDraw(); const f=$(`#digL [data-dgn="${D.cur}"]`); if(f) f.focus(); }
+    else if(d.dgx!=null){ digPush(); D.curves.splice(+d.dgx,1); D.cur=Math.min(D.cur,D.curves.length-1); D.sel.clear(); digPanel(); digDraw(); } else if(t.id==="dgBox"){ digPush(); D.own=false; D.box=null; digGeo(); digGo(); digPanel(); digDraw(); }
+    else if(d.dgc!=null&&+d.dgc!==D.cur){ D.cur=+d.dgc; D.sel.clear(); const h=D.curves[D.cur].how; if(D.curves[D.cur].pts.length) D.mode=h?D.mode:"hand"; if(h) Object.assign(D.tr,{kind:h.kind,own:true}); const f=e.target.closest("[data-dgn]")?`[data-dgn="${d.dgc}"]`:`[data-dgc="${d.dgc}"]`; digPanel(); digDraw(); const el=$("#digL "+f); if(el) el.focus(); } });
+  m.addEventListener("focusin",e=>{ const D=S.dig, k=e.target.dataset&&e.target.dataset.dgv, n=e.target.dataset&&e.target.dataset.dgn; if(!D) return; if(k&&!D.pos[k]&&D.act!==k){ D.act=k; digPanel(); digDraw(); } else if(k&&D.mk!==k){ D.mk=k; digDraw(); } if(n!=null&&+n!==D.cur){ D.cur=+n; D.sel.clear(); digPanel(); digDraw(); } });
+  m.addEventListener("input",e=>{ const D=S.dig, t=e.target, d=t.dataset; if(!D) return; if(d.dgv){ digPush("v"+d.dgv); D.val[d.dgv]=t.value; t.classList.toggle("bad",!!t.value.trim()&&digVal(t.value)==null); } else if(d.dgn!=null){ digPush("n"+d.dgn); D.curves[+d.dgn].name=t.value; } else if(t.id==="dgXn") D.xn=t.value; else if(t.id==="dgXu") D.xu=t.value; else if(t.id==="dgYn") D.yn=t.value; else if(t.id==="dgYu") D.yu=t.value;
+    else if(t.id==="dgTol"){ digPush("tol"); D.tr.tol=D.curves[D.cur].how.tol=+t.value; digGo(); digCount(); } else if(t.id==="dgStep"){ const v=Math.round(digVal(t.value)||0); t.classList.toggle("bad",!(v>=1&&v<=500)); if(!(v>=1&&v<=500)) return; digPush("step"); D.tr.step=D.curves[D.cur].how.step=v; digGo(); digCount(); } else return; digSay(); digDraw(); });
+  const digCount=()=>{ const D=S.dig, n=D.curves[D.cur].pts.length, el=$(`#digL [data-dgc="${D.cur}"] .lab`); if(el) el.textContent=n?fmtCount(n):"none"; };
+  m.addEventListener("change",e=>{ const D=S.dig, t=e.target; if(!D) return; if(t.id==="digF"){ const f=t.files[0]; t.value=""; digLoad(f); } else if(t.id==="dgSort"){ D.sort=t.checked; digSay(); } else if(t.id==="dgOn") D.on=t.value; });
+  m.addEventListener("keydown",e=>{ const D=S.dig; if(!D) return; const k=e.key, inp=e.target.closest("input,select,textarea"), cmd=e.ctrlKey||e.metaKey;
+    const b=e.target.closest("[data-dgs] [data-v]"); if(b&&/^Arrow/.test(k)){ e.preventDefault(); const L=[...b.parentNode.children], j=(L.indexOf(b)+(/Left|Up/.test(k)?-1:1)+L.length)%L.length, s=b.parentNode.dataset.dgs; pick(b.parentNode,L[j].dataset.v); const f=$(`#digL [data-dgs="${s}"] [aria-checked="true"]`); if(f) f.focus(); return; }
+    // Enter in a value goes on to the next place to mark, or the next value still missing.
+    if(k==="Enter"&&inp&&inp.dataset.dgv){ e.preventDefault(); const next=DG_K.find(z=>!D.pos[z]), nv=DG_K.find(z=>z!==inp.dataset.dgv&&digVal(D.val[z])==null); D.act=next||null; digPanel(); digDraw(); if(next||!nv) V.focus({preventScroll:true}); else $(`#digL [data-dgv="${nv}"]`).focus(); return; }
+    if(k==="Enter"&&inp&&inp.type==="text"){ e.preventDefault(); inp.blur(); V.focus({preventScroll:true}); return; } if(cmd&&!e.altKey&&(k==="z"||k==="Z"||k==="y")){ if(inp&&inp.type==="text"&&k!=="y"&&!e.shiftKey&&D.lk==null) return; e.preventDefault(); e.stopPropagation(); digUndo(k==="y"||e.shiftKey); return; }
+    if(k===" "&&D.hov&&!(inp&&inp.type==="text")){ e.preventDefault(); D.space=true; V.style.cursor="grab"; return; } if(e.target!==V) return; const q=e.altKey?0.1:e.shiftKey?10:1, A={ArrowLeft:[-q,0],ArrowRight:[q,0],ArrowUp:[0,-q],ArrowDown:[0,q]}[k]; if(A){ e.preventDefault(); digNudge(...A); } else if(k==="Delete"||k==="Backspace"){ e.preventDefault(); digDel(); } else if(k==="+"||k==="=") digZoom(1.5); else if(k==="-") digZoom(1/1.5); else if(k==="0"){ D.v=null; digDraw(); } else if(cmd&&k==="a"&&D.mode==="hand"){ e.preventDefault(); D.sel=new Set(D.curves[D.cur].pts.map((_,i)=>i)); digDraw(); } });
+  m.addEventListener("keyup",e=>{ if(e.key===" "&&S.dig&&S.dig.space){ e.preventDefault(); S.dig.space=false; V.style.cursor=""; } });
+  const hit=(G,x,y)=>{ const D=S.dig, near=(p,r)=>{ const t=digToS(G,p[0],p[1]); return Math.hypot(t[0]-x,t[1]-y)<=r; }, mk=DG_K.filter(k=>D.pos[k]&&near(D.pos[k],11)).sort((a,b)=>{ const d=k=>{ const t=digToS(G,...D.pos[k]); return Math.hypot(t[0]-x,t[1]-y); }; return d(a)-d(b); })[0]; if(mk) return {k:"mark",mk}; if(D.geo&&!D.geo.fail&&D.mode==="color"){ const h=digHandles().find(q=>near(q,9)); if(h) return {k:"box",h:h[2]}; } if(D.mode==="hand"){ let b=9, i=-1; D.curves[D.cur].pts.forEach((p,j)=>{ const t=digToS(G,...p), d=Math.hypot(t[0]-x,t[1]-y); if(d<b){ b=d; i=j; } }); if(i>=0) return {k:"pt",i}; } return null; };
+  V.addEventListener("pointerdown",e=>{ const D=S.dig; if(!D||!D.im) return; if(e.target.closest("button")) return; V.focus({preventScroll:true}); const G=digView(), [x,y]=at(e), p=digToP(G,x,y); D.ptr.set(e.pointerId,[x,y]); try{ V.setPointerCapture(e.pointerId); }catch(_){} if(D.ptr.size===2){ D.drag={k:"pinch"}; D.rub=null; return; }
+    if(e.button===1||D.space){ e.preventDefault(); D.drag={k:"pan",x,y,v:Object.assign({},G.v)}; return; } if(e.button!==0) return; e.preventDefault(); D.msg=null;
+    if(D.act){ digPush(); D.drag={k:"place",mk:D.act}; digPlace(D.act,...p,true); digDraw(); return; } const h=hit(G,x,y); if(h&&h.k==="mark"){ D.mk=h.mk; D.drag={k:"mark",mk:h.mk,x,y,p0:D.pos[h.mk].slice()}; digDraw(); return; } if(!D.geo||D.geo.fail) return;
+    if(h&&h.k==="box"){ D.drag={k:"box",h:h.h,x,y,b0:digBoxS()}; return; } if(D.mode==="color"){ D.drag={k:"pick",x,y}; return; }
+    if(h&&h.k==="pt"){ if(e.shiftKey){ D.sel.has(h.i)?D.sel.delete(h.i):D.sel.add(h.i); } else if(!D.sel.has(h.i)) D.sel=new Set([h.i]); D.drag={k:"pts",x,y,p0:new Map([...D.sel].map(i=>[i,D.curves[D.cur].pts[i].slice()]))}; digDraw(); return; } D.drag={k:"new",x,y,add:e.shiftKey}; });
+  V.addEventListener("pointermove",e=>{ const D=S.dig; if(!D||!D.im) return; const [x,y]=at(e), G=digView(), g=D.drag; D.hov=e.pointerType==="touch"&&!g?null:[x,y]; if(g&&g.k==="pinch"){ const a=[...D.ptr.values()], o=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]), c0=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]; D.ptr.set(e.pointerId,[x,y]); const b=[...D.ptr.values()], n=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]), c1=[(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2]; D.v={z:G.v.z,x:G.v.x-(c1[0]-c0[0])/G.v.z,y:G.v.y-(c1[1]-c0[1])/G.v.z}; if(o>5) digZoom(n/o,...c1); digDraw(); return; }
+    if(!g){ const h=D.act||D.space?null:hit(G,x,y); V.style.cursor=D.space?"grab":h?(h.k==="box"?{lt:"nwse-resize",rb:"nwse-resize",rt:"nesw-resize",lb:"nesw-resize",t:"ns-resize",b:"ns-resize",l:"ew-resize",r:"ew-resize"}[h.h]:"move"):"crosshair"; digDraw(); return; }
+    const p=digToP(G,x,y), dx=(x-g.x)/G.v.z, dy=(y-g.y)/G.v.z, far=Math.hypot(x-g.x,y-g.y)>3; if(g.k==="pan") D.v={z:g.v.z,x:g.v.x-dx,y:g.v.y-dy}; else if(g.k==="place") digPlace(g.mk,...p,true); else if(g.k==="mark"){ if(far&&!g.on){ digPush(); g.on=true; } if(g.on) D.pos[g.mk]=[g.p0[0]+dx,g.p0[1]+dy]; }
+    else if(g.k==="box"){ if(!g.on){ digPush(); g.on=true; } const q=D.geo.Z.fwd(...p), b=g.b0.slice(), H=g.h; if(H.includes("l")) b[0]=Math.min(q[0],b[2]-4); if(H.includes("r")) b[2]=Math.max(q[0],b[0]+4); if(H.includes("t")) b[1]=Math.min(q[1],b[3]-4); if(H.includes("b")) b[3]=Math.max(q[1],b[1]+4); D.box=[D.geo.Z.back(b[0],b[1]),D.geo.Z.back(b[2],b[3])]; D.own=true; }
+    else if(g.k==="pts"){ if(far&&!g.on){ digPush(); g.on=true; } if(g.on) g.p0.forEach((q,i)=>{ D.curves[D.cur].pts[i]=[+(q[0]+dx).toFixed(2),+(q[1]+dy).toFixed(2)]; }); } else if((g.k==="new"||g.k==="rub")&&far){ g.k="rub"; D.rub=[g.x,g.y,x,y]; } digDraw(); });
+  const up=e=>{ const D=S.dig; if(!D) return; D.ptr.delete(e.pointerId); const g=D.drag; if(!g) return; if(g.k==="pinch"){ if(!D.ptr.size) D.drag=null; return; } D.drag=null; if(e.type==="pointercancel"){ D.rub=null; digDraw(); return; } const [x,y]=at(e), G=digView(), p=digToP(G,x,y), c=D.curves[D.cur];
+    if(g.k==="place"){ digPlace(g.mk,...p,e.altKey); D.act=null; digGeo(); digPanel(); digDraw(); const f=$(`#digL [data-dgv="${g.mk}"]`); if(f){ f.focus(); f.select(); } return; } if(g.k==="mark"){ if(g.on){ digPlace(g.mk,...D.pos[g.mk],e.altKey); digGeo(); digPanel(); } digDraw(); return; }
+    if(g.k==="box"){ if(g.on){ digCols(); digGo(); digPanel(); } digDraw(); return; } if(g.k==="pick"){ if(Math.hypot(x-g.x,y-g.y)<5) digPick(...p); return; }
+    if(g.k==="rub"){ const r=D.rub; D.rub=null; if(!g.add) D.sel.clear(); if(r) c.pts.forEach((q,i)=>{ const t=digToS(G,...q); if(t[0]>=Math.min(r[0],r[2])&&t[0]<=Math.max(r[0],r[2])&&t[1]>=Math.min(r[1],r[3])&&t[1]<=Math.max(r[1],r[3])) D.sel.add(i); }); digDraw(); return; }
+    if(g.k==="new"){ if(D.sel.size>1&&!g.add){ D.sel.clear(); digDraw(); return; } /* a click beside several selected lets go of them; else it is the next point */ digPush(); c.pts.push(p.map(v=>+v.toFixed(2))); D.sel=new Set([c.pts.length-1]); digPanel(); digDraw(); return; } if(g.k==="pts") digSay(); digDraw(); };
+  V.addEventListener("pointerup",up); V.addEventListener("pointercancel",up); V.addEventListener("pointerleave",()=>{ const D=S.dig; if(D&&!D.drag){ D.hov=null; digDraw(); } }); V.addEventListener("auxclick",e=>e.preventDefault()); V.addEventListener("wheel",e=>{ if(!S.dig||!S.dig.im) return; e.preventDefault(); digZoom(Math.exp(-Math.max(-240,Math.min(240,e.deltaMode?e.deltaY*33:e.deltaY))*0.0018),...at(e)); },{passive:false});
+  const files=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files"); ["dragover","dragenter","dragleave"].forEach(n=>m.addEventListener(n,e=>{ if(files(e)){ e.stopPropagation(); if(n!=="dragleave") e.preventDefault(); if(n==="dragover") e.dataTransfer.dropEffect="copy"; } })); m.addEventListener("drop",e=>{ if(!files(e)) return; e.preventDefault(); e.stopPropagation(); digLoad(e.dataTransfer.files[0]); });
+  document.addEventListener("paste",e=>{ if(!digShown()) return; const f=[...((e.clipboardData||{}).files||[])].find(f=>/^image\//.test(f.type)); if(f){ e.preventDefault(); e.stopPropagation(); digLoad(new File([f],f.name&&f.name!=="image.png"?f.name:"pasted.png",{type:f.type})); } },true);
+  window.addEventListener("resize",()=>{ if(digShown()) digDraw(); }); }
 ANA_FORMS.ijrois={noGroup:true,
   html(p){ const M=matAll(), sid=p.mat&&matOf(p.mat)?p.mat:(matFront()||(M[0]&&M[0].s.id)), n=Array.isArray(p.rois)?p.rois.length:0;
     return `<div class="grid2"><label for="aRm">Matrix</label><select id="aRm">${M.map(q=>`<option value="${q.s.id}"${q.s.id===sid?" selected":""}>${esc(matName(q.s.id))}</option>`).join("")}</select>
@@ -46595,6 +46893,7 @@ const CMDK_SAY={
   "Shaded range":["shade","highlight a region","band"],
   "Vertical line":["reference line","marker line"],
   "Inset":["inset graph","zoomed inset","magnify","zoom graph","insert graph","graph in a graph","add inset graph"],
+  "Curve from picture":["digitizer","digitiser","digitize image","plot digitizer","graph digitizer","image to data","extract data from image","read a graph","get data from plot","curve from image","published curve","webplotdigitizer","graph grabber","trace a curve","data thief"],
   "Figure › Table":["fit table","parameter table","table on graph","insert table","add table","new table on graph","fit results on graph","results table on graph","table of parameters","text table","equation on the graph","fit parameters on the graph"],
   "Figure › Picture":["insert image","insert picture","add image","insert image from file","insert graphic","add logo","logo","photo","add picture","image on graph"],
   "Remove annotations":["delete labels"],
@@ -48055,6 +48354,20 @@ ${DL([["Style","Its own font, size in points, bold, italic, underline, colour an
 <h2>Marks</h2>
 <p>A peak label marks its peak with a triangle above it, a drop line to the axis, a dashed vertical line with the text along it, a leader line, or nothing.</p>
 ${TIP("Annotations are drawn only on data in the units they were placed in: a label placed on Raman shifts does not appear on a wavelength axis.")}`},
+{id:"readcurve", g:"Data", t:"Reading a curve off a picture", kw:"digitize digitise digitizer digitiser image to data published graph paper figure screenshot scan extract values plot trace colour color webplotdigitizer grabber",
+ lead:"A graph of somebody else's, as numbers: its axes marked, its curves followed along their colour or clicked, beside your own data in a minute.",
+ body:`<h2>Three steps</h2>
+<ol class="dsteps"><li>${MP("File › Curve from picture…")}, then open the picture (PNG, JPEG, WebP, SVG), drop it, or paste a screenshot with ${K("Ctrl","V")}. Of a PDF, zoom in well and take a screenshot: every pixel counts.</li>
+<li><strong>Axes.</strong> Click a tick of the X axis whose value you know, type the value, ${K("Enter")}; the same for a second one far away, and for the Y axis. A click near a tick goes onto it (${K("Alt")} held: it stays where you clicked). <em>Log</em> for a logarithmic axis. A picture that is turned or skewed is straightened by the same four marks.</li>
+<li><strong>Points.</strong> Press a curve's colour, or click the curve. <em>+ Curve</em> for the next one. Then <em>Add to project</em>: a sheet with X and Y for each curve, and a graph, or your own graph with them on it.</li></ol>
+<h2>Along its colour</h2>
+${DL([["Line","Followed column by column, its thickness taken off, so that the top of a narrow peak is where it was drawn. Where another line covers it, or between dashes, nothing is read."],["Symbols","The middle of each symbol of that colour. Which of the two it is, is seen; you can say otherwise."],["Every … pixels","How close the points are."],["Likeness","How far from the colour a pixel may be. Lower where a second colour is taken with it, higher for a blurred picture."],["The box","Only inside it is anything read: it starts as the inside of the plot. Drag its edges past a legend or a label of the same colour."]])}
+<h2>By hand</h2>
+<p>A click adds a point, a drag moves one. Drag a box round some to select them: ${K("Delete")} takes them off, the arrows move them a pixel (${K("Shift")} ten, ${K("Alt")} a tenth). So a curve read along its colour is tidied up too. For a loop, or a curve that turns back, switch <em>In order of X</em> off.</p>
+<p>The wheel zooms, ${K("Space")} and a drag moves the picture, the glass in the corner shows the pixels under the pointer. ${K("Ctrl","Z")} undoes a step while the window is open.</p>
+<h2>How good it is</h2>
+<p>The line under the picture says what one pixel is in X and in Y; no reading is better than that, and the sheet's report states it. Drawn curves come back within a pixel, most points within a tenth of one; a tick itself is often drawn half a pixel off. A larger picture helps more than anything else.</p>
+<p>The sheet is an ${DA("analyses","analysis")} that keeps the picture: a right-click on its tab, <em>Change settings…</em>, opens it with everything marked, to check or to read another curve.</p>`},
 {id:"loops", g:"Graph", t:"Loops: the same figure for every sample", kw:"loop loops batch automate automation macro recipe script repeat every file folder template kurveloop kurverun figures many samples background ai assistant chatgpt json",
  lead:"Make a figure once, by hand; a loop makes it again from other files: each sample with its own background, the same steps, its own name and exposure in the title.",
  body:`<h2>Make one</h2>
@@ -52525,6 +52838,7 @@ function menuItems0(which){
     {label:"Save a copy…", kbd:"Ctrl+Shift+S", title:"The project as another .kurve file", run:()=>saveProjectFile(true), enabled:!!p}];
     const imp=[{label:"Import…", kbd:"Ctrl+O", title:"Text, CSV, Excel, qudi's scans and the files instruments write", run:pickFile, enabled:can},
     {label:"Import folder…", title:"Every file of a folder and its subfolders, each folder of it a folder of the project with a workbook, a sheet a file", run:pickFolder, enabled:can},
+    {label:"Curve from picture…", title:"A published graph read back into numbers: its axes marked, its curves followed along their colour or clicked", run:()=>digitDlg(), enabled:can&&!!P()},
     {label:"Import settings…", title:"How files are read, kept by name: the files each is for, renamed, copied, deleted", run:openReadings, enabled:can},
     {label:"Loops", sub:loopMenuItems}];
     const pref={label:"Preferences…", kbd:"Ctrl+,", title:"History, appearance, animations", run:()=>openPrefs()};
@@ -52855,7 +53169,7 @@ async function loadExample(kind){
    Boot
    ============================================================ */
 function wireStatic(){
-  pickLoad(); setupRanges(); setupSupify(); setupCmdk(); setupNav(); setupNotes(); setupAnaActs(); setupMentions(); setupAway(); setupCtx(); loadLayout(); setupWins(); setupGraph(); setupWs(); setupDrop(); wireXpl(); setupPlotDetails(); setupRichTools(); setupCombos(); setupMotionKeep(); setupExportFigure(); setupBatch(); fitToolbar(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitToolbar);
+  pickLoad(); setupRanges(); setupSupify(); setupCmdk(); setupNav(); setupNotes(); setupAnaActs(); setupMentions(); setupAway(); setupCtx(); loadLayout(); setupWins(); setupGraph(); setupWs(); setupDrop(); wireXpl(); setupPlotDetails(); setupRichTools(); setupCombos(); setupMotionKeep(); setupExportFigure(); setupBatch(); setupDigit(); fitToolbar(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitToolbar);
   // A text measured before its font was there is measured and drawn again: a raised −1 lay over the letter before it.
   if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",e=>{ if(e.fontfaces&&e.fontfaces.length){ TEXC.clear(); fontRedraw(); } });
   if(HOST) hostWire(); wireStepForms($("#pane-tool"));

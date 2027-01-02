@@ -153,6 +153,27 @@
  "xlsxNumFmts": {
   "tol": 0
  },
+ "digMap.values": {
+  "tol": 0.0001
+ },
+ "digSnap.place": {
+  "tol": 1.05
+ },
+ "digTrace.median": {
+  "tol": 0.08
+ },
+ "digTrace.worst": {
+  "tol": 1.3
+ },
+ "digTrace.missing": {
+  "tol": 0.08
+ },
+ "digSymbols.count": {
+  "tol": 0
+ },
+ "digSymbols.middle": {
+  "tol": 1.2
+ },
  "lassoIn": {
   "tol": 0
  },

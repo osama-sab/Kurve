@@ -58,7 +58,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
 
   // Each menu's own items, in Fiji's order
   const want = {
-    file: ["New project", "New matrix…", "Open image…", "Import…", "Import folder…", "Import settings…", "Loops", "Open project…", "Save project…", "Save a copy…", "Save image as", "Delete matrix…", "Preferences…"],
+    file: ["New project", "New matrix…", "Open image…", "Import…", "Import folder…", "Curve from picture…", "Import settings…", "Loops", "Open project…", "Save project…", "Save a copy…", "Save image as", "Delete matrix…", "Preferences…"],
     edit: ["Undo", "Redo", "Undo list…", "Copy", "Clear", "Clear outside", "Fill…", "Invert", "Selection", "Wand settings…"],
     image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Overlay", "Lookup tables", "Plot as graph", "Axes and colour bar", "Show results"],
     process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Batch…", "Image calculator…", "Subtract background…"],
@@ -127,7 +127,7 @@ await Promise.all(Array.from({ length: PARTS }, (_, part) => page(`Every item of
     for (const it of its) { if (it.dis) continue; if (it.sub) { if (path.length < 3) await walk(k, path.concat([it.l])); } else leaves.push([k, ...path, it.l]); }
   }
   for (const k of ["file", "edit", "image", "process", "analyze", "plugins", "confocal"]) await walk(k, []);
-  const ours = /^(New project|Import…|Import folder…|Import settings…|Open project…|Save project…|Save a copy…|Preferences…)$/;   // the project's, the same in both bars: menus.mjs, file-drive and import.mjs click them
+  const ours = /^(New project|Import…|Import folder…|Curve from picture…|Import settings…|Open project…|Save project…|Save a copy…|Preferences…)$/;   // the project's, the same in both bars: menus.mjs, file-drive and import.mjs click them
   for (let i = leaves.length - 1; i >= 0; i--) if (leaves[i][0] === "file" && ours.test(leaves[i][1])) leaves.splice(i, 1);
   // Clicked last: Undo, which takes the threshold away, and Add slice, which shows the new, empty slice (as ImageJ does), where the commands on whole numbers are disabled
   const late = L => L.at(-1) === "Add slice" ? 2 : /^Undo\b/.test(L.at(-1)) ? 1 : 0;
