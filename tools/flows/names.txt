@@ -8,6 +8,7 @@ Paired t-Test on Rows | Tests on rows
 Cross Tabulation and Chi-Square | Contingency tables | Pearson's χ²
 Discrete Frequency | Frequency counts | Each value
 Frequency Counts | Frequency counts
+2D Frequency Counts/Binning | 2D distribution | Counts in a grid of bins
 Distribution Fit | Histogram
 Normality Test | Normality tests
 Correlation Coefficient | Correlation
@@ -132,6 +133,8 @@ Column Properties | Rename column
 Format Cells | Number format
 Decimal Places | Number format
 # Plots
+2D Kernel Density | 2D distribution | A smooth density
+Scatter Matrix | Scatter matrix
 2D Function Plot | Formula curve
 2D Parametric Function Plot | Formula curve | x, y of t
 3D Function Plot | Formula curve | z of x, y

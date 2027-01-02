@@ -469,7 +469,7 @@ await page(async p => {
   const g0 = await p.evaluate(() => P().graphs.length);
   await p.click(`#w-res button[data-anaact="scatter"]`); await p.waitForTimeout(800);
   d = await p.evaluate(() => { const gs = P().graphs, fig = gs.find(g => g.fig); return { n: gs.length, panels: fig ? fig.fig.cells.length : 0, ak: fig ? fig.fig.cells.map(c => { const g = graphOf(c.gid), y = colById(g.cols[0]), x = xColFor(y); return [y.ak, x && x.ak, ((g.plot.series || {})[y.id] || {}).type]; }) : null }; });
-  check("Scatter matrix: a figure of three panels, each pair's values against each other, as symbols", d.panels === 3 && d.ak.every(([y, x, t], i) => y === "sy" + i && x === "sx" + i && t === "scatter"), JSON.stringify(d));
+  const sp = d.ak.filter(q => q[2] === "scatter"); check("Scatter matrix: every pair's values against each other under each column's histogram", d.panels === 6 && sp.length === 3 && sp.every(([y, x], i) => y === "sy" + i && x === "sx" + i) && d.ak.filter(q => q[2] === "column").length === 3, JSON.stringify(d));
   await p.evaluate(() => undo()); await p.waitForTimeout(400);
   d = await p.evaluate(id => ({ n: P().graphs.length, sc: !!(anaOf(id).p || {}).scatter, cols: P().cols.filter(c => c.ana === id && /^s[xy]/.test(c.ak)).length }), r.id);
   check("…one undo takes the figure, its graphs and the columns back", d.n === g0 && !d.sc && d.cols === 0, JSON.stringify([d, g0]));

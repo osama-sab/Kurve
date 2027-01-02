@@ -207,6 +207,15 @@
  "pAdjust": {
   "tol": 1e-15
  },
+ "hist2d.counts": {
+  "tol": 0
+ },
+ "kde2.grid": {
+  "tol": 1e-12
+ },
+ "kde2.points": {
+  "tol": 1e-12
+ },
  "colocFit.cells": {
   "tol": 0
  },

@@ -320,6 +320,10 @@ histogram's rules or typed) as a matrix of counts, probability or density, drawn
 density. *Scatter matrix*: every pair of the columns ticked as a figure of small scatter plots, each diagonal its histogram, r in the
 corners if asked; also from Correlation…. **Checks**: counts against NumPy's `histogram2d` (its last edge included); the density against
 SciPy's `gaussian_kde` to 1e-12; each panel's points equal its columns; 10⁶ points in the worker.
+**Done 2.1.2027.** One command for both, *Analyze › Statistics › Descriptive › 2D distribution…* (counts in a grid of bins, or a smooth density), drawn at once in the same undo step; from its report *Map with histograms* (a figure of three)
+and *Points by density*. *Plot › Plot selected › Statistical › Scatter matrix*, and the button of a correlation's report: up to six columns, a square of graphs with the histograms on the diagonal, r in each pair. Counts exactly NumPy's. On a
+cloud far from zero SciPy's density is itself 5e-13 off 40 digits, so the reference is the sum in 80 bits, which SciPy has to agree with: Kurve is 7e-13 off at worst on the grid and 2e-15 at the points. A million points are counted in
+under a second and their density takes some 15 s in the worker. `tools/flows/clouds.mjs` the story, `tools/cover-test.mjs` C.11.
 
 **C.12 Lifetimes and strengths.** <a id="c12"></a> Times to failure, or strengths at failure, some stopped short (still working when the
 test ended). *Analyze › Statistics › Lifetimes › Kaplan–Meier…*: the survival curve as steps with Greenwood's interval, the median and its

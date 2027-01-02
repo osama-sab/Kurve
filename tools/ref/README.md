@@ -238,6 +238,10 @@ something failed.
 `tools/ref/graph_fixtures.py` (COVERAGE_SPEC C.9) draws 13 graphs with matplotlib into `tools/ref/graphs/` (three sizes, turned, skewed, logarithmic, with a grid, dashed in a
 JPEG, symbols) and writes where every tick and every curve lies in them, by matplotlib's own transforms: what Kurve reads back is judged in pixels.
 
+`tools/ref/row_fixtures.py` (COVERAGE_SPEC C.10) works each row's statistics and t tests out in exact fractions and 50 digits, p adjusted by statsmodels (`fixtures/rows.json`).
+
+`tools/ref/dist2_fixtures.py` (COVERAGE_SPEC C.11) counts with `numpy.histogram2d` and sums the kernels in 80 bits, with SciPy's `gaussian_kde` beside them to 1e-11 (`fixtures/dist2.json`).
+
 ## Adding a function
 
 1. Its cases in `make-fixtures.py` (from a fixed seed), and the file made again.
