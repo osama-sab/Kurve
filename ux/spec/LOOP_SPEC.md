@@ -284,7 +284,7 @@ Each is driven as a person's story first, and each is useful by itself.
 2. **A fit that has not settled is not ticked**: drawn, with its reason, and saved only if you tick it.
 3. **The table is an `.xlsx`**, always saved when a loop has a fit or bands.
 4. **Bands come along** (FL.5).
-5. **Its place:** after the two small Fiji slices and before COVERAGE's first priority, because C.8 rests on it. *For your decision*; the other way round works too, C.8 then being built once more for loops.
+5. **Its place:** after the two small Fiji slices and before COVERAGE's first priority, because C.8 rests on it. The other way round was taken on 2.1.2027: COVERAGE's first priority comes first, and C.8 is built so that loops can take it up.
 
 ### 9.9 Found on the way, and put right <a id="fits-found"></a>
 

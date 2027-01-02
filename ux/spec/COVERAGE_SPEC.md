@@ -6,7 +6,7 @@ what we should prioritize, what we should keep and what we should leave"*.
 
 This plan is the answer. Every command in the screenshots was looked up in Kurve: in its menus (`menus-after.txt`) and inside its
 dialogs, where most of them turned out to be, by each dialog's own help. What is missing is sorted into three priorities. What Kurve
-already does its own way is kept. What does not belong in Kurve is left, with the reason. Nothing is built yet.
+already does its own way is kept. What does not belong in Kurve is left, with the reason. Built so far: [C.1](#c1).
 
 ## 1. How it was counted <a id="1-how"></a>
 
@@ -45,7 +45,7 @@ picked by drawing round them, spectra stored as rows cannot be plotted as they a
 each distinct value or text); 2D Frequency Counts/Binning —; Distribution Fit ≈ (the histogram's fitted normal, log-normal and
 exponential, with the Kolmogorov–Smirnov distance; no Weibull or gamma); Normality Test ✓ (Shapiro–Wilk, Lilliefors, Kolmogorov–Smirnov);
 Correlation Coefficient ✓ and Partial Correlation ✓ (Correlation…: Pearson, Spearman, Kendall's τ-b, partial r); Grubbs ✓, Dixon's Q ✓
-(Outliers…). Hypothesis tests: one-sample, paired and two-sample t ✓ (t tests…); one- and two-sample variance ✓ (Comparing spreads…);
+(Outliers…). Hypothesis tests: one-sample, paired and two-sample t ✓ (t tests…); one- and two-sample variance ✓ (Variance tests…; on one sample since C.1: the count had it wrong);
 one- and two-sample proportion ✓ (Proportions…); two-sample and paired t-test on rows — (two). ANOVA: one-way ✓, one-way and two-way
 repeated measures ✓ (with Mauchly, Greenhouse–Geisser and Huynh–Feldt), two- and three-way ✓. Nonparametric: one-sample and paired
 Wilcoxon ✓, sign test ✓, two-sample Kolmogorov–Smirnov ✓, Mann–Whitney ✓, Kruskal–Wallis ✓ (with Dunn's comparisons), Mood's median
@@ -164,6 +164,11 @@ group; *Fit linear with X error* Curve fit… with *Include the X errors*; *Work
 words are never shown, as the fit models' search words (`kw`) are not; one table holds them, each with the command and the choice.
 **Checks**: every name of the 28 ≈ and of the ✓ filed under another name, typed into Search, lands on its command with its choice made
 (a flow types each); a name that means two commands lists both.
+**Done 2.1.2027.** All the names of the sixteen screenshots that Kurve has an answer to (176, `tools/flows/names.txt`) were typed first: 123
+found their command in the first place, 53 did not, among them *STFT*, *Hilbert transform*, *Convert to matrix* and *Axis break*. All 176 do now. Beyond the
+plan: each of the 106 fit models by its own name; what only a right-click offers is listed; a command that cannot run now says why, and Enter
+runs no other in its place. Typing them also found that a test counted as there was not: *One-sample test for variance* opened a dialog that
+needs two columns. It is built (a column's SD against a value, by χ², with the SD's interval), checked against 40-digit arithmetic.
 
 **C.2 A formula as a curve, and made-up data.** <a id="c2"></a> *Plot › New graph › From a formula…*: y = f(x) typed in the worksheet's
 formula language (`compileExpr`: named values on lines above, pi and e, every function), with parameters typed beside it (a = 2.5, tau =
@@ -317,8 +322,8 @@ names, and C.7 adds the one piece Remove Links lacks.
 
 C.1 at once. Then the first priority in the order C.2, C.3, C.4, C.5, C.6, C.8, C.9: each of them alone gives the user something, and
 the later ones build on nothing before them, so the order can change at a word. The second priority after the first, in the order of
-the table; the third when asked. All of it before versions and AutoSave (decision 3). Fits in loops ([LOOP_SPEC 9](LOOP_SPEC.md#9-fits)) are
-proposed between C.1 and C.2, because C.8's table rests on what they bring: a fit's values as fields that follow the sample.
+the table; the third when asked. All of it before versions and AutoSave (decision 3). Fits in loops ([LOOP_SPEC 9](LOOP_SPEC.md#9-fits)) come
+after the first priority (the user, 2.1.2027: the missing features first); C.8's table is built so that its fields can follow a loop's sample later.
 
 ## 9. Sources <a id="9-sources"></a>
 

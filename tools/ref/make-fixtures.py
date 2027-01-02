@@ -298,6 +298,21 @@ for nu in [1, 3, 9, 30, 200]:
             w = stats.nct.cdf(t, nu, dl)
             if math.isnan(w): print(f"  reference check, nct: SciPy (Boost) gives NaN at t={t} nu={nu} delta={dl}; left out"); continue
             cases.append({"fn": "nctCdf", "args": [t, nu, dl], "want": w, "kind": "abs"})
+# One variance against a value (COVERAGE_SPEC C.1): s² as a rational, the χ² tails and the interval's quantiles in 40 digits.
+def var1_ref(a, sd0, alt, conf=0.95):
+    mp = refs.mp; fr = [Fr(v) for v in a]; n = len(fr); m = sum(fr) / n; df = n - 1; ss = sum((v - m) ** 2 for v in fr); x2 = mp.mpf(ss.numerator) / ss.denominator / mp.mpf(sd0) ** 2
+    lo = lambda c: mp.gammainc(mp.mpf(df) / 2, 0, c / 2, regularized=True); hi = lambda c: mp.gammainc(mp.mpf(df) / 2, c / 2, mp.inf, regularized=True)
+    def q(tail, pr, x0): return mp.findroot(lambda c: tail(c) - pr, mp.mpf(x0))
+    at = lambda c: float(mp.sqrt(mp.mpf(ss.numerator) / ss.denominator / c)); al = mp.mpf(1) - mp.mpf(conf)
+    w = {"X2": float(x2), "sd": float(mp.sqrt(mp.mpf(ss.numerator) / ss.denominator / df)), "p": float({"two": min(mp.mpf(1), 2 * min(lo(x2), hi(x2))), "less": lo(x2), "greater": hi(x2)}[alt])}
+    if alt != "less": pr = al / 2 if alt == "two" else al; w["ci.0"] = at(q(hi, pr, stats.chi2.isf(float(pr), df)))
+    if alt != "greater": pr = al / 2 if alt == "two" else al; w["ci.1"] = at(q(lo, pr, stats.chi2.ppf(float(pr), df)))
+    return w
+rng1 = np.random.default_rng(231)
+for n in [2, 3, 7, 20, 150]:
+    for alt in ["two", "less", "greater"]:
+        for sd0 in [1.6, 2.5]:
+            a = [float(v) for v in rng1.normal(10, 2, n)]; cases.append({"fn": "varTest1", "args": [a, {"sd0": sd0, "alt": alt}], "want": var1_ref(a, sd0, alt), "kind": "test", "name": f"one variance n={n} {sd0} {alt}"})
 out["test23"] = cases
 
 # ---------- one-way ANOVA (STATS_SPEC 2.4): the table and Welch's F exactly; the comparisons' tails ----------

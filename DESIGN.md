@@ -462,6 +462,12 @@ The menu tree is `ux/spec/menus-after.txt`; `tools/ux/menucheck.py` compares the
   the menus cannot. A command that cannot apply now is listed dimmed with the reason (*Needs a scan or a matrix*) and passed over by the keys, rather than
   left out: a search that finds nothing would say the command does not exist. `tools/ux/find.mjs` types 122 words
   that a user of Origin, Fiji, Excel or Prism would, and says how many are answered first.
+- **A name that means one choice opens on it** (2 January 2027). Where another program has five commands, Kurve has one dialog with five
+  choices. Somebody who types the name they know (*Paired t-test*, *Hilbert transform*, *Savitzky–Golay*, *ExpDec2*) gets that dialog with
+  the choice made, and the row says so (*opens on Paired*), so nobody has to learn that it is in there. Every one of the 106 fit models answers
+  to its own name. What only a right-click has (a column's role, a curve's range, an axis's break) is in the list as well, with where to
+  click. Of 176 names from another program's menus 123 found their command first before, all do now (`tools/flows/names.txt`). And Enter never
+  runs something else: when the command named cannot run now, its row says why (*Zoom to the region first*) and no other row is marked.
 - **Greyed, not hidden.** A command that cannot run now stays in its place, dimmed; a list that changes its order cannot be learnt. Left out
   only: what belongs to something the project does not have at all (All graphs with one graph, Batch results before a batch, the second axes' pages
   before they are on).

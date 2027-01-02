@@ -9143,6 +9143,12 @@ function leveneTest(groups,center){ const gs=groups.map(finVals).filter(g=>g.len
   if(!(den>0)) return {fail:"Every group's values are equally far from its centre."};
   const W=(N-k)/(k-1)*num/den; return {W,df1:k-1,df2:N-k,p:DIST.F.sf(W,k-1,N-k),center:center==="median"?"median":"mean"}; }
 // Bartlett's test on k groups: χ² with k − 1 degrees of freedom.
+// One sample's spread against an SD: χ² = (n − 1)s²/σ₀² on n − 1 degrees of freedom, and the interval of the SD from the same χ².
+function varTest1(a,o){ o=o||{}; const x=finVals(a), n=x.length, s0=+o.sd0, alt=o.alt||"two", conf=o.conf>0&&o.conf<1?o.conf:0.95;
+  if(n<2) return {fail:"A sample needs 2 values or more."}; if(!(s0>0&&Number.isFinite(s0))) return {fail:"The SD tested against must be above 0."};
+  const sd=msd(x).sd, df=n-1, r=sd/s0, X2=df*r*r, lo=DIST.chi2.cdf(X2,df), hi=DIST.chi2.sf(X2,df), p=alt==="less"?lo:alt==="greater"?hi:Math.min(1,2*Math.min(lo,hi)), q=(1-conf)/2, at=c=>sd*Math.sqrt(df/c);
+  const ci=alt==="less"?[0,at(DIST.chi2.ppf(1-conf,df))]:alt==="greater"?[at(DIST.chi2.isf(1-conf,df)),Infinity]:[at(DIST.chi2.isf(q,df)),at(DIST.chi2.ppf(q,df))];
+  return {n,sd,sd0:s0,X2,df,p,ci,alt,conf}; }
 function bartlettTest(groups){ const gs=groups.map(finVals).filter(g=>g.length), k=gs.length; if(k<2) return {fail:"Bartlett's test needs two groups or more."};
   if(gs.some(g=>g.length<2)) return {fail:"Each group needs 2 values or more."}; const v=gs.map(g=>msd(g).sd**2); if(v.some(x=>!(x>0))) return {fail:"A group's values are all the same."};
   const n=gs.map(g=>g.length), N=n.reduce((s,a)=>s+a,0), sp=neuSum(v.map((x,i)=>(n[i]-1)*x))/(N-k);
@@ -9596,9 +9602,15 @@ const ANA_KINDS={
         +` ${ANA_ALT[alt]}. d over the ${type==="two"?"pooled SD":type==="paired"?"SD of the differences":"SD"}, its interval from the noncentral t; g = J(df)·d.`;
       return {tables:[{cols}],report:{sections:[{title:"t test",tables:[{head:cols.map(c=>c.name),rows:rows.map((_,i)=>cols.map(c=>c.vals[i]))}]}],method},notes}; }},
   vartest:{label:"Variance tests", base:"Spreads",
-    help:"Levene's test about the means or the medians (Brown and Forsythe's), Bartlett's, and for two columns the F test with the ratio's interval.",
+    help:"The spread of one column against an SD (χ²), or of two and more compared: Levene's test about the means or the medians (Brown and Forsythe's), Bartlett's, and for two columns the F test with the ratio's interval.",
     run(ins,p){ p=p||{}; const conf=anaConf(p), want=Array.isArray(p.tests)&&p.tests.length?p.tests:["bf"], notes=[], rows=[];
       const sets=[]; ins.forEach(q=>{ if(q.groups) q.groups.forEach(([k,v])=>sets.push({name:`${q.name} (${k})`,vals:v})); else sets.push({name:q.name,vals:q.vals}); });
+      if(p.type==="one"){ const alt=ANA_ALT[p.alt]?p.alt:"two";
+        sets.forEach(s=>{ const r=varTest1(s.vals,{sd0:p.sd0==null?1:p.sd0,alt,conf}); if(r.fail){ notes.push(`${s.name}: ${r.fail}`); return; }
+          rows.push([s.name,r.n,anaNum(r.sd),r.sd0,anaNum(r.X2),r.df,anaNum(r.p),anaNum(r.ci[0]),r.ci[1]===Infinity?"∞":anaNum(r.ci[1])]); });
+        if(!rows.length) return {fail:notes.join(" ")||"There are no values to test."};
+        const head=["Column","N","SD","Tested against","χ²","df","p",`${anaPct(conf)} interval of the SD, from`,"to"], cols=head.map((name,j)=>({k:["col","n","sd","sd0","x2","df1","p","clo","chi"][j],name,vals:rows.map(r=>r[j])}));
+        return {tables:[{cols}],report:{sections:[{title:"χ² test of a variance",tables:[{head,rows}]}],method:`χ² = (n − 1)s²/σ₀². ${ANA_ALT[alt]}.`},notes}; }
       if(sets.length<2) return {fail:"Comparing spreads needs two columns, or one column grouped into two or more."};
       const gs=sets.map(s=>s.vals);
       VAR_TESTS.filter(t=>want.includes(t[0])).forEach(([k,nm])=>{
@@ -30278,11 +30290,13 @@ const ANA_FORMS={
     wire(box){ const on=()=>{ const t=(box.querySelector("#aTt")||{}).value, e=box.querySelector("#aEq"); if(e) e.closest("label").hidden=t!=="two"; }; box.addEventListener("change",on); on(); },
     read(v){ const mu=+String(v.aMu||"0").replace(",","."); return {type:["two","paired"].includes(v.aTt)?v.aTt:"one",mu0:Number.isFinite(mu)?mu:0,alt:ANA_ALT[v.aAlt]?v.aAlt:"two",conf:+v.aCf||0.95,equal:v.aTt==="two"&&!!v.aEq}; },
     valid(v){ return Number.isFinite(+String(v.aMu||"0").replace(",",".")); }},
-  vartest:{html(p){ const on=new Set(Array.isArray(p.tests)&&p.tests.length?p.tests:["bf"]);
-      return `<p class="lab">Tests</p><div class="anastats">${VAR_TESTS.map(([k,nm])=>`<label class="chk"><input type="checkbox" id="aV_${k}"${on.has(k)?" checked":""}> ${esc(nm)}</label>`).join("")}</div><div class="grid2">${confSel(p,"F ratio's interval")}</div>`; },
-    wire(box){ const on=()=>{ const f=box.querySelector("#aV_f"), el=box.querySelector("#aCf"), l=box.querySelector('label[for="aCf"]'); if(el) el.hidden=l.hidden=!(f&&f.checked); }; box.addEventListener("change",on); on(); },
-    read(v){ return {tests:VAR_TESTS.map(e=>e[0]).filter(k=>v["aV_"+k]),conf:+v.aCf||0.95}; },
-    valid(v){ return VAR_TESTS.some(([k])=>v["aV_"+k]); }},
+  vartest:{html(p){ const on=new Set(Array.isArray(p.tests)&&p.tests.length?p.tests:["bf"]), one=p.type==="one";
+      return `<div class="grid2"><label for="aVt">Test</label><select id="aVt"><option value="more">Two samples or more, compared</option><option value="one"${one?" selected":""}>One sample, against a value</option></select>
+      <label for="aVs" class="tipd" title="The SD each column's own is tested against">SD tested against</label><input type="text" id="aVs" inputmode="decimal" value="${esc(String(p.sd0==null?1:p.sd0))}">${altSel(p.alt)}${confSel(p)}</div>
+      <div class="anastats">${VAR_TESTS.map(([k,nm])=>`<label class="chk"><input type="checkbox" id="aV_${k}"${on.has(k)?" checked":""}> ${esc(nm)}</label>`).join("")}</div>`; },
+    wire(box){ const q=s=>box.querySelector(s), lab=id=>q(`label[for="${id}"]`), on=()=>{ const one=q("#aVt").value==="one"; ["aVs","aAlt"].forEach(id=>{ q("#"+id).hidden=lab(id).hidden=!one; }); q(".anastats").hidden=one; q("#aCf").hidden=lab("aCf").hidden=!one&&!q("#aV_f").checked; lab("aCf").textContent=one?"Interval":"F ratio's interval"; }; box.addEventListener("change",on); on(); },
+    read(v){ const one=v.aVt==="one"; return Object.assign({tests:VAR_TESTS.map(e=>e[0]).filter(k=>v["aV_"+k]),conf:+v.aCf||0.95},one?{type:"one",sd0:+String(v.aVs).replace(",","."),alt:ANA_ALT[v.aAlt]?v.aAlt:"two"}:{}); },
+    valid(v){ return v.aVt==="one"?+String(v.aVs||"").replace(",",".")>0:VAR_TESTS.some(([k])=>v["aV_"+k]); }},
   prop:{html(p){ const two=p.type==="two", n=(id,val,lab,tip)=>`<label for="${id}"${tip?` class="tipd" title="${esc(tip)}"`:""}>${lab}</label><input type="text" id="${id}" inputmode="decimal" value="${esc(val==null?"":String(val))}">`;
       return `<div class="grid2"><label for="aPt">Test</label><select id="aPt"><option value="one">One proportion, against a value</option><option value="two"${two?" selected":""}>Two proportions</option></select>
       ${n("aPx",p.x,"Successes")}${n("aPn",p.n,"Trials")}${n("aP0",p.p0==null?0.5:p.p0,"Tested against","The proportion the successes are tested against, between 0 and 1")}
@@ -45854,7 +45868,7 @@ const CMDK_SAY={
   "Linear detrend":["detrend","remove a slope","linear background"],
   "Column arithmetic":["subtract or divide by another column","divide by reference","subtract reference","subtract curves","divide curves","subtract two curves","simple math","ratio of columns","subtract column"],
   "Average columns":["average curves","average with other columns","mean of curves","average multiple curves","sum columns"],
-  "Scale and offset Y":["multiply","scale y","offset","add a constant","shift y"],
+  "Scale and offset Y":["multiply","scale y","offset","add a constant","shift y","simple curve math","curve math"],
   "Scale and offset X":["shift x","scale x","x offset"],
   "Normalize":["normalise","normalization","scale to 1","divide by maximum"],
   "Logarithm":["take the log","log of the data","ln"],
@@ -45877,53 +45891,52 @@ const CMDK_SAY={
   "Column statistics":["descriptive statistics","standard deviation","mean","average","sd","standard error","median","statistics on columns","percentiles","variance"],
   "Quick statistics":["statistics window","signal to noise","mean","average","standard deviation"],
   "Frequency counts":["frequency distribution","bins","count values"],
-  "Histogram":["distribution","bins"],
+  "Histogram":["distribution","bins","distribution fit","fit a distribution"],
   "t tests":["t test","student","welch","paired t test","compare two means","significance"],
   "Variance tests":["f test","levene","bartlett","comparing spreads","equal variance"],
   "Proportion tests":["proportions","binomial test"],
   "Contingency tables":["chi square","chi squared","chi square test","counts in tables","cross table"],
   "One-way ANOVA":["anova","compare means","tukey","dunnett","multiple comparisons"],
-  "Mann–Whitney":["rank sum test","u test","wilcoxon rank sum"],
-  "Wilcoxon signed-rank":["wilcoxon"],
-  "Correlation":["pearson","spearman","kendall","correlation coefficient","correlation matrix"],
+  "Mann–Whitney":["rank sum test","u test","wilcoxon rank sum","nph for two independent samples","nonparametric tests for two independent samples","two independent samples"],
+  "Wilcoxon signed-rank":["wilcoxon","nph for paired samples","nonparametric tests for paired samples"],
+  "Correlation":["pearson","spearman","kendall","correlation coefficient","correlation matrix","correlation coefficients"],
   "Principal component analysis":["pca","principal components"],
   "Outliers":["grubbs","dixon","q test","remove outliers"],
   "Sort › Ascending":["sort"],
-  "Ascending":["sort","sort a to z","order"],
+  "Ascending":["sort","sort a to z","order","sort range","sort columns","sort rows"],
   "Descending":["sort z to a","sort descending"],
-  "Filter column":["filter rows","data filter"],
-  "Pivot table":["pivot","cross table","summarize table"],
-  "Stack columns":["wide to long","melt"],
-  "Remove duplicates":["duplicate rows","unique values","unique"],
+  "Filter column":["filter rows","data filter","worksheet query","query","extract rows","filter worksheet"],
+  "Pivot table":["pivot","cross table","summarize table","reduce by group","group by","aggregate by group"],
+  "Stack columns":["wide to long","melt","convert to xyz","worksheet to xyz"],
+  "Remove duplicates":["duplicate rows","unique values","unique","remove/combine duplicated rows","combine duplicated rows","duplicated rows"],
   "Join sheets":["merge tables","vlookup","lookup"],
-  "Append sheets":["concatenate"],
+  "Append sheets":["append worksheet","concatenate"],
   "Add column":["add a column","new column","insert column","add a y column"],
   "Set column values":["formula","column formula","calculate column","computed column","compute"],
   "Constants":["physical constants","variables"],
-  "Rename column":["long name","column name"],
-  "Hide column":["hide columns"],
-  "Lock original data":["protect sheet","read only"],
+  "Rename column":["long name","column name","column properties","format column"],
+  "Hide column":["hide columns"],"Hide columns":["hide column"],
+  "Lock original data":["protect sheet","read only","protect project","protect data","password"],
   "Mask points":["exclude points","leave out points","ignore points","remove points"],
   "Restore all points":["unmask"],
-  "Plot setup":["error bars","plot setup","bubble chart","colour mapped","labels from a column","insert chart","customize plot"],
+  "Plot setup":["recently used","error bars","plot setup","bubble chart","colour mapped","labels from a column","insert chart","customize plot"],
   "Graph contents":["layer contents","what this graph plots","add a curve","add data to graph","change plotted columns","legend entries"],
   "New plot":["new graph","blank graph"],
   "Line":["line plot","line graph","xy plot"],
   "Symbols":["scatter","scatter plot","points","xy scatter"],
-  "Columns":["bar chart","column chart","bar graph"],
+  "Columns":["bar chart","column chart","bar graph","stacked column","stacked bar","bar"],
   "Box chart":["box plot","whisker","boxplot"],
-  "Heat map":["heatmap","map","image plot"],
   "Contour map of the series":["contour","contour plot","map"],
   "3D points":["3d scatter","3d plot","3d surface","surface plot"],
   "3D waterfall":["3d"],
   "Waterfall":["offset curves","offset","stack curves","y offset"],
   "Stacked panels":["stacked graphs","panels"],
-  "Two Y axes":["double y","secondary axis","second y axis","right axis"],
+  "Two Y axes":["double y","secondary axis","second y axis","right axis","multi y","multiple y axes","several y axes"],
   "Means with intervals":["mean and error bars","interval plot"],
   "Combine graphs":["merge graphs","overlay graphs","put graphs together"],
   "Figure of panels":["merge graphs","multi panel","subplot","subplots","layers","panels","arrange graphs"],
-  "Save as template":["graph template","template"],
-  "Show all":["reset zoom","rescale","autoscale","fit axes","show all data","zoom out","full range"],
+  "Save as template":["graph template","template","template library","graph templates"],
+  "Show all":["reset zoom","rescale","autoscale","fit axes","show all data","zoom out","full range","zoom out"],
   "Reader":["data reader","read values","cursor","coordinates"],
   "Trend of the series":["trend","parameter against temperature"],
   "X axis":["axis range","axis limits","axis title","axis label","tick labels","tick marks","ticks","axis settings","axis break","scale from to"],
@@ -45933,15 +45946,15 @@ const CMDK_SAY={
   "Frame and grid":["border","box"],
   "Grid lines":["gridlines"],
   "Curve style":["line colour","line color","line width","line style","symbol size","marker","colour of a curve","symbols and lines"],
-  "By column":["colors","colours","colour scheme","color scheme","palette"],
+  "By column":["colors","colours","colour scheme","color scheme","palette","color palette"],
   "Legend style":["legend","key","edit legend"],
   "Position":["legend position","move legend"],
   "Text and fonts":["font","font size","text size","fonts","typeface","bold","italic"],
   "Format graph":["plot details","graph properties","graph settings","format plot"],
-  "Text":["add text","label","annotation","write on the graph"],
+  "Text":["add text","label","annotation","write on the graph","text tool","equation","latex","formula on the graph"],
   "Shaded range":["shade","highlight a region","band"],
   "Vertical line":["reference line","marker line"],
-  "Inset":["inset graph","zoomed inset","magnify"],
+  "Inset":["inset graph","zoomed inset","magnify","zoom graph","insert graph","graph in a graph","add inset graph"],
   "Remove annotations":["delete labels"],
   "Export figure":["save image","save figure","export image","export graph","publication","dpi","tiff","high resolution","journal"],
   "Graph (.png)":["export png","png","save image","picture","bitmap"],
@@ -45958,7 +45971,7 @@ const CMDK_SAY={
   "Open loop file":["open recipe","run macro","batch"],
   "Copy AI description":["chatgpt","claude","assistant","ai"],
   "Open image":["open picture","open tiff","open tif","open stack","load image","image sequence","open png","open jpeg","import image","import tiff","camera image","microscope image"],
-  "Import settings":["import filter","file format","import template","file settings","delimiter"],
+  "Import settings":["import filter","file format","import template","file settings","delimiter","import filters manager","import filters"],
   "Import folder":["import a folder","batch import","multiple files","many files"],
   "Import from project":["copy from another project","merge projects","append project"],
   "Open project":["open project file","load project"],
@@ -45966,7 +45979,7 @@ const CMDK_SAY={
   "Save a copy":["save as","save project as"],
   "Rename project":["project name"],
   "Examples":["sample data","demo"],
-  "Fill":["autofill"],
+  "Fill":["autofill","paint cells","set cells to a value","flood fill"],
   "Find":["search the worksheet","find and replace"],
   "Preferences":["options","settings","configuration"],
   "Keyboard shortcuts":["shortcuts","hotkeys","keys"],
@@ -45976,7 +45989,7 @@ const CMDK_SAY={
   "Tile":["arrange windows","side by side"],
   "Undo list":["history of changes","undo history"], "Back":["previous document","go back","last graph","last window","previous window"], "Forward":["next document","go forward"],
   "Search":["find a command","command palette","go to","quick open","find a graph","find a column","find a sheet"],
-  "Related":["what belongs together","family","linked documents","where does this graph come from","where does this come from","go to the source data","source data","data behind the graph","sheet of this graph","used in","made from","dependencies","provenance","origin of this graph"],
+  "Related":["what belongs together","family","linked documents","where does this graph come from","where does this come from","go to the source data","source data","data behind the graph","sheet of this graph","used in","made from","dependencies","provenance","origin of this graph","links"],
   "Project Explorer":["object manager","navigator","folders","tree","sidebar","file list","side panel"],
   "New sheet":["add sheet","new worksheet"],
   "New workbook":["new book"],
@@ -45999,7 +46012,53 @@ const CMDK_SAY={
   "Subtract background":["rolling ball","background","remove background"],
   "Find edges":["edge detection","sobel"],
   "Find maxima":["local maxima","count spots","peaks"],
-  "Edit › Clear":["erase cells","erase part of image","delete part of image","set to nan"],"Clear outside":["mask out the rest","keep only the selection","crop to shape","remove background around"],"Fill":["paint cells","set cells to a value","flood fill"],"Invert":["negative image","swap bright and dark","invert image"],"Custom filter":["fourier mask","mask in frequency space","filter by a mask","notch filter image"],"To selection":["zoom to selection","zoom in on selection"],
+  "Edit › Clear":["erase cells","erase part of image","delete part of image","set to nan"],"Clear outside":["mask out the rest","keep only the selection","crop to shape","remove background around"],"Invert":["negative image","swap bright and dark","invert image"],"Custom filter":["fourier mask","mask in frequency space","filter by a mask","notch filter image"],"To selection":["zoom to selection","zoom in on selection"],
+  "Spectrogram":["stft","short time fourier transform","time frequency"],
+  "Inverse FFT":["ifft","inverse fourier transform"],
+  "Wavelet decomposition":["decompose","discrete wavelet transform","dwt","wavelet reconstruction","reconstruction","multiresolution"],
+  "Wavelet denoising":["wavelet smooth","wavelet denoise"],
+  "Implicit fit":["nonlinear implicit curve fit","implicit function fit"],
+  "Surface fit":["nonlinear surface fit","fit a surface","xyz fit"],
+  "Compare data sets":["compare datasets","are two curves different"],
+  "Compare models":["rank models","model comparison","aic","akaike","which model is better"],
+  "Kruskal–Wallis":["nph for k independent samples","nonparametric anova","several independent samples"],
+  "Sorted copy":["sort worksheet","sort by several columns","reorder rows"],
+  "Split by groups":["split columns","separate groups"],
+  "Data › From columns":["convert to matrix","worksheet to matrix"],
+  "Use as: X":["set as x","make it x","x column","designate x"],
+  "Use as: Y":["set as y","make it y","y column"],
+  "Use as error bars: Y, both ways (±)":["set as y error","y error column","set as error bars"],
+  "Use as error bars: X, both ways (±)":["set as x error","x error column"],
+  "Use as: Other data (not plotted)":["set as disregard","set as none"],
+  "Categorical":["set as categorical","category column","factor"],
+  "Cells hold: Text only":["text column","column format text"],
+  "Cells hold: Numbers only":["numeric column","column format numeric"],
+  "Unstack":["unstack columns","unstacked columns"],
+  "Move: To the start":["move columns to first","move column to first"],
+  "Move: To the end":["move columns to last","move column to last"],
+  "Pie chart":["doughnut chart","donut chart","pie","color pie chart"],
+  "Control chart":["qc chart","quality control","spc","shewhart chart","x bar chart"],
+  "Map from XYZ":["contour","contour plot","xyz contour"],
+  "Heat map":["profile plot","contour profiles","heatmap","map","image plot"],
+  "Plot like last time":["recently used","same plot again","repeat last plot"],
+  "History":["audit log","change log","log","who changed what","project log"],
+  "Kurve":["theme organizer","graph theme","themes"],
+  "Apply to all graphs":["apply theme to every graph"],
+  "Colour scheme":["palette editor","color scheme","palette"],
+  "Plot › Zoom":["zoom in","scale in"],
+  "Both lines":["screen reader","crosshair","cursor lines"],
+  "Range":["data selector","regional data selector","range of a curve","plot part of a column","row range"],
+  "Arrow":["arrow tool","line tool","draw an arrow"],
+  "Box":["rectangle tool","rectangle"],
+  "Ellipse":["circle tool","ellipse tool","circle"],
+  "Break the axis":["axis break","break an axis","scale break"],
+  "Break the axis: X":["axis break"],
+  "Names along X":["category names on the axis","text tick labels"],
+  "A second X axis in other units":["second x axis","top axis","secondary x axis"],
+  "A second Y axis in other units":["secondary y axis in other units"],
+  "Connect":["spline curve","b-spline","smooth line through points"],
+  "Labels from":["data point labels","label data points"],
+  "Fill between it and":["fill area between curves","shade between two curves"],
   "Process › Batch":["many images","apply to all images","apply to other images","process folder","folder of images","batch process","batch measure","macro","record macro","same for all images"],
   "Image calculator":["subtract images","add images","image math","divide images"],
   "Convert to mask":["binary","mask"],
@@ -46052,6 +46111,49 @@ const CMDK_SAY={
   "Align scans":["registration","stackreg","turboreg","correct 3d drift","drift correction","register images","image registration","align images","align slices","template matching","overlay scans"],
   "Measure with errors":["measure a region","shot noise","signal to noise","snr","background subtracted counts","net counts"],
   "Profile with errors":["profile across a width","shot noise","fwhm","edge width","line width"]};
+/* A name that means one choice inside a command (COVERAGE_SPEC C.1: "Paired t-test", "Hilbert transform", "Scatter matrix" are single
+   commands elsewhere): by command, each choice with its words as the dialog says it, the names it goes by, and what opens the command
+   on it. The names are never shown. A model of the curve fit answers to its own name and search words (cmdkModelAs). */
+const CMDK_AS=(()=>{ const A=(k,p,o)=>()=>anaDlg(k,Object.assign({p},o)), T=(op,p)=>()=>openTool(op,{p}), two={two:true}, K=k=>()=>openPlotDlg(wsSelColIds(),{kind:k}), F=(m,fn)=>()=>cmdkFit(m,fn), L=(k,names,run)=>[k,names,run];
+  return {
+  "t tests":[L("One sample",["one sample t test","single sample t test"],A("ttest",{type:"one"})),L("Two samples",["two sample t test","independent t test","unpaired t test","welch t test","welchs t test","students t test","compare two means"],A("ttest",{type:"two"},two)),L("Paired",["paired t test","pair sample t test","paired sample t test","dependent t test","matched pairs"],A("ttest",{type:"paired"},two))],
+  "Variance tests":[L("One sample",["one sample test for variance","one variance test","chi square test of variance","test a standard deviation"],A("vartest",{type:"one"})),L("The F test",["f test","two sample test for variance","two variance test","ratio of variances"],A("vartest",{tests:["f"]},two)),L("Bartlett's test",["bartlett","bartletts test"],A("vartest",{tests:["bart"]},two)),L("Levene's test",["levene","levenes test"],A("vartest",{tests:["lev"]},two)),L("Brown–Forsythe",["brown forsythe"],A("vartest",{tests:["bf"]},two))],
+  "Proportion tests":[L("One proportion",["one proportion test","one sample proportion test","binomial test"],A("prop",{type:"one"})),L("Two proportions",["two proportion test","two sample proportion test","compare two proportions"],A("prop",{type:"two"}))],
+  "Contingency tables":[L("Pearson's χ²",["cross tabulation","crosstab","cross tabulation and chi square","chi square","chi squared","chi square test","chi squared test","test of independence"],A("xtab",{tests:["chi2"]},two)),L("McNemar's test",["mcnemar","mcnemars test"],A("xtab",{tests:["mcnemar"]},two)),L("Likelihood ratio G",["g test","likelihood ratio test"],A("xtab",{tests:["g"]},two))],
+  "Frequency counts":[L("Each value",["discrete frequency","count categories","tally","value counts"],A("freq",{levels:true}))],
+  "Normality tests":[L("Shapiro–Wilk",["shapiro wilk","shapiro"],A("norm",{tests:["sw"]})),L("Lilliefors",["lilliefors"],A("norm",{tests:["lf"]})),L("Anderson–Darling",["anderson darling"],A("norm",{tests:["ad"]})),L("D'Agostino's K²",["dagostino","k squared"],A("norm",{tests:["dk"]})),L("Kolmogorov–Smirnov",["kolmogorov smirnov normality","one sample kolmogorov smirnov"],A("norm",{tests:["ks"]}))],
+  "Outliers":[L("Grubbs",["grubbs","grubbs test"],A("outl",{test:"grubbs"})),L("Dixon's Q",["dixon","dixons q","dixons q test","q test"],A("outl",{test:"dixon"}))],
+  "Correlation":[L("Partial r",["partial correlation","partial correlation coefficient"],A("corr",{methods:["partial"]},two)),L("Spearman's ρ",["spearman","spearman correlation","rank correlation","spearmans rho"],A("corr",{methods:["spearman"]},two)),L("Kendall's τ-b",["kendall","kendall correlation","kendalls tau"],A("corr",{methods:["kendall"]},two)),L("Pearson's r",["pearson","pearson correlation"],A("corr",{methods:["pearson"]},two))],
+  "One-way ANOVA":[L("Tukey–Kramer",["tukey","tukey test","tukey hsd"],A("anova1",{comps:["tukey"]},two)),L("Dunnett",["dunnett","dunnetts test","compare with control"],A("anova1",{comps:["dunnett"]},two)),L("Bonferroni",["bonferroni","bonferroni test"],A("anova1",{comps:["bonf"]},two)),L("Scheffé",["scheffe","scheffe test"],A("anova1",{comps:["scheffe"]},two)),L("Fisher's LSD",["fisher lsd","lsd"],A("anova1",{comps:["lsd"]},two)),L("Games–Howell",["games howell"],A("anova1",{comps:["gh"]},two)),L("Welch's F",["welch anova"],A("anova1",{welch:true},two))],
+  "Wilcoxon signed-rank":[L("One sample",["one sample wilcoxon","one sample wilcoxon signed rank test"],A("wsr",{type:"one"})),L("Paired",["paired sample wilcoxon","paired wilcoxon","paired sample wilcoxon signed rank test"],A("wsr",{type:"paired"},two))],
+  "Sign test":[L("Paired",["paired sample sign test","paired sign test"],A("sign",{type:"paired"},two))],
+  "Distribution over it":[L("Normal",["normal curve over a histogram"],()=>{ const c=activeYCol(); if(c&&histOf(c.id)) setHistDist(c.id,"norm"); })],
+  "Kruskal–Wallis":[L("with Dunn's comparisons",["dunn","dunns test"],A("kw",{dunn:true},two))],
+  "Power and sample size":[["t1","One-sample t test","one sample t test"],["t2","Two-sample t test","two sample t test"],["tp","Paired t test","paired t test"],["anova","One-way ANOVA","one way anova"],["p1","One proportion","one proportion test"],["p2","Two proportions","two proportion test"],["v1","One variance","one variance test"],["v2","Two variances","two variance test"],["chi2","χ² test","chi square test"]].map(([k,on,n])=>L(on,[`power of ${n}`,`sample size for ${n}`,`pss ${n}`,`power ${n}`,`${n} power`],A("power",{test:k}))),
+  "Smooth":[["sg","Savitzky–Golay",["savitzky golay","savitzky golay filter","savgol"]],["ma","Moving average",["moving average","running average","adjacent averaging","boxcar smoothing","rolling mean"]],["median","Median",["median filter","running median","percentile filter"]],["gauss","Gaussian",["gaussian smoothing","gaussian smooth"]],["whittaker","Whittaker",["whittaker","whittaker smoother"]],["lowess","LOWESS",["lowess"]],["loess","LOESS",["loess","local regression"]]].map(([k,on,n])=>L(on,n,T("smooth",{method:k}))),
+  "Subtract baseline":[["shirley","Shirley",["shirley","shirley background"]],["tougaard","Tougaard",["tougaard","tougaard background"]],["als","Asymmetric least squares",["als","asymmetric least squares","asymmetric least squares baseline"]],["snip","SNIP",["snip","peak clipping"]],["rolling","Rolling ball",["rolling ball baseline"]],["anchors","Anchor points",["baseline anchor points","manual baseline","baseline by points"]],["imodpoly","Polynomial",["polynomial baseline","modpoly"]],["const","Constant",["subtract constant","constant baseline"]]].map(([k,on,n])=>L(on,n,T("bg",{method:k}))),
+  "FFT filter":[L("low-pass",["low pass filter","fft low pass"],T("fft",{mode:"low"})),L("high-pass",["high pass filter","fft high pass"],T("fft",{mode:"high"}))],
+  "Digital filter":[L("low-pass",["iir low pass","butterworth low pass"],T("filt",{band:"low"})),L("high-pass",["iir high pass","butterworth high pass"],T("filt",{band:"high"})),L("band-pass",["band pass filter","bandpass"],T("filt",{band:"pass"})),L("band-stop",["band block filter","band stop filter","bandstop"],T("filt",{band:"stop"})),L("Chebyshev I",["chebyshev","chebyshev filter"],T("filt",{kind:"cheby1"})),L("Elliptic",["elliptic filter"],T("filt",{kind:"ellip"})),L("Bessel",["bessel filter"],T("filt",{kind:"bessel"})),L("FIR",["fir","fir filter"],T("filt",{kind:"fir"}))],
+  "Envelope":[L("Hilbert transform",["hilbert transform","hilbert"],T("env",{out:"imag"})),L("Instantaneous frequency",["instantaneous frequency"],T("env",{out:"freq"})),L("Phase",["instantaneous phase"],T("env",{out:"phase"})),L("Upper envelope",["upper envelope"],T("env",{out:"upper"})),L("Lower envelope",["lower envelope"],T("env",{out:"lower"}))],
+  "Cross-correlation":[L("one column with itself",["autocorrelation","auto correlation"],()=>{ const c=activeYCol(); anaDlg("xcorr",c?{cols:[c.id]}:{}); }),L("two columns",["cross correlation","time delay between signals"],A("xcorr",{},two))],
+  "Interpolate":[["notaknot","Cubic spline",["cubic spline","spline interpolation","cubic spline interpolation"]],["linear","Straight lines",["linear interpolation"]],["akima","Akima",["akima","akima spline"]],["pchip","PCHIP",["pchip","shape preserving interpolation"]],["smooth","Smoothing spline",["smoothing spline","spline smoothing"]]].map(([k,on,n])=>L(on,n,A("interp",{method:k}))).concat([L("extrapolating",["extrapolate","interpolate extrapolate","interpolate extrapolate y from x"],A("interp",{ext:"method"}))]),
+  "Column arithmetic":[["sub","Subtract",["subtract reference data","subtract reference","subtract two curves","subtract curves","subtract another column"]],["div","Divide",["divide two curves","divide by reference","ratio of two curves","divide by another column"]],["add","Add",["add two curves","add another column"]],["mul","Multiply",["multiply two curves","multiply by another column"]]].map(([k,on,n])=>L(on,n,T("ref",{op:k}))),
+  "Average columns":[L("Mean",["average multiple curves","average curves","mean of curves"],T("combine",{how:"mean"})),L("Sum",["sum of curves","add curves together","sum columns"],T("combine",{how:"sum"}))],
+  "Hierarchical clustering":[L("Heat map",["cluster heat map","clustergram","heat map with dendrogram"],A("hclust",{heat:true},{all:true}))],
+  "Q–Q plot":[L("Normal",["normal probability plot","probability plot","p p plot"],A("qq",{dist:"normal"})),L("Weibull",["weibull probability plot","weibull plot"],A("qq",{dist:"weibull"}))],
+  "Control chart":[L("X̄ and R",["x bar r chart","xbar r"],A("ctrl",{chart:"xbar-r"})),L("X̄ and S",["x bar s chart","xbar s"],A("ctrl",{chart:"xbar-s"})),L("Individuals and moving range",["individuals chart","i mr chart","moving range chart"],A("ctrl",{chart:"imr"}))],
+  "Surface fit":[L("Plane",["fit a plane","plane fit"],A("surf",{model:"poly1"})),L("Gaussian surface",["two dimensional gaussian fit","gauss2d","fit a gaussian surface"],A("surf",{model:"gauss2d"}))],
+  "Implicit fit":[L("Circle",["fit a circle","circle fit"],A("impl",{model:"circle"})),L("Ellipse",["fit an ellipse","ellipse fit"],A("impl",{model:"ellipse"}))],
+  "From XYZ points":[L("Thin-plate spline",["xyz gridding","gridding","thin plate spline"],A("grid",{method:"tps"}))],
+  "Plot setup":[["bubble","Bubbles",["bubble chart","bubble plot"]],["cmap","Colour by value",["colour mapped scatter","color mapped","colour map scatter"]],["labels","Labelled points",["label points","data labels","points with labels"]],["errbox","Error boxes",["error boxes"]],["polar","Polar",["polar plot","polar graph"]],["ternary","Ternary",["ternary plot","triangular plot"]],["radar","Radar",["radar chart","spider chart"]],["pie","Pie chart",["pie chart","doughnut chart","donut chart"]],["vecam","Vectors",["vector plot","quiver","arrows plot"]],["tmap","Map from XYZ",["xyz contour","contour from xyz","contour plot from xyz"]],["surf3","3D surface",["surface from xyz"]],["line3","3D line",["3d line plot","3d trajectory"]],["scatter3","3D points",["3d scatter plot"]],["box","Box chart",["grouped box chart","grouped box plot"]],["catbar","Columns by category",["grouped columns","indexed bar chart"]],["stack","Stacked panels",["trellis","trellis plot","cluster plot","panels by a group","small multiples"]]].map(([k,on,n])=>L(k==="stack"?"Group by, a panel of a figure":on,n,K(k==="stack"?null:k))),
+  "Curve fit":[["linear","Straight line",["linear fit","line fit","straight line fit","fit linear","linear regression","trendline"]],["poly2","Polynomial",["polynomial fit","fit polynomial","quadratic fit","parabola"]],["expdec","Exponential decay",["exponential fit","fit exponential","exponential decay fit","lifetime fit","decay fit"]],["gauss","Gaussian",["gaussian fit","fit gaussian","single peak fit","fit single peak","fit one peak"]],["lorentz","Lorentzian",["lorentzian fit","fit lorentzian"]],["boltz","Boltzmann",["sigmoidal fit","fit sigmoidal","sigmoid fit","s curve"]]].map(([k,on,n])=>L(on,n,F(k))).concat([L("the X errors included",["fit linear with x error","linear fit with x errors","orthogonal distance regression","deming regression","odr","total least squares"],F("linear",d=>{ if(hasXErr()) d.xerr=true; else toast("This column has no X errors yet: right-click a column of errors, Use as › Error bars › X."); }))])};
+})();
+// The Curve fit window on a model, as choosing it from the list does.
+function cmdkFit(m,fn){ S.fitMode="curve"; showTab("fit"); renderPlot(); if(m) chooseModel(m); const d=ensureDraft(); if(fn&&d){ fn(d); renderFit(); } }
+// The model a search names ("Voigt", "michaelis menten fit", Origin's ExpDec1), or null.
+const CMDK_MODELS=()=>CMDK_MODELS.L=CMDK_MODELS.L||MODEL_GROUPS.flatMap(g=>g[1]).filter(k=>MODELS[k]).map(k=>{ const nm=cmdkNorm(MODELS[k].listAs||MODELS[k].name||""), kw=(MODELS[k].kw||"").split(/\s+/); return {k,name:MODELS[k].listAs||MODELS[k].name,nm,own:new Set(kw.filter(w=>/[A-Z]/.test(w)).map(w=>cmdkNorm(w))),bag:new Set(nm.split(" ").concat(kw.map(w=>cmdkNorm(w))))}; });
+function cmdkModelAs(qn){ const w=qn.split(" ").filter(x=>!/^(fit|fits|fitting|model|function|curve|a|an|the|to|with|of)$/.test(x)), q=w.join(" "); if(q.length<2) return null; const L=CMDK_MODELS(), e=L.find(m=>m.nm===q)||L.find(m=>m.own.has(q)); const hit=e||(()=>{ const h=L.filter(m=>w.every(x=>m.bag.has(x))); return h.length&&(w.length>1?h.length<=6:h.length<=3&&L.some(m=>m.nm.split(" ").includes(q)))?h[0]:null; })();
+  return hit?{on:hit.name,run:()=>cmdkFit(hit.k)}:null; }
 // Words people use for a command whose name is another (Origin's, Excel's, a field's).
 const CMDK_SYN=[["background","baseline","detrend","continuum"],["fourier","fft","fourier transform","power spectrum","frequency"],["welch","psd","spectral density","periodogram"],["filter","lowpass","low-pass","highpass","high-pass","bandpass","band-pass","butterworth","chebyshev","elliptic","iir","fir"],["notch","hum","mains"],["smooth","smoothing","denoise","noise","savitzky","golay","moving average"],
   ["derivative","differentiate","slope","gradient","calculus"],["integral","integrate","area","cumulative"],["normalize","normalise","normalization","scale to 1"],["logarithm","log","ln"],
@@ -46076,7 +46178,7 @@ function cmdkIndex(){
     let list; try{ list=typeof items==="function"?items():items; }catch(e){ return; }
     (list||[]).forEach(it=>{
       if(!it||it==="-"||it.group||it.swatches||!it.label) return;
-      if(it.sub){ if(depth>=3) return; const off=o.off||it.enabled===false; walk(it.sub,off===o.off&&!it.into?o:Object.assign({},o,{off},it.into?{pre:it.label}:null),it.into?path:path.concat(String(it.label)),depth+1); return; }
+      if(it.sub){ if(depth>=3) return; const off=o.off||it.enabled===false; const into=it.into||o.rc; walk(it.sub,off===o.off&&!into?o:Object.assign({},o,{off},into?{pre:o.rc&&o.pre?`${o.pre} ${lcFirst(String(it.label)).replace(/…$/,"")}`:it.label}:null),into?path:path.concat(String(it.label)),depth+1); return; }
       if(typeof it.run!=="function"&&(it.enabled!==false||/^(No|None) /.test(it.label))) return;   // greyed for now is still a command
       if(it.goes) return;   // it opens a document, and the documents are in the list themselves
       const lab=o.pre?`${o.pre}: ${it.label}`:String(it.label), k=path[0]+"|"+it.label+"|"+path.slice(1).join("|"); if(seen.has(k)) return; seen.add(k);
@@ -46091,15 +46193,28 @@ function cmdkIndex(){
     MB_AS=id; try{ MB_SCAN.forEach(([k,l])=>{ if(k==="window"||k==="help") return; const top=k==="mxanalyze"?"Analyze (scan)":l;
       walk(()=>menuItems(k),{top,icon:CMDK_ICON[k],front:front==="scan",off:stub,why:stub?"scan":"",before:front==="scan"||stub?null:()=>{ focusWin(id); renderMatWin(id); }},[top],0); }); }
     finally{ MB_AS=undefined; if(stub){ delete WINS[id]; S.proj=keep; } } };
-  if(front==="scan"){ scan(); doc(); } else { doc(); scan(); }
+  /* What only a right-click offers (a column's letter, a curve, an axis): listed too, for the column or curve worked on, each said by
+     where it is. Only what no menu has (CMDK_RC): the rest is in the list already. */
+  const rc=()=>{ const c=P()&&activeYCol(); if(!c) return; const of=(where,icon,list,keep)=>walk(()=>(list()||[]).filter(it=>it&&keep.has(String(it.label).replace(/ the \d+ columns$/,""))),{top:where,icon,front:front==="doc",rc:true},[where],0);
+    of("Right-click a column","table",()=>{ const s=S.place==="ws"&&wsSelColIds().map(colById).find(Boolean); return colMenuItems((s||c).id); },CMDK_RC.col);
+    if(GID()&&graphShows(c)) of("Right-click a curve","chart",()=>graphMenuItems(c.id),CMDK_RC.curve);
+    if(GID()&&graphDrawable()) ["x","y"].forEach(k=>of(`Right-click the ${k.toUpperCase()} axis`,"chart",()=>axisMenuItems(k),CMDK_RC.axis)); };
+  if(front==="scan"){ scan(); doc(); } else { doc(); scan(); } rc();
   return out;
 }
+const CMDK_RC={col:new Set(["Use as","Categorical…","Cells hold","Plot against","X of","Move","Align","Its history and processing…"]),
+  curve:new Set(["Symbol…","Connect","Join the points","Fill between it and","Error bars","Range…","Y axis","Group","Labels from","Distribution over it","Columns","Vectors","Map"]),
+  axis:new Set(["Where it is","Ticks","Numbers","Break the axis…","Close the breaks","Names along X…","Names along Y…","A second X axis in other units…","A second Y axis in other units…"])};
 const cmdkWords=s=>s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // What was typed, as the words to look for: a phrase that is a word for something ("power
 // spectrum", "cosmic ray") is kept whole.
 const CMDK_PHRASES=CMDK_SYN.flat().filter(s=>s.includes(" ")).sort((a,b)=>b.length-a.length);
+// A name as it is compared: small letters, hyphens and slashes as spaces, 1-sample as one sample.
+const cmdkNorm=s=>String(s).toLowerCase().replace(/[’'`]/g,"").replace(/[-–—/_.,:()…]+/g," ").replace(/(^|\s)([123]) ?(?=(sample|way|tail|prop|varian))/g,(m,a,d)=>a+["one ","two ","three "][d-1]).replace(/\s+/g," ").trim();
+const CMDK_STOP=new Set(["a","an","the","of","for","on","in","to","with","by","from","and","my","as","at","is","it"]), CMDK_WHOLE=new Set(CMDK_SYN.flat());
 function cmdkTerms(q){
-  let s=" "+q.toLowerCase().replace(/\s+/g," ").trim()+" "; const out=[];
+  // A word with a hyphen or a slash is its parts, unless it is a word of its own here (low-pass).
+  let s=" "+q.toLowerCase().replace(/[–—]/g,"-").split(/\s+/).map(w=>/[-/]/.test(w)&&!CMDK_WHOLE.has(w)?w.replace(/[-/]+/g," "):w).join(" ").replace(/\s+/g," ").trim()+" "; const out=[];
   CMDK_PHRASES.forEach(ph=>{ const k=s.indexOf(" "+ph+" "); if(k>=0){ out.push(ph); s=s.slice(0,k)+" "+s.slice(k+ph.length+1); } });
   return out.concat(s.split(" ").filter(Boolean));
 }
@@ -46107,14 +46222,22 @@ function cmdkTerms(q){
 // (its start, a word's start, anywhere), then a word for it, its menu, its step's search words,
 // its tooltip; a one- or two-letter word only at the start of a word of its name or menu. With
 // `spare`, that many words may be nowhere (when nothing has them all).
-function cmdkScore(it,words,spare){
+function cmdkScore(it,words,spare,qn){
   const L=it.label.toLowerCase(), LW=cmdkWords(it.label), PW=cmdkWords(it.path.join(" ")), SW=it.path.length>1?cmdkWords(it.path[it.path.length-1]):[], K=it.kw.toLowerCase(), T=it.title.toLowerCase();
-  let sc=0, syn=null, inTitle=false, miss=0; const say=cmdkSay(it), q=words.join(" ");
+  let sc=0, syn=null, inTitle=false, miss=0; const q=qn||words.join(" "), LQ=LW.join(" "), ch=cmdkChoices(it);
+  // The one choice inside it that the words name (C.1): said whole, or the only one with every word typed.
+  const qw=q.split(" ").filter(x=>!CMDK_STOP.has(x)), has=(p,x)=>p.startsWith(x)||p.includes(" "+x);
+  let as=ch.find(c=>c.say.includes(q))||null, whole=!!as;
+  const own=cmdkSay(it);
+  if(!as&&ch.length&&qw.length&&q.length>3&&LQ!==q&&!own.includes(q)){ const h=ch.filter(c=>c.say.some(p=>qw.every(x=>has(p,x)))); if(h.length===1&&!qw.every(x=>LW.some(y=>y.startsWith(x)))) as=h[0]; }
+  if(!as&&it.label==="Curve fit…"){ const m=cmdkModelAs(q); if(m){ as=m; if(q.length>3) whole=true; } }
+  const say=ch.length?own.concat(ch.flatMap(c=>c.say)):own;
   // What people call it, whole or as far as it is typed.
-  const whole=say.includes(q), LQ=LW.join(" ");
+  whole=whole||say.includes(q);
   if(whole) sc+=40; else if(q.length>2&&say.some(s=>s.startsWith(q))) sc+=16;
-  if(LQ===q) sc+=45; else if(LQ.startsWith(q+" ")) sc+=20;
+  if(LQ===q||cmdkNorm(it.label)===q) sc+=45; else if(LQ.startsWith(q+" ")) sc+=20;
   for(const w of words){
+    if(words.length>1&&CMDK_STOP.has(w)) continue;
     let s=0; const short=w.length<3;
     if(L.startsWith(w)) s=12;
     else if(LW.some(x=>x.startsWith(w))) s=9;
@@ -46133,9 +46256,11 @@ function cmdkScore(it,words,spare){
     if(!s){ if(++miss>(spare||0)&&!whole) return null; continue; }
     sc+=s;
   }
-  return {sc:sc+(it.enabled?1:0)+(it.op?2:0)+(it.front?12:0)+(LW.length===words.length&&!miss?3:0), syn, inTitle};
+  return {sc:sc+(it.enabled?1:0)+(it.op?2:0)+(it.front?12:0)+(LW.length===words.length&&!miss?3:0), syn, inTitle, as};
 }
-const cmdkSay=it=>{ const k=it.label.replace(/…$/,""); return CMDK_SAY[it.top+" › "+k]||CMDK_SAY[k]||CMDK_SAY[k.split(": ")[0]]||[]; };
+const CMDK_N=new Map(), cmdkOwn=(T,it)=>{ const k=it.label.replace(/…$/,"").replace(/ column [A-Z]{1,3}$/," column").replace(/ (?:the )?\d+ columns(?=$|:)/,m=>/the/.test(m)?"":" columns"); return T[it.top+" › "+k]||T[k]||T[k.split(": ")[0]]||null; };
+const cmdkSay=it=>{ const L=cmdkOwn(CMDK_SAY,it); if(!L) return []; if(!CMDK_N.has(L)) CMDK_N.set(L,L.map(cmdkNorm)); return CMDK_N.get(L); };
+const cmdkChoices=it=>{ const L=cmdkOwn(CMDK_AS,it); if(!L) return []; if(!CMDK_N.has(L)) CMDK_N.set(L,L.map(([on,say,run])=>({on,say:say.map(cmdkNorm),run}))); return CMDK_N.get(L); };
 const cmdkKey=it=>it.path.concat(it.label).join(" › ");
 function cmdkRecent(){ try{ const v=JSON.parse(localStorage.getItem("kurve.cmdk")||"[]"); return Array.isArray(v)?v.filter(x=>typeof x==="string").slice(0,8):[]; }catch(e){ return []; } }
 function cmdkRemember(it){ try{ const k=cmdkKey(it); localStorage.setItem("kurve.cmdk",JSON.stringify([k].concat(cmdkRecent().filter(x=>x!==k)).slice(0,8))); }catch(e){} }
@@ -46209,7 +46334,7 @@ function cmdkMark(label,words){
   return h+(b?"</b>":"");
 }
 function renderCmdk(){
-  const q=$("#cmdkQ").value.trim(), words=cmdkTerms(q), L=$("#cmdkL");
+  const q=$("#cmdkQ").value.trim(), words=cmdkTerms(q), qn=cmdkNorm(q), L=$("#cmdkL");
   let groups=[];
   if(!words.length){
     const rec=cmdkRecent().map(k=>CMDK.items.find(it=>cmdkKey(it)===k)).filter(Boolean), docs=gotoRecent(CMDK.docs);
@@ -46218,13 +46343,13 @@ function renderCmdk(){
     else groups.push({h:"Start here", its:(barKind()==="scan"?["Brightness/Contrast…","Threshold…","Measure","Plot profile","Objective test…","Detect spots…"]:["Import…","Plot setup…","Curve fit…","Find peaks…","Format graph…","Export figure…"]).map(l=>CMDK.items.find(it=>it.label===l)).filter(Boolean)});
   } else {
     const sc=[];
-    const score=spare=>CMDK.items.forEach((it,i)=>{ const r=cmdkScore(it,words,spare); if(r) sc.push({it,i,sc:r.sc,syn:r.syn,inTitle:r.inTitle}); });
+    const score=spare=>CMDK.items.forEach((it,i)=>{ const r=cmdkScore(it,words,spare,qn); if(r) sc.push({it,i,sc:r.sc,syn:r.syn,inTitle:r.inTitle,as:r.as}); });
     const lq=q.toLowerCase().replace(/\s+/g," "), dw=lq.split(" ").filter(Boolean), ds=CMDK.docs.map((it,i)=>({it,i,sc:gotoScore(it,lq,dw)})).filter(r=>r.sc!=null).sort((a,b)=>b.sc-a.sc||a.i-b.i);
     score(0); if(!sc.length&&!ds.length&&words.length>1) score(1);
     sc.sort((a,b)=>b.sc-a.sc||a.i-b.i);
     // Grouped by menu, the menus in the order of their best answer, the best first within each.
     const by=new Map();
-    sc.slice(0,40).forEach(r=>{ if(!by.has(r.it.top)) by.set(r.it.top,[]); by.get(r.it.top).push(Object.assign({},r.it,{_syn:r.syn,_t:r.inTitle,_sc:r.sc})); });
+    sc.slice(0,40).forEach(r=>{ if(!by.has(r.it.top)) by.set(r.it.top,[]); by.get(r.it.top).push(Object.assign({},r.it,{_syn:r.syn,_t:r.inTitle,_sc:r.sc,_as:r.as})); });
     groups=[...by.entries()].map(([h,its])=>({h,its,sc:sc.find(r=>r.it.top===h).sc}));
     // The project's documents and the other projects, each group in its place by its best answer; a command first among equals.
     const best=ds.length?ds[0].sc:null; if(best!=null) groups=groups.flatMap(g=>{ const up=g.its.filter(it=>it._sc>=best), lo=g.its.filter(it=>it._sc<best); return [up.length&&lo.length?{h:g.h,its:up,sc:g.sc}:null,up.length&&lo.length?{h:g.h,its:lo,sc:lo[0]._sc}:g]; }).filter(Boolean).sort((a,b)=>b.sc-a.sc);
@@ -46236,13 +46361,14 @@ function renderCmdk(){
     if(g.h) h+=`<div class="cmdk-h" role="presentation">${esc(g.h)}</div>`; else if(CMDK.shown.length) h+=`<div class="cmdk-s" role="separator"></div>`; else h+=`<div class="cmdk-none">Nothing is called “${esc(q)}”.</div>`;
     g.its.forEach(it=>{
       const i=CMDK.shown.length; CMDK.shown.push(it);
-      const note=!it.enabled&&it.why?`<span class="syn">${esc(it.why)}</span>`:it._syn?`<span class="syn">matches <b>${esc(it._syn)}</b></span>`:it._t?`<span class="syn">${esc(it.title.length>48?it.title.slice(0,47)+"…":it.title)}</span>`:"";
+      const no=!it.enabled&&(it.why||it.title||""), note=no?`<span class="syn" title="${esc(no)}">${esc(no.length>56?no.slice(0,55)+"…":no)}</span>`:it._as?`<span class="syn">opens on <b>${esc(it._as.on)}</b></span>`:it._syn?`<span class="syn">matches <b>${esc(it._syn)}</b></span>`:it._t?`<span class="syn">${esc(it.title.length>48?it.title.slice(0,47)+"…":it.title)}</span>`:"";
       h+=`<div class="cmdk-i${it.enabled?"":" off"}" role="option" id="cmdk-${i}" data-ci="${i}" aria-selected="false"${it.enabled?"":` aria-disabled="true" title="${it.why?"Needs a scan or a matrix":"Not available now"}"`}>${ICON(it.icon)}<span class="lab">${cmdkMark(it.label,words)}</span>${it.doc?labSq(labOf(it.key)):""}${it.checked?`<span class="ck" aria-label="on">${ICON("check","sm")}</span>`:""}<span class="where">${esc(it.what?[it.what].concat(it.path.join(" › ")||[]).join(" · "):it.path.join(" › "))}</span>${note}${it.kbd?`<span class="kb">${esc(it.kbd)}</span>`:""}</div>`;
     });
   });
   if(!CMDK.shown.length) h=`<div class="cmdk-none">${words.length?`Nothing is called “${esc(q)}”.`:"Nothing to list."}</div>`;
   L.innerHTML=h; L.scrollTop=0;
-  cmdkHi(CMDK.shown.findIndex(it=>it.enabled));
+  // The first that can run is marked; none when what was asked for by name cannot run now, so Enter never runs something else in its place.
+  const at=CMDK.shown.findIndex(it=>it.enabled), a0=CMDK.shown[0]; cmdkHi(at>0&&a0._sc>=40&&!(CMDK.shown[at]._sc>=a0._sc-20)?-1:at);
 }
 function cmdkHi(i){
   const L=$("#cmdkL"), q=$("#cmdkQ");
@@ -46267,7 +46393,7 @@ function cmdkMove(d,far){
 function cmdkRun(i){
   const it=CMDK.shown[i]; if(!it||!it.enabled) return;
   if(!it.doc&&!it.proj&&!it.help) cmdkRemember(it); closeCmdk();
-  setTimeout(()=>{ try{ it.run(); }catch(e){ const msg=String((e&&e.message)||e); logError(msg,"Search"); toast("“"+it.label+"” could not run: "+msg); } },0);
+  setTimeout(()=>{ try{ (it._as||it).run(); }catch(e){ const msg=String((e&&e.message)||e); logError(msg,"Search"); toast("“"+it.label+"” could not run: "+msg); } },0);
 }
 function setupCmdk(){
   const m=$("#cmdkModal"), q=$("#cmdkQ"), L=$("#cmdkL");
@@ -46477,7 +46603,7 @@ ${DL([["In front","A raised white key with a short coloured bar under it. Click 
 <p>The taskbar starts with the project's name: every window on the desk is that project's, and a click switches projects. <em>Tile</em> and <em>Cascade</em>, at its right end, arrange the windows. With more than four graphs they share one <em>Graphs</em> button that lists them, and so do more than three trend graphs. When the buttons do not fit in one row, those least recently used go into a <em>more</em> button at the end, never the window in front.</p>
 <h2 id="menus">The menus</h2>
 <p>The menu bar follows the stage of work, left to right: <em>File</em> and <em>Edit</em>, then <em>Data</em> (the worksheet, and what prepares the data: cleaning, the baseline, transforms), <em>Plot</em> (making graphs and looking at them), <em>Analyze</em> (fits, peaks, integrals, signal processing, calculus, statistics, spectroscopy, the results), <em>Figure</em> (how a graph looks: format, axes, fonts, legend, annotations) and <em>Publish</em> (exports, the report, copies), then <em>Window</em> and <em>Help</em>. Each command has one place. A graph window repeats Data, Plot, Analyze and Figure on its own bar.</p>
-<p id="cmdk"><strong>Search</strong> (the button in the title bar, ${K("Ctrl","K")}, or ${MP("Help › Search…")}) goes anywhere by name. It finds every command of the menu bar, by its name, its menu or a word people use for it (<em>background</em> finds <em>Subtract baseline…</em>, <em>fourier</em> the FFT filter), and what the project holds: workbooks, sheets, graphs, scans, folders and columns, closed ones too, each with where it is. A few letters will do, in any order: <em>b_02 int</em> is the column Intensity of the sheet B_02. Your other projects are found by their names. Move with ↑ and ↓; ${K("Enter")} opens a document, selects a column in its sheet, or runs a command. A picture beside the box shows the document marked.</p>
+<p id="cmdk"><strong>Search</strong> (the button in the title bar, ${K("Ctrl","K")}, or ${MP("Help › Search…")}) goes anywhere by name. It finds every command of the menu bar, by its name, its menu or a word people use for it (<em>background</em> finds <em>Subtract baseline…</em>, <em>fourier</em> the FFT filter), or the name another program gives it. Where that name is one choice of a larger dialog, the row says so and the dialog opens on it: <em>paired t-test</em> opens <em>t tests…</em> on Paired, <em>hilbert transform</em> the <em>Envelope…</em> tool on the transform, <em>michaelis menten</em> the Fit window on that model. What only a right-click offers (a column's role, a curve's range, an axis's break) is listed too. And it finds what the project holds: workbooks, sheets, graphs, scans, folders and columns, closed ones too, each with where it is. A few letters will do, in any order: <em>b_02 int</em> is the column Intensity of the sheet B_02. Your other projects are found by their names. Move with ↑ and ↓; ${K("Enter")} opens a document, selects a column in its sheet, or runs a command. A picture beside the box shows the document marked.</p>
 <p>With nothing typed it lists the documents worked on last, the one before this one first, so ${K("Ctrl","K")} ${K("Enter")} goes back and forth between two; then the commands used last. A command that cannot apply now is dimmed, so a search still says where it is.</p>
 <p id="back"><strong>Back and forward</strong>: the arrows left of the project's name, ${K("Alt","←")} and ${K("Alt","→")}, or the mouse's own back and forward buttons go through the documents worked on, a workbook's sheets each. A document closed since opens again.</p>
 <h2 id="winmenu">The Window menu</h2>
@@ -47394,7 +47520,7 @@ ${DL([["Grubbs","The distance from the mean over the SD, at either side or one; 
 <p><em>Mask</em> puts the rows of the values past the critical value in each column's mask, one undo step, and the analysis is worked out again without them. <em>Mark</em> labels each on its column's graph.</p>
 <h2 id="tests">Hypothesis tests</h2>
 <p>Each test gives its numbers: the statistic, its degrees of freedom, p, the interval (95 % unless set) and the effect size. Kurve draws no conclusion from them. <em>Alternative</em> is two-sided unless one direction is named.</p>
-${DL([["t tests…","One sample against a value; two samples, the first two columns ticked (in the sheet's order) or one column grouped into two, by Welch's t unless <em>Equal variances</em> asks for Student's; paired, two columns row by row. Each gives t, its degrees of freedom, p, the difference's interval, Cohen's d with its exact interval (the noncentral t inverted) and Hedges' g."],["Comparing spreads…","Levene's test about the medians (Brown and Forsythe's), ticked at first; about the means (a little liberal with small samples); Bartlett's (which assumes normal values); and for two columns the F test with the ratio's interval."],["Proportions…","From counts typed: one proportion against a value (the exact binomial test, the score z, Clopper and Pearson's and Wilson's intervals) or two proportions (the pooled z, Newcombe's interval for the difference)."],["Fisher's exact test…","From a two-by-two table typed: Fisher's exact p and the odds ratio by conditional maximum likelihood with its exact interval, as R's fisher.test."]])}
+${DL([["t tests…","One sample against a value; two samples, the first two columns ticked (in the sheet's order) or one column grouped into two, by Welch's t unless <em>Equal variances</em> asks for Student's; paired, two columns row by row. Each gives t, its degrees of freedom, p, the difference's interval, Cohen's d with its exact interval (the noncentral t inverted) and Hedges' g."],["Variance tests…","One sample: a column's SD against a value typed, by χ² = (n − 1)s²/σ₀² with the SD's interval. Two or more: Levene's test about the medians (Brown and Forsythe's), ticked at first; about the means (a little liberal with small samples); Bartlett's (which assumes normal values); and for two columns the F test with the ratio's interval."],["Proportion tests…","From counts typed: one proportion against a value (the exact binomial test, the score z, Clopper and Pearson's and Wilson's intervals) or two proportions (the pooled z, Newcombe's interval for the difference)."],["Fisher's exact test…","From a two-by-two table typed: Fisher's exact p and the odds ratio by conditional maximum likelihood with its exact interval, as R's fisher.test."]])}
 <h2 id="anova">One-way ANOVA</h2>
 <p>${MP("Analyze › Statistics › ANOVA › One-way ANOVA…")}: the groups as columns ticked, or one column grouped by another. The table: between and within groups, their degrees of freedom, sums of squares, mean squares, F and p, η² (the between share of the total) and ω² (the same, less its bias). <em>Welch's F</em> weights each group by its own variance.</p>
 ${DL([["Tukey–Kramer","Every pair; q and p from the studentized range, intervals simultaneous for all pairs."],["Bonferroni, Šidák","Every pair by t on the pooled variance, p multiplied by the number of pairs (Šidák: 1 − (1 − p)^m)."],["Holm","Bonferroni step by step from the smallest p; no interval."],["Scheffé","F = t²/(k − 1); intervals for every contrast, so the widest."],["Fisher's LSD","t on the pooled variance, p unadjusted."],["Games–Howell","Every pair with each group's own variance and Welch's degrees of freedom."],["Dunnett","Each group against the control chosen, two-sided."]])}
@@ -47918,8 +48044,13 @@ function docBody(d){
     b=b.replace('<p id="docLocal"></p>',`<p>${local?"Projects are saved in this browser as you work, and nothing is uploaded. To keep a copy elsewhere, export it.":"Projects in this workspace are shared: everyone here sees each change as it is made."}</p>`); }
   return b;
 }
+/* What the search finds, and then the articles of the commands that go by what was typed in other programs ("Paired t-test": CMDK_SAY and
+   CMDK_AS, COVERAGE_SPEC C.1), which no article says. */
+function docSearch(q){ let own=docSearch0(q); if(!own.length&&/[-–/]/.test(q)) own=docSearch0(q.replace(/[-–/]+/g," ")); const qn=cmdkNorm(q); if(qn.length<3) return own;
+  const keys=[...new Set([[CMDK_SAY,L=>L],[CMDK_AS,L=>L.flatMap(c=>c[1])]].flatMap(([T,of])=>Object.keys(T).filter(k=>of(T[k]).some(s=>cmdkNorm(s)===qn))).map(k=>k.split(" › ").pop()))];
+  keys.slice(0,4).forEach(k=>docSearch0(k).slice(0,2).forEach(r=>{ if(!own.some(o=>o.d===r.d)) own.push(r); })); return own; }
 // Every word of the query, anywhere in the article; the title counts most.
-function docSearch(q){
+function docSearch0(q){
   const words=q.toLowerCase().split(/\s+/).filter(w=>w.length>1||/\d/.test(w)); if(!words.length) return [];
   return docList().map(d=>{ const t=d.t.toLowerCase(), kw=(d.kw||"").toLowerCase(), body=docText(d).toLowerCase();
     let score=0; for(const w of words){ const s=(t.includes(w)?8:0)+(kw.includes(w)?4:0)+(body.includes(w)?1+Math.min(3,body.split(w).length-2)*0.3:0); if(!s) return null; score+=s; }
@@ -50956,7 +51087,7 @@ async function openPlotDlg(cids,o){
   const any=allCols().some(c=>!c.src&&(c.role==="y"||c.role==="ignore")&&hasVals(c))||yCols().some(c=>c.src);
   if(!g0&&!any){ toast("There is no column to plot yet: type or paste values into the worksheet, or import a file."); return; }
   // A new plot (DESKTOP_SPEC D.11): no curves, nothing ticked, into a new graph, the kind the last one used.
-  const st=o.fresh?psuEmpty():psuState(cids,g0); if(!g0&&!o.fresh){ psuRecall(st); psuTernGroup(st); }
+  const st=o.fresh?psuEmpty():psuState(cids,g0); if(!g0&&!o.fresh){ psuRecall(st); if(o.kind&&PLOT_DLG_KINDS.some(q=>q[0]===o.kind)) st.kind=o.kind; psuTernGroup(st); }
   // A column chosen from another sheet shows every sheet.
   if(Object.keys(st.use).some(id=>{ const c=colById(id); return c&&sheetOf(c)!==st.sheet; })) st.sheet="all";
   const ss=sheetList(), many=ss.length>1, ro=v=>esc(v);

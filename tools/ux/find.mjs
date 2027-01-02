@@ -193,7 +193,7 @@ chi square test | Counts in tables, Contingency tables
 wilcoxon | Wilcoxon signed-rank
 linear regression | Curve fit, Multiple regression, Linear model
 baseline correction | Subtract baseline
-hide column | Hide the selected column, Hide column, Hide columns
+hide column | Hide the selected column, Hide column, Hide columns, Hide 2 columns
 find and replace | Find
 wavelength to wavenumber | Convert X units, Wavelength to Raman shift
 peak area | Integrate, Peak fit
@@ -204,7 +204,7 @@ preferences | Preferences
 project explorer | Project Explorer
 where does this graph come from | Related
 source data | Related
-tile windows | Tile
+tile windows | Tile, Side by side
 `, S2 = `
 zoom in | In, Zoom in
 flip | Flip horizontally

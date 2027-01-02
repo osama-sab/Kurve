@@ -1123,6 +1123,18 @@
  "fTest2.ci": {
   "tol": 1e-13
  },
+ "varTest1.X2": {
+  "tol": 1e-14
+ },
+ "varTest1.sd": {
+  "tol": 1e-14
+ },
+ "varTest1.p": {
+  "tol": 1e-13
+ },
+ "varTest1.ci": {
+  "tol": 1e-13
+ },
  "leveneTest.W": {
   "tol": 1e-14
  },

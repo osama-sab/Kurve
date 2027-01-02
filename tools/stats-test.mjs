@@ -192,7 +192,7 @@ check("binomial with p = 0 or 1", D.binom.cdf(0, 10, 0) === 1 && D.binom.sf(9, 1
   const mb = get("mulberry32")(2303), gauss = () => { let u = 0; while (u === 0) u = mb(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * mb()); };
   const t1 = get("tTest1"), t2 = get("tTest2"), tp = get("tTestPaired"), f2 = get("fTest2"), lv = get("leveneTest"), bt = get("bartlettTest"), p1 = get("propTest1"), fi = get("fisher22");
   const N = 20000, half = 3.29 * Math.sqrt(0.05 * 0.95 / N), cov = 3.29 * Math.sqrt(0.95 * 0.05 / N);
-  const r = { one: 0, welch: 0, student: 0, paired: 0, F: 0, lev: 0, bf: 0, bart: 0, ci: 0, dci: 0, wl: 0 };
+  const r = { one: 0, welch: 0, student: 0, paired: 0, F: 0, v1: 0, vci: 0, lev: 0, bf: 0, bart: 0, ci: 0, dci: 0, wl: 0 }, v1 = get("varTest1");
   const smp = (n, m, s) => Array.from({ length: n }, () => m + s * gauss());
   for (let i = 0; i < N; i++) {
     const a = smp(9, 5, 2), b = smp(14, 5, 2), c = smp(6, 5, 2), u = smp(8, 5, 1), w = smp(15, 5, 3), q = smp(12, 0.6, 1);
@@ -201,14 +201,17 @@ check("binomial with p = 0 or 1", D.binom.cdf(0, 10, 0) === 1 && D.binom.sf(9, 1
     if (t2(u, w, { dci: false }).p < 0.05) r.welch++; if (t2(u, w, { equal: true, dci: false }).p < 0.05) r.wl++;
     if (t2(a, b, { equal: true, dci: false }).p < 0.05) r.student++;
     if (tp(a, smp(9, 0, 1).map((e, k) => a[k] + e), { dci: false }).p < 0.05) r.paired++;
+    { const v = v1(a, { sd0: 2 }); if (v.p < 0.05) r.v1++; if (v.ci[0] <= 2 && 2 <= v.ci[1]) r.vci++; }
     if (f2(a, b).p < 0.05) r.F++; if (lv([a, b, c], "mean").p < 0.05) r.lev++; if (lv([a, b, c], "median").p < 0.05) r.bf++; if (bt([a, b, c]).p < 0.05) r.bart++;
   }
   const sz = (k) => r[k] / N;
-  for (const [k, nm] of [["one", "One-sample t"], ["welch", "Welch's t with unequal variances"], ["student", "Student's t with equal variances"], ["paired", "Paired t"], ["F", "The F test"], ["bart", "Bartlett's test"]])
+  for (const [k, nm] of [["one", "One-sample t"], ["welch", "Welch's t with unequal variances"], ["student", "Student's t with equal variances"], ["paired", "Paired t"], ["F", "The F test"], ["v1", "One SD against a value"], ["bart", "Bartlett's test"]])
     check(`${nm} rejects 5 % of samples under its null (±${(half * 100).toFixed(2)} %)`, Math.abs(sz(k) - 0.05) < half, sz(k));
   check("Brown and Forsythe's test is at or below its level under normal data (it is conservative there)", sz("bf") < 0.05 + half, sz("bf"));
   check("Levene's test about the means runs a little high with small samples (6 to 14 values: 5 to 8 %), as Brown and Forsythe found; SciPy's W is the same to 1e-15", sz("lev") > 0.05 - half && sz("lev") < 0.08, sz("lev"));
   check("Student's t with unequal variances and unequal sizes is not at its level (the reason Welch's is the default)", Math.abs(sz("wl") - 0.05) > 0.01, sz("wl"));
+  check("the interval of one sample's SD covers it 95 % of the time", Math.abs(r.vci / N - 0.95) < cov, r.vci / N);
+  check("an SD of 0, and a single value, are refused in words", /above 0/.test(v1([1, 2, 3], { sd0: 0 }).fail) && /2 values/.test(v1([4], { sd0: 1 }).fail));
   check("the t interval covers the mean 95 % of the time", Math.abs(r.ci / N - 0.95) < cov, r.ci / N);
   check("Cohen's d's interval (the noncentral t inverted) covers the true d 95 % of the time (2000 samples)", Math.abs(r.dci / 2000 - 0.95) < 3.29 * Math.sqrt(0.95 * 0.05 / 2000), r.dci / 2000);
   let eb = 0, ef = 0; const M = 5000;

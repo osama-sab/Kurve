@@ -1,0 +1,183 @@
+# The names another desktop analysis program gives to what Kurve has (COVERAGE_SPEC §2, the sixteen screenshots of 2.1.2027), one a line:
+# what is typed | the command that is first (* whatever it acts on) | the choice it opens on (nothing: none). tools/flows/names.mjs types each.
+# Statistics
+Statistics on Columns | Column statistics
+Cross Tabulation and Chi-Square | Contingency tables | Pearson's χ²
+Discrete Frequency | Frequency counts | Each value
+Frequency Counts | Frequency counts
+Distribution Fit | Histogram
+Normality Test | Normality tests
+Correlation Coefficient | Correlation
+Partial Correlation Coefficient | Correlation | Partial r
+Grubbs Test | Outliers | Grubbs
+Dixon's Q-Test | Outliers | Dixon's Q
+One-Sample t-Test | t tests | One sample
+Two-Sample t-Test | t tests | Two samples
+Pair-Sample t-Test | t tests | Paired
+Paired t-test | t tests | Paired
+One-Sample Test for Variance | Variance tests | One sample
+Two-Sample Test for Variance | Variance tests | The F test
+One-Sample Proportion Test | Proportion tests | One proportion
+Two-Sample Proportion Test | Proportion tests | Two proportions
+One-Way ANOVA | One-way ANOVA
+Two-Way ANOVA | Two- and three-way ANOVA
+Three-Way ANOVA | Two- and three-way ANOVA
+One-Way Repeated Measures ANOVA | Repeated measures ANOVA
+Two-Way Repeated Measures ANOVA | Repeated measures ANOVA
+One-Sample Wilcoxon Signed Rank Test | Wilcoxon signed-rank | One sample
+Paired Sample Wilcoxon Signed Rank Test | Wilcoxon signed-rank | Paired
+Paired Sample Sign Test | Sign test | Paired
+Two-Sample Kolmogorov-Smirnov Test | Two-sample Kolmogorov–Smirnov
+Mann-Whitney Test | Mann–Whitney
+Kruskal-Wallis ANOVA | Kruskal–Wallis
+Mood's Median Test | Mood's median test
+Friedman ANOVA | Friedman
+NPH for K Independent Samples | Kruskal–Wallis
+NPH for Paired Samples | Wilcoxon signed-rank
+NPH for Two Independent Samples | Mann–Whitney
+Principal Component Analysis | Principal component analysis
+K-Means Cluster Analysis | k-means clustering
+Hierarchical Cluster Analysis | Hierarchical clustering
+Partial Least Squares | PLS regression
+Discriminant Analysis | Discriminant analysis
+(PSS) One-Sample t-Test | Power and sample size | One-sample t test
+(PSS) Two-Sample t-Test | Power and sample size | Two-sample t test
+(PSS) Paired t-Test | Power and sample size | Paired t test
+(PSS) One-Proportion Test | Power and sample size | One proportion
+(PSS) Two-Proportion Test | Power and sample size | Two proportions
+(PSS) One-Variance Test | Power and sample size | One variance
+(PSS) Two-Variance Test | Power and sample size | Two variances
+(PSS) One-Way ANOVA | Power and sample size | One-way ANOVA
+ROC Curve | ROC curve
+# Analysis
+Interpolate/Extrapolate Y from X | Interpolate | extrapolating
+Interpolate/Extrapolate | Interpolate | extrapolating
+Set Column Values | Set column values
+Simple Curve Math | Scale and offset Y
+Normalize Columns | Normalize
+Simple Column Math | Column arithmetic
+Differentiate | Derivative
+Integrate | Integrate
+Average Multiple Curves | Average columns | Mean
+Subtract Reference Data | Column arithmetic | Subtract
+Reduce Duplicate X Data | Average duplicate X
+Reduce by Group | Pivot table
+Reduce to Evenly Spaced X | Resample
+Linear Fit | Curve fit | Straight line
+Fit Linear with X Error | Curve fit | the X errors included
+Polynomial Fit | Curve fit | Polynomial
+Multiple Linear Regression | Multiple regression
+Nonlinear Curve Fit | Curve fit
+Nonlinear Implicit Curve Fit | Implicit fit
+Nonlinear Surface Fit | Surface fit
+Exponential Fit | Curve fit | Exponential decay
+Single Peak Fit | Curve fit | Gaussian
+Sigmoidal Fit | Curve fit | Boltzmann
+Compare Datasets | Compare data sets
+Compare Models | Compare models
+Rank Models | Compare models
+Smooth | Smooth
+FFT Filters | FFT filter
+IIR Filter | Digital filter
+STFT | Spectrogram
+Short-time Fourier transform | Spectrogram
+FFT | FFT
+IFFT | Inverse FFT
+Continuous Wavelet | Continuous wavelet transform
+Decompose | Wavelet decomposition
+Wavelet Reconstruction | Wavelet decomposition
+Wavelet Denoise | Wavelet denoising
+Wavelet Smooth | Wavelet denoising
+Convolution | Convolution
+Deconvolution | Deconvolution
+Coherence | Coherence
+Correlation | Correlation
+Hilbert Transform | Envelope | Hilbert transform
+Envelope | Envelope
+# Worksheet and column menus
+Sort Range | Ascending
+Sort Columns | Ascending
+Sort Worksheet | Sorted copy
+Worksheet Query | Filter column *
+Split Columns | Split by groups
+Append Worksheet | Append sheets
+Pivot Table | Pivot table
+Stack Columns | Stack columns
+Unstack Columns | Unstack
+Remove/Combine Duplicated Rows | Remove duplicates
+Reduce Rows | Reduce rows
+Transpose | Transpose
+Convert to XYZ | Stack columns
+Convert to Matrix | From columns
+Conditional Formatting | Colour scale
+Set As X | Use as: X
+Set As Y Error | Use as error bars: Y, both ways (±)
+Set As Categorical | Categorical
+Fill Column with Row Numbers | Row numbers
+Frequency Count | Frequency counts
+Hide Columns | Hide *
+Move Columns to First | Move*: To the start
+Column Properties | Rename column
+# Plots
+Line + Symbol | Line + symbols
+Scatter | Symbols
+Bar chart | Columns
+Doughnut chart | Pie chart
+Area graph | Area
+Multi-Panel | Figure of panels
+Zoom graph | Inset
+Box Chart | Box chart
+Grouped Box Chart | Plot setup | Box chart
+Violin Plot | Violin plot
+Probability Plot | Q–Q plot | Normal
+Pareto Chart | Pareto chart
+QC Chart | Control chart
+Contour | Contour map of the series
+Heatmap | Heat map
+Cluster heat map | Hierarchical clustering | Heat map
+Vector plot | Plot setup | Vectors
+Ternary | Ternary
+Radar | Radar
+Polar Graph | Plot setup | Polar
+Trellis Plot | Plot setup | Group by, a panel of a figure
+Cluster Plot | Plot setup | Group by, a panel of a figure
+Bubble chart | Plot setup | Bubbles
+Colour Mapped scatter | Plot setup | Colour by value
+Double-Y | Two Y axes
+Multi-Y | Two Y axes
+Waterfall | Waterfall
+Stacked lines | Stacked panels
+Profile plot | Heat map
+Template Library | Save as template
+Recently used | Plot setup
+# Tools and the tool strip
+Options | Preferences
+Protect Project | Lock original data
+Audit Log | History
+Fitting Function Builder | New function
+Fitting Function Organizer | Function library
+Theme Organizer | Kurve
+Import Filters Manager | Import settings
+Palette Editor | Colour scheme
+Zoom in | Zoom
+Zoom out | Show all
+Screen Reader | Both lines
+Data Reader | Reader
+Data Selector | Range
+Mask points | Mask points
+Text tool | Text
+Arrow tool | Arrow
+Rectangle tool | Box
+Circle tool | Ellipse
+Equation | Text
+Insert Graph | Inset
+Autocorrelation | Cross-correlation | one column with itself
+Savitzky-Golay | Smooth | Savitzky–Golay
+Adjacent-averaging | Smooth | Moving average
+Shirley background | Subtract baseline | Shirley
+Axis break | Break the axis
+Second X axis | A second X axis in other units
+Error bars | Plot setup
+Michaelis-Menten | Curve fit | Michaelis–Menten
+Voigt | Curve fit | Voigt peak
+ExpDec2 | Curve fit | Exponential decay, two terms

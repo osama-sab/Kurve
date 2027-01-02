@@ -1680,7 +1680,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   **Comparing means and spreads** (STATS_SPEC 2.3): in STATS, `nctCdf(t, ν, δ)` (the noncentral t, Guenther's sum
   of incomplete betas, 3e-14 absolute), `DIST.nct`. In ANA: `finVals`, `tAltP`, `tAltCI`, `hedgesJ`, `nctDelta`,
   `dInterval` (d's interval, the noncentral t inverted), `tTest1`, `tTest2` (Welch's unless `equal`), `tTestPaired`
-  (each takes `{mu0, alt, conf, dci}`; `dci:false` skips the inversion), `fTest2`, `leveneTest(groups, "mean"|
+  (each takes `{mu0, alt, conf, dci}`; `dci:false` skips the inversion), `fTest2`, `varTest1(v, {sd0, alt, conf})` (one SD against a value, `vartest`'s `p.type: "one"`), `leveneTest(groups, "mean"|
   "median")`, `bartlettTest`, `nAltP`, `wilsonCI`, `propTest1` (exact binomial as R, Clopper–Pearson, Wilson,
   score z), `propTest2` (pooled z, Newcombe), `fisher22` (R's two-sided p, the conditional odds ratio and its
   interval); `ANA_ALT`, `anaPct`, `VAR_TESTS`; `msd` returns `e`, the
@@ -3467,6 +3467,10 @@ graph first, with the taskbar kept at the bottom of the screen.
   closes, then runs on a timer, an error logged and toasted), `setupCmdk` (Ctrl+K inside closes;
   a press on the backdrop closes). `tools/ux/terms.py` leaves `CMDK_SAY` and `CMDK_SYN` out: it is what people
   type, not what Kurve says.
+  **Names with a choice** (COVERAGE_SPEC C.1, 2.1.2027): `CMDK_AS[command]` `[[the choice's words, [names], run]]` (one of a family inside a larger dialog: *Paired t-test*; `cmdkChoices(it)`), the fit models by
+  `cmdkModelAs(qn)` (`cmdkFit(model)`), drawn as *opens on …* and run as `it._as.run`; names compared by `cmdkNorm` (hyphens, 1-sample as one sample; `CMDK_STOP` the words passed over); **a new analysis, step
+  method or plot kind adds its other names there**. `CMDK_RC`: what only the right-click of a column, a curve or an axis offers, listed too (`rc()` in `cmdkIndex`). `docSearch` finds the articles of the same commands (`docSearch0` the words alone).
+  `tools/flows/names.txt` the 176 names of another program's menus, `names.mjs` types them.
   **Documents in it** (FRAME_SPEC §7, U.6; before `CMDK`): `gotoDocs()` every workbook, sheet, graph, figure and its graphs, trend graph, matrix book and its sheets, folder,
   named column with values (`{doc, key, what, icon, label, path, r, run}`) and other project (`proj`), made in one pass over the columns (2 000 columns 3 ms: ask nothing per
   item that walks a list); `gotoScore(it, q, words)` (the whole name 62, its beginning 22, a word's start 9, inside 6, in its place 3, its kind 2; a word at least in its own name);

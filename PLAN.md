@@ -13,7 +13,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 - **What is still missing, and what to build of it** ([COVERAGE_SPEC](ux/spec/COVERAGE_SPEC.md)), your request of 2.1.2027 with sixteen
   screenshots. [Counted](ux/spec/COVERAGE_SPEC.md#2-count): of 245 commands Kurve has 149 as they are and 28 another way; 68 are missing,
   36 of them proposed in three priorities (a formula as a curve, loops, picking points by drawing round them, rows as curves, number
-  formats, a table on the graph, reading a published curve first) and 32 left. **Before versions and AutoSave** (your word of 2.1.2027). Nothing built yet.
+  formats, a table on the graph, reading a published curve first) and 32 left. **Before versions and AutoSave** (your word of 2.1.2027), and before fits in loops. [C.1](ux/spec/COVERAGE_SPEC.md#c1) done the same day.
 - **The interface reworked: one frame, and every command where it is looked for** ([FRAME_SPEC](ux/spec/FRAME_SPEC.md)), your words of 26.12.
   Six slices: the menus (one bar for what is in front, sorted and renamed), one tool row and one side panel, messages and the status bar,
   panels that do not scroll, tabs and splits with the tree beside them, one box to go anywhere. All six done 26.12, the tree's colour labels, one folder at a time and the filter in a folder last.
@@ -25,7 +25,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   [the program itself](ux/spec/DESKTOP_SPEC.md#built), on 1.1.2027. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
   instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). It runs on Windows, where GitHub builds and tests it after every push, and was gone through there as [a person meets it](ux/spec/DESKTOP_SPEC.md#home). D.8, [Related](ux/spec/FRAME_SPEC.md#related), done the same day.
-  [Fiji, four slices](ux/spec/FIJI_SPEC.md#f11) (your word of 2.1.2027: opening images, the rest of Stacks, many images at once and the small ones), all done the same day. **Next: [what is still missing](ux/spec/COVERAGE_SPEC.md#8-order)** (your word of 2.1.2027), with [fits in loops](ux/spec/LOOP_SPEC.md#9-fits) proposed before its first priority. **Then: [versions and AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left).
+  [Fiji, four slices](ux/spec/FIJI_SPEC.md#f11) (your word of 2.1.2027: opening images, the rest of Stacks, many images at once and the small ones), all done the same day. **Next: [what is still missing](ux/spec/COVERAGE_SPEC.md#8-order)** (your word of 2.1.2027), its first priority before [fits in loops](ux/spec/LOOP_SPEC.md#9-fits). **Then: [versions and AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left).
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (its first piece, the loop, done 28.12), [9 more files](ux/spec/FILES_SPEC.md) (its first part done 28.12),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
@@ -46,7 +46,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   is decided: before versions and AutoSave). Above all whether lifetimes come in: Kaplan–Meier and Weibull analysis, the Cox model
   left (decision 4).
 - **Fits in loops** ([Read](ux/spec/LOOP_SPEC.md#fits-decisions)): five decisions, proposed. Above all that a fit which has not settled is
-  drawn but not saved unless you tick it (2), and its place before COVERAGE's first priority (5).
+  drawn but not saved unless you tick it (2). Its place is decided: after COVERAGE's first priority.
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
   (decision 8), and the order of the four chosen (decision 6).
@@ -57,6 +57,8 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 2.1.2027
 
+- **C.1 done: the names you know find the command.** Typed into *Search* (Ctrl+K) or Help, all 176 names of the other program's menus that Kurve has an answer to now bring up the right command first (123 did before), and where the name is one choice of a larger dialog it opens on that choice: *paired t-test*, *Hilbert transform*, *Savitzky–Golay*, any of the 106 fit models. What only a right-click offers is listed too. A variance test on one sample, counted as there and not, was built. [Read](ux/spec/COVERAGE_SPEC.md#c1)
+- **The missing features come before fits in loops** (your answer). [Read](ux/spec/COVERAGE_SPEC.md#8-order)
 - **F.14 done, and with it the four Fiji slices.** *Edit › Clear*, *Clear outside*, *Fill…* and *Invert* (each a new matrix, the scan stays as it was taken; a cleared cell is empty, so it counts in no mean), *Process › FFT › Custom filter…* (a mask drawn on the FFT filters the scan) and *Image › Zoom › To selection*. Kurve now has 214 of the 255 commands of Fiji's image menus. [Read](ux/spec/FIJI_SPEC.md#f14-plan) · [Diff](https://github.com/osama-sab/Kurve/commit/a2d1cfa)
 - **F.13 done: many images at once** (*Process › Batch…*). Work out one image, then have the same done to a folder: each comes as a picture with what was found drawn on it, a damaged file or one in other units says why it is left out, and the numbers of all go into one workbook, with every particle under its image's name. 200 images of 1024 × 1024 take 51 seconds. [Read](ux/spec/FIJI_SPEC.md#f13-plan) · [Diff](https://github.com/osama-sab/Kurve/commit/3bda346)
 - **Fits in loops, planned** (your request). Every sample's figure with its own fit, its values with their errors in the title, one table of all samples, and any value against any other. Tried first on simulated samples: started from the first sample's numbers, as *Fit every column* does today, 41 of 110 XPS spectra came out right, and the wrong ones said nothing; finding the start on each sample gives 102 (105 once two exchanged names are put back), and the rest can be told. So that comes first. Fifteen problems seen ahead, each with what is done about it; eight slices. [Read](ux/spec/LOOP_SPEC.md#9-fits) · [Diff](https://github.com/osama-sab/Kurve/commit/5be3782)
