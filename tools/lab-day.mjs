@@ -14,7 +14,7 @@
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync, appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -139,6 +139,7 @@ const anaMenu = (path) => async () => { const ab = await vis('.menubar .mb[data-
     await pause(150, 300);
     if (R() < .75 && await page.isEnabled(".modal:not([hidden]) #formOk").catch(() => false)) { await page.click(".modal:not([hidden]) #formOk"); await pause(800, 2000); return "ran " + t; }
     await key("Escape"); return "left " + t; };
+const GRAPHS = readdirSync(join(here, "ref", "graphs")).filter(f => /\.(png|jpe?g)$/.test(f)).map(f => join(here, "ref", "graphs", f));
 const ACTIONS = [
   [10, "type into a cell", async () => { const c = await cell(); if (!c) return "no cell"; await clickAt(...c); if (R() < .3) await key("F2"); await type(junk().slice(0, 60)); await key(pick(["Enter", "Tab", "Enter", "Escape", "ArrowDown", "ArrowRight"])); }],
   [5, "keys in the sheet", async () => { await key(pick(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "PageDown", "PageUp", "Control+End", "Control+Home", "Tab", "Shift+ArrowDown", "Shift+ArrowRight", "Delete", "Home", "End"]), Math.ceil(R() * 6)); }],
@@ -152,7 +153,7 @@ const ACTIONS = [
     if (k < .4) await drag(b.x + b.width * between(.1, .5), b.y + b.height * between(.1, .5), b.x + b.width * between(.5, .9), b.y + b.height * between(.5, .9));
     else if (k < .8) { await moveTo(b.x + b.width * between(.2, .8), b.y + b.height * between(.2, .8)); for (let i = 0; i < 2 + R() * 10; i++) { await page.mouse.wheel(0, between(-200, 200)); await page.waitForTimeout(40); } }
     else await page.mouse.dblclick(...mid(b)); }],
-  [4, "a pointer tool", async () => { const b = await plot(); if (!b) return "no graph"; const m = pick(["zoom", "pan", "mask", "label", "arrow", "shape", "reader", "cross", "zoom", "zoom"]), t = await vis(`.toolbar [data-mode="${m}"]`); if (!t.length) return "no " + m;
+  [4, "a pointer tool", async () => { const b = await plot(); if (!b) return "no graph"; const m = pick(["zoom", "pan", "mask", "lasso", "lasso", "label", "arrow", "shape", "reader", "cross", "zoom", "zoom"]), t = await vis(`.toolbar [data-mode="${m}"]`); if (!t.length) return "no " + m;
     await clickAt(...mid(t[0].b)); const p = () => [b.x + b.width * between(.2, .8), b.y + b.height * between(.2, .8)];
     if (R() < .5) await drag(...p(), ...p()); else await clickAt(...p()); if (R() < .3) await key(pick(["ArrowLeft", "ArrowRight", "Delete", "Escape", "Enter"]), 3); return m; }],
   // The user's report of 07.12: a drag held while the wheel turns (the Pan tool, the middle button, a box, a shape).
@@ -269,6 +270,22 @@ const ACTIONS = [
   // One subject (SUBJECT_SPEC): a curve clicked, then a command of Data or Analyze.
   [2, "a curve, then a command", async () => { const b = await plot(); if (!b) return "no graph"; await clickAt(b.x + b.width * between(.2, .8), b.y + b.height * between(.2, .8)); await pause(150, 300);
     return menuWalk('.menubar .mb[data-menu="data"], .menubar .mb[data-menu="analyze"]'); }],
+  // COVERAGE_SPEC's first priority: a formula as a curve, made-up data, rows as curves, an enclosed area, a number format, a table and
+  // a picture on the graph, each opened by its name; its lists, ticks, tiles and fields changed at random, then run or left.
+  [4, "a new command", async () => { const name = pick(["From a formula", "Made-up data", "Rows as curves", "Enclosed area", "Number format", "Table on the graph", "Interpolate", "Random numbers"]); await key("Control+k"); await pause(200, 350); if (!(await page.isVisible("#cmdkModal"))) return "no search"; await type(name); await pause(250, 400); await key("Enter"); await pause(400, 800);
+    if (!(await page.isVisible("#formOk"))) { await key("Escape"); return name + ": no dialog"; }
+    for (let i = Math.round(between(1, 6)); i > 0; i--) { const k = R(), b = k < .5 ? await vis("#formBody button:not(:disabled), #formBody [role=radio], #formBody summary, #formBody input[type=checkbox]") : []; if (b.length) { await clickAt(...mid(pick(b).b)); await pause(80, 250); if ((await vis(".menu")).length) await pickFromMenu(); continue; }
+      if (k < .7) { await ev(k => { const s = [...document.querySelectorAll("#formBody select")].filter(x => x.offsetParent && !x.disabled); if (s.length) { const q = s[Math.floor(k * s.length)]; q.selectedIndex = Math.floor((k * 97) % 1 * q.options.length); q.dispatchEvent(new Event("change", { bubbles: true })); } }, R()); continue; }
+      const fs = await vis("#formBody input[type=text], #formBody textarea"); if (fs.length) { const f = pick(fs); await clickAt(f.b.x + 8, f.b.y + Math.min(12, f.b.height / 2)); await key("Control+a"); await type(pick(["sin(x)", "a*exp(-x/t) + c", "x^2", "3", "0", "-1", "1e9", "1000", "", "A3:C9", junk().slice(0, 12)])); } }
+    await pause(150, 400); if (R() < .7 && await page.isEnabled("#formOk").catch(() => false)) { await page.click("#formOk").catch(() => {}); await pause(600, 1500); return name + ": done"; } await key("Escape"); await pause(150, 250); if (await modalOpen()) await key("Escape"); return name + ": left"; }],
+  // A curve read off a picture (C.9): marks, values, colours, points and keys at random, then added or left.
+  [2, "a curve from a picture", async () => { await key("Control+k"); await pause(200, 350); if (!(await page.isVisible("#cmdkModal"))) return "no search"; await type("Curve from picture"); await pause(250, 400); await key("Enter"); await pause(300, 500); if (!(await page.isVisible("#digModal"))) { await key("Escape"); return "no window"; }
+    if (R() < .9) { await page.setInputFiles("#digF", pick(GRAPHS)); await pause(700, 1200); }
+    if (R() < .8) { for (const [fx, fy, v] of [[.2, .85, 0], [.8, .85, 10], [.15, .8, 1], [.15, .2, 5]]) { const c = await vis("#digC"); if (!c.length) break; await clickAt(c[0].b.x + c[0].b.width * (fx + between(-.04, .04)), c[0].b.y + c[0].b.height * (fy + between(-.04, .04))); await type(String(v)); await key("Enter"); await pause(60, 150); } const q = await vis("#digModal [data-dgcol]"); if (q.length) await clickAt(...mid(pick(q).b)); }
+    for (let i = Math.round(between(4, 26)); i > 0; i--) { const c = await vis("#digC"), k = R(); if (c.length && k < .55) { const b = c[0].b, at = () => [b.x + b.width * between(.05, .95), b.y + b.height * between(.05, .95)]; if (R() < .75) { await clickAt(...at()); if (R() < .5) { await type(String(Math.round(between(-5, 90)))); await key("Enter"); } } else await drag(...at(), ...at()); }
+      else if (k < .65) { await page.mouse.wheel(0, pick([-240, 240, -100])); } else if (k < .78) await key(pick(["Delete", "ArrowUp", "Shift+ArrowLeft", "Control+z", "Control+a", "Tab", "0"]));
+      else { const b = await vis("#digModal button:not(:disabled):not(#digX):not(#digGo), #digModal [role=radio]"); if (b.length) await clickAt(...mid(pick(b).b)); } await pause(40, 200); if ((await vis(".menu")).length) await pickFromMenu(); if (!(await page.isVisible("#digModal"))) break; }
+    if (await page.isVisible("#digModal")) { if (await page.isEnabled("#digGo") && R() < .8) { await page.click("#digGo"); await pause(500, 900); return "added"; } await page.click("#digX"); await pause(150, 300); } return "left"; }],
   [1, "coffee", async () => { const s = between(15, 90); await page.mouse.move(between(0, 50), between(0, 50)); await page.waitForTimeout(s * 1000); return Math.round(s) + " s"; }],
 ];
 // BIAS="label" makes the actions whose label holds it twenty times as likely, to watch one closely; "a|b" several.

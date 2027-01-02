@@ -5124,7 +5124,7 @@ section to it for each report fixed.
 the pointer and keys (typing junk into cells and fields, sizing columns and rows, zooming, every
 pointer tool, wandering the menus and right-click menus, dialogs answered at random, windows
 dragged, resized, maximised and minimised, the dock, undo bursts, the search, Back and Forward, examples, files
-imported, screen sizes, the theme, a sheet's own window, a matrix made, typed into and changed, Analyze › Curve fit…'s, Signal processing's,
+imported, screen sizes, the theme, a sheet's own window, a matrix made, typed into and changed, COVERAGE_SPEC's new dialogs and a curve read off a picture, Analyze › Curve fit…'s, Signal processing's,
 Calculus' and Statistics › Multivariate's dialogs with their lists and ticks changed at random and run or left, their tools' steps kept or cancelled, coffee breaks), sampling
 memory, page elements, listeners, lag, long tasks and storage every 30 s into a CSV, and at the end reloading and comparing
 every project; run it for a long while (40 minutes) after touching windows, storage or rendering. `BIAS=text` makes the
