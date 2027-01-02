@@ -112,8 +112,8 @@ graph —.
 2. **The first priority is what a physicist meets in a week**: theory drawn over data, loops, picking points off a graph, spectra stored
    as rows, numbers shown with the digits wanted, a table of results on the figure, and a published curve read off its picture. The
    second is the rest of the table and statistics work; the third waits until someone asks.
-3. **Its place in the plan**: C.1 now (it is small), the first priority after versions and AutoSave (VERSIONS_SPEC, agreed 1.1.2027),
-   before the project at a glance (DESKTOP_SPEC D.9). *For your decision.*
+3. **Its place in the plan: before versions and AutoSave** (VERSIONS_SPEC), taken 2.1.2027 (the user: *Coverage_spec should come before the
+   Autosave*). C.1 first, then the first and the second priority; the third still waits until someone asks.
 4. **Lifetimes come in; the Cox model stays out.** Survival analysis was left until asked. Two of its methods are physics: the strength
    of a brittle material and the breakdown field of an insulator are read as Weibull distributions, and parts tested until they fail, some
    still working at the end, need Kaplan–Meier (C.12). The Cox model's regression on covariates is medical, and stays out until asked.
@@ -317,7 +317,8 @@ names, and C.7 adds the one piece Remove Links lacks.
 
 C.1 at once. Then the first priority in the order C.2, C.3, C.4, C.5, C.6, C.8, C.9: each of them alone gives the user something, and
 the later ones build on nothing before them, so the order can change at a word. The second priority after the first, in the order of
-the table; the third when asked.
+the table; the third when asked. All of it before versions and AutoSave (decision 3). Fits in loops ([LOOP_SPEC 9](LOOP_SPEC.md#9-fits)) are
+proposed between C.1 and C.2, because C.8's table rests on what they bring: a fit's values as fields that follow the sample.
 
 ## 9. Sources <a id="9-sources"></a>
 

@@ -299,7 +299,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
   - Tasks timed as a person does them: find sample B's fitted graph, compare two projects' graphs side by side, go back to the
     sheet a graph came from, put three graphs in a figure, recover after a crash.
   - Two lab days of 40 minutes.
-- <a name="d14"></a>**D.14 Versions, then AutoSave (L).** Taken 1.1.2027, next: [VERSIONS_SPEC](VERSIONS_SPEC.md), its slices V.1 to V.6.
+- <a name="d14"></a>**D.14 Versions, then AutoSave (L).** Taken 1.1.2027; after [COVERAGE_SPEC](COVERAGE_SPEC.md) since 2.1.2027: [VERSIONS_SPEC](VERSIONS_SPEC.md), its slices V.1 to V.6.
 
 - <a name="d13"></a>**D.13 A recipe: from files to figures (L, proposed 11.12; looked into 12.12; done 28.12 as the *Loop*, [LOOP_SPEC](LOOP_SPEC.md), but for a double-click on its file, which waits for D.2).** The user's request: a saved recipe opens a small window, the
   files are dropped in and sorted (a signal and its background, for each of several colour centres), and Kurve writes a PNG
@@ -525,7 +525,7 @@ committed and pushed. The sizes (S, M, L) are rough: about a day, a few days, a 
     cannot be undone; (d) a recipe saved from a graph and run in its own tab, the figures into a folder or a zip; (e) the
     description for an AI and the refusals; (f) in the desktop program, the double-click, the shortcut and the command line
     (D.2). (a) and (b) are worth doing whatever is decided.
-  - **Decided 12.12:** no fitting in a recipe yet (later, once the program is stable); files paired by the person's own
+  - **Decided 12.12:** no fitting in a recipe yet (later, once the program is stable; planned on 2.1.2027, [LOOP_SPEC 9](LOOP_SPEC.md#9-fits)); files paired by the person's own
     patterns (<a href="#d13-pair">above</a>); a figure per group, all in one, or both, as the person chooses; settings fixed
     or asked when it runs (<a href="#d13-ask">above</a>); a run file beside the figures instead of a project
     (<a href="#d13-keep">above</a>).
@@ -743,7 +743,7 @@ discards, leaves values half typed, kills the program, shuts Windows down, and c
 **The order.** D.11 and D.12 first: they are one piece of work on Plot setup, need none of the open decisions, and come from
 daily use. Then D.1 to D.4, Windows first: the file and the window are what everything after them rests on (the layout saved
 in the file, recent files, one window per project). Then D.5 to D.7, which are most of the daily friction inside a project. D.8
-and D.9 come last (D.14, versions and AutoSave, before D.9 since 1.1.2027). D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before. Signing comes last, just
+and D.9 come last (D.14, versions and AutoSave, before D.9 since 1.1.2027, and after COVERAGE_SPEC since 2.1.2027). D.13, if the user takes it, after D.2: its window and its recipes can be built in the page before. Signing comes last, just
 before the program is given out.
 
 ## 5. The desktop program's safety

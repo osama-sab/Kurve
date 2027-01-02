@@ -7559,7 +7559,10 @@ Then, the same day, the user's *Then go ahead with the Fiji part of the app*: fo
 one text three such stacks would have passed. Found beside it: three sections of img-test that the suite had never run, as a list written by hand lacked them. F.12, the rest of Stacks, done the same day: the stack from the side in the X–Y lines' panel, a place measured in every slice, six filters in 3D, stacks cut, joined, set side by side and labelled; its story found a drag that lost its place when the slice changed.
 `tools/flows/images.mjs` and `stacktools.mjs` the stories. Next: F.13; F.14.
 
-Agreed 01.01.2027, the user's idea, not built yet: **versions, then AutoSave** (`ux/spec/VERSIONS_SPEC.md`, DESKTOP_SPEC D.14, before D.9, signing and a release): earlier states of a project kept by pieces named by their content, what changed between two of them
+Then, the same day, the user's *Add fits into loops in the spec … be strategic* and *Coverage_spec should come before the Autosave*. Planned, not built: LOOP_SPEC 9 (fits in loops, FL.1 to FL.8; the start found on each sample, no sample's numbers from another's, a fit that is not
+right never silent). Tried on simulated samples before it was written: the example's numbers as a start are right in 41 of 110, three starts with the lowest χ² in 102. The order since: F.13, F.14, COVERAGE_SPEC (C.1; fits in loops proposed next; its first and second priority), then versions and AutoSave. Three wrong results found on the way were put right.
+
+Agreed 01.01.2027, the user's idea, not built yet, after COVERAGE_SPEC since 02.01: **versions, then AutoSave** (`ux/spec/VERSIONS_SPEC.md`, DESKTOP_SPEC D.14, before D.9, signing and a release): earlier states of a project kept by pieces named by their content, what changed between two of them
 read by id, one thing or all of it brought back, and then the file written by itself, each a preference and local only. Found while reviewing it: an automatic save may not call `flushEdits` (it enters a half-typed value),
 `files.save`'s one previous copy would be a minute old, and the log keeps 80 lines.
 

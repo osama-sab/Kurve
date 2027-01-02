@@ -137,7 +137,7 @@ The numbers in them (5 minutes, 7 days, 3 months, 2 GB) are settings in one plac
 - **AutoSave** is `hostSave` in two halves: making the bytes without touching what the person is doing, and writing them with the check that is there.
 - **The program only.** The page in a browser keeps what it has. Loops keep no versions.
 
-**Its place:** next on the desktop's list, as D.14, before *The project at a glance* (D.9), signing and the first release: who gets Kurve then gets it with versions under it from the first day, and its
+**Its place:** after [COVERAGE_SPEC](COVERAGE_SPEC.md)'s first and second priority (the user, 2.1.2027), as D.14, and still before *The project at a glance* (D.9), signing and the first release: who gets Kurve then gets it with versions under it from the first day, and its
 *What changed* is the first half of wave 11.
 
 **Slices**, each a story driven in the real program first, and each useful by itself:

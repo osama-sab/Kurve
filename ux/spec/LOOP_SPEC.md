@@ -2,7 +2,7 @@
 
 *Built 28.12, all seven slices (section 8 says what each became). Worked out the same day from [DESKTOP_SPEC D.13](DESKTOP_SPEC.md#d13), whose decisions hold (12.12): made by doing it once; files paired by patterns the person
 writes; a figure per group, all in one, or both; settings fixed, or asked when it runs, with a preview; a run file beside the figures; labels as parts that
-name fields from a list; no fitting yet; written also by people's own assistants. This page is what is built, against the code as it is now.*
+name fields from a list; no fitting yet; written also by people's own assistants. This page is what is built, against the code as it is now. **Fits in loops are planned in [section 9](#9-fits)** (2.1.2027).*
 
 ## 1. What a person does
 
@@ -161,3 +161,132 @@ in the page as it stood, that ran a script. Settings are cleaned where every pro
 - **L.7** the run file, *Copy a description for an AI*, Help.
 
 In the desktop program later (D.2): a double-click on the file, a shortcut to drop files on, the command line.
+
+## 9. Fits in loops (planned 2.1.2027) <a id="9-fits"></a>
+
+*The user's words: **add fits into loops in the spec, plan out the implementation, look ahead for any problem or errors that might occur, be strategic**. This lifts the decision of 12.12 (*no fitting yet*).
+Nothing of it is built. What is said below to have been tried was tried on the program as it is, on simulated samples, before this was written.*
+
+### 9.1 What a person does <a id="fits-person"></a>
+
+1. **By hand, once:** open `Nr1`, fit it as always (a model, or peaks on a baseline), set the figure up, put *FWHM 2.16 ± 0.02 nm* in its title.
+2. ***Save as loop…***: the fit is in it. Among what can be put into a label stand the fit's values beside the header's: *+ FWHM*, *+ Centre*. The fold *Fit* says what is fitted (*Lorentzian on signal, 630 to
+   645 nm*), and the range and each fixed value can be asked at every run.
+3. **The loop's page**: each sample's figure with its own fit and its own values. A sample whose fit needs a look says why, on its card. ***Values*** shows all samples in one table, and any value against any
+   other: the width against the temperature in the header.
+4. ***Save***: the figures, **`NV values.xlsx`** with a row a sample, the graph of the values if asked, and the run file.
+
+That is what the loop was missing: one comes for the width of forty samples as often as for forty figures.
+
+### 9.2 What was tried first: where a fit starts <a id="fits-start"></a>
+
+A fit goes downhill from its starting values. By hand one sees where it starts and where it ends; forty samples are seen by nobody. So the question that decides everything was tried first: the fit of one sample,
+given to others whose light, place, widths and background differ.
+
+| Samples found right | the example's numbers | the example laid on as a whole | each line placed in turn | the lowest χ² of the three |
+|---|---|---|---|---|
+| Three lines, moved together by up to 30 nm | 10 of 40 | 40 | 40 | **40** |
+| Three lines, each moved by itself by up to 8 nm | 40 of 40 | 39 | 40 | **40** |
+| ODMR: two dips, the splitting 8 to 80 MHz | 78 of 110 | 60 | 108 | **108** |
+| XPS: three overlapping lines, charged by up to 3 eV, shares changing | 41 of 110 | 102 | 87 | **102** |
+
+- **Starting from the example's numbers, as *Fit every column* does, is right only while the samples hardly differ. And the wrong ones do not say so:** nearly all of them had settled, with errors and an R². This is the one
+  danger of fits in loops; everything else is work.
+- A curve model's own guess (each of the 114 has one) does better than the example's numbers where a line moves (60 of 60 dips against 34), and worse for two dips (22 against 30). So neither alone.
+- The peak finder cannot give the start: it found another number of lines in a third of the samples, and *peak 2* must be the same line in every sample.
+- **Of the last ten wrong ones, five were right with two lines' names exchanged**, and five were real misses with a χ² 8 to 46 times too large: these can be told from the fit itself.
+
+### 9.3 Four rules <a id="fits-rules"></a>
+
+1. **A sample's numbers come from its own files and the loop, from nothing else.** Not from the sample before, not from the order, not from which ones are ticked. So no start handed from neighbour to neighbour, and no
+   parameter shared by all samples. The same sample gives the same numbers in every run, alone or among a hundred, and samples can be worked out side by side.
+2. **The loop keeps what was fitted, not where the fit began.** The example's values are the shape that is looked for; where it lies in a sample is found there, by the three starts above, the lowest χ² kept. Lines of one
+   shape are put in the example's order afterwards. A starting value typed as a formula (`max(y) - min(y)`) stays one. Whoever wants the numbers as written says `"start": "as-written"`.
+3. **A fit that is not right is never silent.** What is wrong stands on the card, in the table and in the run file, in the same words (9.5).
+4. **One engine.** A loop fits by the function *Fit every column* uses (`fitOne`), so a better start, a new model or a bug put right is there for both, and a fit in a loop cannot differ from one by hand.
+
+### 9.4 The format <a id="fits-format"></a>
+
+A column may have a `fit`; a field may come from a fit; a column may be made from a fit's curve:
+
+```json
+"columns": [
+  {"name": "signal", "file": "signal", "column": "Counts", "steps": [ … ],
+   "fit": {"model": "peaks", "baseline": "straight-line", "range": {"ask": [600, 750]}, "weights": "counting",
+           "peaks": [{"name": "ZPL", "shape": "lorentzian", "centre": 637.3, "area": 20009, "fwhm": {"start": 1.94, "lowest": 0.5}},
+                     {"name": "sideband", "shape": "gaussian", "centre": 690.5, "area": 64239, "fwhm": 57.9}]}},
+  {"name": "residuals", "from": "signal", "part": "residuals"}
+],
+"fields": {"width": {"fit": "signal", "value": "ZPL fwhm", "error": true, "unit": "nm"}}
+```
+
+- A model of the list: `{"model": "lorentzian-peak", "parameters": {"y0": 82, "H": 6732, "xc": {"start": 637.3, "lowest": 630}, "w": 2.16}}`. A parameter is a number, or `{start, fixed, lowest, highest, follows}`; a start
+  can be a formula. Your own function travels as its formula, read by `compileExpr`: text, never code.
+- **Names for good**, as the steps' (section 4): the models, the peak shapes, the baselines, the weights, and the values a field can name. Looked up now: the parameters' names are plain letters in all 114 models and
+  no two models share a name, so what is typed in *Constraints* today can be the public name.
+- **`"range": "all"`** when the fit was over all the data. A fit keeps the ends of its points either way; copied, they would have cut every longer file at the first one's ends.
+- **Version 2, only for a loop with a fit.** An older Kurve then says *made by a newer Kurve* in place of a list of mistakes, and loops without a fit still open there.
+- **Carried:** model or peaks, baseline (Shirley's and Tougaard's worked out from each sample), ties, fixed values, limits, constraints, weights, robust weights, the apparent fit, the confidence level, the peaks'
+  names and labels, the residuals and bands drawn. **Not carried, and said:** points masked by hand (with a fit this changes its numbers, so it stands first), bootstrap intervals (a thousand fits a sample), a fit of every column together.
+
+### 9.5 What is said, and what happens then <a id="fits-said"></a>
+
+| | When | The sample |
+|---|---|---|
+| **Left out** | no numbers at all: too few points in the range, an X the model cannot take, no error bars or counts where the weights need them, a fit that ran away | as a missing background today: a card that says so |
+| **Not ticked** | it has not settled, or a value in one of its labels has none (a line that is not there, a value at its limit has no error) | the figure is drawn, pale, with the reason; one press ticks it |
+| **To look at** | a value at its limit; a line not told from zero; the residuals run in long stretches; two starts ended at different answers that fit about equally well, the other one's values beside it | ticked, marked, counted beside *Save*: *Save 40 figures · 3 to look at* |
+
+*To look at* is a filter beside *To fix*, and the table can be sorted by any column: a wrong fit stands out in a list of forty widths, and more so in their graph.
+
+**Putting one right** is pressed on the sample, large: its starting values and its range, for this sample alone, *Fit again*. The run file keeps them, so the run opened again has them.
+
+### 9.6 Problems seen ahead <a id="fits-problems"></a>
+
+| Problem | Why it would happen | What is done |
+|---|---|---|
+| **A wrong fit that looks right** | 9.2 | three starts; the notes; the values as a graph; and the check below |
+| **The loop finds another answer on the very sample it was made from** | it begins elsewhere than the person did | *Save as loop…* fits the example once the loop's way and compares. The same: nothing is said. Another: both are shown with their χ², and one is chosen |
+| A label is written before its value is known | labels are made with the project today, before the steps have run | the order becomes files, steps, fits, values, labels, graphs; the second pass is there already, for samples left out |
+| A column made from a fit is asked for before the fit | *less its baseline*, drawn or subtracted | worked through in the order the columns need each other; a circle is refused, as today |
+| Forty fits made again for a changed title | every change makes the run anew | a fit is kept by its data and its settings, and made again when one of them changes |
+| **Minutes of waiting** | a line or three takes up to 0.1 s a start; five Voigts 50 ms a *round*, so 1 to 3 s a sample | fitted in the background, several samples at once, cards filling as they come, *Stop*. **No time limit on a fit**: a result must not depend on how fast the computer is |
+| The same run, other last digits | another browser, or a later Kurve, rounds `exp` otherwise | the run file keeps every value. Opened again, a value that moved by more than a hundredth of its error is named, with both numbers |
+| The test *to the last character* fails | seen: one fit begun at two places differs in the ninth digit | figures with fits are compared to a thousandth of a pixel, all others as they are |
+| Weights quietly left out | *Fit every column* does so when a column has no errors | never in a loop: the sample is left out, and says why |
+| Another unit of X | nm in one file, eV in another | refused, as today |
+| `1.25` becomes a date | a CSV opened in a German Excel | the table is an `.xlsx`, where a number is a number |
+| A sample is missing from the table | it was left out | every sample has its row; the reason stands where its values would |
+| An assistant writes a model that does not exist | it writes from memory | every mistake at once, *did you mean*, and the models with their parameters in the description |
+| A formula that never ends | 4 000 parts, 100 000 points | fitted beside the page, so *Stop* works; the number of rounds is limited |
+| Nobody is there to look | a loop run without a window (`--loop`) | a line a sample with its values or its reason; not settled counts as left out (the code for *some left out*) |
+
+### 9.7 Slices <a id="fits-slices"></a>
+
+Each is driven as a person's story first, and each is useful by itself.
+
+- **FL.1 The start.** The three starts, the lowest χ², the lines in the example's order, *two answers*; in *Fit every column* too, as its usual way. The four cases of 9.2 stay as a test: at least 98 of 100 right, and every other
+  one marked. This alone makes *Fit every column* better.
+- **FL.2 The fit in the format.** Read off a graph, written, read, every mistake thrown at it; names frozen; the description for an assistant; the check on the example.
+- **FL.3 The run.** The new order, fits beside the page, cards filling, *To look at*, columns made from a fit.
+- **FL.4 Values.** In labels and file names; `values.xlsx`; kept in the run file and compared; the lines of `--loop`.
+- **FL.5 Bands.** The Integrate window's bands go through the same door: a window in X with its area, height, position and width. No start, nothing to settle, so it is the surest value of all.
+- **FL.6 Values as a graph.** Any value against a header's field, the number in the sample's name or another value, with error bars; saved as a figure; *Open in Kurve* gives its sheet and graph.
+- **FL.7 One put right**, for one sample alone.
+- **FL.8** The story on real spectra, Help, the whole suite, Windows.
+
+**What it meets in other plans.** A table on the graph ([COVERAGE C.8](COVERAGE_SPEC.md#c8)) is a label of many fields: built after FL.4, it is in loops from its first day. *Statistics over the samples* and parameters shared by all of them
+(a global fit) break rule 1 by design; they can come later as a step *after* the samples, and the format has room for that beside `make`.
+
+### 9.8 Decisions proposed <a id="fits-decisions"></a>
+
+1. **The start is found on each sample** (rule 2), and no sample's numbers depend on another's (rule 1).
+2. **A fit that has not settled is not ticked**: drawn, with its reason, and saved only if you tick it.
+3. **The table is an `.xlsx`**, always saved when a loop has a fit or bands.
+4. **Bands come along** (FL.5).
+5. **Its place:** after the two small Fiji slices and before COVERAGE's first priority, because C.8 rests on it. *For your decision*; the other way round works too, C.8 then being built once more for loops.
+
+### 9.9 Found on the way, and put right <a id="fits-found"></a>
+
+- A **peak fit weighted by a column**, set to be fitted again when its data change, gave errors far too small the second time (0.034 in place of 0.62 in the trial): the weights were taken as known errors.
+- ***Fit every column*** fitted a longer column only over the first one's points, though the first had been fitted over all its data.
