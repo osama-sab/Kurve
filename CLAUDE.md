@@ -3628,7 +3628,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   … to …: **all the data** unless typed or taken from the zoom with *View* (`#fwView`), the
   points it holds at the head (`#fwN`, "81 points") (
   `fitRngOf(c)` reads `S.fitRng[pid:colId]` `{x0, x1, xu}`, null for all, or a fit's own `range`
-  on the same processing; `setFitRange(a, b)`, `xExtent`; `fitRange`/`fitPoints` read it, and
+  on the same processing (a fit keeps its points' ends as `range` either way; `allX: true` says that
+  none was typed, and `batchTemplate` then gives a null range: every column over all of its own data); `setFitRange(a, b)`, `xExtent`; `fitRange`/`fitPoints` read it, and
   zooming never changes it; `buildPlot` shades what it leaves out, `g.fitrange`, while the Fit
   window is open and the Peaks window is not; `fitFoundPeaks` takes the set's range;
   `wireFitWhere`), and the
@@ -3957,7 +3958,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   of 256 or more, under a key of their own, `akey(pid, arr)` through the `AKEY` WeakMap; the
   record holds `{$a: key}`, `toRec`/`fromRec`, `recKeys`; stored as a `Float64Array` with NaN for a
   missing value by `idbPack` when every value is a finite number or null, read back by `idbUnpack`
-  on every path) and `comments`. **Only the open project's values are in memory** (23.12, DESIGN.md): every other project is *cold*,
+  on every path; a browser takes no single value past about 133 MB, so one of more than `IDB_ONE` values (16 million) goes in pieces: `{$parts, n}` under
+  its name, each piece under name~0, name~1…; every put, get and delete of an array is `idbPut`, `idbGet`, `idbDel`) and `comments`. **Only the open project's values are in memory** (23.12, DESIGN.md): every other project is *cold*,
   whole but for its large arrays, each the name it is stored under (`idbStub`: `{$a, n, e}`, `e` when none is a value, one object a key;
   `isStub`, `isCold(pid)`, `coldRec`, `mapArrs(p, f)`). `load` makes all cold and warms the one that will open; `warm(pid)` reads a
   project's values (the record and its arrays together, another tab's version taken; about two million values at a time; an array still
@@ -6409,6 +6411,7 @@ their own: `postNodeComment`, `setTie` and `editUserFn` can be driven directly.
   showed the loop, a sign in the reference and, in the next seed, a size kept for good after one failed fit. An iteration says whether it settled, and a check counts the rounds.
 - **A list of tests written by hand forgets.** Three sections of img-test were written, passed when run by name, and were never in the list the suite runs: a week of green that had not looked. What is to be run is read from what there is, and a check that swallows its own waiting (`.catch(() => [null])`) is the same hole: it was in a story written the same day.
 - **A flaky test can be a slow program.** One check of 59 failed in the suite: the pictures were not in the folder after a second and a half. Called timing and waited for longer, it would have passed. Repeated 18 times under load it failed 17 times, and the times written down showed a full second before each PNG: a browser encodes a canvas when it is idle, or after a second. Fifty slices on a busy computer would have taken a minute in silence. Four are made at a time now, in loops too.
+- **A limit raised is tried at the limit, and through a reload.** Images of 4096 × 4096 were let in, opened, drawn and read right, and no browser stores a value that large: *Not saved*, and gone with the page. The check that found it was an old one that expected the old limit. What the largest thing allowed has to go through (kept, read again, saved as a file, undone) is gone through with the largest thing.
 - **A preview is not the file.** The picture in the dialog was right and the files lacked the drawings and the axes: the ticks were read again after the dialog had closed, when nothing in it counts as shown. One reading of the settings serves both; a test of saving opens what was saved.
 - **Ask it for what is not there.** Laying scans on each other passed every simulation of scans that belong together. A scan of another place among them was joined in 9 of 120: at some shift two bright spots always meet, and the
   correlation of two mostly empty pictures is then high. A method that finds the best match needs a test where there is none.

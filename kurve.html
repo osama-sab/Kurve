@@ -20475,6 +20475,13 @@ const IDB_INLINE=256;
    Only an array of finite numbers and nulls is packed, so it comes back exactly; any other stays. */
 function idbPack(a){ const n=a.length, f=new Float64Array(n); for(let i=0;i<n;i++){ const v=a[i]; if(v===null) f[i]=NaN; else if(typeof v==="number"&&Number.isFinite(v)) f[i]=v; else return a; } return f; }
 function idbUnpack(a){ if(Array.isArray(a)) return a; if(!(a instanceof Float64Array)) return []; const n=a.length, o=new Array(n); for(let i=0;i<n;i++){ const v=a[i]; o[i]=v===v?v:null; } return o; }
+/* A browser stores no single value larger than about 133 MB (Chromium; the whole write is refused): a column or a matrix of more than IDB_ONE values (128 MB;
+   a camera's 4096 x 4096 is just past it) is stored in pieces, under its name {$parts, n} and each piece under name~0, name~1…. Every put, get and
+   delete of an array goes through these three. */
+const IDB_ONE=16e6, IDB_PIECE=8e6;
+function idbPut(as,k,v){ if(!(v instanceof Float64Array)||v.length<=IDB_ONE){ as.put(v,k); return; } const n=v.length, m=Math.ceil(n/IDB_PIECE); for(let i=0;i<m;i++) as.put(v.slice(i*IDB_PIECE,(i+1)*IDB_PIECE),k+"~"+i); as.put({$parts:m,n},k); }
+const idbGet=(as,k)=>idbReq(as.get(k)).then(a=>{ if(!a||Array.isArray(a)||!(a.$parts>0)) return idbUnpack(a); return Promise.all(Array.from({length:a.$parts},(_,i)=>idbReq(as.get(k+"~"+i)))).then(ps=>{ const o=new Array(a.n).fill(null); let j=0; ps.forEach(q=>{ if(q) for(let i=0;i<q.length;i++){ const v=q[i]; o[j+i]=v===v?v:null; } j+=IDB_PIECE; }); return o; }); });
+function idbDel(as,k){ as.delete(k); as.delete(IDBKeyRange.bound(k+"~",k+"~\uffff")); }
 // The matrices' values as a column's are: each sheet's z through f (a list of books from storage or for it).
 const matsMapZ=(mats,f)=>Array.isArray(mats)?mats.map(b=>b&&Array.isArray(b.sheets)?Object.assign({},b,{sheets:b.sheets.map(s=>s&&s.z!=null?Object.assign({},s,{z:f(s.z)}):s)}):b):mats;
 // Every large array of a project: its columns' values and its matrices'.
@@ -20524,7 +20531,7 @@ const IdbStore={
       if(stored&&(stored._rev||0)!==(this.rev[pid]||0)&&!this.pend[pid]&&!this.dirty[pid]){ const [p,rv]=this.coldRec(stored); this.data.projects[pid]=p; this.rev[pid]=rv; this.base[pid]=Object.assign({},p); continue; }
       const m=new Map(), want=[]; const see=a=>{ if(!isStub(a)||m.has(a.$a)) return; const r=LIVEARR.get(a.$a), v=r&&r.deref(); m.set(a.$a,v||null); if(!v) want.push(a); }; projArrs(p0,see); if(b0) projArrs(b0,see);
       // A few at a time, about two million values: all at once, a large project needed its size several times over.
-      for(let i=0;i<want.length;){ const some=[]; let n=0; do{ some.push(want[i]); n+=want[i].n||2e5; i++; }while(i<want.length&&n<2e6&&some.length<256); await Promise.all(some.map(s=>idbReq(as.get(s.$a)).then(a=>{ m.set(s.$a,idbUnpack(a)); }))); }
+      for(let i=0;i<want.length;){ const some=[]; let n=0; do{ some.push(want[i]); n+=want[i].n||2e5; i++; }while(i<want.length&&n<2e6&&some.length<256); await Promise.all(some.map(s=>idbGet(as,s.$a).then(a=>{ m.set(s.$a,a); }))); }
       if(this.data.projects[pid]!==p0||this.busy[pid]) continue;
       const got=a=>{ if(!isStub(a)) return a; const v=m.get(a.$a); if(!v) return []; let k=AKEY.get(v); if(!k){ k={}; AKEY.set(v,k); } k[pid]=a.$a; this.stubOf(a.$a,v); return v; };
       this.data.projects[pid]=mapArrs(p0,got); if(b0) this.base[pid]=mapArrs(b0,got); return; }
@@ -20540,7 +20547,7 @@ const IdbStore={
     return [p,rv]; },
   // The arrays a record needs, from memory when this tab has them, else from the store.
   known(pid){ const m=new Map(); [this.data.projects[pid],this.base[pid]].forEach(x=>projArrs(x,a=>{ const k=Array.isArray(a)&&AKEY.get(a); if(k&&k[pid]) m.set(k[pid],a); })); return m; },
-  async fetchArrs(store,keys,m){ await Promise.all([...keys].filter(k=>!m.has(k)).map(k=>idbReq(store.get(k)).then(a=>{ m.set(k,idbUnpack(a)); }))); return m; },
+  async fetchArrs(store,keys,m){ await Promise.all([...keys].filter(k=>!m.has(k)).map(k=>idbGet(store,k).then(a=>{ m.set(k,a); }))); return m; },
   async load(){
     const tx=this.db.transaction(["projects","comments"],"readonly"), ps=tx.objectStore("projects"), cs=tx.objectStore("comments");
     const [pk,pv,ck,cv]=await Promise.all([idbReq(ps.getAllKeys()),idbReq(ps.getAll()),idbReq(cs.getAllKeys()),idbReq(cs.getAll())]);
@@ -20552,7 +20559,7 @@ const IdbStore={
     // The project that will open (onProjects': the one last open, else the last changed) with its values; the rest without.
     { let last=null; try{ last=localStorage.getItem("kurve.last"); }catch(e){} const ids=Object.keys(d.projects), id=HOST&&!LOOPRUN?null:d.projects[last]?last:ids.sort((a,b)=>(d.projects[b].updated||0)-(d.projects[a].updated||0))[0]; ids.forEach(i=>{ if(i!==id) this.cool(i); }); if(id) await this.warm(id); }
     try{ const ak=await idbReq(this.db.transaction("arrays","readonly").objectStore("arrays").getAllKeys()), used=new Set(); pv.forEach(r=>this.recKeys(r).forEach(k=>used.add(k))); Object.keys(this.data.projects).forEach(id=>projArrs(this.data.projects[id],a=>{ if(isStub(a)){ used.add(a.$a); return; } const m=Array.isArray(a)&&AKEY.get(a); if(m&&m[id]) used.add(m[id]); }));
-      const old=ak.filter(k=>!used.has(k)); if(old.length){ const tx=this.db.transaction("arrays","readwrite"), as=tx.objectStore("arrays"); old.forEach(k=>as.delete(k)); await idbDone(tx); } }catch(e){}
+      const old=ak.filter(k=>!used.has(k)&&!used.has(String(k).split("~")[0])); if(old.length){ const tx=this.db.transaction("arrays","readwrite"), as=tx.objectStore("arrays"); old.forEach(k=>as.delete(k)); await idbDone(tx); } }catch(e){}
   },
   // What earlier versions kept in localStorage comes in, and leaves localStorage once it is stored here.
   async adopt(){ const ls={projects:{},comments:{}}, keys=[];
@@ -20564,7 +20571,7 @@ const IdbStore={
       else if(k.startsWith(LocalStore.pre)) ls.projects[k.slice(LocalStore.pre.length)]=v; else ls.comments[k.slice(LocalStore.cpre.length)]=v; });
     const ids=Object.keys(ls.projects).filter(id=>ls.projects[id]&&typeof ls.projects[id]==="object"&&!this.data.projects[id]), cids=Object.keys(ls.comments).filter(id=>!this.data.comments[id]);
     try{ const tx=this.db.transaction(["projects","arrays","comments"],"readwrite"), ps=tx.objectStore("projects"), as=tx.objectStore("arrays"), cs=tx.objectStore("comments");
-      ids.forEach(id=>{ const out=new Map(), rec=this.toRec(id,ls.projects[id],out); rec._rev=1; out.forEach((a,k)=>as.put(a,k)); ps.put(rec,id); });
+      ids.forEach(id=>{ const out=new Map(), rec=this.toRec(id,ls.projects[id],out); rec._rev=1; out.forEach((a,k)=>idbPut(as,k,a)); ps.put(rec,id); });
       cids.forEach(id=>cs.put(ls.comments[id],id));
       await idbDone(tx); }
     catch(e){ noteError("Projects from localStorage were not moved: "+(e&&e.message||e),"storage"); return; }
@@ -20609,9 +20616,9 @@ const IdbStore={
         }
         rv=Math.max(stored?stored._rev||0:0,this.rev[pid]||0)+1; seq=this.pend[pid];
         const out=new Map(), rec=this.toRec(pid,mine,out); rec._rev=rv;
-        out.forEach((a,k)=>as.put(a,k)); ps.put(rec,pid);
+        out.forEach((a,k)=>idbPut(as,k,a)); ps.put(rec,pid);
         // Values no longer in the project go.
-        if(stored){ const now=this.recKeys(rec); this.recKeys(stored).forEach(k=>{ if(!now.has(k)){ as.delete(k); this.have.delete(k); } }); }
+        if(stored){ const now=this.recKeys(rec); this.recKeys(stored).forEach(k=>{ if(!now.has(k)){ idbDel(as,k); this.have.delete(k); } }); }
         await idbDone(tx); out.forEach((a,k)=>this.have.add(k));
       }
     }catch(e){ if(tx&&this.txs[pid]) this.txs[pid].delete(tx);
@@ -20634,7 +20641,7 @@ const IdbStore={
   flushSync(){ const ids=Object.keys(this.pend).filter(id=>this.data.projects[id]); if(!ids.length||!this.db) return;
     ids.forEach(id=>{ (this.txs[id]||new Set()).forEach(t=>{ t._byFlush=true; try{ t.abort(); }catch(e){} }); delete this.txs[id]; });
     try{ const tx=this.db.transaction(["projects","arrays"],"readwrite"), ps=tx.objectStore("projects"), as=tx.objectStore("arrays"), outs=[], done=[];
-      ids.forEach(id=>{ const out=new Map(), rec=this.toRec(id,this.data.projects[id],out), rv=(this.rev[id]||0)+1; rec._rev=rv; out.forEach((a,k)=>as.put(a,k)); ps.put(rec,id); outs.push(out);
+      ids.forEach(id=>{ const out=new Map(), rec=this.toRec(id,this.data.projects[id],out), rv=(this.rev[id]||0)+1; rec._rev=rv; out.forEach((a,k)=>idbPut(as,k,a)); ps.put(rec,id); outs.push(out);
         done.push([id,rv,Object.assign({},this.data.projects[id])]); delete this.pend[id]; });
       tx.oncomplete=()=>{ outs.forEach(o=>o.forEach((a,k)=>this.have.add(k))); done.forEach(([id,rv,b])=>{ if((this.rev[id]||0)<rv){ this.rev[id]=rv; this.base[id]=b; } }); };
       tx.onabort=()=>ids.forEach(id=>{ this.dirty[id]=true; });
@@ -20646,7 +20653,7 @@ const IdbStore={
   async remove(pid){ delete this.data.projects[pid]; delete this.data.comments[pid]; delete this.dirty[pid]; delete this.pend[pid];
     this.emitProjects();
     await this.queue(pid,async()=>{ const tx=this.db.transaction(["projects","arrays","comments"],"readwrite"), ps=tx.objectStore("projects"), as=tx.objectStore("arrays");
-      const stored=await idbReq(ps.get(pid)); this.recKeys(stored).forEach(k=>{ as.delete(k); this.have.delete(k); }); ps.delete(pid); tx.objectStore("comments").delete(pid);
+      const stored=await idbReq(ps.get(pid)); this.recKeys(stored).forEach(k=>{ idbDel(as,k); this.have.delete(k); }); ps.delete(pid); tx.objectStore("comments").delete(pid);
       await idbDone(tx); delete this.rev[pid]; delete this.base[pid]; }).catch(e=>{ throw this.fail(e); });
     if(this.chan) try{ this.chan.postMessage({k:"del",id:pid}); }catch(e){} },
   // Another tab wrote: its version is read in, unless this tab is writing the same project, whose write puts the two together.
@@ -20670,7 +20677,7 @@ const IdbStore={
   deleteComment(pid,id){ return this.editComments(pid,m=>{ delete m[id]; }).catch(e=>{ throw this.fail(e); }); },
   // What is stored, as the page would read it (for the tests, and for a look from the console).
   async stored(pid){ const tx=this.db.transaction(["projects","arrays"],"readonly"), r=await idbReq(tx.objectStore("projects").get(pid)); if(!r) return null;
-    const arrs=new Map(); await Promise.all([...this.recKeys(r)].map(k=>idbReq(tx.objectStore("arrays").get(k)).then(a=>arrs.set(k,idbUnpack(a)))));
+    const arrs=new Map(); await Promise.all([...this.recKeys(r)].map(k=>idbGet(tx.objectStore("arrays"),k).then(a=>arrs.set(k,a))));
     return mapArrs(Object.assign({cols:[]},r),a=>isStub(a)?arrs.get(a.$a)||null:a); },
   async storedAll(){ const ks=await idbReq(this.db.transaction("projects","readonly").objectStore("projects").getAllKeys()); return Promise.all(ks.map(k=>this.stored(k).then(o=>Object.assign({id:k},o)))); }
 };
@@ -21039,7 +21046,7 @@ function curView(){ const fx=finalOf(activeYCol()).xu||""; return S.view&&(S.vie
    part of its data, on the processing it has now, starts from that part. */
 function fitRngOf(c){ if(!c) return null; const m=S.fitRng||(S.fitRng={}), k=S.pid+":"+c.id, xu=finalOf(c).xu||"";
   if(Object.prototype.hasOwnProperty.call(m,k)){ const r=m[k]; return r&&r.xu===xu?[r.x0,r.x1]:null; }
-  const f=handFit(c); if(f&&f.range&&f.pipeSig===pipeSig(c)){ const [lo,hi]=xExtent(finalOf(c).x);
+  const f=handFit(c); if(f&&f.range&&!f.allX&&f.pipeSig===pipeSig(c)){ const [lo,hi]=xExtent(finalOf(c).x);
     if(lo!=null&&(f.range[0]>lo||f.range[1]<hi)) return [f.range[0],f.range[1]]; }
   return null; }
 // Kept per array: a processed series' X is never changed in place.
@@ -40673,7 +40680,7 @@ function runPeakFit(){
     maskSig:maskSig(activeYCol()), pipeSig:pipeSig(activeYCol()), rawFp:rawFp(),
     hadErrCol:hasErr(),
     fixed:d.fixed.slice(), dep:finOrNull(res.dep), pval:finOrNull(res.pval), tval:finOrNull(res.tval), ci:finOrNull(res.ci), atBound:res.atBound, stats:res.stats,
-    range:[Math.max(a,amin(X)),Math.min(b,amax(X))], ...weightRec(WT), ...(SX?{xerr:true,odr:odrNote(res)}:{}), ...(rob?{robust:rob}:{}), ...(confKeep(confOf(d))?{conf:confOf(d)}:{}), ...(d.follow?{follow:true}:{}), by:who(), at:Date.now()};
+    range:[Math.max(a,amin(X)),Math.min(b,amax(X))], ...(fitRngOf(activeYCol())?{}:{allX:true}), ...weightRec(WT), ...(SX?{xerr:true,odr:odrNote(res)}:{}), ...(rob?{robust:rob}:{}), ...(confKeep(confOf(d))?{conf:confOf(d)}:{}), ...(d.follow?{follow:true}:{}), by:who(), at:Date.now()};
   d.init=res.params.slice(); d.x0=m.x0; d.fitAt=fit.at;
   save(Object.assign(newFitPatch(fit),{fits:fitHistory(fit)},batchWith(fit)),`fitted ${describeSpec(spec)} to ${specName(activeYCol())} (R² = ${fmt(res.stats.R2,5)}, ${res.stats.n} points)`);
   renderFit(); renderPlot(); afterFit(fit);
@@ -40794,7 +40801,7 @@ function saveCurveFit(res,o){
     dep:finOrNull(res.dep), pval:finOrNull(res.pval), tval:finOrNull(res.tval), ci:finOrNull(res.ci), atBound:res.atBound,
     onCol:(activeYCol()||{}).id, onColName:(activeYCol()||{}).name||"",
     maskSig:maskSig(activeYCol()), pipeSig:pipeSig(activeYCol()), rawFp:rawFp(), hadErrCol:hasErr(),
-    range:[Math.max(a,amin(X)),Math.min(b,amax(X))], ...weightRec(WT), ...(SX?{xerr:true,odr:odrNote(res)}:{}), ...(o.A?{app:{x:o.A.x,y:o.A.y}}:{}), ...(o.C?{cons:String(d.cons).trim()}:{}), ...(Array.isArray(d.initFx)&&d.initFx.some(Boolean)?{initFx:d.initFx.slice()}:{}), ...(d.follow?{follow:true}:{}),
+    range:[Math.max(a,amin(X)),Math.min(b,amax(X))], ...(fitRngOf(activeYCol())?{}:{allX:true}), ...weightRec(WT), ...(SX?{xerr:true,odr:odrNote(res)}:{}), ...(o.A?{app:{x:o.A.x,y:o.A.y}}:{}), ...(o.C?{cons:String(d.cons).trim()}:{}), ...(Array.isArray(d.initFx)&&d.initFx.some(Boolean)?{initFx:d.initFx.slice()}:{}), ...(d.follow?{follow:true}:{}),
     ctl:{maxIter:ctl.maxIter,tol:ctl.tol,method:o.method||(SX?"odr":"lm")}, ...(res.poly&&!o.rob?{poly:res.poly}:{}), ...(o.rob?{robust:o.rob}:{}), by:who(), at:Date.now()};
   d.init=res.params.slice(); if(S.fitLog&&S.fitLog.pid===S.pid&&!SX) S.fitLog.last=d.init.slice();
   const P0=P(), carry=m.user&&!(P0.userFns||[]).some(q=>q.id===m.fnId)?{userFns:(P0.userFns||[]).concat([JSON.parse(JSON.stringify(m.def))])}:{};
@@ -48651,7 +48658,7 @@ function batchWith(fit){ const p=P(), b=p&&p.batch; if(!b||b.glob) return {}; co
     :fit.kind!=="composite"&&fit.model===t.model;
   if(!same) return {};
   return {batch:Object.assign({},b,{rows:b.rows.map(q=>q===r?{col:q.col,fit:Object.assign({},fit,{batch:true,byHand:true}),fail:null}:q)})}; }
-function batchTemplate(f){ if(!f) return null; const c=colById(f.onCol)||activeYCol(), xu=finalOf(c).xu||"", common={params:f.params.slice(),fixed:(f.fixed||f.params.map(()=>false)).slice(),weighted:!!f.weighted,weight:weightOf(f)==="col"?"none":weightOf(f),app:f.app?{x:f.app.x,y:f.app.y}:null,cons:f.cons||"",xerr:!!f.xerr,range:f.range?f.range.slice():null,logY:!!GP().logY,xu,from:c?c.id:null,ctl:f.ctl?fitCtl(f.ctl):null,lim:f.lim?clone(f.lim):null,dig:Array.isArray(f.dig)?f.dig.slice():null,conf:confKeep(confOf(f)),robust:robOf(f)?{kind:f.robust.kind,k:f.robust.k}:null};
+function batchTemplate(f){ if(!f) return null; const c=colById(f.onCol)||activeYCol(), xu=finalOf(c).xu||"", common={params:f.params.slice(),fixed:(f.fixed||f.params.map(()=>false)).slice(),weighted:!!f.weighted,weight:weightOf(f)==="col"?"none":weightOf(f),app:f.app?{x:f.app.x,y:f.app.y}:null,cons:f.cons||"",xerr:!!f.xerr,range:f.range&&!f.allX?f.range.slice():null,logY:!!GP().logY,xu,from:c?c.id:null,ctl:f.ctl?fitCtl(f.ctl):null,lim:f.lim?clone(f.lim):null,dig:Array.isArray(f.dig)?f.dig.slice():null,conf:confKeep(confOf(f)),robust:robOf(f)?{kind:f.robust.kind,k:f.robust.k}:null};
   if(f.kind==="composite") return Object.assign({kind:"composite",spec:clone(f.spec),x0:f.x0,name:describeSpec(f.spec)},common);
   return Object.assign({kind:"model",model:f.model,fn:f.fn?clone(f.fn):null,name:(fitModel(f)||{}).name||"the model"},common); }
 function batchPts(c,t){ const d=finalOf(c), mk=new Set(maskOf(c)), r=t.range, lo=r?Math.min(r[0],r[1]):-Infinity, hi=r?Math.max(r[0],r[1]):Infinity;
@@ -48664,7 +48671,7 @@ function fitOne(c,t,seed,spec){
   const wcc=tk==="col"&&t.wcol?colById(t.wcol):null, WT0=tk==="yerr"&&he?fitWeights("yerr",Y,pts.map(q=>q.e)):tk==="counts"?fitWeights("counts",Y):wcc?fitWeights("col",Y,null,pts.map(q=>wcc.data[q.i])):null, WT=WT0&&!WT0.fail?Object.assign(WT0,{kind:tk,key:tk==="col"?"col:"+t.wcol:tk}):{W:pts.map(()=>1),scale:true,kind:"none",key:"none"}, useW=WT.kind!=="none", W=WT.W;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity; X.forEach(v=>{ if(v<x0) x0=v; if(v>x1) x1=v; }); Y.forEach(v=>{ if(v<y0) y0=v; if(v>y1) y1=v; });
   const SX=t.xerr?xErrsOf(c,pts):null, SY=useW?W.map(w=>1/w):null;
-  const base={onCol:c.id,onColName:c.name||"",maskSig:maskSig(c),pipeSig:pipeSig(c),rawFp:rawFp(),hadErrCol:he,range:[x0,x1],...weightRec(WT),by:who(),at:Date.now(),batch:true,...(t.conf?{conf:t.conf}:{})};
+  const base={onCol:c.id,onColName:c.name||"",maskSig:maskSig(c),pipeSig:pipeSig(c),rawFp:rawFp(),hadErrCol:he,range:[x0,x1],...(t.range?{}:{allX:true}),...weightRec(WT),by:who(),at:Date.now(),batch:true,...(t.conf?{conf:t.conf}:{})};
   const out=(res,more)=>Object.assign(more,{params:res.params,errors:res.errors,cov:res.cov,dep:finOrNull(res.dep),pval:finOrNull(res.pval),tval:finOrNull(res.tval),ci:finOrNull(res.ci),atBound:res.atBound,stats:res.stats},base,SX?{xerr:true,odr:odrNote(res)}:{});
   if(t.kind==="composite"){
     const sp=withDataBase(spec||t.spec,pts), m=compileModel(sp,t.x0); if(m.n!==seed.length) return {fail:"the model and its starting values do not match"};
@@ -48674,8 +48681,8 @@ function fitOne(c,t,seed,spec){
     const span=(x1-x0)||1, yspan=(y1-y0)||1, pscale=seed.map(v=>Math.abs(v)||1);
     m.slots.forEach((s,i)=>{ if(s.kind==="peak"){ if(s.name==="xc") pscale[i]=span; else if(s.name==="A") pscale[i]=yspan*span; else if(/^w/.test(s.name)) pscale[i]=span/20; } });
     const fT=L.length?(x,p)=>m.f(x,applyPeakLinks(p,L)):m.f;
-    let r0=SX?odrFit(fT,X,Y,SY,SX,applyPeakLinks(seed.slice(),L),fixedT,{lo,hi,pscale}):lmFit(fT,X,Y,W,applyPeakLinks(seed.slice(),L),fixedT,{lo,hi,pscale}); if(r0.error) return {fail:r0.error};
-    let rob=null; if(robOf(t)&&!SX){ const R=robustFit(fT,X,Y,W,r0.params,fixedT,(Wn,p0)=>lmFit(fT,X,Y,Wn,p0.slice(),fixedT.slice(),{lo,hi,pscale}),{kind:t.robust.kind,k:t.robust.k,res0:r0,tol:1e-9}); if(R.error) return {fail:"the robust fit: "+R.error}; r0=R.res; rob=robRec(R.robust); }
+    let r0=SX?odrFit(fT,X,Y,SY,SX,applyPeakLinks(seed.slice(),L),fixedT,{lo,hi,pscale}):lmFit(fT,X,Y,W,applyPeakLinks(seed.slice(),L),fixedT,{lo,hi,pscale,scale:WT.scale}); if(r0.error) return {fail:r0.error};
+    let rob=null; if(robOf(t)&&!SX){ const R=robustFit(fT,X,Y,W,r0.params,fixedT,(Wn,p0)=>lmFit(fT,X,Y,Wn,p0.slice(),fixedT.slice(),{lo,hi,pscale,scale:WT.scale}),{kind:t.robust.kind,k:t.robust.k,res0:r0,tol:1e-9}); if(R.error) return {fail:"the robust fit: "+R.error}; r0=R.res; rob=robRec(R.robust); }
     const res=linkResult(r0,L); if(!res.params.every(Number.isFinite)) return {fail:"the fit diverged"};
     return {fit:out(res,Object.assign({kind:"composite",spec:clone(sp),x0:m.x0,fixed},rob?{robust:rob}:{}))};
   }
@@ -48821,7 +48828,7 @@ function fitTogetherFinish(c,r){
     const st=Object.assign({},res.stats); ["redChi2","R2","adjR2","rmse"].forEach(q=>{ if(!Number.isFinite(st[q])) st[q]=null; });
     const fit=Object.assign(comp?{kind:"composite",spec:clone(t.spec),x0:m.x0,fixed:t.fixed.slice()}:Object.assign({model:t.model,fixed:t.fixed.slice()},app?{app:clone(app)}:{},t.fn?{fn:clone(t.fn)}:{},t.lim?{lim:clone(t.lim)}:{},t.dig?{dig:t.dig.slice()}:{}),
       {params:res.params,errors:res.errors,cov:res.cov,dep:finOrNull(res.dep),pval:finOrNull(res.pval),tval:finOrNull(res.tval),ci:finOrNull(res.ci),atBound:res.atBound,stats:st,
-       onCol:z.c.id,onColName:z.c.name||"",maskSig:maskSig(z.c),pipeSig:pipeSig(z.c),rawFp:rawFp(),hadErrCol:z.he,range:[x0,x1],weighted:useW,weight:useW?tk:"none",by:who(),at,batch:true,
+       onCol:z.c.id,onColName:z.c.name||"",maskSig:maskSig(z.c),pipeSig:pipeSig(z.c),rawFp:rawFp(),hadErrCol:z.he,range:[x0,x1],...(t.range?{}:{allX:true}),weighted:useW,weight:useW?tk:"none",by:who(),at,batch:true,
        global:true,shared:sh.slice(),gstats,...(nF?{follows:fl.slice()}:{}),...(t.conf?{conf:t.conf}:{})});
     return {col:z.c.id,fit,fail:null}; });
   // Each line, with what it is of and in, for the Batch window, Results, the report and the CSV.

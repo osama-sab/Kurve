@@ -30,7 +30,7 @@ const check = (name, cond, detail) => {
 
 const browser = await chromium.launch();
 const ready = async (p) => { await p.waitForFunction(() => typeof S !== "undefined" && S.pid && S.proj && S.projects && S.projects.length, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(150); };
-async function page(fn, opt = {}) {
+async function page(fn, opt = {}) { if (process.env.ONLY && !String(opt.name).includes(process.env.ONLY)) return;
   const ctx = await browser.newContext({ viewport: opt.vw || { width: 1440, height: 900 } });
   const p = await ctx.newPage(); const errors = [];
   p.on("pageerror", e => errors.push(e.message));
@@ -697,6 +697,23 @@ await page(async p => {
   r = await p.evaluate(() => { const c = activeYCol(), st = runPipe(rawSeries(c), c.pipe, pipeCtx); return st.stages.map(x => x.note || "").join(" | "); });
   check("each says what it did: Shirley's rounds, the noise's rise", /Shirley's background, \d+ rounds?/.test(r) && /Noise .* times what it was/.test(r), r);
 }, { name: "XPS steps in the History" });
+await page(async p => {
+  // 2.1.2027: a peak fit weighted by a column, fitted again by itself, keeps the size of its errors; the settings of a fit over all the data take all of a longer column's.
+  await p.evaluate(async () => { let s = 11; const g = () => { let z = 0; for (let i = 0; i < 12; i++) { s = (s * 16807) % 2147483647; z += s / 2147483647; } return z - 6; }, line = (x, c) => 20 + 500 * Math.exp(-4 * Math.LN2 * ((x - c) / 12) ** 2) + 8 * g();
+    const X = Array.from({ length: 200 }, (_, i) => i / 2), L = Array.from({ length: 400 }, (_, i) => i / 2), on = (q, c) => Object.assign(c, { sheet: q }), y = makeCol("y", "Y", "", X.map(x => line(x, 50))), w = makeCol("ignore", "W", "", X.map((_, i) => 4 + i % 5)), l = makeCol("y", "Long", "", L.map(x => line(x, 52)));
+    await createProject(Object.assign(blankProject(), { cols: [on("a", makeCol("x", "X", "", X)), on("a", y), on("a", w), on("b", makeCol("x", "X", "", L)), on("b", l)], sheets: [{ id: "a", name: "a" }, { id: "b", name: "b" }] }), null); window.IDS = [y.id, w.id, l.id]; });
+  await ready(p); await p.evaluate(() => { plotCols([IDS[0]], {}); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { S.fitMode = "peaks"; openWin("fit", { render: true }); const d = ensurePeakDraft(); Object.assign(d, { base: "const", peaks: [{ type: "gauss", id: "p1" }], init: [20, 50, 6000, 11], fixed: [false, false, false, false], weight: "col", wcol: IDS[1], weighted: true, follow: true }); runPeakFit(); }); await p.waitForTimeout(400);
+  const a = await p.evaluate(() => { const f = activeFit(); return { e: f.errors.slice(), at: f.at }; });
+  await p.evaluate(() => { const q = P(); colById(IDS[0]).pipe = [makeStep("scale", { a: 1, b: 0.000001 })]; save({ cols: q.cols }, null); }); await p.waitForTimeout(400);
+  let r = await p.evaluate(() => { const f = handFit(colById(IDS[0])); return { e: f.errors.slice(), at: f.at, w: weightOf(f) }; });
+  check("a peak fit weighted by a column, fitted again by itself, keeps the size of its errors", r.at !== a.at && r.w === "col" && r.e.every((v, i) => Math.abs(v / a.e[i] - 1) < 1e-3), JSON.stringify({ a, r }));
+  const every = async () => { await p.evaluate(() => runBatch({ tmpl: batchTemplate(activeFit()), seed: "tmpl", cols: [IDS[0], IDS[2]] })); await p.waitForTimeout(500); return p.evaluate(() => P().batch.rows.map(z => [z.fit && z.fit.range, z.fit && z.fit.stats.n])); };
+  await p.evaluate(() => { const d = ensurePeakDraft(); d.weight = "none"; d.weighted = false; d.follow = false; runPeakFit(); }); await p.waitForTimeout(300);
+  r = await every(); check("fitted over all its data, every column is fitted over all of its own", JSON.stringify(r) === "[[[0,99.5],200],[[0,199.5],400]]", JSON.stringify(r));
+  await p.evaluate(() => { setFitRange(20, 80); runPeakFit(); }); await p.waitForTimeout(300);
+  r = await every(); check("…a range typed holds for every column", JSON.stringify(r) === "[[[20,80],121],[[20,80],121]]", JSON.stringify(r));
+}, { name: "fitted again and every column: errors and range" });
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);
