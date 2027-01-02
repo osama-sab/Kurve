@@ -410,11 +410,43 @@ And where the two show the same emitters exactly, the shot noise brings r down t
 *How it is checked.* Every number against NumPy and SciPy written from the definitions, and at random; the simulation above kept as a test (the test's rate on unrelated scans, r of the light itself, the errors
 against the spread); a story on two channels made as qudi writes them, and on scans with a glow.
 
+### F.11, worked out and done (2.1.2027) <a id="f11-plan"></a>
+
+**Done on 2.1.2027.** 80 files written by tifffile and Pillow in every way listed here are read value for value, 6 refused by name, 15 real microscope and test files likewise; 3 400 damaged ones open or are refused in words. A stack of 120 images of 512 × 512 opens in a second, costs about 300 MB of memory, steps in 11 ms and comes back equal from a project file. `tools/flows/images.mjs` the story.
+
+**What a person does.** Chooses or drops a TIFF, or a folder of them, or a PNG from a camera, in the same place as every file (Import…, a drop, the start page). An image window opens, its axes in the file's own unit; a stack plays.
+
+**What is read** (`tiffOpen`, `tiffSeries`, pure; written from the TIFF 6.0 and BigTIFF descriptions and ImageJ's `TiffDecoder`, which is in the public domain): both byte orders and BigTIFF; strips and tiles; whole numbers of 1 to 16 bits and of
+32 and 64, signed or not, and decimals of 16, 32 and 64 bits; uncompressed, LZW, Deflate and PackBits, with both predictors; samples of a pixel together or apart; a palette's images as the numbers they hold. JPEG, JPEG 2000, Zstandard and
+the like inside a TIFF are refused by name, with what to do (save it uncompressed). Small copies of an image that a file carries beside it are left out. PNG is read by Kurve itself, as a browser cuts one of 16 bits down to 8; JPEG, BMP, GIF and
+WebP are the browser's.
+
+**Which cell is where.** The pixel size and unit: ImageJ's own line in the file, an OME description, or the file's resolution when it is a size (pixels per cm; per inch only above 1200, below it is a print size and nobody's pixel). X and Y are the
+pixels' middles, as ImageJ counts, its origin kept; Y grows upwards, as everywhere in Kurve, so the picture stands as in ImageJ and its numbers run the other way (said in Help). Without a size, X and Y are pixels, and the message says so. A file Kurve
+saved for ImageJ comes back with the same numbers in the same places.
+
+**How many.** One image: a matrix. Several of one size: a stack, its slices a step apart by the file's spacing, or by its time between images; all with one display range, so that it can be played. Channels: one book with a sheet each and ImageJ's colours over each other; channels
+*and* slices: a stack for each channel. Colour: red, green and blue, each to measure, shown together. **Files numbered one after the other** (*img_001.tif*, *img_002.tif*…), three or more of one size chosen together, are one stack, as Fiji's Image Sequence; the message offers
+*Keep them apart*.
+
+**Size.** A matrix held 4 million cells, and a camera's 2048 × 2048 image has 4.2: it is 16.8 million now (4096 × 4096). One opening takes up to 32 million values (122 images of 512 × 512), as a project has to be able to be saved as a file with them; a larger stack asks which slices, and
+whether to average cells two by two or four by four, and says what comes of it.
+
+**Checked** against files written by tifffile and Pillow in every one of these ways (`tools/ref/tiff_fixtures.py`), each value; against a real one from elsewhere where a licence allows it; and by Kurve's own: saved, opened, equal.
+
+**Found on the way:** a stack's 120 tabs under the image said nothing (one tab now, past eight slices, the player steps through the rest); a project file holds its values as one text of at most 512 million characters, which three such stacks would have passed: above 8 million values whole numbers and single-precision ones are now written as what they are (2 or 4 bytes, nothing rounded), and past the limit the message says so; three sections of `tools/img-test.mjs` had never been run by the suite, as they were missing from a list written by hand.
+
+**A stack saved:** *File › Save image as › TIFF* writes every slice (or the channels shown together) into one file, with its spacing, range and names; tifffile and Pillow read each value back.
+
+**Not in this slice:** a maker's own format, a pyramid's levels to choose from, several files that one OME description spans.
+
 ## 5. The order <a id="5-order"></a>
 
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d. All done.
 
 **Proposed on 1.1.2027, in this order, each on the user's word:** <a id="f11"></a>
+
+   (Taken 2.1.2027: *then go ahead with the Fiji part of the app*.)
 1. **F.11 Opening images:** TIFF as ImageJ and microscopes write it (8, 16 and 32 bits, uncompressed, LZW, Deflate, PackBits), a stack as a stack, its pixel size, unit, slice distance and display range read; by Import, a drop and a
    folder. Checked against Pillow and tifffile, and by what Kurve itself saves read back equal. Colour images by their channels. Makers' own formats (.czi, .nd2, .lif) only where the user's instruments write one.
 2. **F.12 The rest of Stacks:** Orthogonal Views, Measure Stack, Statistics, Substack, Reverse, Concatenate, Combine, Flip Z, the 3D filters.

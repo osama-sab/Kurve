@@ -308,6 +308,20 @@ if (fixtures.mat) {
     note(c.fn, e, c.name);
   }
 }
+/* ---- images opened (FIJI_SPEC F.11): TIFFs and PNGs written by tifffile and Pillow in every way Kurve reads, each value, and what the file says of
+   its slices, channels, pixel size, spacing, range and names; those it refuses, by name; the stacks matTiffStack writes, which both of them read. */
+if (fixtures.tiff) { const { createHash } = await import("node:crypto"), U = (f) => new Uint8Array(readFileSync(join(here, "ref", "tiff", f))), T = get("tiffOpen"), G = get("pngOpen"), I = get("imgSeries"), near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.abs(b);
+  for (const q of fixtures.tiff.files) { let bad = [], e = 0; try { const u = U(q.file), a = T(u) || G(u), s = a.fail ? a : I(a); if (s.fail) throw new Error(s.fail); if (s.n !== q.n) bad.push(`${s.n} slices for ${q.n}`);
+      q.values.forEach((ch, c) => ch.forEach((w, k) => { const v = s.at(c, k); if (v.length !== w.length) e = Infinity; w.forEach((x, i) => { if (!(x === v[i] || (x === null && !Number.isFinite(v[i])))) e = Math.max(e, 1); }); }));
+      if (q.chan && q.chan.join() !== s.chan.join()) bad.push(`channels ${s.chan}`); if (q.pw != null && !(near(s.px.w, q.pw) && near(s.px.h, q.ph || q.pw))) bad.push(`a pixel of ${s.px.w} × ${s.px.h}`); if (q.unit != null && s.px.unit !== q.unit) bad.push(`unit ${s.px.unit}`);
+      if (q.dz != null && !(s.zpos && near(s.zpos.d, q.dz))) bad.push(`spacing ${JSON.stringify(s.zpos)}`); if (q.lo != null && !(s.disp && s.disp.lo === q.lo && s.disp.hi === q.hi)) bad.push("range"); if (q.inv && !s.inv) bad.push("white is zero"); if (q.note && !s.notes.some((z) => z.includes(q.note))) bad.push("note"); if (q.label && s.labels[2] !== q.label) bad.push("labels"); } catch (x) { bad.push(x.message); e = Infinity; }
+    note("tiffRead.values", e, q.file); if (bad.length) refBad.push(`${q.file}: ${bad.join("; ")}`); }
+  for (const q of fixtures.tiff.refused) { let w = ""; try { const a = T(U(q.file)), s = a.fail ? a : I(a); w = s.fail || ""; if (!w) s.at(0, 0); } catch (x) { w = x.message; } if (!new RegExp(q.says).test(w)) refBad.push(`${q.file}: ${w ? "says " + w : "read, where it should be refused"}`); }
+  const { STACKS, stackOf } = await import("./ref/stack_write.mjs"), M = get("matTiffStack"), R = get("matTiff"), C = get("imgCells");
+  for (const q of STACKS) { const t = M(stackOf(q), q.o), W = fixtures.tiff.written[q.name], s = I(T(t.bytes)); if (createHash("sha256").update(t.bytes).digest("hex") !== W.sha) refBad.push(`matTiffStack ${q.name}: it writes other bytes than tifffile read; make the fixture again`);
+    let e = s.n * s.nc === q.n ? 0 : Infinity; stackOf(q).forEach((m, k) => { const z = C(s.at(q.o.kind === "channels" ? k : 0, q.o.kind === "channels" ? 0 : k), s.w, s.h).z; m.z.forEach((v, i) => { const r = Math.floor(i / q.nx), c = i % q.nx, j = (q.y.b > q.y.a ? r : q.ny - 1 - r) * q.nx + c; if (z[j] !== v) e = 1; }); });
+    note("matTiffStack.back", e, q.name); const lo = Math.min(q.y.a, q.y.b), hi = Math.max(q.y.a, q.y.b); note("matTiffStack.pos", Math.max(Math.abs(s.x.a - q.x.a), Math.abs(s.x.b - q.x.b), Math.abs(s.y.a - lo), Math.abs(s.y.b - hi)) / Math.abs((q.x.b - q.x.a) / (q.nx - 1)), q.name); }
+}
 /* ---- a matrix for ImageJ (QUDI_SPEC Q.2): the TIFF matTiff writes today is the one the fixture read (its SHA-256), and
    what was read from it, by Pillow and by ImageJ's reading written out from its source: every value as single
    precision exactly, each pixel's calibrated centre the cell's position (an error over the axis's span), the units, the

@@ -21,7 +21,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
   [the program itself](ux/spec/DESKTOP_SPEC.md#built), on 1.1.2027. Its seven decisions taken (12.12): the program only (the page in claude.ai kept as it is), an update
   check, the Explorer's place a preference. D.13, the loop, done 28.12 ([LOOP_SPEC](ux/spec/LOOP_SPEC.md)), after files were read as
   instruments write them ([FILES_SPEC](ux/spec/FILES_SPEC.md), F.1 to F.4). It runs on Windows, where GitHub builds and tests it after every push, and was gone through there as [a person meets it](ux/spec/DESKTOP_SPEC.md#home). D.8, [Related](ux/spec/FRAME_SPEC.md#related), done the same day.
-  **Next: [versions, then AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left).
+  **Now: [Fiji, four slices](ux/spec/FIJI_SPEC.md#f11)** (your word of 2.1.2027: opening images done; then the rest of Stacks, many images at once, the small ones). **Then: [versions and AutoSave](ux/spec/VERSIONS_SPEC.md)** (D.14, agreed 1.1.2027); after it [the project at a glance](ux/spec/DESKTOP_SPEC.md#d9) (D.9). macOS (no Mac to try it on), signing and a release are [left](ux/spec/DESKTOP_SPEC.md#left).
 - **Closing the gap with Origin** ([PARITY_SPEC](ux/spec/PARITY_SPEC.md)). Waves 0 to 7 done (wave 7 on 03.12). To come:
   [8 automation](ux/spec/PARITY_SPEC.md#wave-8-automation) (its first piece, the loop, done 28.12), [9 more files](ux/spec/FILES_SPEC.md) (its first part done 28.12),
   [10 the first start](ux/spec/PARITY_SPEC.md#wave-10-the-first-start), [11 review as in Word](ux/spec/PARITY_SPEC.md#wave-11-last-review-as-in-word).
@@ -38,7 +38,6 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
-- **The next of Fiji** ([Read](ux/spec/FIJI_SPEC.md#f11)): opening TIFF images and stacks first, then the rest of Stacks, then many images at once; and whether the first comes before versions and AutoSave.
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
   (decision 8), and the order of the four chosen (decision 6).
@@ -49,6 +48,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 2.1.2027
 
+- **F.11 done: TIFF images and stacks open** (your words: *go ahead with the Fiji part*). Import them, drop them, or *File › Open image…*: every value as the file has it, the pixel size and unit from ImageJ's or OME's own notes, a stack with its player, channels in their colours, numbered files (*run_1.tif*, *run_2.tif*…) as one stack. PNG with its 16 bits, JPEG, BMP, GIF and WebP too. A camera's 4096 × 4096 image fits now; a larger stack asks which slices and how fine. A stack is saved as one TIFF that Fiji and Python open. [Read](ux/spec/FIJI_SPEC.md#f11-plan)
 - **The loop's windows and the start page, reworked: done** (your words: *it is not easy to use visually*).
   *Save as loop…* shows your real file names with the part marked that changes from sample to sample, and the title as it will read; drag over other letters to mark those, press *+ Exposure Time* to put it in. The loop's page is a gallery of the figures beside three steps, and a sample without its background is a card that is put right on the spot. The start page has four large ways to begin (data files among them), projects as pictures, and your loops. [Read](ux/spec/LOOP_SPEC.md#5-windows), [Read](ux/spec/DESKTOP_SPEC.md#startpage) · [Diff](https://github.com/osama-sab/Kurve/commit/b6e40c2)
 

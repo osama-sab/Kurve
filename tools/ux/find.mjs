@@ -204,7 +204,9 @@ signal to noise | Measure a region, Measure with errors, Spots, Fit spots, Spots
 point spread function | Objective test
 compare two scans | Objective test, Shift between scans, Scan shift
 count emitters | Spots, Fit spots, Spots of a size, Detect spots, Find maxima, Objective test
-open picture | Open a picture, Open picture
+open picture | Open image
+open tiff | Open image, Import
+image sequence | Open image, Image sequence
 straighten | Straighten
 macro | Macro
 rename | Rename

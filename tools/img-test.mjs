@@ -4,7 +4,7 @@
    split, a pair closer than its FWHM found as two and biased when fitted as one, the axes' origin and units changing nothing
    but the numbers' units, the NV scan of tools/ref/qudi/nv against its truth, refusals in words, and its time.
    Usage: node tools/img-test.mjs [kurve.html] */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadKurve } from "./ref/run.mjs";
@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const get = loadKurve(process.argv[2] || join(here, "..", "kurve.html"));
 const spotFit = get("spotFit"), mul = get("mulberry32"), pois = get("poissonRand"), matAxis = get("matAxis");
 // the sections, each in a process of its own and four at once (ONLY="A line" runs those so named, here)
-const SECTIONS = ["Shapes by their size, and what stands out on a line", "Spots: honest errors", "Spots: splitting", "Spots: the axes", "Spots: the NV scan", "Spots: refusals", "Intensities with their noise", "Every emitter of a scan: honest errors", "Every emitter of a scan: one or two", "A line read across a scan, fitted", "The shift between two scans", "Reading a scan (IMAGE_SPEC I.8): the Reader's top, the X–Y lines' profiles", "Edit › Selection (FIJI_SPEC F.6): random selections through random chains of its commands", "Asymmetry along the axis", "Projections and encircled energy", "Across the field", "Brightness against the laser's power", "Detect spots, on a glow", "Emitters of a size typed, on a glow", "The same spots from scan to scan", "Scans of one place from their images"];
+const SECTIONS = [...readFileSync(fileURLToPath(import.meta.url), "utf8").matchAll(/^if \(want\("([^"]+)"\)\)/gm)].map((m) => m[1]);   // every section there is: a list written by hand had forgotten three
 if (!process.env.ONLY) { const { spawn } = await import("node:child_process"); const out = [], left = SECTIONS.map((n, i) => [n, i]); let bad = 0, good = 0;
   const one = ([n, i]) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { env: { ...process.env, ONLY: n } }); let t = ""; p.stdout.on("data", (d) => t += d); p.stderr.on("data", (d) => t += d);
     p.on("close", (code) => { const m = /(\d+) passed, (\d+) failed/.exec(t); if (m) { good += +m[1]; bad += +m[2]; } else { bad++; t += `\n  FAIL the section stopped (code ${code})\n`; } out[i] = t.replace(/\n*\d+ passed, \d+ failed\s*$/, "\n"); done(); }); });
@@ -525,5 +525,14 @@ if (want("The light two scans share")) { console.log("The light two scans share"
       say.push(`${name} ${r.r.toFixed(3)} (as it is ${r.c2.r.toFixed(2)}), in a mirror ${m.r.toFixed(2)}`); ok = ok && Math.abs(r.r - 1) < 0.012 && Math.abs(r.best.sx) < 0.1 && r.m1 > 0.75 && m.r < 0.55; if (name === "nanopillars") ok = ok && Math.abs(m.r) < 0.15 && m.chance[0].ge > 1000 && m.c2.p > 0.95; }
     check(`real scans split in two: r of ${say.join("; ")}`, ok); }
 }
+if (want("Images opened: damaged ones")) { console.log("Images opened: damaged ones");
+  // FIJI_SPEC F.11: files with bytes changed, cut off or swapped about: each opens, or is refused in words; none throws anything else, none takes long
+  const D = join(here, "ref", "tiff"), rnd = mul(20270102), T = get("tiffOpen"), G = get("pngOpen"), I = get("imgSeries"); let n = 0, opened = 0, slow = 0, odd = [], said = new Set();
+  for (const f of readdirSync(D)) { const u0 = new Uint8Array(readFileSync(join(D, f))); if (u0.length > 40000) continue;
+    for (let k = 0; k < 40; k++) { let u = u0.slice(); const how = Math.floor(rnd() * 4); if (how === 0) u = u.slice(0, Math.floor(rnd() * u.length)); else for (let j = 0; j < (how === 1 ? 1 : how === 2 ? 8 : 60); j++) u[Math.floor(rnd() * (rnd() < 0.5 ? Math.min(600, u.length) : u.length))] = Math.floor(rnd() * 256);
+      const t = performance.now(); n++; try { const a = T(u) || G(u); if (a && !a.lace) { const s = a.fail ? a : I(a); if (s.fail) said.add(s.fail.replace(/\d+/g, "#").slice(0, 60)); else { for (let c = 0; c < Math.min(4, s.nc); c++) for (let q = 0; q < Math.min(6, s.n); q++) s.at(c, q); opened++; } } } catch (e) { if (e.constructor !== Error) odd.push(`${f}: ${e.name} ${e.message}`); else said.add(e.message.replace(/\d+/g, "#").slice(0, 60)); }
+      slow = Math.max(slow, performance.now() - t); } }
+  check(`${n} damaged images: ${opened} still open, the rest are refused in ${said.size} ways of saying why, none by an error of the program`, !odd.length && opened > n / 4 && said.size > 5, odd.slice(0, 4).join(" | "));
+  check(`the slowest took ${Math.round(slow)} ms`, slow < 4000); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

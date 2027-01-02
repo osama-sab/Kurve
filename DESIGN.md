@@ -3572,6 +3572,15 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **One of an analysis's two outputs in the list.** What Process makes is an image with a sheet of settings beside it. The image is listed; its sheet stands in the image's own list. Ten steps of processing would be twenty rows otherwise.
 - **Renamed together: shown before it is done.** The dialog lists each name as it would become while the new one is typed. Renaming silently, as Prism does, changes names a person may have cited; asking afterwards is a second dialog.
 
+### 2027-01-02, later: images opened (FIJI_SPEC F.11)
+
+- **One door for every file.** A TIFF comes in by Import, a drop or the start page like a table does; nobody has to know beforehand that it will be an image. *Open image…* stands in a scan's File menu because Fiji's users look for Open there.
+- **No dialog while there is nothing to decide.** An image opens at once, its message says what came in, and the one thing that may be missing is the message's button: *Set scale…* where the file has no pixel size, *Keep them apart* where numbered files were taken for a stack.
+  A dialog comes only when a stack is too large to take whole, and then it opens on a proposal that fits.
+- **No pixel size is said, not guessed.** 72 or 300 dots per inch is a printer's number; read as a size it would give every photograph a scale in µm that is wrong by nothing anyone would notice.
+- **Y upwards, as in the whole program.** The picture stands as in ImageJ and its numbers run the other way. Two directions in one program would be worse than one difference from another program; Help says it in bold.
+- **A stack past eight slices has one tab.** A row of 120 tabs is neither a list nor a choice; the player steps, its number tells where.
+
 ### 2027-01-02: the loop's windows and the start page (LOOP_SPEC 5, DESKTOP_SPEC "startpage")
 
 - **Show the thing, not its description.** The loop's windows were correct and hard: `Nr*_BG` describes a name, *Nr**1**_BG.asc* is one. Where a rule stands for real things that are at hand, the real thing is shown and the part the rule is about is marked; the

@@ -29,6 +29,8 @@
   !insertmacro kurveType "spc"
   !insertmacro kurveType "xlsx"
   !insertmacro kurveType "xlsm"
+  !insertmacro kurveType "tif"
+  !insertmacro kurveType "tiff"
   !insertmacro kurveType "0"
 !macroend
 ; The file type given back: electron-builder takes away what Kurve is, and leaves the ending pointing at it. Another program's since is left alone.

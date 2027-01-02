@@ -30,6 +30,15 @@
  "matText": {
   "tol": 0
  },
+ "tiffRead.values": {
+  "tol": 0
+ },
+ "matTiffStack.back": {
+  "tol": 0
+ },
+ "matTiffStack.pos": {
+  "tol": 1e-13
+ },
  "matTiff.values": {
   "tol": 0
  },

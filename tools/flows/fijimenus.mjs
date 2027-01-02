@@ -58,7 +58,7 @@ await page("Fiji's menus on a scan's window: where Fiji has each command, under 
 
   // Each menu's own items, in Fiji's order
   const want = {
-    file: ["New project", "New matrix…", "Open picture…", "Import…", "Import folder…", "Import settings…", "Loops", "Open project…", "Save project…", "Save a copy…", "Save image as", "Delete matrix…", "Preferences…"],
+    file: ["New project", "New matrix…", "Open image…", "Import…", "Import folder…", "Import settings…", "Loops", "Open project…", "Save project…", "Save a copy…", "Save image as", "Delete matrix…", "Preferences…"],
     edit: ["Undo", "Redo", "Undo list…", "Copy", "Selection", "Wand settings…"],
     image: ["Adjust", "Properties…", "Color", "Stacks", "Crop…", "Duplicate…", "Rename…", "Transform", "Zoom", "Overlay", "Lookup tables", "Plot as graph", "Axes and colour bar", "Show results"],
     process: ["Smooth", "Sharpen", "Find edges", "Find maxima…", "Enhance contrast…", "Noise", "Shadows", "Binary", "Math", "FFT", "Filters", "Image calculator…", "Subtract background…"],

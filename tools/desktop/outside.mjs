@@ -17,6 +17,10 @@ await read(w,()=>plotCols(yCols().filter(hasVals).slice(0,1).map(c=>c.id),{})); 
 await k.answer("open",null); await w.keyboard.press("Control+i"); await wait(400); check("the next import starts where the data were, not where the figure went",(await asked("open")).at===mea);
 await k.answer("save",null); await menu(w,"Export","Graph (.png)"); await wait(1200); check("…and the next export where the figure went",path.dirname((await asked("save")).at)===out);
 
+// A TIFF chosen like any file (FIJI_SPEC F.11): its stack, in the file's own unit; saved as one TIFF where it is asked to go.
+await k.answer("open",[path.join(ROOT,"tools/ref/tiff/i-stack.tif")]); await w.keyboard.press("Control+i"); await until(()=>read(w,()=>!!(P().mats&&P().mats.length))); check("a TIFF stack imported: five slices, in µm",await read(w,()=>P().mats[0].sheets.length===5&&P().mats[0].sheets[0].xunit==="\u00B5m"));
+{ const o=path.join(out,"stack out.tif"); await k.answer("save",o); await menu(w,"File","Save image as","TIFF (.tif)"); await until(()=>fs.existsSync(o)); await wait(300); check("…and saved as one",fs.statSync(o).size>5*23*17*4,fs.statSync(o).size); await read(w,()=>undo()); await wait(300); }
+
 // A data file by Open with, while Kurve runs and its window has a project: a new project of its own.
 const w2=await k.opened(()=>k.main(({handOver},p)=>{ handOver([p]); },path.join(mea,"Nr2.asc"))); await until(()=>read(w2,()=>!document.querySelector("#impModal").hidden||!!P()&&yCols().some(hasVals))); if(await read(w2,()=>!document.querySelector("#impModal").hidden)) await w2.click("#impGo"); await until(()=>read(w2,()=>yCols().some(hasVals))); check("a data file by Open with: read into a new project in a window of its own",await read(w2,()=>yCols().filter(hasVals).length)===1&&await read(w,()=>yCols().filter(hasVals).length)===2);
 
