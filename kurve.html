@@ -485,6 +485,7 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .xlpick{display:grid;gap:var(--sp-3);justify-items:start}
 .xlpick .xlall{margin-top:var(--sp-2);padding-top:var(--sp-4);border-top:1px solid var(--rule);justify-self:stretch}
 .fdlg .fdm{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5);align-items:center;margin:var(--sp-4) 0 var(--sp-3)}
+.nft{border-collapse:collapse;margin-top:var(--sp-4);font-family:var(--mono);font-size:var(--fs-tab)} .nft td{padding:var(--sp-1) var(--sp-5) var(--sp-1) 0;color:var(--muted)} .nft td+td{color:var(--ink);padding-right:0} .nft tr+tr td{border-top:1px solid var(--rule)}
 .fdlg .fdbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:0 0 var(--sp-3)}
 .fdlg .fdbar input[type=search]{flex:1 1 12em;min-width:8em}
 .fdlg .fdbar input[type=text]{width:9em}
@@ -19527,6 +19528,19 @@ function xlsxStr(x){ let s=""; const noPh=x.indexOf("rPh")>=0?x.replace(/<(?:\w+
   while((m=re.exec(noPh))) if(m[1]) s+=m[1];
   return xlEsc(xmlText(s)); }
 function xlsxShared(x){ const out=[], re=/<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g; let m; while((m=re.exec(x))) out.push(m[1]?xlsxStr(m[1]):""); return out; }
+/* ---- How numbers are shown (COVERAGE_SPEC C.6): a column's nf {k, n}: dec n decimals, sig n significant digits, sci and eng n digits after the point (eng
+   the exponent a multiple of three). What is shown, never the value. Rounded from the number's exact value, half away from 0. ---- */
+const NF_KINDS=[["dec","Decimals",15],["sig","Significant digits",17],["sci","Scientific",16],["eng","Engineering",14]];
+const nfOk=f=>{ const K=f&&typeof f==="object"?NF_KINDS.find(q=>q[0]===f.k):null, n=K?Math.round(+f.n):NaN; return K&&n>=(f.k==="sig"?1:0)&&n<=K[2]?{k:f.k,n}:null; };
+function numFmt(v,f){ if(v==null||!Number.isFinite(v)) return String(v); const E=s=>{ const i=s.indexOf("e"); return i<0?s:s.slice(0,i)+"E"+s.slice(i+1); };
+  if(f.k==="dec") return Math.abs(v)<1e21?v.toFixed(f.n):E(v.toExponential(f.n)); if(f.k==="sig") return E(v.toPrecision(f.n)); if(f.k==="sci"||v===0) return E(v.toExponential(f.n));
+  const put=d=>{ const s=Math.abs(v).toExponential(d+f.n), e=+s.slice(s.indexOf("e")+1), D=s.slice(0,s.indexOf("e")).replace(".",""); return {D,e}; }, mod=e=>((e%3)+3)%3; let e0=+v.toExponential().split("e")[1], q=put(mod(e0)); if(q.e!==e0) q={D:"1"+"0".repeat(mod(q.e)+f.n),e:q.e}; /* rounded up to the next power of ten */
+  const k=mod(q.e)+1, x=q.e-k+1; return (v<0?"-":"")+q.D.slice(0,k)+(f.n?"."+q.D.slice(k,k+f.n):"")+"E"+(x<0?"-":"+")+Math.abs(x); }
+// As an Excel format code, and back; significant digits have none.
+const nfCode=f=>{ const z=f.n?"."+"0".repeat(f.n):""; return f.k==="dec"?"0"+z:f.k==="sci"?"0"+z+"E+00":f.k==="eng"?"##0"+z+"E+0":null; };
+function nfOfCode(code){ const s=String(code==null?"":code).split(";")[0].replace(/"[^"]*"/g,"").replace(/\\./g,"").replace(/[_*]./g,"").replace(/\[[^\]]*\]/g,"").trim(), m=/^([#?,0]*0)(?:\.(0*))?(E[+-]0+)?$/i.exec(s); return m?nfOk({k:!m[3]?"dec":m[1].replace(/,/g,"").length>=3?"eng":"sci",n:(m[2]||"").length}):null; }
+const XL_NF={1:"0",2:"0.00",3:"#,##0",4:"#,##0.00",11:"0.00E+00",37:"#,##0",38:"#,##0",39:"#,##0.00",40:"#,##0.00",48:"##0.0E+0"};
+function xlsxNumFmts(x){ const doc=xmlRead(x), fm={}; xmlKids(xmlFind(doc,"numFmts"),"numFmt").forEach(f=>{ fm[f.a.numFmtId]=f.a.formatCode; }); return xmlKids(xmlFind(doc,"cellXfs"),"xf").map(f=>{ const id=+f.a.numFmtId||0, c=fm[id]!=null?fm[id]:XL_NF[id]; return c==null?null:nfOfCode(c); }); }
 function xlsxStyles(x){
   const doc=xmlRead(x), fm={}; xmlKids(xmlFind(doc,"numFmts"),"numFmt").forEach(f=>{ fm[f.a.numFmtId]=f.a.formatCode; });
   return xmlKids(xmlFind(doc,"cellXfs"),"xf").map(f=>{ const id=+f.a.numFmtId||0; return fm[id]!=null?xlsxDateFmt(fm[id]):XL_FMT_KIND[id]||null; });
@@ -19535,7 +19549,7 @@ function xlsxStyles(x){
    "time"}), with how many rows and columns hold anything, the merged ranges, the frozen rows, and per
    column its formulas (how many cells, the first one and its row). */
 function xlsxSheet(x,ctx){
-  ctx=ctx||{}; const ss=ctx.ss||[], xf=ctx.xf||[], d1904=!!ctx.d1904, cols=[], fx=[];
+  ctx=ctx||{}; const ss=ctx.ss||[], xf=ctx.xf||[], nfs=ctx.nf||[], d1904=!!ctx.d1904, cols=[], fx=[], sf=[];   // sf: how many numbers of a column have each style
   let nr=0, nc=0, n=0, row=-1, lastC=-1;
   const sd=x.search(/<(?:\w+:)?sheetData\b/); if(sd<0) return {cols,nr,nc,n,merges:[],fx,frozen:0};
   const re=/<((?:\w+:)?)(row|c)\b([^>]*?)(\/?)>|<\/(?:\w+:)?sheetData>/g, ar=/([\w:]+)\s*=\s*"([^"]*)"/g; re.lastIndex=sd; let m;
@@ -19559,14 +19573,15 @@ function xlsxSheet(x,ctx){
       if(k==="d"||k==="dt") v={d:xlsxSerialToUnix(num,d1904),k:"date",o:k==="d"};
       else if(k==="t"&&num>=1) v={d:xlsxSerialToUnix(num,d1904),k:"date"};
       else if(k==="t"||k==="e") v={d:Math.round(num*86400000)/1000,k:"time"};
-      else v=num; } }
+      else { v=num; const q=sf[c]||(sf[c]={}); q[Sx]=(q[Sx]||0)+1; } } }
     if(inner&&inner.indexOf("<"+m[1]+"f")>=0){ const fm=/<(?:\w+:)?f\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?f>)/.exec(inner), f=fx[c]||(fx[c]={n:0,first:null,row:-1});
       f.n++; if(f.first==null&&fm&&fm[1]&&fm[1].trim()){ f.first="="+xmlText(fm[1]).trim(); f.row=r; } }
     if(v==null||v==="") continue;
     (cols[c]||(cols[c]=[]))[r]=v; n++; if(r+1>nr) nr=r+1; if(c+1>nc) nc=c+1; }
   const merges=[]; x.replace(/<(?:\w+:)?mergeCell\b[^>]*\bref="([A-Z]+\d+):([A-Z]+\d+)"/g,(q,a,b)=>{ const A=xlsxRef(a), B=xlsxRef(b); if(A&&B) merges.push({r0:A.r,c0:A.c,r1:B.r,c1:B.c}); return q; });
   const pm=/<(?:\w+:)?pane\b([^>]*)>/.exec(x), ys=pm&&/state="frozen"/.test(pm[1])?+((/ySplit="([\d.]+)"/.exec(pm[1])||[])[1]||0):0;
-  return {cols,nr,nc,n,merges,fx,frozen:Number.isInteger(ys)&&ys>0?ys:0};
+  const nf=[]; sf.forEach((q,c)=>{ let t=0, b=null; for(const k in q){ t+=q[k]; if(b==null||q[k]>q[b]) b=k; } if(b!=null&&q[b]>=t/2&&nfs[b]) nf[c]=nfs[b]; });   // the format most of its numbers have
+  return {cols,nr,nc,n,merges,fx,nf,frozen:Number.isInteger(ys)&&ys>0?ys:0};
 }
 /* The workbook: its sheets in order ({name, hidden, chart, ...xlsxSheet}), the date system, who
    wrote it; or {fail} in words. Every part is read whole, its checksum checked. */
@@ -19584,9 +19599,9 @@ function xlsxRead(u){
   const doc=xmlRead(wb.text), pr=xmlFind(doc,"workbookPr"), d1904=!!pr&&/^(1|true)$/i.test(pr.a.date1904||"");
   const typed=k=>Object.values(wr.map).find(q=>new RegExp("/"+k+"$").test(q.type));
   const sst=typed("sharedStrings"), sty=typed("styles");
-  let ss=[], xf=[];
+  let ss=[], xf=[], nf=[];
   if(sst){ const q=part(zipPath(dir,sst.t)); if(q.fail) return {fail:q.fail}; if(q.text) ss=xlsxShared(q.text); }
-  if(sty){ const q=part(zipPath(dir,sty.t)); if(q.fail) return {fail:q.fail}; if(q.text) xf=xlsxStyles(q.text); }
+  if(sty){ const q=part(zipPath(dir,sty.t)); if(q.fail) return {fail:q.fail}; if(q.text){ xf=xlsxStyles(q.text); nf=xlsxNumFmts(q.text); } }
   const app=part("docProps/app.xml"), by=app.text?((/<Application>([^<]*)<\/Application>/.exec(app.text)||[])[1]||""):"";
   const sheets=[];
   for(const s of xmlKids(xmlFind(doc,"sheets"),"sheet")){ const rid=s.a["r:id"]||s.a.id, rel=wr.map[rid], name=String(s.a.name||"Sheet").slice(0,100);
@@ -19594,7 +19609,7 @@ function xlsxRead(u){
     if(!rel||rel.ext){ sheets.push({name,hidden,chart:false,cols:[],nr:0,nc:0,n:0,merges:[],fx:[],frozen:0}); continue; }
     if(/\/chartsheet$/.test(rel.type)){ sheets.push({name,hidden,chart:true,cols:[],nr:0,nc:0,n:0,merges:[],fx:[],frozen:0}); continue; }
     const q=part(zipPath(dir,rel.t)); if(q.fail) return {fail:q.fail};
-    sheets.push(Object.assign({name,hidden,chart:false},q.text?xlsxSheet(q.text,{ss,xf,d1904}):{cols:[],nr:0,nc:0,n:0,merges:[],fx:[],frozen:0})); }
+    sheets.push(Object.assign({name,hidden,chart:false},q.text?xlsxSheet(q.text,{ss,xf,nf,d1904}):{cols:[],nr:0,nc:0,n:0,merges:[],fx:[],frozen:0})); }
   if(!sheets.length) return {fail:"a workbook with no sheets"};
   return {sheets,d1904,by};
 }
@@ -19632,7 +19647,7 @@ function xlsxSheetText(sh){
       for(let c=c0;c<nc;c++){ const col=sh.cols[c]||[], nm=String(col[0]||"").trim(), u=k>1?String(col[1]||"").trim():"", cm=k>2?String(col[2]||"").trim():"";
         if(cm) comm[c-c0]=cm; f.push(xlCellText(u?(nm?nm+" ("+u+")":"("+u+")"):nm)); }
       head.frozen=k; lines.push(f.join("\t")); } }
-  if(Object.keys(fx).length) head.fx=fx; if(Object.keys(comm).length) head.comm=comm;
+  if(Object.keys(fx).length) head.fx=fx; if(Object.keys(comm).length) head.comm=comm; if(sh.nf) sh.nf.forEach((f,c)=>{ if(f&&c>=c0) (head.nf||(head.nf={}))[c-c0]=f; });
   for(let r=r0;r<sh.nr;r++){ const f=new Array(nc-c0); for(let c=c0;c<nc;c++) f[c-c0]=xlCellText(sh.cols[c]&&sh.cols[c][r]); lines.push(f.join("\t")); }
   return XL_HEAD+JSON.stringify(head)+"\n"+lines.join("\n");
 }
@@ -19653,16 +19668,16 @@ function xlColName(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fro
 function xlsxParts(sheets,o){
   o=o||{}; const used=new Set(), ss=[], ssi=new Map(), parts=[];
   const str=t=>{ let i=ssi.get(t); if(i==null){ i=ss.length; ss.push(t); ssi.set(t,i); } return i; };
-  const names=sheets.map(s=>xlSheetName(s.name,used));
+  const names=sheets.map(s=>xlSheetName(s.name,used)), codes=[], sty=c=>{ const k=c.nf&&nfOk(c.nf)?nfCode(c.nf):null; if(!k) return ""; let i=codes.indexOf(k); if(i<0) i=codes.push(k)-1; return ` s="${4+i}"`; };
   sheets.forEach((sh,si)=>{ const cols=sh.cols.slice(0,XL_COLS), nu=cols.some(c=>c.unit), nm=cols.some(c=>c.comm), hasN=cols.some(c=>c.name)||nu||nm;
     const k=hasN?(nm?3:nu?2:1):0, rows=[]; let nRow=0;
     cols.forEach(c=>{ nRow=Math.max(nRow,(c.vals||[]).length); if(c.txt) for(const q in c.txt){ const r=+q; if(Number.isInteger(r)&&r+1>nRow) nRow=r+1; } });
     const hrow=(r,f)=>{ const cs=[]; cols.forEach((c,j)=>{ const t=f(c); if(t) cs.push(`<c r="${xlColName(j)}${r+1}" t="s"><v>${str(String(t))}</v></c>`); }); rows.push(`<row r="${r+1}">${cs.join("")}</row>`); };
     if(k>=1) hrow(0,c=>c.name); if(k>=2) hrow(1,c=>c.unit); if(k>=3) hrow(2,c=>c.comm);
-    const L=cols.map((_,j)=>xlColName(j));
+    const L=cols.map((_,j)=>xlColName(j)), SN=cols.map(sty);
     for(let r=0;r<Math.min(nRow,XL_ROWS-k);r++){ let line=""; const R=r+k+1;
       for(let j=0;j<cols.length;j++){ const c=cols[j], v=c.vals?c.vals[r]:null;
-        if(v!=null&&Number.isFinite(v)){ if(c.tfmt==="date") line+=`<c r="${L[j]}${R}" s="${Math.abs(v)%86400?2:1}"><v>${String(v/86400+25569)}</v></c>`; else if(c.tfmt==="time") line+=`<c r="${L[j]}${R}" s="3"><v>${String(v/86400)}</v></c>`; else line+=`<c r="${L[j]}${R}"><v>${xlNum(v)}</v></c>`; }
+        if(v!=null&&Number.isFinite(v)){ if(c.tfmt==="date") line+=`<c r="${L[j]}${R}" s="${Math.abs(v)%86400?2:1}"><v>${String(v/86400+25569)}</v></c>`; else if(c.tfmt==="time") line+=`<c r="${L[j]}${R}" s="3"><v>${String(v/86400)}</v></c>`; else line+=`<c r="${L[j]}${R}"${SN[j]}><v>${xlNum(v)}</v></c>`; }
         else { const t=c.txt&&c.txt[r]; if(t!=null&&t!=="") line+=`<c r="${L[j]}${R}" t="s"><v>${str(String(t))}</v></c>`; } }
       if(line) rows.push(`<row r="${R}">${line}</row>`); }
     const pane=k?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${k}" topLeftCell="A${k+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>`:`<sheetViews><sheetView workbookViewId="0"/></sheetViews>`;
@@ -19675,7 +19690,7 @@ function xlsxParts(sheets,o){
     {name:"docProps/core.xml",text:head+`<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${o.title?`<dc:title>${xmlEsc(o.title)}</dc:title>`:""}${o.at?`<dcterms:created xsi:type="dcterms:W3CDTF">${xmlEsc(o.at)}</dcterms:created>`:""}</cp:coreProperties>`},
     {name:"xl/workbook.xml",text:head+`<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><workbookPr/><bookViews><workbookView/></bookViews><sheets>${names.map((n,i)=>`<sheet name="${xmlEsc(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
     {name:"xl/_rels/workbook.xml.rels",text:head+`<Relationships xmlns="${NS}/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${names.length+1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId${names.length+2}" Type="${NS}/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`},
-    {name:"xl/styles.xml",text:head+`<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="46" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`});
+    {name:"xl/styles.xml",text:head+`<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="${2+codes.length}"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss"/>${codes.map((c,i)=>`<numFmt numFmtId="${166+i}" formatCode="${xmlEsc(c)}"/>`).join("")}</numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${4+codes.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="46" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>${codes.map((_,i)=>`<xf numFmtId="${166+i}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`});
   parts.push({name:"xl/sharedStrings.xml",text:head+`<sst xmlns="${NS}/spreadsheetml/2006/main" count="${ss.length}" uniqueCount="${ss.length}">${ss.map(t=>`<si><t${/^\s|\s$/.test(t)?' xml:space="preserve"':""}>${xmlEsc(t)}</t></si>`).join("")}</sst>`});
   return parts;
 }
@@ -20490,7 +20505,7 @@ function migrate(p){
   if(p.v<6){ migrateBooks(p); p.v=6; }
   // Keys of older versions can come back from storage after an upgrade.
   ["x","y","e","xLong","xUnit","yLong","yUnit","eLong","eUnit","steps","mask","plot"].forEach(k=>{ if(k in p) delete p[k]; });
-  p.cols.forEach(c=>{ c.data=c.data||[]; if(c.role==="y"){ c.pipe=c.pipe||[]; c.mask=c.mask||[]; } cleanTxt(c); cleanCat(c); if(c.fmt!==undefined&&c.fmt!=="text"&&c.fmt!=="num") delete c.fmt; });
+  p.cols.forEach(c=>{ c.data=c.data||[]; if(c.role==="y"){ c.pipe=c.pipe||[]; c.mask=c.mask||[]; } cleanTxt(c); cleanCat(c); if(c.fmt!==undefined&&c.fmt!=="text"&&c.fmt!=="num") delete c.fmt; if(c.nf!==undefined){ const f=nfOk(c.nf); if(f) c.nf=f; else delete c.nf; } });
   anaClean(p); constClean(p); filtClean(p); cfClean(p); matClean(p); labClean(p);
   if(!p.cols.some(c=>c.role==="x")) p.cols.unshift(makeCol("x","",""));
   if(!p.cols.some(c=>c.id===p.activeY)){ const y=p.cols.find(c=>c.role==="y"); p.activeY=y?y.id:null; }
@@ -24715,7 +24730,7 @@ function buildPlot0(W,H,pal,colEx,opt){
   // A curve's points labelled with a column's values, each in its recorded row, in the labels' text style (at most 1500 a curve on screen).
   const labSvg=(id,q,Yf,col)=>{ const lc=colById(curveUse(id,cfg).lab); if(!lc||!q.length) return ""; let t=""; const step=colEx?1:Math.max(1,Math.ceil(q.length/1500));
     for(let k=0;k<q.length;k+=step){ const z=q[k], val=catVal(lc,z.i); if(val==null) continue; const px=X(z.x), py=Yf(z.y); if(!inPlot(px,py)) continue;
-      t+=`<text x="${f1(px+4)}" y="${f1(py-4)}"${tAt(TS.labels,col)}>${esc(typeof val==="string"?val.slice(0,60):lc.tfmt?tfmtText(val,lc.tfmt):fmt(val,6))}</text>`; }
+      t+=`<text x="${f1(px+4)}" y="${f1(py-4)}"${tAt(TS.labels,col)}>${esc(typeof val==="string"?val.slice(0,60):lc.tfmt?tfmtText(val,lc.tfmt):lc.nf?numFmt(val,lc.nf):fmt(val,6))}</text>`; }
     return t?`<g data-plab="${id}" pointer-events="none">${t}</g>`:""; };
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
   s+=`<rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
@@ -29418,7 +29433,7 @@ function wsFindRun(keep){
   const f=S.wsFind={q,hits:[],set:new Set(),k:-1};
   if(q&&m){
     outer: for(let r=WS_TOP;r<m.n;r++) for(let c=0;c<m.cols.length;c++){ if(m.cols[c].phantom) continue;
-      const t=wsText(m,r,c); if(t&&t.toLowerCase().includes(q)){ f.hits.push([r,c]); if(f.hits.length>=5000) break outer; } }
+      const t=wsText(m,r,c), nq=m.cols[c].nf||(m.cols[c].col||{}).nf; if(t&&t.toLowerCase().includes(q)||nq&&wsText(m,r,c,true).toLowerCase().includes(q)){ f.hits.push([r,c]); if(f.hits.length>=5000) break outer; } }
     f.hits.forEach(h=>f.set.add(h[0]+":"+h[1]));
     if(keep&&prev&&prev.q===q) f.k=Math.min(prev.k,f.hits.length-1);
     else if(f.hits.length){ const s=S.ws, j=f.hits.findIndex(h=>h[0]>s.r||(h[0]===s.r&&h[1]>=s.c)); f.k=j<0?0:j; if(!keep){ const [r,c]=f.hits[f.k]; wsSelect(r,c,false); } }
@@ -29497,9 +29512,9 @@ function wsModel(){
   const p=P(), box=$("#ws"), W=p.wsw||{};
   if(S.sheet==="final"){
     const c=activeYCol(), d=finalOf(c), he=!!(d.e&&d.e.some(v=>v!=null)), steps=(c&&c.pipe||[]).filter(s=>s.on!==false).length;
-    const cols=[{id:"f:x",role:"X",lab:{name:d.xn||"",unit:d.xu||"",comm:""},get:k=>d.x[k]},
-      {id:"f:y",role:"Y",act:true,lab:{name:d.yn||specName(c),unit:d.yu||"",comm:steps?`after ${steps} step${steps===1?"":"s"}`:"as recorded"},get:k=>d.y[k]}];
-    if(he) cols.push({id:"f:e",role:"yEr",lab:{name:"Error",unit:d.yu||"",comm:"σ"},get:k=>d.e[k]});
+    const xc=c&&xColFor(c), cols=[{id:"f:x",role:"X",nf:xc&&xc.nf,lab:{name:d.xn||"",unit:d.xu||"",comm:""},get:k=>d.x[k]},
+      {id:"f:y",role:"Y",act:true,nf:c&&c.nf,lab:{name:d.yn||specName(c),unit:d.yu||"",comm:steps?`after ${steps} step${steps===1?"":"s"}`:"as recorded"},get:k=>d.y[k]}];
+    if(he) cols.push({id:"f:e",role:"yEr",nf:c&&c.nf,lab:{name:"Error",unit:d.yu||"",comm:"σ"},get:k=>d.e[k]});
     cols.push({id:"f:i",role:"row",lab:{name:"Original row",unit:"",comm:"where each point came from"},get:k=>d.idx[k]+1,int:true});
     cols.forEach((q,i)=>{ q.letter=wsLetter(i); q.w=W[q.id]||WS_W; q.title=`Column ${q.letter}: ${q.lab.name||q.role}. The Processed view is read only.`;
       q.mkSpark=()=>q.id==="f:y"?sparkSvg(d,Math.max(20,q.w-12),16,"wspark"):""; });
@@ -29529,12 +29544,13 @@ function wsModel(){
    into one is lost. Everything that writes goes through this. */
 function wsLive(){ const m=S.wsm, p=P(); if(!p) return m; if(m&&m.p===p&&m.kind===(S.sheet==="final"?"final":"raw")&&(m.kind==="final"||m.sid===curSheet())) return m; S.wsm=wsModel(); return S.wsm; }
 const rawLocked=()=>!!(P()&&P().rawLock);
-function wsText(m,r,ci){
+// A cell as the sheet shows it; full: every digit, for the formula bar, typing, copying and finding.
+function wsText(m,r,ci,full){
   const q=m.cols[ci]; if(!q) return "";
   if(r<0){ const L=WS_LABS.find(z=>z.r===r); return L?String(q.lab[L.k]||""):""; }
   r=wsDR(m,r);
-  if(m.kind==="final"){ if(r>=m.n) return ""; const v=q.get(r); return v==null||!Number.isFinite(v)?"":q.int?String(v):fmt(v,8); }
-  if(q.phantom) return ""; const v=q.col.data[r]; if(v==null){ const t=cellTxt(q.col,r); return t==null?"":t; } return q.col.tfmt?tfmtText(v,q.col.tfmt):q.calc?String(+v.toPrecision(12)):String(v);
+  if(m.kind==="final"){ if(r>=m.n) return ""; const v=q.get(r); return v==null||!Number.isFinite(v)?"":q.int?String(v):q.nf&&!full?numFmt(v,q.nf):fmt(v,8); }
+  if(q.phantom) return ""; const v=q.col.data[r]; if(v==null){ const t=cellTxt(q.col,r); return t==null?"":t; } return q.col.tfmt?tfmtText(v,q.col.tfmt):q.col.nf&&!full?numFmt(v,q.col.nf):q.calc?String(+v.toPrecision(12)):String(v);
 }
 // A date column's values as dates (UTC), a time column's as h:mm:ss.
 function tfmtText(v,k){ if(!Number.isFinite(v)) return String(v);
@@ -29721,7 +29737,7 @@ function wsBar(){
   const ref=(r,c)=>{ const L=(m.cols[c]||{}).letter||"?"; // A row is named by its number in the data, as its header shows it (rows hidden or sorted).
   if(r>=0) return L+(wsDR(m,r)+1); const lab=WS_LABS.find(z=>z.r===r); return L+" "+(lab?lab.label:""); };
   a.textContent=r0!==r1||c0!==c1?`${ref(r0,c0)}:${ref(r1,c1)}`:ref(s.r,s.c);
-  const t=wsText(m,s.r,s.c), calc=m.kind==="raw"&&s.r>=0&&q&&q.calc, locked=rawLocked()&&!calc&&m.kind==="raw"&&s.r>=0&&q&&!q.phantom&&q.col.data[wsDR(m,s.r)]!=null;
+  const t=wsText(m,s.r,s.c,true), calc=m.kind==="raw"&&s.r>=0&&q&&q.calc, locked=rawLocked()&&!calc&&m.kind==="raw"&&s.r>=0&&q&&!q.phantom&&q.col.data[wsDR(m,s.r)]!=null;
   const inp=$("#wsValIn"), ic=$("#wsValIc"), hint=$("#wsValHint"); wsAlignBar();
   if(!inp) return;
   // What is typed here goes into the active cell, as in a spreadsheet's formula bar; a
@@ -30000,7 +30016,7 @@ function wsBeginEdit(initial,mode){ if(anaRO()) return;
   if(m.kind!=="raw"){ toast("Processed values are read only. Edit the original values, or the steps in the History."); return; }
   if(S.readOnly){ toast("You can view this workspace but not edit it."); return; }
   s.ar=s.r; s.ac=s.c; wsEnsureVisible(s.r,s.c); wsPaintSel();
-  const orig=wsText(m,s.r,s.c), q0=m.cols[s.c];
+  const orig=wsText(m,s.r,s.c,true), q0=m.cols[s.c];
   S.ws.edit={r:s.r,c:s.c,cid:q0&&!q0.phantom?q0.id:null,k:s.r>=0?wsDR(m,s.r):s.r,mode:mode||"enter",orig,val:initial!=null?initial:orig,fresh:true};
   S.editing=true; wsRestoreEditor();
 }
@@ -32301,6 +32317,17 @@ function anaClean(p){ if(p.ana!==undefined&&!Array.isArray(p.ana)) delete p.ana;
 // The column menu's Cells hold: numbers and text (no fmt), text only, numbers only. Making a
 // column text writes its numbers as they are shown, and back reads each text as typing it would:
 // both change the values, so both are recorded.
+const nfSay=f=>!f?"":f.k==="dec"?`${f.n} decimal${f.n===1?"":"s"}`:f.k==="sig"?`${f.n} digit${f.n===1?"":"s"}`:f.k==="sci"?"scientific":"engineering";
+function setNumFmt(ids,f){ const p=P(), C=ids.map(colById).filter(c=>c&&!c.tfmt); if(!p||!C.length||S.readOnly) return; f=nfOk(f); if(C.every(c=>JSON.stringify(c.nf||null)===JSON.stringify(f))) return; pushUndo("the number format"); C.forEach(c=>{ if(f) c.nf=f; else delete c.nf; });
+  const w=`column${C.length===1?"":"s"} ${andList(C.slice(0,4).map(c=>colLetter(c)))}${C.length>4?` and ${C.length-4} more`:""}`; save({cols:p.cols},`showed ${w} ${f?`as ${f.k==="sci"||f.k==="eng"?nfSay(f)+" numbers":"numbers of "+nfSay(f)}`:"with every digit again"}`); renderWs(); }
+// Number format…: the kind, its digits, and what the first values become, as they are changed.
+async function numFmtDlg(ids){ const C=ids.map(colById).filter(c=>c&&!c.tfmt); if(!C.length||S.readOnly) return; if(S.ws&&S.ws.edit) wsCommit(0,0,true); const f0=C[0].nf||null, seen=new Set(), V=[]; for(const c of C) for(const v of c.data||[]){ if(v==null||!Number.isFinite(v)||seen.has(v)) continue; seen.add(v); V.push(v); if(V.length>=5) break; }
+  const num=()=>{ const t=$("#nfN").value.trim(); return /^\d+$/.test(t)?+t:NaN; }, now=()=>{ const k=$("#nfK").value; return k?nfOk({k,n:num()}):null; }, last={dec:3,sig:5,sci:3,eng:2};
+  if(f0) last[f0.k]=f0.n; const pr=formDlg({title:"Number format",ok:"OK",valid:()=>!$("#nfK").value||!!now(),html:`<div class="nfd"><div class="grid2"><label for="nfK">Show</label><select id="nfK"><option value="">Every digit</option>${NF_KINDS.map(([k,l])=>`<option value="${k}"${f0&&f0.k===k?" selected":""}>${l}</option>`).join("")}</select><label for="nfN" id="nfNl">Digits</label><input type="text" id="nfN" inputmode="numeric" autocomplete="off" value="${f0?f0.n:""}"></div><table class="nft" aria-live="polite"><tbody></tbody></table></div>`});
+  const box=$("#formBody .nfd"), upd=()=>{ const k=$("#nfK").value, K=NF_KINDS.find(q=>q[0]===k), f=now(); $("#nfN").hidden=$("#nfNl").hidden=!k; if(K) $("#nfNl").textContent=k==="dec"?"Decimals":k==="sig"?"Digits":"Digits after the point"; if(f) last[k]=f.n;
+    box.querySelector("tbody").innerHTML=V.map(v=>`<tr><td>${esc(String(v))}</td><td>${esc(k?f?numFmt(v,f):"":String(v))}</td></tr>`).join(""); const m=$("#formModal"); if(m.oninput) m.oninput(); };
+  box.addEventListener("input",e=>{ if(e.target.id==="nfN") upd(); }); box.addEventListener("change",e=>{ if(e.target.id==="nfK"){ $("#nfN").value=last[e.target.value]??""; upd(); } }); box.addEventListener("keydown",e=>{ if(e.target.id!=="nfN"||(e.key!=="ArrowUp"&&e.key!=="ArrowDown")) return; e.preventDefault(); const K=NF_KINDS.find(q=>q[0]===$("#nfK").value), n=num(); e.target.value=Math.max(K[0]==="sig"?1:0,Math.min(K[2],(Number.isFinite(n)?n:0)+(e.key==="ArrowUp"?1:-1))); upd(); }); upd();
+  const r=await pr; if(r&&P()) setNumFmt(C.map(c=>c.id),r.nfK?{k:r.nfK,n:+r.nfN}:null); }
 function setCellsHold(id,fm){ const p=P(), c=colById(id); if(!p||!c||S.readOnly||c.src||c.fx||anaColRO(c)) return;
   const cur=c.fmt||"", L=colLetter(c), nt=textCount(c); if(fm===cur) return;
   if(fm==="num"&&nt){ const rows=Object.keys(c.txt).filter(k=>c.data[k]==null).slice(0,3).map(k=>+k+1); toast(`Column ${L} has text in row${rows.length===1?"":"s"} ${rows.join(", ")}${nt>3?"…":""}. Clear ${nt===1?"it":"them"} or type numbers first.`); return; }
@@ -32323,7 +32350,7 @@ function wsMakeCols(ci){
 }
 function wsCopyText(){
   const m=S.wsm; if(!m) return ""; const {r0,r1,c0,c1}=wsSelRect(), out=[];
-  for(let r=r0;r<=r1;r++){ const row=[]; for(let c=c0;c<=c1;c++){ const s=wsText(m,r,c); row.push(/[\t\n\r"]/.test(s)?csvQ(s):s); } out.push(row.join("\t")); }
+  for(let r=r0;r<=r1;r++){ const row=[]; for(let c=c0;c<=c1;c++){ const s=wsText(m,r,c,true); row.push(/[\t\n\r"]/.test(s)?csvQ(s):s); } out.push(row.join("\t")); }
   return out.join("\n");
 }
 /* A block pasted at the active cell: label rows take text, data rows take
@@ -32770,6 +32797,7 @@ function colMenuItems(id){
       {label:"Numbers and text", title:"What reads as a number is a number; anything else is kept as text, left out of the graph and fits", radio:true, checked:!fm, enabled:!ro, run:()=>setCellsHold(id,"")},
       {label:"Text only", title:"Whatever is typed stays as typed (007, 1e3); the numbers there become text", radio:true, checked:fm==="text", enabled:!ro, run:()=>setCellsHold(id,"text")},
       {label:"Numbers only", title:nt?`Not while it holds ${nt} text cell${nt===1?"":"s"}`:"Text is refused, as a column of measurements wants", radio:true, checked:fm==="num", enabled:!ro&&!nt, run:()=>setCellsHold(id,"num")}]}); }
+  items.push({label:"Number format…", note:nfSay(c.nf), enabled:!ro&&!c.tfmt, title:c.tfmt?"Dates and times are shown as such":"How many digits are shown, or powers of ten; the values keep every digit", run:()=>numFmtDlg(colMenuTargets(id))});
   if(c.role==="e"&&yCols().length){
     items.push("-",{group:`${errKindName(c)} for`});
     yCols().forEach(y=>items.push({label:colLabel(y,colLetter(y)), radio:true, checked:c.of===y.id, enabled:!ro, run:()=>setErrOf(id,y.id)}));
@@ -38273,7 +38301,7 @@ function impBuild(){
   // Error bars go with the Y before them, or after when none is before.
   u.forEach((k,i)=>{ if(impIsErr(k)&&at[i]){ const o=impErrOf(i); at[i].of=o>=0&&at[o]?at[o].id:undefined; } });
   // A workbook's comments row, and the formula a column was computed by in Excel, as the column's comment.
-  if(r.xl){ const fx=r.xl.fx||{}, cm=r.xl.comm||{}; u.forEach((k,i)=>{ const c=at[i]; if(!c) return; const t=[cm[i],fx[i]?`Computed in Excel by ${fx[i]}`:""].filter(Boolean).join(" · "); if(t) c.comm=t.slice(0,200); }); }
+  if(r.xl){ const fx=r.xl.fx||{}, cm=r.xl.comm||{}; u.forEach((k,i)=>{ const c=at[i]; if(!c) return; const t=[cm[i],fx[i]?`Computed in Excel by ${fx[i]}`:""].filter(Boolean).join(" · "); if(t) c.comm=t.slice(0,200); const f=r.xl.nf&&nfOk(r.xl.nf[i]); if(f&&!c.tfmt) c.nf=f; }); }
   // √N error bars: a column computed by a formula, after each spectrum of counts.
   if(im.sqrt) impSqrtable().forEach(i=>{ const yc=at[i]; if(!yc) return; const e=yc.data.map(sqrtCounts); trimTail(e);
     cols.splice(cols.indexOf(yc)+1,0,Object.assign(makeCol("e","σ (√N)",yc.unit,e,yc.id),{fx:{src:SQRT_FX,refs:{B:yc.id}}})); });
@@ -39681,7 +39709,7 @@ async function rawDeflate(u8){ if(typeof CompressionStream==="undefined") return
 // Export › All sheets (.xlsx): every sheet with columns, as the Original view shows them (a computed column its values).
 async function exportXlsx(){
   const p=P(); if(!p) return; flushEdits(); fpSettle();
-  const bks=bookList(p), byBook=bks.length>1, sheets=[].concat(...bks.map(b=>bookSheets(b.id,p))).map(s=>({name:byBook?`${bookName(bookOf(s.id,p),p)} · ${s.name}`:s.name,cols:sheetCols(s.id).map(c=>({name:c.name||"",unit:c.unit||"",comm:c.comm||"",vals:c.data||[],txt:txtOf(c),tfmt:c.tfmt||null}))})).filter(s=>s.cols.length&&s.cols.some(c=>c.vals.some(v=>v!=null)||c.txt));
+  const bks=bookList(p), byBook=bks.length>1, sheets=[].concat(...bks.map(b=>bookSheets(b.id,p))).map(s=>({name:byBook?`${bookName(bookOf(s.id,p),p)} · ${s.name}`:s.name,cols:sheetCols(s.id).map(c=>({name:c.name||"",unit:c.unit||"",comm:c.comm||"",vals:c.data||[],txt:txtOf(c),tfmt:c.tfmt||null,nf:c.nf||null}))})).filter(s=>s.cols.length&&s.cols.some(c=>c.vals.some(v=>v!=null)||c.txt));
   if(!sheets.length){ toast("There is no data to export."); return; }
   const tall=sheets.find(s=>s.cols.some(c=>c.vals.length+3>XL_ROWS)), wide=sheets.find(s=>s.cols.length>XL_COLS);
   if(tall){ toast(`${tall.name} has more than Excel's ${fmtCount(XL_ROWS)} rows. Export it as CSV.`); return; }
@@ -46220,6 +46248,7 @@ const CMDK_SAY={
   "Definite integral":["integrate as an analysis","area","simpson","trapezoid"],
   "Area between curves":["area between two curves"],
   "Rows as curves":["each row a curve","plot rows","row wise plot","plot a row","wide table","kinetics","time resolved spectra","plate reader"],
+  "Number format":["format cells","cell format","column format","decimal places","decimals","significant digits","significant figures","scientific notation","engineering notation","digits shown"],
   "Lasso":["select points","select data points","regional mask","regional data selector","brush points","pick points","draw round points"],
   "Enclosed area":["polygon area","area of a polygon","loop area","hysteresis loop","hysteresis loss","coercive field","remanence","cyclic voltammetry","cyclic voltammogram","shoelace"],
   "Derivative":["differentiate","differentiation","slope","gradient","dy/dx","second derivative"],
@@ -46573,7 +46602,7 @@ function cmdkIndex(){
   if(front==="scan"){ scan(); doc(); } else { doc(); scan(); } rc();
   return out;
 }
-const CMDK_RC={col:new Set(["Use as","Categorical…","Cells hold","Plot against","X of","Move","Align","Its history and processing…"]),
+const CMDK_RC={col:new Set(["Use as","Categorical…","Cells hold","Number format…","Plot against","X of","Move","Align","Its history and processing…"]),
   curve:new Set(["Symbol…","Connect","Join the points","Fill between it and","Error bars","Range…","Y axis","Group","Labels from","Distribution over it","Columns","Vectors","Map"]),
   axis:new Set(["Where it is","Ticks","Numbers","Break the axis…","Close the breaks","Names along X…","Names along Y…","A second X axis in other units…","A second Y axis in other units…"])};
 const cmdkWords=s=>s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -47137,6 +47166,8 @@ ${DL([["Long Name","The column's name, used on the axes and in the legend."],["U
 <h2 id="text">Text in the worksheet</h2>
 <p>A cell holds a number, text or nothing, in any column. What reads as a number is a number; anything else (<code>&lt;LOD</code>, <code>n/a</code>, a sample's name) is kept as text, as typed or pasted, and the first time in a column a message says so, with Undo. Text is left out of whatever reads numbers (the graph, fits, processing, formulas, statistics), as an empty cell is; in a column of numbers it is drawn left-aligned with a dotted underline, so it is seen, and the status bar's numbers of selected cells say how many they left out.</p>
 <p>The column menu's <em>Cells hold</em> chooses: <strong>Numbers and text</strong> (the usual), <strong>Text only</strong> (whatever is typed stays as typed, <code>007</code> and <code>1e3</code> too; the numbers there become their text) or <strong>Numbers only</strong> (text is refused and stays in its box to be put right; not while the column holds text). Sorting the view puts numbers first, then text in natural order (<em>sample 9</em> before <em>sample 10</em>), then empty cells. Find, copy and paste carry text; a block pasted from a spreadsheet keeps its text cells. Text is part of the original data: it is in the check code, written as a quoted field, as the original-data CSV writes it.</p>
+<h2 id="nf">How numbers are shown</h2>
+<p>A column's right-click › <em>Number format…</em> (or the columns selected, all at once): <em>Every digit</em>, as they are (the usual); so many <em>Decimals</em>; so many <em>Significant digits</em>; <em>Scientific</em> (1.23E-4) or <em>Engineering</em> (123.00E-6, the exponent a multiple of three). The dialog shows what the first values become. Only what is shown changes, never the value: the box above the sheet, typing, copying, finding, the check code and the CSV keep every digit, and graphs and fits use them. Result sheets and computed columns can be shown so too, and labels taken from the column on a graph follow it. Columns of an Excel workbook come in as Excel showed them, and ${MP("Export › All sheets (.xlsx)")} writes them so (Excel has nothing for significant digits).</p>
 <h2 id="cat">Categorical columns</h2>
 <p>A column whose values are categories (a dose of <em>low</em>, <em>mid</em> and <em>high</em>, a sample's batch) is made so from its menu's <em>Categorical…</em>: its different values, numbers or text, are its levels, listed with how many rows hold each, and put in order as they first come, ascending, descending (text in natural order, numbers by value) or by hand with ↑ and ↓. The header says <em>cat</em>. Sorting the view <em>By its categories</em> puts each row at its level's place. A column of more than 200 different values is not made categorical: those are values, not categories. The categories change nothing in the values or the check code, and are one undo step.</p>
 <p>Graphs read text and categories: a column of names gives each point its label (a curve's right-click <em>Labels from</em>, or Plot setup's Labels); box charts are grouped by a column of text (<em>Grouped by</em>), in its categories' order; a column of text or categories as X puts each point at its level's place, 1, 2, 3…, and names X by them; and Plot setup's <em>Group by</em> makes a curve of each value, named after it, the curves of one column a group (each is a derived column with a <em>Keep the rows of one category</em> step, so it follows the column's cells).</p>

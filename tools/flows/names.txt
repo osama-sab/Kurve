@@ -120,6 +120,8 @@ Frequency Count | Frequency counts
 Hide Columns | Hide *
 Move Columns to First | Move*: To the start
 Column Properties | Rename column
+Format Cells | Number format
+Decimal Places | Number format
 # Plots
 2D Function Plot | Formula curve
 2D Parametric Function Plot | Formula curve | x, y of t

@@ -387,6 +387,8 @@ take seconds: the user asked for it to be made usable. Decided:
   for a peak fit, each fitted peak's shading (the user: "why is there no setting to choose if I
   want a shading on the fitted curve or not?"); Analyze › Fit has the same switches.
 
+- **Shown is not stored** (2 January 2027). A number format changes a cell's look alone; whoever picks a value up (the value box, copy, find, a graph, a fit) gets every digit. The dialog shows the first
+  values before and after, in place of a sample string.
 - **Rows as curves guesses, and shows** (2 January 2027). Where X is and what names the rows is read from the table; the graph beside the fields is the proof, so a wrong guess is seen
   before anything is made. The import only says what it noticed and offers the way; it turns no table round by itself.
 - **Points are selected, then acted on** (2 January 2027). The Lasso selects and does nothing else; what can be done stands in one menu (right-click, and *Points* on the graph's

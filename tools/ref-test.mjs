@@ -462,6 +462,11 @@ if (fixtures.local) {
     let e = 0, d = 0; w.T.forEach((t, i) => { const g = r.T[i]; e = Math.max(e, t == null ? (Number.isNaN(g) ? 0 : Infinity) : Number.isFinite(t) ? Math.abs(g - t) / (w.rg || 1) : g === t ? 0 : Infinity); if (r.mask[i] !== w.mask[i]) d++; });
     note(`localLevel.${c.o.rule}`, e, `${c.name} (against the scan's range)`); note("localThreshold.mask", d + Math.abs(r.areas - w.areas) + Math.abs(r.small - w.small) + Math.abs(r.inside - w.inside), `${c.name}: ${d} cells, ${r.areas} areas against ${w.areas}`); }
 }
+/* ---- How numbers are shown (COVERAGE_SPEC C.6): against exact decimals, Excel's codes, and a workbook openpyxl wrote (tools/ref/numfmt_fixtures.py) ---- */
+if (fixtures.numfmt) { const F = fixtures.numfmt, NF = get("numFmt"), OC = get("nfOfCode"), CO = get("nfCode"), eq = (g, w) => JSON.stringify(g ? [g.k, g.n] : null) === JSON.stringify(w) ? 0 : 1;
+  for (const f of F.fmts) F.v.forEach((v, i) => note("numFmt", NF(v, f) === f.want[i] ? 0 : 1, `${f.k} ${f.n} of ${v}: ${NF(v, f)}, not ${f.want[i]}`)); F.codes.forEach((c) => note("nfOfCode", eq(OC(c.code), c.want), c.code));
+  F.fmts.forEach((f) => { const c = CO(f); note("nfOfCode", c == null ? (f.k === "sig" ? 0 : 1) : eq(OC(c), [f.k, f.n]), c || ""); });
+  const wb = get("xlsxRead")(new Uint8Array(readFileSync(join(here, "ref", "xlsx", "formats.xlsx")))), s = wb.sheets && wb.sheets[0]; F.book.forEach((w, j) => note("xlsxNumFmts", s ? eq(s.nf[j], w) : 1, `column ${j + 1}`)); }
 /* ---- Points inside a drawn line (COVERAGE_SPEC C.4): against matplotlib's Path, and the winding number in exact fractions where the line crosses itself (tools/ref/lasso_fixtures.py) ---- */
 if (fixtures.lasso) { const LI = get("lassoIn"); fixtures.lasso.forEach((c, k) => { const r = LI(c.p, c.x, c.y), w = new Set(c.want); note("lassoIn", r.length === w.size && r.every((i) => w.has(i)) ? 0 : 1, `${c.by} ${k}`); }); }
 /* ---- Loops (COVERAGE_SPEC C.3): the cycles found in a curve whose X goes out and back, each one's area against exact fractions, its lobes against shapely's faces and winding

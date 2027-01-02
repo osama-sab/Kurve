@@ -144,6 +144,15 @@
  "localThreshold.mask": {
   "tol": 0
  },
+ "numFmt": {
+  "tol": 0
+ },
+ "nfOfCode": {
+  "tol": 0
+ },
+ "xlsxNumFmts": {
+  "tol": 0
+ },
  "lassoIn": {
   "tol": 0
  },

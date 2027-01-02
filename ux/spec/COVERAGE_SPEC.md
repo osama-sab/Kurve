@@ -252,6 +252,11 @@ a number of decimals (0 to 15), of significant digits (1 to 17), scientific (1.2
 of three). It changes what is shown, never the value: the formula bar shows every digit, the CSV keeps every digit, the xlsx writes the
 format with the number, and a workbook's formats come in with its numbers. **Checks**: each format on 0, a negative, 1e-300, 1e300, an
 empty cell, a text cell (left alone); saved and opened; an xlsx out read by openpyxl with its format code; an xlsx in keeps its decimals.
+**Worked out and done 2.1.2027.** Powers of ten as a spreadsheet writes them (1.23E-4): a cell is narrow, and the graph has its own way. Rounded from the number's exact
+value, half away from zero, checked against Python's exact decimals for 343 numbers in 20 ways from 5e-324 to 1.8e308 (`tools/ref/numfmt_fixtures.py`); openpyxl reads
+Kurve's workbook with the codes meant, Kurve reads openpyxl's. What is shown is one thing and the value another wherever a cell is used: the value box, typing over,
+copying and finding take every digit (finding takes both). Result sheets and computed columns too; labels taken from a column on a graph follow it. Per cent, fractions
+and optional decimals of Excel's (0.0##) are not taken over. `tools/flows/digits.mjs` the story.
 
 **C.8 A table and a picture on the graph.** <a id="c8"></a> *Figure › Annotate › Table*: a fit's parameters with their errors and units,
 and the statistics chosen (R², reduced χ², n), as a table on the graph that follows the fit (refitted, it changes; out of date, it says so),
