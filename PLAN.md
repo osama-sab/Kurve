@@ -42,11 +42,6 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ## Waiting for your decision
 
-- **What is still missing** ([Read](ux/spec/COVERAGE_SPEC.md#3-decisions)): six decisions, proposed (its place
-  is decided: before versions and AutoSave). Above all whether lifetimes come in: Kaplan–Meier and Weibull analysis, the Cox model
-  left (decision 4).
-- **Fits in loops** ([Read](ux/spec/LOOP_SPEC.md#fits-decisions)): five decisions, proposed. Above all that a fit which has not settled is
-  drawn but not saved unless you tick it (2). Its place is decided: after COVERAGE's first priority.
 - **Images as Fiji works them** ([Read](ux/spec/FIJI_SPEC.md#3-decisions)): nine decisions, proposed; F.1 to F.7 built on
   them meanwhile. Above all: Fiji's plugins written from their published methods and not from their code, which is under the GPL
   (decision 8), and the order of the four chosen (decision 6).
@@ -57,6 +52,7 @@ The plan is spread over `ux/spec/` and CLAUDE.md's Roadmap, and both are long. T
 
 ### 2.1.2027
 
+- **Fits in loops, 1 of 8: where a fit starts.** Your *go ahead* takes its decisions. A fit given to other samples is begun at several places and the best kept; *Fit every column* does so too. All of 1 540 simulated samples came out right, where 920 did. [Read](ux/spec/LOOP_SPEC.md#fits-slices)
 - **The first priority tested whole.** Every test on all of it at once, on Linux and on GitHub's Windows, and a random user on the new commands. Found on the way, on Windows: a project renamed while it was still being saved came back under its old name; now one waits for the other. [Read](ux/spec/DESKTOP_SPEC.md#home) · [Diff](https://github.com/osama-sab/Kurve/commit/ab27846)
 - **C.9 done: a curve read off a picture.** *File › Curve from picture…*: a published graph (a file, a drop, a screenshot pasted), two ticks of each axis, then each curve by its colour or by clicks; out comes a sheet and a graph, beside your own data if you like, and the picture stays with the sheet to check or read on. Read back from 13 drawn pictures to a tenth of a pixel. [Read](ux/spec/COVERAGE_SPEC.md#c9) · [Diff](https://github.com/osama-sab/Kurve/commit/56c0484)
 - **C.8 done: a table and a picture on the graph.** *Figure › Annotate › Table…*: a fit's parameters with their errors, in Results' own digits, following every new fit and saying when it is out of date; or cells of a sheet. *Picture…*: a PNG, JPEG or SVG, kept in the project. Both in every export. [Read](ux/spec/COVERAGE_SPEC.md#c8) · [Diff](https://github.com/osama-sab/Kurve/commit/d68cb7e)

@@ -867,8 +867,11 @@ graph first, with the taskbar kept at the bottom of the screen.
   spectrum's fit is the template (`batchTemplate`: model, peaks with shapes, ties and fixed
   parameters, baseline or curve model, X range, weighting, X units). `runBatch({tmpl, seed,
   cols})` fits every spectrum on the same X units, one per tick (`setTimeout`, so the window
-  shows progress and Stop works), with `fitOne(c, t, seed, spec)`, which is `runPeakFit` and
-  `runFit` for any spectrum (its final data, its mask, its error bars). Seeds (`SEEDS`):
+  shows progress and Stop works), with `fitOne(c, t, seed, spec, start)`, which is `runPeakFit` and
+  `runFit` for any spectrum (its final data, its mask, its error bars): `fitPrep` (the column and template as plain data), **`fitSolve(q)`** (the one engine, pure, end of ANA: the page, `fitOneAway` in the
+  worker, loops), `fitDone`. `start` "best" (LOOP_SPEC 9.2): begun from the example `q.p`, `peakStarts` (laid on as a whole, each line in turn) or `curveStarts` (the model's guess too), lowest χ² kept (`choose`), `peakOrder`/`curveOrder` give like lines the
+  example's names; `fit.start` {by, n, other? {params, chi2}, unlike? [[peak, FWHM before, now]]}, said by `fitWarnings` (`other`, `unlike`, `zero`); `fitMarks(q, r)` the same by kind, pure. `lmFit` takes a model in parts (`f.parts`, `compileModel`'s and
+  `tiedF`'s): the same bits, four times sooner. Seeds (`SEEDS`; `best` the dialog's own choice):
   `tmpl` the template's result; `chain` the neighbour's result, starting at the template's
   spectrum and running out both ways in series order; `found` the peak finder's peaks in each
   spectrum with the template's first shape (`batchFoundSeed`, as `runPeakFinder` seeds).

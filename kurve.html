@@ -3660,7 +3660,13 @@ function lmFit(f, X, Y, W, p0, fixed, opt){
   if(m===0) return {error:"Every parameter is fixed. Unfix at least one to fit."};
   if(n<=m) return {error:`Need more than ${m} points to fit ${m} free parameters (have ${n}).`};
   let p=clamp(p0.slice());
-  const resid=pp=>{ const r=new Array(n); for(let i=0;i<n;i++) r[i]=(Y[i]-f(X[i],pp))*W[i]; return r; };
+  /* A model that is a sum (a background and peaks, compileModel's) can say so: f.parts {n, of(i): the parts parameter i moves, at(k, X, p):
+     part k at every point}. Each is then worked out once for all the points, and a derivative only in the parts it moves, added up in the
+     same order: the same numbers to the last bit, several times sooner with many points. */
+  const PT=f.parts&&!opt.blocks?f.parts:null; let PV=null, PP=null;
+  const partsAt=pp=>{ if(PP&&pp.every((v,i)=>v===PP[i])) return PV; PP=pp.slice(); PV=Array.from({length:PT.n},(_,k)=>PT.at(k,X,pp)); return PV; };
+  const sumOf=V=>{ const s=V[0].slice(); for(let k=1;k<V.length;k++){ const v=V[k]; for(let i=0;i<n;i++) s[i]+=v[i]; } return s; };
+  const resid=pp=>{ const r=new Array(n); if(PT){ const s=sumOf(partsAt(pp)); for(let i=0;i<n;i++) r[i]=(Y[i]-s[i])*W[i]; return r; } for(let i=0;i<n;i++) r[i]=(Y[i]-f(X[i],pp))*W[i]; return r; };
   const ss=r=>r.reduce((s,v)=>s+v*v,0);
   let r=resid(p), chi=ss(r);
   if(!Number.isFinite(chi)) return {error:"The model can't be evaluated at these starting values. Try different initial values."};
@@ -3684,10 +3690,11 @@ function lmFit(f, X, Y, W, p0, fixed, opt){
         B.seg.forEach(([i0,i1],s)=>{ const q=posOf[s][j]; if(q<0) return; for(let i=i0;i<i1;i++) Jm[i][q]=(f(X[i],a)-f(X[i],b))/(2*h)*W[i]; });
       });
       return Jm; }
-    const Jm=Array.from({length:n},()=>new Array(m));
+    const Jm=Array.from({length:n},()=>new Array(m)), V=PT?partsAt(pp):null;
     free.forEach((pi,j)=>{
       const h=Math.max(Math.abs(pp[pi])*1e-6, Math.abs(pscale[pi])*1e-7, 1e-12);
       const a=pp.slice(), b=pp.slice(); a[pi]+=h; b[pi]-=h;
+      if(PT){ const ks=PT.of(pi), Va=V.slice(), Vb=V.slice(); ks.forEach(k=>{ Va[k]=PT.at(k,X,a); Vb[k]=PT.at(k,X,b); }); const sa=sumOf(Va), sb=sumOf(Vb); for(let i=0;i<n;i++) Jm[i][j]=(sa[i]-sb[i])/(2*h)*W[i]; return; }
       for(let i=0;i<n;i++) Jm[i][j]=(f(X[i],a)-f(X[i],b))/(2*h)*W[i];
     });
     return Jm;
@@ -4975,9 +4982,14 @@ function compileModel(spec,x0){
   };
   const peakF=k=>{ const def=peakDef(spec.peaks[k]), o=offsets[k];
     return (x,p)=>def.f(x,p.slice(o,o+def.params.length)); };
-  const baseF=bf;
+  const baseF=bf, K=(spec.peaks||[]).length;
+  f.parts={n:K+1,of:i=>[slots[i].kind==="peak"?slots[i].peak+1:0],at:(k,X,p)=>{ const n=X.length, o=new Float64Array(n); if(!k){ for(let i=0;i<n;i++) o[i]=bf(X[i],p); return o; }
+    const d=peakDef(spec.peaks[k-1]), v=p.slice(offsets[k-1],offsets[k-1]+d.params.length); for(let i=0;i<n;i++) o[i]=d.f(X[i],v); return o; }};
   return {f, peakF, baseF, slots, offsets, nb, x0, n:off, data:!!base.data, nodata:!!base.data&&!bd};
 }
+// A model whose tied parameters follow: its function, in parts too (a parameter moves its own part and those of whoever follows it).
+function tiedF(m,L){ if(!L.length) return m.f; const f=(x,p)=>m.f(x,applyPeakLinks(p,L)), P=m.f.parts;
+  f.parts={n:P.n,of:i=>[...new Set(P.of(i).concat(L.filter(l=>l.gj===i).map(l=>l.k+1)))],at:(k,X,p)=>P.at(k,X,applyPeakLinks(p.slice(),L))}; return f; }
 function modelBounds(spec,model,init){
   const lo=init.map(()=>-Infinity), hi=init.map(()=>Infinity);
   (spec.peaks||[]).forEach((pk,k)=>{
@@ -6984,10 +6996,6 @@ function fitStale(f){
   }
   return null;
 }
-// A model's name in the middle of a sentence: lower case, except the names of
-// people (a Gaussian peak stays Gaussian).
-// Eponyms keep their capital, and so do acronyms (FWHM, R²).
-const lcFirst=s=>/^(Gauss|Lorentz|Voigt|Pearson|Fano|Boltzmann|Breit|Michaelis|Arrhenius|Gompertz|Hill\b)|^[A-Z][A-Z0-9²]/.test(String(s))?String(s):String(s).charAt(0).toLowerCase()+String(s).slice(1);
 function describeSpec(spec){
   const n=(spec.peaks||[]).length;
   // Shapes are named after people (Gauss, Lorentz, Voigt, Pearson, Fano), so
@@ -7909,6 +7917,10 @@ Object.assign(MODELS,{
     sketch:{x:[0,1],p:[0,1,2,5]}, kw:"beta cumulative distribution CDF incomplete beta"}
 });
 // The model list, by kind; a polynomial is listed once, its order chosen beside the list.
+// A model's name in the middle of a sentence: lower case, except the names of
+// people (a Gaussian peak stays Gaussian).
+// Eponyms keep their capital, and so do acronyms (FWHM, R²).
+const lcFirst=s=>/^(Gauss|Lorentz|Voigt|Pearson|Fano|Boltzmann|Breit|Michaelis|Arrhenius|Gompertz|Hill\b)|^[A-Z][A-Z0-9²]/.test(String(s))?String(s):String(s).charAt(0).toLowerCase()+String(s).slice(1);
 const MODEL_GROUPS=[["Lines and polynomials",["linear","poly2","origin","seg2","recip","hyperbola","rat11","rat21","rat12","rat22"]],
   ["Growth and decay",["expdec","expdec2","expdec3","expgrow","riseplat","stretched","assoc2","monomol","bertalanffy","chapman","weibullgr","richards","logisticgr","abc","bateman"]],
   ["Steps and saturation",["boltz","logistic","logistic5","doseresp","dose2","biphasic","hill","hilloff","gompertz","mm","satbg","langmuir","freundlich","sips","bet","erfstep","tanhstep","atanstep"]],
@@ -10799,7 +10811,7 @@ function bootFit(q){ const s=q.set||{}, X=q.X, Y=q.Y, n=X.length, B=Math.max(20,
   let f, solveOn;   // solveOn(X, Y) gives the least-squares solver (W, p0) on those points
   if(s.spec){ let m; try{ m=compileModel(s.spec,s.x0); }catch(e){ return {fail:"its peaks are not known"}; } if(m.n!==p.length) return {fail:"its peaks and parameters do not match"};
     const L=peakLinks(s.spec.peaks,m), fixed=Array.isArray(s.fixed)&&s.fixed.length===m.n?s.fixed.map(Boolean):p.map(()=>false), {lo,hi}=modelBounds(s.spec,m,p), ps=peakPscale(m,p,X,Y);
-    L.forEach(l=>{ fixed[l.gi]=true; }); f=L.length?(x,v)=>m.f(x,applyPeakLinks(v.slice(),L)):m.f;
+    L.forEach(l=>{ fixed[l.gi]=true; }); f=tiedF(m,L);
     solveOn=(Xb,Yb)=>(Wb,p0)=>{ const r=lmFit(f,Xb,Yb,Wb,p0.slice(),fixed.slice(),{lo,hi,pscale:ps,scale:sc}); return r.error?r:r.params.every(Number.isFinite)?Object.assign(r,{params:applyPeakLinks(r.params.slice(),L)}):{error:"the fit diverged"}; }; }
   else { const m=fitDescModel(s); if(!m) return {fail:"its model is not known"}; if(m.params.length!==p.length) return {fail:"its model and parameters do not match"}; f=m.f;
     solveOn=(Xb,Yb)=>(Wb,p0)=>{ const F=fitByDesc(Object.assign({},s,{init:p0.slice()}),Xb,Yb,null,{W:Wb||Xb.map(()=>1),scale:sc}); return F.fail?{error:F.fail}:F.res; }; }
@@ -12993,6 +13005,190 @@ ANA_KINDS.ijgels={label:"Gel lanes (ImageJ)", base:"Gel lanes", titleOf:()=>"Gel
     cols.push({k:"d",name:"Distance along the lane",unit:au,role:"x",vals:Array.from({length:r.n},(_,i)=>i*step)}); r.lanes.forEach((v,i)=>cols.push({k:"l"+(i+1),name:`Lane ${i+1}`,unit:zu,role:"y",vals:Array.from(v,fin)}));
     anaTab("Lanes",[["nm","Lane"],["at",V?"X":"Y"],["n","Places"],["w","Cells across"],["mean","Mean"]],r.lanes.map((v,i)=>({nm:`Lane ${i+1}`,at:V?M.xs[G.col(R[i].x0)]:M.ys[G.row(R[i].y0)],n:r.n,w:V?F.w:F.h,mean:ijSum(v.length,k=>v[k])/v.length})),cols,secs,"s");
     return {tables:[{cols}],report:{sections:secs,method:`ImageJ 1.54f's Analyze › Gels › Plot Lanes of ${mq.name}: ${L.length} ${V?"vertical":"horizontal"} lane${L.length===1?"":"s"} of ${F.h} × ${F.w} cells, each profile the mean across the lane${V?" from the top":" from the left"}${p.od?`, the values made 8-bit from ${fmt(d.lo,6)} to ${fmt(d.hi,6)} and each mean taken as log₁₀(255/(255 − mean)), an uncalibrated optical density`:""}${p.invert!==false?", the values turned over so that dark bands are peaks (Invert peaks)":""}. ${nm} against the distance along the lane; ImageJ measures the peaks' areas with the Wand on a picture of these plots, in its pixels, and Kurve with Integrate, in the plot's own units.`,ijgel:{n:L.length}},notes:[]}; }};
+/* ---- Where a fit begins, and the fit itself (LOOP_SPEC 9.2, 9.3). A fit goes downhill from its starting values, so a fit made on one
+   sample and given to another can settle on the wrong lines, with errors and an R², and say nothing. Each sample is therefore begun at
+   more than one place: the example's numbers; the example laid on as a whole (moved along X, widened, its heights and background solved);
+   each of its lines placed in turn, the strongest first. The lowest χ² is kept, lines of one shape are put in the example's order, and
+   another answer that fits about as well is kept beside it. Tried in simulations first: tools/cover-test.mjs, FL.1.
+   fitSolve(q) is the one engine: Fit every column, a fit made again, a loop, here or in the worker. */
+const finOrNull=a=>(a||[]).map(v=>Array.isArray(v)?v.map(w=>Number.isFinite(w)?w:null):(Number.isFinite(v)?v:null));
+const robOf=o=>{ const r=o&&o.robust, k=typeof r==="string"?r:r&&r.kind; return k==="huber"||k==="bisquare"?k:null; };
+const robRec=R=>({kind:R.kind,k:R.k,s:Number.isFinite(R.s)?R.s:null,iter:R.iter,conv:!!R.conv});
+function odrNote(res){ const o=res&&res.odr; return o?{s:o.s!=null&&Number.isFinite(o.s)?o.s:null,iter:o.iter,conv:!!o.conv}:null; }
+function consOf(o,m){ const t=String(o&&o.cons||"").trim(); if(!t||!m) return null; const C=parseCons(t,m.params); return C.err||C.any?C:null; }
+const consErr=C=>`Constraints, line ${C.err.line}: ${C.err.msg}.`;
+const boundsOf=(L,m,p0,fixed)=>fitBounds(m.params.length,Object.assign({},L||{},{mlo:m.lo,mhi:m.hi,p0,fixed,names:m.params}));
+function polyDirect(model,X,Y,W,B,scale){ const k=polyOrderOf(model); if(!k) return null;
+  const r=polyLsq(X,Y,W,k,{fixed:B.fixed,p0:B.p0,scale}); if(r.error) return {res:r};
+  const out=r.params.some((v,i)=>!B.fixed[i]&&(v<B.lo[i]||v>B.hi[i]));
+  return out?{start:r.params.map((v,i)=>B.fixed[i]?B.p0[i]:Math.min(Math.max(v,B.lo[i]),B.hi[i]))}:{res:r}; }
+// A function of yours as a model, without what is only shown: its limits, and its starts (a number, a formula of the data, or by its name).
+function fnModel(fn){ const c=compileExpr(fn.expr), meta=Object.create(null); (fn.params||[]).forEach(q=>{ if(q&&q.n) meta[q.n]=q; });
+  const num=v=>v!=null&&v!==""&&Number.isFinite(+v)?+v:null, of=(n,k,d)=>{ const v=num(meta[n]&&meta[n][k]); return v==null?d:v; };
+  return {name:fn.name||"My function",user:true,text:c.text,meta,params:c.params,f:c.f,dim:c.params.map(n=>(meta[n]&&meta[n].dim)||""),lo:c.params.map(n=>of(n,"lo",-Infinity)),hi:c.params.map(n=>of(n,"hi",Infinity)),cons:String(fn.cons||""),
+    derived:(()=>{ const r=parseDerived(fn.derived||"",c.params); return r.err?[]:r.list.map(q=>({name:q.name,dim:"",fn:q.fn})); })(),
+    guess:(X,Y)=>{ const g=guessUserParams(c.params,X,Y); let M=null; return c.params.map((n,i)=>{ const q=meta[n], v=num(q&&q.init);
+      if(v!=null) return v; if(q&&q.fx){ M=M||dataMeasures(X,Y); const r=evalStart(q.fx,M); if(!r.err) return r.v; } return g[i]; }); }}; }
+function fitModelOf(q){ if(q.fn){ try{ return fnModel(q.fn); }catch(e){ return null; } } const m=MODELS[q.model]; return m?Object.assign({id:q.model},m):null; }
+// Runs of one sign in the residuals (Wald and Wolfowitz).
+function runsTest(res){ const s=res.filter(v=>v!==0&&Number.isFinite(v)).map(v=>v>0), n=s.length; if(n<20) return null;
+  const n1=s.filter(Boolean).length, n2=n-n1; if(!n1||!n2) return {z:-Infinity,p:0,runs:1,expected:n/2+1,n};
+  let runs=1; for(let i=1;i<n;i++) if(s[i]!==s[i-1]) runs++;
+  const mu=2*n1*n2/n+1, v=2*n1*n2*(2*n1*n2-n)/(n*n*(n-1)); if(!(v>0)) return null; const z=(runs-mu)/Math.sqrt(v);
+  return {z,p:DIST.norm.cdf(z),runs,expected:mu,n}; }
+// The points sorted and gathered in steps of X: each bin's X and Y means, weighted, and the root of its weight.
+function fitBins(X,Y,W,step){ const o=X.map((_,i)=>i).filter(i=>Number.isFinite(X[i])&&Number.isFinite(Y[i])).sort((a,b)=>X[a]-X[b]), x=[], y=[], s=[]; let i=0;
+  while(i<o.length){ const x0=X[o[i]]; let sw=0, sx=0, sy=0; while(i<o.length&&(sw===0||X[o[i]]-x0<step)){ const k=o[i++], w=W?W[k]*W[k]:1; sw+=w; sx+=w*X[k]; sy+=w*Y[k]; } if(sw>0){ x.push(sx/sw); y.push(sy/sw); s.push(Math.sqrt(sw)); } }
+  return {x:Float64Array.from(x),y:Float64Array.from(y),s:Float64Array.from(s),n:x.length}; }
+/* Linear least squares on columns from their products, each of the last `sg.length` held to the sign given (0: either), a column that would
+   come out with the other sign left out. A the products, b with the data, yy the data's own. */
+function fitLin(A,b,yy,sg){ const n=b.length, free=n-sg.length; let use=b.map((_,i)=>i).filter(i=>A[i][i]>0);
+  for(;;){ if(!use.length) return {c:b.map(()=>0),ss:yy}; const sc=use.map(i=>Math.sqrt(A[i][i])), M=use.map((i,a)=>use.map((j,k)=>A[i][j]/sc[a]/sc[k]+(a===k?1e-12:0))), q=solve(M,use.map((i,a)=>b[i]/sc[a])); if(!q||!q.every(Number.isFinite)) return null;
+    const c=b.map(()=>0); use.forEach((i,a)=>{ c[i]=q[a]/sc[a]; }); const bad=use.filter(i=>i>=free&&sg[i-free]&&c[i]*sg[i-free]<0);
+    if(!bad.length){ let ss=yy; use.forEach(i=>{ ss-=c[i]*b[i]; }); return {c,ss}; } use=use.filter(i=>!bad.includes(i)); } }
+const dotF=(a,b)=>{ let z=0; for(let i=0;i<a.length;i++) z+=a[i]*b[i]; return z; };
+/* A peak fit's starts from the example R. Each line is kept as a table of its own shape, moved and widened as one; what is fixed stays,
+   what is tied follows. [{by:"laid"|"turn", p}] */
+function peakStarts(spec,x0,R,X,Y,W,fixed){
+  const peaks=spec.peaks||[], K=peaks.length; if(!K) return []; const m=compileModel(spec,x0), L=peakLinks(peaks,m), defs=peaks.map(peakDef), nb=m.nb, P=applyPeakLinks(R.slice(),L), tie={}; L.forEach(l=>{ tie[l.gi]=l; });
+  let a=Infinity,b=-Infinity; X.forEach(v=>{ if(v<a) a=v; if(v>b) b=v; }); const span=b-a; if(!(span>0)) return [];
+  const O=m.offsets, np=k=>defs[k].params.length, own=k=>P.slice(O[k],O[k]+np(k)), wd=peaks.map((_,k)=>{ const w=Math.abs(peakFWHM(defs[k],own(k))); return w>0&&Number.isFinite(w)?w:Math.abs(P[O[k]+2])||span/20; });
+  // A shape of yours is taken only if it moves with its centre and grows with its area, as the built-in ones do.
+  for(let k=0;k<K;k++) if(!PEAKS[peaks[k].type]){ const v=own(k), u=v[0]+0.37*wd[k], f0=defs[k].f(u,v), v2=v.slice(), v3=v.slice(); v2[1]*=2; v3[0]+=wd[k]; const e=1e-6*(Math.abs(f0)||1); if(Math.abs(defs[k].f(u,v2)-2*f0)>2*e||Math.abs(defs[k].f(u+wd[k],v3)-f0)>e) return []; }
+  const lead=i=>tie[i]?tie[i].gj:i, freeAt=i=>!fixed[lead(i)], isW=(k,i)=>/^w/.test(defs[k].params[i]);
+  const wid=peaks.map((_,k)=>{ const w=defs[k].params.map((_,i)=>i).filter(i=>isW(k,i)); return w.length>0&&w.every(i=>freeAt(O[k]+i)); });   // which lines may be widened
+  const mv=peaks.map((_,k)=>freeAt(O[k])), cl=peaks.map((_,k)=>lead(O[k])), al=peaks.map((_,k)=>lead(O[k]+1)), aL=[...new Set(al)].filter(i=>!fixed[i]), sg=aL.map(i=>Math.sign(P[i])||1);
+  const baseFree=m.data?[]:Array.from({length:nb},(_,j)=>j).filter(j=>!fixed[j]), C=baseFree.length+aL.length; if(!C) return [];
+  // Each line of area 1 about its centre: fine within 8 widths, in logarithmic steps past them.
+  const N=400, M=160, U=3*span+20*Math.max(...wd), tab=peaks.map((_,k)=>{ const v=own(k); v[0]=0; v[1]=1; const r=8*wd[k], g=Math.log(Math.max(U/r,1.5))/M, f=new Float64Array(2*N+1), l=new Float64Array(M+2), h=new Float64Array(M+2);
+    for(let i=0;i<=2*N;i++) f[i]=defs[k].f((i-N)/N*r,v); for(let i=0;i<M+2;i++){ const u=r*Math.exp(g*i); l[i]=defs[k].f(-u,v); h[i]=defs[k].f(u,v); } return {r,g,f,l,h}; });
+  const look=(T,u)=>{ const q=Math.abs(u); if(q<T.r){ const z=(u/T.r+1)*N, i=Math.min(2*N-1,z|0); return T.f[i]+(T.f[i+1]-T.f[i])*(z-i); } const z=Math.log(q/T.r)/T.g, i=z|0; if(i>M) return 0; const s=u<0?T.l:T.h; return s[i]+(s[i+1]-s[i])*(z-i); };
+  const bins=new Map(), binsOf=step=>{ const key=Math.max(step,span/6000); let D=bins.get(key); if(!D){ D=fitBins(X,Y,W,key); D.ys=D.y.map((v,i)=>v*D.s[i]); D.off=new Float64Array(D.n); const z=P.slice(0,nb); baseFree.forEach(j=>{ z[j]=0; }); if(nb) for(let i=0;i<D.n;i++) D.off[i]=m.baseF(D.x[i],z)*D.s[i];
+    D.base=baseFree.map(j=>{ const e=new Array(nb).fill(0); e[j]=1; return D.x.map((x,i)=>m.baseF(x,e)*D.s[i]); }); bins.set(key,D); } return D; };
+  // One trial: the lines at xs, widened by wf (never less than `least` wide), their heights and the background solved.
+  const trial=(D,xs,wf,least)=>{ const S=new Array(K), of=k=>{ if(S[k]) return S[k]; const f=Math.max(wid[k]?wf:1,least/wd[k]), c=new Float64Array(D.n), T=tab[k]; for(let i=0;i<D.n;i++) c[i]=look(T,(D.x[i]-xs[k])/f)/f*D.s[i]; return S[k]=c; };
+    const cols=D.base.concat(aL.map(l=>{ const ks=peaks.map((_,k)=>k).filter(k=>al[k]===l), mu=k=>tie[O[k]+1]?tie[O[k]+1].mul:1; if(ks.length===1&&mu(ks[0])===1) return of(ks[0]); const c=new Float64Array(D.n); ks.forEach(k=>{ const s=of(k), u=mu(k); for(let i=0;i<D.n;i++) c[i]+=u*s[i]; }); return c; }));
+    const r=Float64Array.from(D.ys); for(let i=0;i<D.n;i++) r[i]-=D.off[i]; peaks.forEach((_,k)=>{ const l=al[k], t=tie[O[k]+1], v=fixed[l]?P[O[k]+1]:t?t.add:0; if(v){ const s=of(k); for(let i=0;i<D.n;i++) r[i]-=v*s[i]; } });
+    return {cols,r}; };
+  const score=(D,xs,wf,least)=>{ const {cols,r}=trial(D,xs,wf,least), A=cols.map(()=>new Array(C)); for(let i=0;i<C;i++) for(let j=0;j<=i;j++) A[i][j]=A[j][i]=dotF(cols[i],cols[j]); return fitLin(A,cols.map(c=>dotF(c,r)),dotF(r,r),sg); };
+  const place=xs=>xs.map((x,k)=>{ const t=tie[O[k]]; return t?t.mul*xs[peaks.findIndex((_,j)=>O[j]===t.gj)]+t.add:x; }), c0=peaks.map((_,k)=>P[O[k]]), leaders=[...new Set(peaks.map((_,k)=>k).filter(k=>mv[k]&&cl[k]===O[k]))];
+  const start=(xs,wf,c)=>{ const s=P.slice(); baseFree.forEach((j,i)=>{ s[j]=c[i]; }); peaks.forEach((_,k)=>{ const o=O[k]; if(mv[k]) s[o]=xs[k]; if(wid[k]) defs[k].params.forEach((_,i)=>{ if(isW(k,i)) s[o+i]*=wf; }); }); aL.forEach((i,j)=>{ s[i]=c[baseFree.length+j]||1e-6*(P[i]||1); }); return applyPeakLinks(s,L); };
+  const wmin=Math.min(...wd), anyW=wid.some(Boolean), st=Math.max(wmin/3,span/400), least=2*st, D0=binsOf(least/6), inside=x=>x>=a&&x<=b, was=c0.map(inside), out=[];
+  const fine=(xs,wf,ks)=>{ // about the best place, at the lines' own widths (on one set of bins, so that the widths can be compared)
+    const D=binsOf(wmin*(anyW?0.5:1)/6), h=Math.max(wmin*wf/4,span/8000), J=Math.min(40,Math.ceil(st/h)+1); let bq=null; for(let j=-J;j<=J;j++){ const z=place(xs.map((x,k)=>ks.includes(k)?x+j*h:x)), q=score(D,z,wf,0); if(q&&(!bq||q.ss<bq.ss)) bq={ss:q.ss,xs:z,c:q.c}; } return bq; };
+  { let bq=null; for(const wf of anyW?[0.5,0.7,1,1.4,2]:[1]){ let bw=null; const J=leaders.length?Math.floor(span/2/st):0; for(let j=-J;j<=J;j++){ const xs=place(c0.map((x,k)=>leaders.includes(k)?x+j*st:x)); if(j&&xs.some((x,k)=>was[k]&&mv[k]&&!inside(x))) continue; const q=score(D0,xs,wf,least); if(q&&(!bw||q.ss<bw.ss)) bw={ss:q.ss,xs}; }
+      if(bw){ const q=fine(bw.xs,wf,leaders); if(q&&(!bq||q.ss<bq.ss)) bq={ss:q.ss,xs:q.xs,c:q.c,wf}; } }
+    if(bq) out.push({by:"laid",p:start(bq.xs,bq.wf,bq.c)}); }
+  if(leaders.length>1){ const ht=k=>Math.abs(defs[k].height(own(k))), ord=leaders.slice().sort((i,j)=>ht(j)-ht(i)), J=Math.floor(span/st);
+    // In the example's order, and again in any (the first line placed may have taken the other's place, and leave it none).
+    for(const kept of [true,false]){ let bq=null; for(const wf of anyW?[0.7,1,1.4]:[1]){ const D=D0, at=new Map(); let ss=Infinity, failed=false;
+      // A line not placed yet is not there: its area is left out by putting it far away.
+      const far=b+50*span+50*Math.max(...wd), xsOf=(k,x)=>place(c0.map((v,i)=>!leaders.includes(i)?v:i===k?x:at.has(i)?at.get(i):far));
+      // The columns of the lines that do not move are worked out once a turn.
+      const turn=k=>{ const ks=peaks.map((_,i)=>i).filter(i=>cl[i]===O[k]), mixed=ks.some(i=>al[i]!==O[i]+1||fixed[al[i]])||peaks.some((_,i)=>!ks.includes(i)&&ks.some(j=>al[j]===al[i])); let bk=null;
+        const ok=x=>!leaders.some(i=>i!==k&&at.has(i)&&(kept?(c0[i]-c0[k])*(at.get(i)-x)<=0:at.get(i)===x));
+        if(mixed||ks.length>1){ for(let j=0;j<=J;j++){ const x=a+j*st; if(!ok(x)) continue; const q=score(D,xsOf(k,x),wf,least); if(q&&(!bk||q.ss<bk.ss)) bk={ss:q.ss,x}; } }
+        else { const T0=trial(D,xsOf(k,far),wf,least), ci=baseFree.length+aL.indexOf(O[k]+1), A=T0.cols.map(()=>new Array(C)), bb=T0.cols.map(c=>dotF(c,T0.r)), yy=dotF(T0.r,T0.r); for(let i=0;i<C;i++) for(let j=0;j<=i;j++) A[i][j]=A[j][i]=dotF(T0.cols[i],T0.cols[j]);
+          const f=Math.max(wid[k]?wf:1,least/wd[k]), c=new Float64Array(D.n), T=tab[k]; for(let j=0;j<=J;j++){ const x=a+j*st; if(!ok(x)) continue; for(let i=0;i<D.n;i++) c[i]=look(T,(D.x[i]-x)/f)/f*D.s[i]; for(let i=0;i<C;i++) if(i!==ci) A[ci][i]=A[i][ci]=dotF(T0.cols[i],c); A[ci][ci]=dotF(c,c); bb[ci]=dotF(c,T0.r); const q=fitLin(A,bb,yy,sg); if(q&&(!bk||q.ss<bk.ss)) bk={ss:q.ss,x}; } }
+        return bk; };
+      for(let round=0;round<3&&!failed;round++) for(const k of ord){ at.delete(k); const q=turn(k); if(!q){ failed=true; break; } at.set(k,q.x); ss=q.ss; }
+      if(failed||!(ss<Infinity)) continue; let xs=xsOf(-1,0), q=null; for(const k of ord){ const z=fine(xs,wf,[k]); if(z){ q=z; xs=z.xs; } } if(q&&(!bq||q.ss<bq.ss)) bq={ss:q.ss,xs,c:q.c,wf}; }
+    if(bq) out.push({by:"turn",p:start(bq.xs,bq.wf,bq.c)}); } }
+  return out.filter(q=>q.p.every(Number.isFinite)); }
+/* Lines of one shape that nothing tells apart (none fixed, none tied) can come out with their names exchanged. Put in the order whose
+   centres and widths lie nearest the example's, all moved as one: the parameters so, or null when they are so already. */
+function peakOrder(spec,x0,R,p,fixed){ const peaks=spec.peaks||[], m=compileModel(spec,x0), L=peakLinks(peaks,m), tied=new Set(L.flatMap(l=>[l.k,l.j])), defs=peaks.map(peakDef), O=m.offsets;
+  const key=k=>tied.has(k)||defs[k].params.some((_,i)=>fixed[O[k]+i])?null:peaks[k].type+"|"+(peaks[k].fn?peaks[k].fn.expr:""), G=new Map(); peaks.forEach((_,k)=>{ const q=key(k); if(q!=null) G.set(q,(G.get(q)||[]).concat(k)); });
+  const w=(v,k)=>Math.abs(peakFWHM(defs[k],v.slice(O[k],O[k]+defs[k].params.length)))||1e-300, c=(v,k)=>v[O[k]], out=p.slice(); let moved=false;
+  const mid=a=>{ const s=a.slice().sort((x,y)=>x-y), h=s.length>>1; return s.length%2?s[h]:(s[h-1]+s[h])/2; };
+  for(const ks of G.values()){ if(ks.length<2||ks.length>7) continue; const o=ks.slice().sort((i,j)=>c(R,i)-c(R,j)), D=(c(R,o[o.length-1])-c(R,o[0]))/(o.length-1)||w(R,o[0]), sh=mid(ks.map(k=>c(p,k)))-mid(ks.map(k=>c(R,k)));
+    const cost=ks.map(i=>ks.map(j=>Math.abs(c(p,j)-c(R,i)-sh)/D+Math.abs(Math.log2(w(p,j)/w(R,i))))); let best=null; const go=(i,used,s,at)=>{ if(best&&s>=best.s-1e-9) return; if(i===ks.length){ best={s,at:at.slice()}; return; } for(let j=0;j<ks.length;j++) if(!used[j]){ used[j]=true; at[i]=j; go(i+1,used,s+cost[i][j],at); used[j]=false; } };
+    best={s:ks.reduce((s,_,i)=>s+cost[i][i],0),at:ks.map((_,i)=>i)}; go(0,ks.map(()=>false),0,[]);
+    best.at.forEach((j,i)=>{ if(j===i) return; moved=true; for(let q=0;q<defs[ks[i]].params.length;q++) out[O[ks[i]]+q]=p[O[ks[j]]+q]; }); }
+  return moved?out:null; }
+/* A curve model's starts from the example: the model's own guess from these points; the example moved along X and stretched, what is
+   linear in it solved; and with two places or more, each placed in turn. */
+function curveStarts(m,R,X,Y,W,fixed){ const out=[], n=R.length, keep=p=>p.map((v,i)=>fixed[i]||!Number.isFinite(v)?R[i]:v); let g=null; try{ g=m.guess(X,Y); }catch(e){} if(g&&g.length===n) out.push({by:"guess",p:keep(g)});
+  const dim=m.dim||[], idx=f=>m.params.map((s,i)=>i).filter(i=>!fixed[i]&&f(dim[i],m.params[i])), lin=idx(d=>/^y/.test(d||"")), pos=idx((d,s)=>d==="x"&&/^x/i.test(s)), sc=idx((d,s)=>d==="x"&&!/^x/i.test(s)), rt=idx(d=>d==="1/x"); if(!lin.length||!(pos.length+sc.length+rt.length)) return out;
+  let a=Infinity,b=-Infinity; X.forEach(v=>{ if(v<a) a=v; if(v>b) b=v; }); const span=b-a; if(!(span>0)) return out;
+  { const at=d=>{ const p=R.slice(); lin.forEach((i,k)=>{ p[i]=d[k]; }); return p; }, u=lin.map((_,k)=>1+k), v=lin.map((_,k)=>2-0.7*k), z=lin.map(()=>0), s=lin.map((_,k)=>u[k]+v[k]); for(const t of [0.13,0.41,0.77]){ const x=a+t*span, q=[u,v,z,s].map(d=>m.f(x,at(d))); if(!q.every(Number.isFinite)||Math.abs(q[3]+q[2]-q[0]-q[1])>1e-8*Math.max(...q.map(Math.abs),1e-300)) return out; } }
+  const wid=sc.map(i=>Math.abs(R[i])).filter(v=>v>0), wm=wid.length?Math.min(...wid):span/10, peaky=pos.length>0, sg=lin.map(i=>peaky&&/^[AH]\d*$/.test(m.params[i])&&m.params.some(s=>/^w/.test(s))?Math.sign(R[i]):0);
+  const D=fitBins(X,Y,W,span/240); D.ys=D.y.map((v,i)=>v*D.s[i]);
+  const score=(xs,wf)=>{ const p=R.slice(); pos.forEach((i,k)=>{ p[i]=xs[k]; }); sc.forEach(i=>{ p[i]*=wf; }); rt.forEach(i=>{ p[i]/=wf; }); lin.forEach(i=>{ p[i]=0; }); const off=new Float64Array(D.n), r=new Float64Array(D.n); for(let i=0;i<D.n;i++){ off[i]=m.f(D.x[i],p); r[i]=(D.y[i]-off[i])*D.s[i]; }
+    const cols=lin.map(j=>{ p[j]=1; const c=new Float64Array(D.n); for(let i=0;i<D.n;i++) c[i]=(m.f(D.x[i],p)-off[i])*D.s[i]; p[j]=0; return c; }); if(!cols.every(c=>c.every(Number.isFinite))||!r.every(Number.isFinite)) return null;
+    const A=cols.map(x=>cols.map(y=>dotF(x,y))), q=fitLin(A,cols.map(c=>dotF(c,r)),dotF(r,r),sg); if(!q) return null; lin.forEach((i,k)=>{ p[i]=q.c[k]; }); return {ss:q.ss,p}; };
+  const c0=pos.map(i=>R[i]), st=Math.max(wm/2,span/80); let bq=null; const wfs=pos.length?[0.35,0.5,0.7,1,1.4,2,2.8]:Array.from({length:17},(_,i)=>2**((i-8)/2)), J=pos.length?Math.floor(span/2/st):0, inside=x=>x>=a&&x<=b;
+  for(const wf of sc.length+rt.length?wfs:[1]) for(let j=-J;j<=J;j++){ const xs=c0.map(x=>x+j*st); if(j&&xs.some((x,k)=>inside(c0[k])&&!inside(x))) continue; const q=score(xs,wf); if(q&&(!bq||q.ss<bq.ss)) bq=q; }
+  if(bq) out.push({by:"laid",p:bq.p});
+  if(pos.length>1) for(const kept of [true,false]){ bq=null; for(const wf of sc.length?[0.7,1,1.4]:[1]){ const xs=c0.slice(); let q=null; for(let round=0;round<3;round++) for(let k=0;k<xs.length;k++){ let bk=null; for(let x=a;x<=b;x+=st){ if(xs.some((v,i)=>i!==k&&(round||i<k)&&(kept?(c0[i]-c0[k])*(v-x)<=0:v===x))) continue; const z=xs.slice(); z[k]=x; const s=score(z,wf); if(s&&(!bk||s.ss<bk.ss)) bk={ss:s.ss,x,p:s.p}; } if(bk){ xs[k]=bk.x; q=bk; } } if(q&&(!bq||q.ss<bq.ss)) bq=q; } if(bq) out.push({by:"turn",p:bq.p}); }
+  return out.filter(q=>q.p.every(Number.isFinite)); }
+/* The same for a curve made of like parts (H₁, x₁, w₁ and H₂, x₂, w₂; two decays): when exchanging the parts changes nothing, put in the
+   order that lies nearest the example's. Null when they are so, when one is fixed, or when the parts are not alike. */
+function curveOrder(m,R,p,fixed){ const G=new Map(); m.params.forEach((n,i)=>{ const q=/^(.*?)([1-3])$/.exec(n); if(q) G.set(q[1],Object.assign(G.get(q[1])||{},{[q[2]]:i})); }); const B=[...G.values()], K=B.length?Object.keys(B[0]).length:0; if(K<2||!B.every(g=>Object.keys(g).join()===Object.keys(B[0]).join())) return null;
+  const D=Object.keys(B[0]); if(B.some(g=>D.some(d=>fixed[g[d]]))) return null; const put=(v,at)=>{ const o=v.slice(); B.forEach(g=>D.forEach((d,k)=>{ o[g[d]]=v[g[D[at[k]]]]; })); return o; }, rev=D.map((_,k)=>K-1-k);
+  const pos=B.filter(g=>/^x/i.test(m.params[g[D[0]]])&&(m.dim||[])[g[D[0]]]==="x"), sc=B.filter(g=>!pos.includes(g)&&/^(x|1\/x)$/.test((m.dim||[])[g[D[0]]]||"")); if(!pos.length&&!sc.length) return null;
+  const c=D.map(d=>pos.length?R[pos[0][d]]:0), xs=pos.length?[Math.min(...c)-1,c[0],(c[0]+c[1])/2+0.1*Math.abs(c[1]-c[0]),Math.max(...c)+1]:sc.length?[0.3,1,2.2].map(u=>u*Math.abs(R[sc[0][D[0]]])):[0]; const sw=put(R,rev); if(xs.some(x=>{ const u=m.f(x,R), v=m.f(x,sw); return !(Math.abs(u-v)<=1e-9*Math.max(Math.abs(u),Math.abs(v),1e-300)); })) return null;
+  const perms=K===2?[[0,1],[1,0]]:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]], mean=(v,g)=>D.reduce((s,d)=>s+v[g[d]],0)/K, cost=at=>{ const o=put(p,at); return pos.reduce((s,g)=>{ const w=Math.abs(R[g[D[K-1]]]-R[g[D[0]]])||1e-300, sh=mean(p,g)-mean(R,g); return s+D.reduce((z,d)=>z+Math.abs(o[g[d]]-R[g[d]]-sh)/w,0); },0)+sc.reduce((s,g)=>s+D.reduce((z,d)=>z+Math.min(20,Math.abs(Math.log2(Math.abs(o[g[d]]/R[g[d]]))||0)),0),0); };
+  const best=perms.reduce((a,b)=>cost(b)<cost(a)-1e-9?b:a); return best===perms[0]?null:put(p,best); }
+/* One fit. q: {spec, x0} a peak fit, or {model | fn} a curve; X, Y; W each point's factor 1/σ, scale whether only their ratios count;
+   SX, SY the points' errors for orthogonal distance; p the example's parameters, or the starts; fixed; lim, cons, ctl, app, robust as a
+   fit keeps them; fx formulas a start is measured by; start "best" (every start above) or "given" (p alone).
+   {params, errors, cov, dep, tval, pval, ci, atBound, stats, rec (what the fit keeps of its kind), look, start?} or {fail} in words. */
+function fitSolve(q){ const X=q.X, Y=q.Y, W=q.W||X.map(()=>1), SX=q.SX||null, SY=q.SY||null, best=q.start==="best", scale=q.scale!==false, rk=robOf(q)&&!SX?q.robust:null; if(X.length<4) return {fail:"fewer than four points in the range"};
+  const done=(res,rec,start)=>({params:res.params,errors:res.errors,cov:res.cov,dep:finOrNull(res.dep),pval:finOrNull(res.pval),tval:finOrNull(res.tval),ci:finOrNull(res.ci),atBound:res.atBound,stats:res.stats,rec:Object.assign(rec,SX?{xerr:true,odr:odrNote(res)}:{}),...(start?{start}:{})});
+  const good=r=>r&&!r.error&&r.params.every(Number.isFinite);
+  /* Every start fitted, the lowest χ² kept; another answer that fits about as well kept beside it. Each first runs 40 rounds; one that has not
+     settled by then goes on only while it is not three times worse than the best (a start beside every line wanders for hundreds). */
+  const choose=(starts,solve,order,free,F)=>{ const max=(q.ctl&&q.ctl.maxIter)||400, R1=starts.map(s=>solve(s.p,Math.min(40,max))), low=Math.min(...R1.filter(good).map(r=>r.stats.chi2));
+    const L=starts.map((s,k)=>{ let r=R1[k]; if(good(r)&&r.stats.converged===false&&max>40&&r.stats.chi2<=3*low){ const z=solve(r.params,max-40,r.lambda); if(good(z)){ z.stats.iter+=40; r=z; } } if(good(r)&&order){ const z=order(r.params); if(z){ const r2=solve(z); if(good(r2)&&r2.stats.chi2<=r.stats.chi2*(1+1e-6)) r=r2; } } return {by:s.by,r}; }), ok=L.filter(s=>good(s.r)); if(!ok.length) return {r:(L[0]||{}).r||{error:"it could not be begun"}};
+    let b=ok[0]; ok.forEach(s=>{ const u=s.r.stats, v=b.r.stats; if(u.chi2<v.chi2*(1-1e-9)&&(u.converged!==false||v.converged===false)) b=s; else if(v.converged===false&&u.converged!==false&&u.chi2<=v.chi2*(1+1e-6)) b=s; });
+    /* The same curve written otherwise (a wave begun a period later): no other answer. Of those the one nearest the example is taken. */
+    const same=s=>{ let d=0, u=0; for(let i=0;i<F.X.length;i++){ const e=(F.f(F.X[i],s.r.params.slice())-F.f(F.X[i],b.r.params.slice()))*F.W[i]; d+=e*e; u++; } return d<=1e-3*b.r.stats.chi2/Math.max(1,b.r.stats.dof)*u||d<=1e-18*F.Y.reduce((z,y,i)=>z+(y*F.W[i])**2,0); }, span=amax(F.X)-amin(F.X)||1, far=s=>s.r.params.reduce((z,v,i)=>z+(free[i]?Math.abs(v-F.p[i])/(Math.abs(F.p[i])+(F.pos(i)?span:0)||1):0),0);
+    { const alike=ok.filter(s=>s!==b&&s.r.stats.converged!==false&&Math.abs(s.r.stats.chi2-b.r.stats.chi2)<=1e-6*b.r.stats.chi2&&same(s)); if(b.r.stats.converged!==false) alike.forEach(s=>{ if(far(s)<far(b)-1e-9) b=s; }); }
+    const st=b.r.stats, s2=Math.max(st.chi2/Math.max(1,st.dof),scale?0:1)||1e-300, others=ok.filter(s=>s!==b&&s.r.stats.converged!==false&&(s.r.stats.chi2-st.chi2)/s2<9&&s.r.params.some((v,i)=>free[i]&&b.r.errors[i]>0&&Math.abs(v-b.r.params[i])>5*b.r.errors[i])&&!same(s)).sort((x,y)=>x.r.stats.chi2-y.r.stats.chi2)[0];
+    return {r:b.r,start:{by:b.by,n:starts.length,...(others?{other:{params:others.r.params.slice(),chi2:others.r.stats.chi2}}:{})}}; };
+  if(q.spec){ const sp=q.spec, m=compileModel(sp,q.x0); if(m.n!==q.p.length) return {fail:"the model and its starting values do not match"}; if(m.nodata) return {fail:`${baseLabel(sp.base)}'s background cannot be worked out from these points`};
+    const fixed=(q.fixed||q.p.map(()=>false)).map(Boolean); let p0=q.p.slice(); if(m.data){ const sd=dataBaseSeed(sp.base,X,Y,sp.bopt); if(sd) for(let i=0;i<m.nb;i++) if(!fixed[i]) p0[i]=sd[i]; }
+    const L=peakLinks(sp.peaks,m), fixedT=fixed.slice(); L.forEach(l=>{ fixedT[l.gi]=true; }); const {lo,hi}=modelBounds(sp,m,p0), f=tiedF(m,L); p0=applyPeakLinks(p0,L);
+    const lsq=(s,it,lam)=>lmFit(f,X,Y,W,s.slice(),fixedT.slice(),Object.assign({lo,hi,pscale:peakPscale(m,s,X,Y),scale},it?{maxIter:it}:{},lam>0?{lambda0:lam}:{}));
+    let r, start=null; if(best){ const z=choose([{by:"example",p:p0}].concat(peakStarts(sp,q.x0,p0,X,Y,W,fixed)),(s,it,lam)=>{ const u=lsq(s,it,lam); return good(u)?Object.assign(u,{params:applyPeakLinks(u.params,L)}):u; },p=>peakOrder(sp,q.x0,q.p,p,fixed),fixedT.map(v=>!v),{f,X,Y,W,p:p0.slice(),pos:i=>m.slots[i].name==="xc"}); r=z.r; start=z.start; if(r.error) return {fail:r.error}; p0=r.params.slice(); }
+    if(SX) r=odrFit(f,X,Y,SY,SX,p0.slice(),fixedT,{lo,hi,pscale:peakPscale(m,p0,X,Y)}); else if(!best) r=lsq(p0); if(r.error) return {fail:r.error};
+    let rob=null; if(rk){ const ps=peakPscale(m,p0,X,Y), Z=robustFit(f,X,Y,W,r.params,fixedT,(Wn,s)=>lmFit(f,X,Y,Wn,s.slice(),fixedT.slice(),{lo,hi,pscale:ps,scale}),{kind:rk.kind,k:rk.k,res0:r,tol:1e-9}); if(Z.error) return {fail:"the robust fit: "+Z.error}; r=Z.res; rob=robRec(Z.robust); }
+    const res=linkResult(r,L); if(!res.params.every(Number.isFinite)) return {fail:"the fit diverged"};
+    // A line three times narrower or wider than the example's may be something else: a free fit finds something in noise.
+    if(start){ const wOf=(v,k)=>{ const d=peakDef(sp.peaks[k]); return Math.abs(peakFWHM(d,v.slice(m.offsets[k],m.offsets[k]+d.params.length))); }, un=sp.peaks.map((_,k)=>[k,wOf(q.p,k),wOf(res.params,k)]).filter(([,a,b])=>a>0&&(b>3*a||b<a/3)); if(un.length) start.unlike=un; }
+    return done(res,Object.assign({kind:"composite",spec:sp,x0:m.x0,fixed},rob?{robust:rob}:{}),start); }
+  const m=fitModelOf(q); if(!m) return {fail:"its model is no longer available"}; let Xm=X, Ym=Y, Wm=W;
+  if(q.app){ if(SX) return {fail:"an apparent fit does not take the X errors"}; const ap=appPoints(q.app,X,Y,W,!!q.weighted); if(ap.badX||ap.badY) return {fail:`an apparent fit takes logarithms, and ${ap.badX+ap.badY} value${ap.badX+ap.badY===1?" is":"s are"} 0 or below`}; Xm=ap.X; Ym=ap.Y; Wm=ap.W; }
+  { const xb=modelXBad(m,Xm); if(xb) return {fail:`its X reaches ${fmt(xb.x,6)}, and ${lcFirst(m.name)} needs X ${xNeed(xb)}`}; }
+  let p0=q.p.slice(), fx=null; if(Array.isArray(q.fx)&&q.fx.some(Boolean)){ const Ms=dataMeasures(Xm,Ym); fx=m.params.map(()=>null); for(let i=0;i<p0.length;i++) if(q.fx[i]&&!(q.fixed&&q.fixed[i])){ const e=evalStart(q.fx[i],Ms); if(e.err) return {fail:`the start of ${m.params[i]}, ${q.fx[i]}: ${e.err}`}; p0[i]=fx[i]=e.v; } }
+  const Bt=boundsOf(q.lim,m,p0,q.fixed||p0.map(()=>false)); if(Bt.fail) return {fail:Bt.fail}; const Ct=consOf(q,m); if(Ct&&Ct.err) return {fail:"its constraints: "+lcFirst(consErr(Ct))}; if(Ct&&SX) return {fail:"constraints are not taken with the X errors"}; if(Ct&&Ct.ineqs.some(r=>Bt.fixed[r.hi])) return {fail:"a fixed parameter is kept above another by a constraint"};
+  const keep={model:q.model,fixed:Bt.fixed.slice(),...(q.app?{app:{x:q.app.x,y:q.app.y}}:{}),...(Ct?{cons:q.cons}:{}),...(q.fn?{fn:q.fn}:{}),...(q.lim?{lim:q.lim}:{}),...(q.dig?{dig:q.dig.slice()}:{})}, rw=rk&&!Ct?rk:null;
+  const robOn=(r0,solve,tol,jac)=>{ const Z=robustFit(m.f,Xm,Ym,Wm,r0.params,Bt.fixed,solve,{kind:rw.kind,k:rw.k,res0:r0,tol,jac}); return Z.error?{error:"the robust fit: "+Z.error}:Object.assign(Z.res,{robRec:robRec(Z.robust)}); };
+  if(!SX&&!Ct){ const pd=polyDirect(q.model,Xm,Ym,Wm,Bt,scale);
+    if(pd&&pd.res){ if(pd.res.error) return {fail:pd.res.error}; if(!good(pd.res)) return {fail:"the fit diverged"}; const ctl={ctl:Object.assign({},q.ctl||{},{method:"qr"})};
+      if(rw){ const ko=polyOrderOf(q.model), rr=robOn(pd.res,(Wn,s)=>polyLsq(Xm,Ym,Wn,ko,{fixed:Bt.fixed,p0:Bt.p0,scale}),1e-12,polyJac(ko)); if(rr.error) return {fail:rr.error}; return done(rr,Object.assign(keep,{robust:rr.robRec},ctl)); }
+      return done(pd.res,Object.assign(keep,{poly:pd.res.poly},ctl)); }
+    if(pd&&pd.start) Bt.p0=pd.start; }
+  const fo=Object.assign({lo:Bt.lo,hi:Bt.hi,scale},q.ctl?{maxIter:q.ctl.maxIter,tol:q.ctl.tol}:{}), clamp=p=>p.map((v,i)=>Bt.fixed[i]?Bt.p0[i]:Math.min(Math.max(v,Bt.lo[i]),Bt.hi[i])), lsq=(s,it,lam)=>consFit(m.f,Xm,Ym,Wm,s.slice(),Bt.fixed.slice(),it?Object.assign({},fo,{maxIter:it},lam>0?{lambda0:lam}:{}):fo,Ct);
+  let res, start=null, s0=Bt.p0; if(best&&!polyOrderOf(q.model)){ const z=choose([{by:"example",p:Bt.p0}].concat(curveStarts(m,Bt.p0,Xm,Ym,Wm,Bt.fixed).map(s=>({by:s.by,p:clamp(fx?s.p.map((v,i)=>fx[i]!=null?fx[i]:v):s.p)}))),lsq,Ct||q.lim?null:p=>curveOrder(m,Bt.p0,p,Bt.fixed),Bt.fixed.map(v=>!v),{f:m.f,X:Xm,Y:Ym,W:Wm,p:Bt.p0.slice(),pos:i=>(m.dim||[])[i]==="x"&&/^x/i.test(m.params[i])}); res=z.r; start=z.start; if(res.error) return {fail:res.error}; s0=res.params; }
+  if(SX) res=odrFit(m.f,X,Y,SY,SX,s0.slice(),Bt.fixed.slice(),fo); else if(!res) res=lsq(s0); if(res.error) return {fail:res.error}; if(!good(res)) return {fail:"the fit diverged"};
+  if(rw){ res=robOn(res,(Wn,s)=>lmFit(m.f,Xm,Ym,Wn,s.slice(),Bt.fixed.slice(),fo),1e-9); if(res.error) return {fail:res.error}; if(!good(res)) return {fail:"the fit diverged"}; }
+  return done(res,Object.assign(keep,rw?{robust:res.robRec}:{},q.ctl?{ctl:Object.assign({},q.ctl,{method:SX?"odr":"lm"})}:{}),start); }
+/* What of a fit needs a look, by kind: "unsettled" (still moving), "singular" (no errors), "bound" (i, a parameter at its limit), "zero" (a line or an
+   amplitude not told from zero: under four of its errors, where it was free to sit on any wiggle, or three), "peak" (one that is no line: narrower than the points, wider than the data, beside
+   them), "runs" (the residuals keep one sign for long stretches), "other" (another answer fits about as well), "unlike" (a line far narrower or wider
+   than the example's). The words are the page's. */
+function fitMarks(q,r){ const out=[], R=r.rec||{}, p=r.params, e=r.errors||[], st=r.stats||{}, fx=R.fixed||[]; if(st.converged===false) out.push({k:"unsettled",n:st.iter});
+  const bd=(r.atBound||[]).map((v,i)=>v&&!fx[i]?i:-1).filter(i=>i>=0); bd.forEach(i=>out.push({k:"bound",i}));
+  let f, X=q.X, Y=q.Y; const small=(i,s)=>!fx[i]&&!bd.includes(i)&&e[i]>0&&Math.abs(p[i])<s*e[i];
+  if(q.spec){ const m=compileModel(R.spec||q.spec,q.x0), L=peakLinks(q.spec.peaks,m), t=new Set(L.map(l=>l.gi)), s=X.slice().sort((a,b)=>a-b), gaps=s.slice(1).map((v,i)=>v-s[i]).filter(v=>v>0).sort((a,b)=>a-b), gap=gaps[gaps.length>>1]||0, lo=s[0], hi=s[s.length-1]; f=m.f;
+    if(e.some((v,i)=>!fx[i]&&!t.has(i)&&!bd.includes(i)&&(!Number.isFinite(v)||v===0&&st.chi2>0))||e.some(v=>v===null)) out.push({k:"singular"});
+    q.spec.peaks.forEach((pk,k)=>{ const d=peakDef(pk), o=m.offsets[k], v=p.slice(o,o+d.params.length), w=Math.abs(peakFWHM(d,v)); if(!(w>=gap)||w>1.5*(hi-lo)||v[0]<lo||v[0]>hi) out.push({k:"peak",peak:k,w,xc:v[0],why:!(w>=gap)?"narrow":w>1.5*(hi-lo)?"wide":"outside"}); else if(!t.has(o+1)&&small(o+1,4)) out.push({k:"zero",i:o+1,peak:k}); }); }
+  else { const m=fitModelOf(q); if(!m) return out; f=m.f; if(e.some((v,i)=>!fx[i]&&!bd.includes(i)&&(v===null||Number.isNaN(v)))&&!R.cons) out.push({k:"singular"}); m.params.forEach((n,i)=>{ if(/^[AH]\d*$/.test(n)&&small(i,3)) out.push({k:"zero",i}); });
+    if(q.app){ const a=appPoints(q.app,X,Y,X.map(()=>1),false); X=a.X; Y=a.Y; } }
+  const o=X.map((_,i)=>i).sort((a,b)=>X[a]-X[b]), rt=runsTest(o.map(i=>Y[i]-f(X[i],p))); if(rt&&rt.p<0.001) out.push({k:"runs",runs:rt.runs,expected:rt.expected});
+  if(r.start&&r.start.other) out.push({k:"other"}); if(r.start&&r.start.unlike) out.push({k:"unlike"}); return out; }
 /* ==ANA:END== */
 /* ==MAT:START== Matrices (ux/spec/SHEET_SPEC.md, slice 3.6), pure: a grid of Z with its X and Y.
    A matrix is {nx, ny, x, y, z}: `z` row major (z[r*nx + c], a row a Y, a column an X), null for a
@@ -18398,17 +18594,6 @@ function normCdf(z){
   const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z/2);
   return z>=0?0.5*(1+y):0.5*(1-y);
 }
-function runsTest(res){
-  const s=res.filter(v=>v!==0&&Number.isFinite(v)).map(v=>v>0);
-  const n=s.length; if(n<20) return null;
-  const n1=s.filter(Boolean).length, n2=n-n1;
-  if(!n1||!n2) return {z:-Infinity,p:0,runs:1,expected:n/2+1,n};
-  let runs=1; for(let i=1;i<n;i++) if(s[i]!==s[i-1]) runs++;
-  const mu=2*n1*n2/n+1, v=2*n1*n2*(2*n1*n2-n)/(n*n*(n-1));
-  if(!(v>0)) return null;
-  const z=(runs-mu)/Math.sqrt(v);
-  return {z, p:normCdf(z), runs, expected:mu, n};
-}
 // The unmasked final points of the spectrum a fit was made on, which need not be
 // the one being analysed (a batch row, a fit kept while another is looked at).
 function fitPts(f){ const c=colById(f.onCol)||activeYCol(); if(!c) return []; const mk=new Set(maskOf(c)); return seriesPoints(finalOf(c),!!GP().logY).filter(q=>!mk.has(q.i)); }
@@ -18484,6 +18669,12 @@ function fitWarnings(f){
   { const D=fitDiag(f,{auto:true}); if(D&&D.out.idx.length){ const k=D.out.idx.length, xs=D.out.idx.slice(0,6).map(i=>fmt(D.pts[i].x,5)).join(", ")+(k>6?", …":"");
     add("warn","outliers",`${k} point${k===1?" is":"s are"} past the outlier limit, a studentised deleted residual beyond ±${fmt(D.out.lim,3)} (the t limit at ${confPct(confOf(f))}% for the largest of ${D.n}): x = ${xs}. Results › Residuals lists ${k===1?"it":"them"}, and can mask ${k===1?"it":"them"} for the next fit.`,
       `${k} outlier${pl(k,"","s")} at x = ${xs} (studentised residual beyond ±${fmt(D.out.lim,3)}).`,[["Mask","mask"]]); } }
+  { const mk=pk?fitMarks({spec:f.spec,x0:f.x0,X:[0,1],Y:[0,1]},Object.assign({rec:f},f)).filter(q=>q.k==="zero"&&f.errors[q.i]>0):[]; if(mk.length){ const nm=mk.map(q=>`peak ${q.peak+1}`), v=mk.map(q=>`${fmtPM(f.params[q.i],f.errors[q.i])}`);
+    add("info","zero",`${capFirst(andList(nm))}: the area, ${andList(v)}, is less than four of its errors from zero, so these data do not show ${mk.length===1?"that line":"those lines"}.`,`${capFirst(andList(nm))} not told from zero: area ${andList(v)}.`); } }
+  if(pk&&f.start&&Array.isArray(f.start.unlike)&&f.start.unlike.length){ const u=fitUnits(f)[0], w=f.start.unlike.map(([k,a,b])=>`peak ${k+1}'s FWHM is ${fmt(b,3)}${u?" "+u:""}, where the fit this one was begun from has ${fmt(a,3)}`);
+    add("info","unlike",`${capFirst(w.join("; "))}: it may be something else than that line.`,`${capFirst(w[0])}.`); }
+  if(f.start&&f.start.other&&f.start.other.params.length===f.params.length){ const o=f.start.other.params, D=f.params.map((v,i)=>({i,d:f.errors[i]>0?Math.abs(o[i]-v)/f.errors[i]:0})).filter(q=>q.d>5), P0=D.filter(q=>pk?(slots[q.i]||{}).name==="xc":/^x/i.test((FM.model.params||[])[q.i]||"")), L=(P0.length?P0:D).sort((a,b)=>b.d-a.d).slice(0,3), w=L.map(q=>`${whose(q.i)} ${fmt(o[q.i],6)}, not ${fmt(f.params[q.i],6)}`);
+    if(w.length) add("info","other",`Begun elsewhere, the fit settles on another answer that fits about as well: ${w.join("; ")} (χ² ${fmt(f.start.other.chi2,4)}, here ${fmt(st.chi2,4)}).`,`Another answer fits about as well: ${w[0]}.`); }
   const rt=runsTest(fitResiduals(f));
   if(rt&&rt.p<0.001) add("info","runs",`The residuals run in long stretches of one sign (${rt.runs} runs where about ${Math.round(rt.expected)} would be expected by chance), so the model is missing something systematic even though R² may look good. ${pk?"Try another peak shape, an extra peak, or a higher-order baseline.":"Try a different model."} The residual panel under the graph shows where.`,
     `Runs test: ${rt.runs} run${pl(rt.runs,"","s")}, ${Math.round(rt.expected)} expected. A systematic misfit.`,residOn(GP(),f)?[]:[["Show residuals","resid"]]);
@@ -21437,11 +21628,8 @@ function ctlText(f,ascii){ const rw=robOf(f)?", then iteratively reweighted":"";
   return (odr?"orthogonal distance regression":ascii?"Levenberg-Marquardt":"Levenberg–Marquardt")+`, at most ${c.maxIter} iterations, tolerance ${c.tol}`+rw; }
 // The same, short, for Results' statistics: its pieces kept whole where the column wraps.
 function ctlShort(f){ const t=ctlText(f).split(", "); return [capFirst(t[0])].concat(t.slice(1).map(s=>s.replace(/^at most /,"≤ "))).join(" · "); }
-function odrNote(res){ const o=res&&res.odr; return o?{s:o.s!=null&&Number.isFinite(o.s)?o.s:null,iter:o.iter,conv:!!o.conv}:null; }
 /* Robust fits (FIT2_SPEC 4.8): the draft's choice (d.robust, "huber" or "bisquare", or none) and what a fit keeps of it (robust
    {kind, k, s, iter, conv}); its points' weights are worked out again from its residuals (robWeights), not stored. */
-const robOf=o=>{ const r=o&&o.robust, k=typeof r==="string"?r:r&&r.kind; return k==="huber"||k==="bisquare"?k:null; };
-const robRec=R=>({kind:R.kind,k:R.k,s:Number.isFinite(R.s)?R.s:null,iter:R.iter,conv:!!R.conv});
 function robText(f,ascii){ const r=f&&f.robust; if(!robOf(f)) return "";
   return `${r.kind==="huber"?"Huber's weights, k":"bisquare weights, c"} = ${fmt(r.k,4)}; scale ${r.s!=null?fmt(r.s,4):"0"}; reweighted ${r.iter} time${r.iter===1?"":"s"}${r.conv?"":", not settled"}`; }
 const ROB_ODR="A robust fit does not take the X errors yet: untick Include the X errors, or choose None under Robust.";
@@ -21457,8 +21645,6 @@ const APP_ODR="An apparent fit does not take the X errors yet: untick one of the
 // Units for a fit's parameters: none for an axis it was fitted on in logarithms.
 const parUnits=f=>{ const u=fitUnits(f); return f&&f.app?[f.app.x?"":u[0],f.app.y?"":u[1]]:u; };
 // Constraints and formula starts of a draft or a fit, against its model's parameters (null with none; err in words).
-function consOf(o,m){ const t=String(o&&o.cons||"").trim(); if(!t||!m) return null; const C=parseCons(t,m.params); return C.err||C.any?C:null; }
-const consErr=C=>`Constraints, line ${C.err.line}: ${C.err.msg}.`;
 const consSummary=(C,nm)=>C.order.map(o=>o.kind==="eq"?`${nm[o.t]} = ${o.r.rhs}`:`${nm[o.r.lo]} ${o.r.strict?"<":"≤"} ${nm[o.t]}`).join("; ");
 const consHint=(C,nm)=>C.order.map(o=>o.kind==="eq"?`${nm[o.t]} follows: ${nm[o.t]} = ${o.r.rhs}`:`${nm[o.t]} stays ${o.r.strict?"above":"at or above"} ${nm[o.r.lo]}`).join(" · ");
 // Formula starts evaluated on the points as fitted, into d.init; what is wrong, in words.
@@ -41066,7 +41252,6 @@ function draftLims(d,m){ const n=m.params.length, ok=a=>Array.isArray(a)&&a.leng
   if(!ok(L.slo)) L.slo=new Array(n).fill(false); if(!ok(L.shi)) L.shi=new Array(n).fill(false);
   d.lim=L; if(!ok(d.dig)) d.dig=new Array(n).fill(null); return L; }
 // The limits a draft or a fit is held to, resolved over its model's own.
-const boundsOf=(L,m,p0,fixed)=>fitBounds(m.params.length,Object.assign({},L||{},{mlo:m.lo,mhi:m.hi,p0,fixed,names:m.params}));
 // Only what differs from the model's own is kept with a fit.
 const limRec=L=>L&&["lo","hi"].some(k=>(L[k]||[]).some(v=>v!=null))?clone({lo:L.lo,hi:L.hi,slo:L.slo,shi:L.shi}):null;
 function paramGridHtml(d,m,f,same,ro){
@@ -41195,19 +41380,8 @@ const UFN_DIMS=[["","none"],["x","as X"],["y","as Y"],["yx","Y·X"],["y/x","Y/X"
 function userModel(fn){
   const key=(fn.name||"")+"\u0000"+fn.expr+"\u0000"+JSON.stringify(fn.params||[])+"\u0000"+(fn.derived||"")+"\u0000"+(fn.cons||"")+"\u0000"+(fn.cat||"");
   const hit=UFN_CACHE.get(key); if(hit) return hit;
-  const c=compileExpr(fn.expr), meta=Object.create(null); (fn.params||[]).forEach(q=>{ if(q&&q.n) meta[q.n]=q; });
-  const num=v=>v!=null&&v!==""&&Number.isFinite(+v)?+v:null;
-  const lines=c.text.split("; "), last=lines.length-1; if(!/^y\s*=/.test(lines[last])) lines[last]="y = "+lines[last];
-  const m={name:fn.name||"My function", user:true, fnId:fn.id, def:fn, expr:lines.join("; "), params:c.params,
-    ph:c.params.map(n=>`<i>${esc(n)}</i>`), dim:c.params.map(n=>(meta[n]&&meta[n].dim)||""),
-    formula:`<span class="ufx">${lines.map(esc).join("<br>")}</span>`, f:c.f,
-    lo:c.params.map(n=>{ const v=num(meta[n]&&meta[n].lo); return v==null?-Infinity:v; }),
-    hi:c.params.map(n=>{ const v=num(meta[n]&&meta[n].hi); return v==null?Infinity:v; }),
-    mean:c.params.map(n=>(meta[n]&&meta[n].mean)||""), cat:String(fn.cat||"").trim(), cons:String(fn.cons||""),
-    derived:(()=>{ const r=parseDerived(fn.derived||"",c.params); return r.err?[]:r.list.map(q=>({name:q.name,dim:"",fn:q.fn})); })(),
-    // A start is a number, a formula of the data (measured on the points given), or guessed from the parameter's name.
-    guess:(X,Y)=>{ const g=guessUserParams(c.params,X,Y); let M=null; return c.params.map((n,i)=>{ const q=meta[n], v=num(q&&q.init);
-      if(v!=null) return v; if(q&&q.fx){ M=M||dataMeasures(X,Y); const r=evalStart(q.fx,M); if(!r.err) return r.v; } return g[i]; }); }};
+  const c=fnModel(fn), meta=c.meta, lines=c.text.split("; "), last=lines.length-1; if(!/^y\s*=/.test(lines[last])) lines[last]="y = "+lines[last];
+  const m=Object.assign({},c,{fnId:fn.id,def:fn,expr:lines.join("; "),ph:c.params.map(n=>`<i>${esc(n)}</i>`),formula:`<span class="ufx">${lines.map(esc).join("<br>")}</span>`,mean:c.params.map(n=>(meta[n]&&meta[n].mean)||""),cat:String(fn.cat||"").trim()});
   if(UFN_CACHE.size>60) UFN_CACHE.clear(); UFN_CACHE.set(key,m); return m;
 }
 function libFns(){ try{ const a=JSON.parse(localStorage.getItem(UFN_LIB)||"[]"); return Array.isArray(a)?a.filter(f=>f&&f.id&&typeof f.expr==="string"):[]; }catch(e){ return []; } }
@@ -41940,7 +42114,6 @@ function renderPeakFit(box,p,top){
 
 // Stored results must survive JSON: NaN and Infinity would come back as null
 // anyway, so they are written as null from the start.
-const finOrNull=a=>(a||[]).map(v=>Array.isArray(v)?v.map(w=>Number.isFinite(w)?w:null):(Number.isFinite(v)?v:null));
 function afterFit(fit){
   { const d=fit.kind==="composite"?S.pdraft:S.draft, b=bootOf(d); if(b.on&&!fit.xerr) setTimeout(()=>runBoot(fit,b),0); }
   const st=fit.stats, w=fitWarnings(fit).filter(x=>x.kind!=="stale");
@@ -41964,7 +42137,7 @@ function runPeakFit(){
   // Scale hints so the finite-difference steps suit each parameter's meaning.
   const pscale=d.init.map((v,i)=>Math.abs(v)||1);
   m.slots.forEach((s,i)=>{ if(s.kind==="peak"){ if(s.name==="xc") pscale[i]=span; else if(s.name==="A") pscale[i]=yspan*span; else if(/^w/.test(s.name)) pscale[i]=span/20; } });
-  const fT=L.length?(x,p)=>m.f(x,applyPeakLinks(p,L)):m.f;
+  const fT=tiedF(m,L);
   const SX=d.xerr?xErrsOf(activeYCol(),pts):null, rk=robOf(d);
   if(rk&&SX){ S.fitError=ROB_ODR; renderFit(); return; }
   let res0=SX?odrFit(fT,X,Y,useW?W.map(w=>1/w):null,SX,applyPeakLinks(d.init.slice(),L),fixedT,{lo,hi,pscale}):lmFit(fT,X,Y,W,applyPeakLinks(d.init.slice(),L),fixedT,{lo,hi,pscale,scale:WT.scale});
@@ -42083,10 +42256,6 @@ function stepFit(){
    (or its refusal in res.error); {start} when the solution breaks a limit typed, held within the limits, for the iterative fit. */
 // t = (x − c)/s as Results, the report and the CSV write it (every digit c has; s a power of two)
 const polyAbout=(P,ascii)=>{ const n=v=>String(+(+v).toPrecision(15)); return `t = (x ${ascii?"-":"−"} ${n(P.c)})/${n(P.s)}`; };
-function polyDirect(model,X,Y,W,B,scale){ const k=polyOrderOf(model); if(!k||typeof polyLsq!=="function") return null;
-  const r=polyLsq(X,Y,W,k,{fixed:B.fixed,p0:B.p0,scale}); if(r.error) return {res:r};
-  const out=r.params.some((v,i)=>!B.fixed[i]&&(v<B.lo[i]||v>B.hi[i]));
-  return out?{start:r.params.map((v,i)=>B.fixed[i]?B.p0[i]:Math.min(Math.max(v,B.lo[i]),B.hi[i]))}:{res:r}; }
 const CONS_ODR="Constraints between parameters are not taken by the orthogonal distance fit yet: untick Include the X errors, or take the constraints away.";
 const consFixed=(m,r)=>`${m.params[r.hi]} is fixed, and kept above ${m.params[r.lo]} by a constraint: unfix it, or take the constraint away.`;
 const WCOL_ODR="Weights from a column only say how the points compare, and the X errors need Y errors in the data's own units: choose Y error or counting weights, or untick the X errors.";
@@ -48823,7 +48992,7 @@ ${DL([["Fit, baseline, peaks","Over the range fitted, on evenly spaced points of
 <li><em>Fit every column…</em> in the Fit window, ${MP("Analyze › Fit tools › Fit all columns…")}, or the Batch window.</li>
 <li>Choose where each fit starts, and OK. The Batch window shows the progress; <em>Stop</em> keeps what is done.</li></ol>
 <p>That fit is the template: its peaks with their shapes, ties and fixed parameters and its baseline (or its curve model), its X range and its weighting. Every column measured on the same X axis is fitted with it, each on its own processed data with its own masked points, by the same engine and with the same checks as a fit made by hand.</p>
-${DL([["This fit's result","Every column starts from the template's numbers. For samples that differ little."],["The one before it in the series","For a series that drifts, such as a band moving with temperature: the fit starts at the template's column and runs out both ways, each column starting from its neighbour's result."],["The peaks found in each column","For different samples: the peak finder, with its current settings, finds each column's peaks, which are then fitted with the template's first shape and its baseline."]])}
+${DL([["Several places, best kept","The usual way. Each column is begun from the template's numbers, from the template moved and widened as a whole, and with its lines placed one after the other; a curve also from its model's own guess. The lowest χ² is kept, and peaks of one shape keep the template's order. So a line may have moved by many widths. Another answer that fits about as well, a line not told from zero and one far narrower or wider than the template's are said in Results."],["This fit's result","Every column starts from the template's numbers alone. For samples that differ little."],["The one before it in the series","For a series that drifts, such as a band moving with temperature: the fit starts at the template's column and runs out both ways, each column starting from its neighbour's result."],["The peaks found in each column","For different samples: the peak finder, with its current settings, finds each column's peaks, which are then fitted with the template's first shape and its baseline."]])}
 <h2 id="global">Fitting them together</h2>
 <p><em>Fit them: Together, sharing parameters</em> makes one fit of every column at once, a global fit: the parameters ticked take one value for all the columns, and the rest are each column's own. Share what the physics says is common (a band's position and width in a reaction, a lifetime in a set of decays) and let the rest vary (the areas). A shared value is measured from every column's points, so its error is smaller than any one fit's, and the other parameters no longer trade off against it.</p>
 ${DL([["Centres, Widths, Areas, Shapes, Baseline","Tick a kind to share it for every peak; <em>Parameter by parameter</em> picks each one's choice: its own, shared, or following the series (below). A curve model lists its parameters."],["Fixed and tied parameters","Stay as they are in the template: fixed for every column, or following their peak in each."],["How it starts","Each column is first fitted with the shared parameters held at the template's values, so its own parameters start where they belong; then all are fitted together. A band absent from one column gets an area near zero there."],["While it runs","The fit of them all together runs beside the page: the windows stay live, and Stop ends it, each column keeping its own fit."]])}
@@ -50043,7 +50212,7 @@ function windowItems(){
    peakMetrics and fitWarnings read it), kept in p.batch with the processing it
    was made on, so it says when it is out of date; the analysed spectrum's row
    is what the graph, Results and the Fit window show for it (activeFit). */
-const SEEDS={tmpl:"each started from the template's result",chain:"each started from the one before it",found:"each started from the peaks found in it"};
+const SEEDS={best:"each begun at several places, the best kept",tmpl:"each started from the template's result",chain:"each started from the one before it",found:"each started from the peaks found in it"};
 function batchRowOf(cid){ const b=P()&&P().batch; return b&&cid?(b.rows||[]).find(r=>r.col===cid)||null:null; }
 function batchFitOf(c){ const r=c&&batchRowOf(c.id); return r&&r.fit&&fitModel(r.fit)?r.fit:null; }
 function laneFit(c){ const f=handFit(c), bf=batchFitOf(c); return f&&!(bf&&bf.global&&(bf.at||0)>(f.at||0))?f:bf; }
@@ -50141,50 +50310,20 @@ function batchTemplate(f){ if(!f) return null; const c=colById(f.onCol)||activeY
   return Object.assign({kind:"model",model:f.model,fn:f.fn?clone(f.fn):null,name:(fitModel(f)||{}).name||"the model"},common); }
 function batchPts(c,t){ const d=finalOf(c), mk=new Set(maskOf(c)), r=t.range, lo=r?Math.min(r[0],r[1]):-Infinity, hi=r?Math.max(r[0],r[1]):Infinity;
   return seriesPoints(d,!!t.logY).filter(q=>!mk.has(q.i)&&q.x>=lo&&q.x<=hi); }
-// One spectrum, one fit: what runPeakFit and runFit do, for any spectrum.
-function fitOne(c,t,seed,spec){
+/* One column, one fit, for any column: its points and the template made ready (fitPrep), worked out by fitSolve here or in the worker, and
+   made a fit as one by hand is kept (fitDone). `start` "best": begun at several places, the lowest χ² kept; else from `seed` alone. */
+function fitPrep(c,t,seed,spec,start){
   const d=finalOf(c); if((d.xu||"")!==(t.xu||"")) return {fail:`its X is in ${d.xu||"other units"}, not ${t.xu||"the template's units"}`};
   const pts=batchPts(c,t); if(pts.length<4) return {fail:"fewer than four points in the range"};
   const X=pts.map(q=>q.x), Y=pts.map(q=>q.y), he=!!(d.e&&d.e.some(v=>v!=null&&v>0)), tk=weightOf(t);
-  const wcc=tk==="col"&&t.wcol?colById(t.wcol):null, WT0=tk==="yerr"&&he?fitWeights("yerr",Y,pts.map(q=>q.e)):tk==="counts"?fitWeights("counts",Y):wcc?fitWeights("col",Y,null,pts.map(q=>wcc.data[q.i])):null, WT=WT0&&!WT0.fail?Object.assign(WT0,{kind:tk,key:tk==="col"?"col:"+t.wcol:tk}):{W:pts.map(()=>1),scale:true,kind:"none",key:"none"}, useW=WT.kind!=="none", W=WT.W;
-  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity; X.forEach(v=>{ if(v<x0) x0=v; if(v>x1) x1=v; }); Y.forEach(v=>{ if(v<y0) y0=v; if(v>y1) y1=v; });
-  const SX=t.xerr?xErrsOf(c,pts):null, SY=useW?W.map(w=>1/w):null;
-  const base={onCol:c.id,onColName:c.name||"",maskSig:maskSig(c),pipeSig:pipeSig(c),rawFp:rawFp(),hadErrCol:he,range:[x0,x1],...(t.range?{}:{allX:true}),...weightRec(WT),by:who(),at:Date.now(),batch:true,...(t.conf?{conf:t.conf}:{})};
-  const out=(res,more)=>Object.assign(more,{params:res.params,errors:res.errors,cov:res.cov,dep:finOrNull(res.dep),pval:finOrNull(res.pval),tval:finOrNull(res.tval),ci:finOrNull(res.ci),atBound:res.atBound,stats:res.stats},base,SX?{xerr:true,odr:odrNote(res)}:{});
-  if(t.kind==="composite"){
-    const sp=withDataBase(spec||t.spec,pts), m=compileModel(sp,t.x0); if(m.n!==seed.length) return {fail:"the model and its starting values do not match"};
-    if(m.nodata) return {fail:`${baseLabel(sp.base)}'s background cannot be worked out from these points`};
-    if(m.data){ seed=seed.slice(); const sd=dataBaseSeed(sp.base,X,Y,sp.bopt), fx=spec?null:t.fixed; if(sd) for(let i=0;i<m.nb;i++) if(!(fx&&fx[i])) seed[i]=sd[i]; }
-    const fixed=(spec?seed.map(()=>false):t.fixed).slice(), {lo,hi}=modelBounds(sp,m,seed), L=peakLinks(sp.peaks,m), fixedT=fixed.slice(); L.forEach(l=>{ fixedT[l.gi]=true; });
-    const span=(x1-x0)||1, yspan=(y1-y0)||1, pscale=seed.map(v=>Math.abs(v)||1);
-    m.slots.forEach((s,i)=>{ if(s.kind==="peak"){ if(s.name==="xc") pscale[i]=span; else if(s.name==="A") pscale[i]=yspan*span; else if(/^w/.test(s.name)) pscale[i]=span/20; } });
-    const fT=L.length?(x,p)=>m.f(x,applyPeakLinks(p,L)):m.f;
-    let r0=SX?odrFit(fT,X,Y,SY,SX,applyPeakLinks(seed.slice(),L),fixedT,{lo,hi,pscale}):lmFit(fT,X,Y,W,applyPeakLinks(seed.slice(),L),fixedT,{lo,hi,pscale,scale:WT.scale}); if(r0.error) return {fail:r0.error};
-    let rob=null; if(robOf(t)&&!SX){ const R=robustFit(fT,X,Y,W,r0.params,fixedT,(Wn,p0)=>lmFit(fT,X,Y,Wn,p0.slice(),fixedT.slice(),{lo,hi,pscale,scale:WT.scale}),{kind:t.robust.kind,k:t.robust.k,res0:r0,tol:1e-9}); if(R.error) return {fail:"the robust fit: "+R.error}; r0=R.res; rob=robRec(R.robust); }
-    const res=linkResult(r0,L); if(!res.params.every(Number.isFinite)) return {fail:"the fit diverged"};
-    return {fit:out(res,Object.assign({kind:"composite",spec:clone(sp),x0:m.x0,fixed},rob?{robust:rob}:{}))};
-  }
-  let m=null; try{ m=t.fn?userModel(t.fn):getModel(t.model); }catch(e){ m=null; } if(!m) return {fail:"its model is no longer available"};
-  let Xm=X, Ym=Y, Wm=W;
-  if(t.app){ if(SX) return {fail:"an apparent fit does not take the X errors"}; const ap=appPoints(t.app,X,Y,W,useW); if(ap.badX||ap.badY) return {fail:`an apparent fit takes logarithms, and ${ap.badX+ap.badY} value${ap.badX+ap.badY===1?" is":"s are"} 0 or below`}; Xm=ap.X; Ym=ap.Y; Wm=ap.W; }
-  { const xb=modelXBad(m,Xm); if(xb) return {fail:`its X reaches ${fmt(xb.x,6)}, and ${lcFirst(m.name)} needs X ${xNeed(xb)}`}; }
-  const Bt=boundsOf(t.lim,m,seed,t.fixed); if(Bt.fail) return {fail:Bt.fail};
-  const Ct=consOf(t,m); if(Ct&&Ct.err) return {fail:"its constraints: "+lcFirst(consErr(Ct))}; if(Ct&&SX) return {fail:"constraints are not taken with the X errors"};
-  if(Ct&&Ct.ineqs.some(r=>Bt.fixed[r.hi])) return {fail:"a fixed parameter is kept above another by a constraint"};
-  const keep=Object.assign({model:t.model,fixed:Bt.fixed.slice()},t.app?{app:clone(t.app)}:{},Ct?{cons:t.cons}:{},t.fn?{fn:clone(t.fn)}:{},t.lim?{lim:clone(t.lim)}:{},t.dig?{dig:t.dig.slice()}:{});
-  const rk=robOf(t)&&!SX&&!Ct?t.robust:null, robOn=(r0,solve,tol,jac)=>{ const R=robustFit(m.f,Xm,Ym,Wm,r0.params,Bt.fixed,solve,{kind:rk.kind,k:rk.k,res0:r0,tol,jac}); return R.error?{error:"the robust fit: "+R.error}:Object.assign(R.res,{robRec:robRec(R.robust)}); };
-  if(!SX&&!Ct){ const pd=polyDirect(t.model,Xm,Ym,Wm,Bt,WT.scale);
-    if(pd&&pd.res){ if(pd.res.error) return {fail:pd.res.error}; if(!pd.res.params.every(Number.isFinite)) return {fail:"the fit diverged"};
-      if(rk){ const ko=polyOrderOf(t.model), rr=robOn(pd.res,(Wn,p0)=>polyLsq(Xm,Ym,Wn,ko,{fixed:Bt.fixed,p0:Bt.p0,scale:WT.scale}),1e-12,polyJac(ko)); if(rr.error) return {fail:rr.error};
-        return {fit:out(rr,Object.assign(keep,{robust:rr.robRec,ctl:Object.assign({},t.ctl||{},{method:"qr"})}))}; }
-      return {fit:out(pd.res,Object.assign(keep,{poly:pd.res.poly,ctl:Object.assign({},t.ctl||{},{method:"qr"})}))}; }
-    if(pd&&pd.start) Bt.p0=pd.start; }
-  const fo=Object.assign({lo:Bt.lo,hi:Bt.hi,scale:WT.scale},t.ctl?{maxIter:t.ctl.maxIter,tol:t.ctl.tol}:{});
-  let res=SX?odrFit(m.f,X,Y,SY,SX,Bt.p0.slice(),Bt.fixed.slice(),fo):consFit(m.f,Xm,Ym,Wm,Bt.p0.slice(),Bt.fixed.slice(),fo,Ct); if(res.error) return {fail:res.error};
-  if(!res.params.every(Number.isFinite)) return {fail:"the fit diverged"};
-  if(rk){ res=robOn(res,(Wn,p0)=>lmFit(m.f,Xm,Ym,Wn,p0.slice(),Bt.fixed.slice(),fo),1e-9); if(res.error) return {fail:res.error}; if(!res.params.every(Number.isFinite)) return {fail:"the fit diverged"}; }
-  return {fit:out(res,Object.assign(keep,rk?{robust:res.robRec}:{},t.ctl?{ctl:Object.assign({},t.ctl,{method:SX?"odr":"lm"})}:{}))};
-}
+  const wcc=tk==="col"&&t.wcol?colById(t.wcol):null, WT0=tk==="yerr"&&he?fitWeights("yerr",Y,pts.map(q=>q.e)):tk==="counts"?fitWeights("counts",Y):wcc?fitWeights("col",Y,null,pts.map(q=>wcc.data[q.i])):null, WT=WT0&&!WT0.fail?Object.assign(WT0,{kind:tk,key:tk==="col"?"col:"+t.wcol:tk}):{W:null,scale:true,kind:"none",key:"none"}, useW=WT.kind!=="none";
+  const SX=t.xerr?xErrsOf(c,pts):null, comp=t.kind==="composite", q={X,Y,W:useW?WT.W:null,scale:WT.scale,weighted:useW,SX,SY:useW&&SX?WT.W.map(w=>1/w):null,p:seed.slice(),fixed:(comp&&spec?seed.map(()=>false):t.fixed).slice(),robust:robOf(t)?{kind:t.robust.kind||robOf(t),k:t.robust.k}:null,start:start==="best"?"best":"given"};
+  if(comp) Object.assign(q,{spec:withDataBase(clone(spec||t.spec),pts),x0:t.x0}); else Object.assign(q,{model:t.model,fn:t.fn?clone(t.fn):null,app:t.app||null,lim:t.lim?clone(t.lim):null,cons:t.cons||"",ctl:t.ctl||null,dig:t.dig||null,fx:t.initFx||null});
+  return {q,keep:{onCol:c.id,onColName:c.name||"",maskSig:maskSig(c),pipeSig:pipeSig(c),rawFp:rawFp(),hadErrCol:he,range:[amin(X),amax(X)],...(t.range?{}:{allX:true}),...weightRec(WT),by:who(),at:Date.now(),batch:true,...(t.conf?{conf:t.conf}:{})}}; }
+function fitDone(pr,r){ if(!r) return {fail:"the fit gave no result"}; if(r.fail) return {fail:r.fail}; if(r.crash) return {fail:"the fit stopped with an error: "+r.error}; const {rec,start,...num}=r; return {fit:Object.assign({},rec,num,pr.keep,start?{start}:{})}; }
+function fitOne(c,t,seed,spec,start){ const pr=fitPrep(c,t,seed,spec,start); return pr.fail?pr:fitDone(pr,fitSolve(pr.q)); }
+// Beside the page, where it can make a worker: the page stays at hand, and Stop is heard in the middle of a fit.
+async function fitOneAway(c,t,seed,spec,start,stopped){ const pr=fitPrep(c,t,seed,spec,start); if(pr.fail) return pr; const r=await computeRun({kind:"call",fn:"fitSolve",args:[pr.q]},stopped); return r&&r.stopped?{stopped:true}:fitDone(pr,r||fitSolve(pr.q)); }
 // Peaks from the peak finder in this spectrum, each of the template's first shape, on its baseline.
 function batchFoundSeed(c,t){
   const d=finalOf(c), r=peakSearchOn(c,Object.assign({},pfOpts()),t.range,d.xu||"");
@@ -50444,7 +50583,7 @@ async function openBatchDialog(){
   const count=r=>{ const s=shared(r), sh=s.filter(v=>v===true).length, fo=s.filter(v=>v==="lin"||v==="arr").length, own=t.params.filter((_,i)=>can(i)).length-sh-fo; return {sh,fo,own,tot:sh+2*fo+K*own}; };
   const pr=formDlg({title:`Fit ${K} columns`,ok:`Fit ${K} columns`,
     html:`<p class="lab" style="margin:0 0 12px">With ${esc(lcFirst(t.name))}, as fitted to ${esc(specName(src))}${t.range?`, over x ${esc(fmt(amin(t.range),6))} to ${esc(fmt(amax(t.range),6))}`:""}${t.weighted?", weighted by the Y errors":""}.</p>
-    <div class="grid2"><label for="bfSeed">Start each from</label><select id="bfSeed"><option value="tmpl">This fit's result</option><option value="chain">The one before it in the series</option>${comp?`<option value="found">The peaks found in each column</option>`:""}</select>
+    <div class="grid2"><label for="bfSeed">Start each from</label><select id="bfSeed"><option value="best" title="This fit's result as it is, moved and widened as a whole, and line by line: the lowest χ² is kept, and another answer as good is said">Several places, best kept</option><option value="tmpl">This fit's result</option><option value="chain">The one before it in the series</option>${comp?`<option value="found">The peaks found in each column</option>`:""}</select>
     <label for="bfHow" class="tipd" title="Together: one fit of every column at once, the parameters ticked below taking one value for all of them (a global fit)">Fit them</label><select id="bfHow"><option value="each">Each on its own</option><option value="global"${prev?" selected":""}>Together, sharing parameters</option></select></div>
     <div id="bfShare" hidden><div class="lab">Shared by every column${sOk?`, or following ${esc(sn)}`:""}</div>
     ${comp?`<div class="bfk">${kinds.map(([k,l])=>`<label class="bfp"><input type="checkbox" id="bfK_${k}" data-kind="${k}"> ${l}</label>`).join("")}</div><details><summary>Parameter by parameter</summary>${plist}</details>`:plist}
@@ -50484,10 +50623,11 @@ async function runBatch(o){
     if(S.batchRun.stop||S.pid!==pid) break;
     const {c,from}=seq[j]; S.batchRun.i=j; S.batchRun.name=specName(c); renderBatchProgress();
     await new Promise(res=>setTimeout(res,0));
-    let res;
-    try{ if(o.seed==="found"&&t.kind==="composite"){ const sd=batchFoundSeed(c,t); res=sd.fail?sd:fitOne(c,t,sd.seed,sd.spec); }
-      else { const prev=from&&rows[from]&&rows[from].fit; res=fitOne(c,tf,prev?prev.params.slice():t.params.slice()); } }
+    let res; const halt=()=>!S.batchRun||S.batchRun.stop||S.pid!==pid;
+    try{ if(o.seed==="found"&&t.kind==="composite"){ const sd=batchFoundSeed(c,t); res=sd.fail?sd:await fitOneAway(c,t,sd.seed,sd.spec,null,halt); }
+      else { const prev=from&&rows[from]&&rows[from].fit; res=await fitOneAway(c,tf,prev?prev.params.slice():t.params.slice(),null,o.seed==="best"?"best":null,halt); } }
     catch(e){ res={fail:"the fit stopped with an error: "+(e&&e.message||e)}; }
+    if(res.stopped) break;
     rows[c.id]={col:c.id,fit:res.fit||null,fail:res.fit?null:res.fail||"no result"};
   }
   let stopped=!!(S.batchRun&&S.batchRun.stop), glob=null, gfail=null;

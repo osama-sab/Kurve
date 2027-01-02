@@ -118,7 +118,7 @@ graph ✓ (C.8).
 4. **Lifetimes come in; the Cox model stays out.** Survival analysis was left until asked. Two of its methods are physics: the strength
    of a brittle material and the breakdown field of an insulator are read as Weibull distributions, and parts tested until they fail, some
    still working at the end, need Kaplan–Meier (C.12). The Cox model's regression on covariates is medical, and stays out until asked.
-   *For your decision.*
+   *Taken 2.1.2027, with the go-ahead for the second priority.*
 5. **No code.** Consoles for other languages, a worksheet's scripts, building functions in code, packages and custom menus stay out: Kurve
    runs no one's code (the user removed Python), and its recipes, loops, templates and saved settings do the repeating.
 6. **Every number against a reference**, as every analysis in Kurve is: SciPy, R, statsmodels, shapely, lifelines, matplotlib, each used

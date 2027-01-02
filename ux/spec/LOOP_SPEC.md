@@ -165,7 +165,7 @@ In the desktop program later (D.2): a double-click on the file, a shortcut to dr
 ## 9. Fits in loops (planned 2.1.2027) <a id="9-fits"></a>
 
 *The user's words: **add fits into loops in the spec, plan out the implementation, look ahead for any problem or errors that might occur, be strategic**. This lifts the decision of 12.12 (*no fitting yet*).
-Nothing of it is built. What is said below to have been tried was tried on the program as it is, on simulated samples, before this was written.*
+What is said below to have been tried was tried on simulated samples before this was written. Built since 2.1.2027, slice by slice ([9.7](#fits-slices)).*
 
 ### 9.1 What a person does <a id="fits-person"></a>
 
@@ -267,6 +267,10 @@ Each is driven as a person's story first, and each is useful by itself.
 
 - **FL.1 The start.** The three starts, the lowest χ², the lines in the example's order, *two answers*; in *Fit every column* too, as its usual way. The four cases of 9.2 stay as a test: at least 98 of 100 right, and every other
   one marked. This alone makes *Fit every column* better.
+  **Done 2.1.2027.** A fourth start was needed: each line placed in turn *in any order*, as the strongest may sit down in its neighbour's place and leave that one none. Names are
+  put right by centre and width together, for curves made of like parts too (two dips, two decays). All of 1 540 simulated samples in ten cases right (920 of them before), ties, held widths, five lines and narrow gamma
+  lines among them. A line of the example that is not there is said in all but 2 of 1 200: its area within four errors of zero, a width three times off, or no line at all. The fitter itself now adds a model up part by part, to
+  the same last bit, four times sooner, so that four starts cost less than one did. `tools/cover-test.mjs` FL.1; `tools/flows/fitmany.mjs` the story.
 - **FL.2 The fit in the format.** Read off a graph, written, read, every mistake thrown at it; names frozen; the description for an assistant; the check on the example.
 - **FL.3 The run.** The new order, fits beside the page, cards filling, *To look at*, columns made from a fit.
 - **FL.4 Values.** In labels and file names; `values.xlsx`; kept in the run file and compared; the lines of `--loop`.
@@ -278,7 +282,7 @@ Each is driven as a person's story first, and each is useful by itself.
 **What it meets in other plans.** A table on the graph ([COVERAGE C.8](COVERAGE_SPEC.md#c8)) is a label of many fields: built after FL.4, it is in loops from its first day. *Statistics over the samples* and parameters shared by all of them
 (a global fit) break rule 1 by design; they can come later as a step *after* the samples, and the format has room for that beside `make`.
 
-### 9.8 Decisions proposed <a id="fits-decisions"></a>
+### 9.8 Decisions taken (2.1.2027, *Go ahead with that suggestion*) <a id="fits-decisions"></a>
 
 1. **The start is found on each sample** (rule 2), and no sample's numbers depend on another's (rule 1).
 2. **A fit that has not settled is not ticked**: drawn, with its reason, and saved only if you tick it.
