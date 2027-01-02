@@ -3609,3 +3609,5 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **What was found is shown on the original,** even where it was found on a smoothed copy or a mask: the original is what one judges by.
 - **What does not fit keeps its place and says why,** as on the loop's page: a damaged file, one in other units. Nothing is left out silently, a file that is no image included.
 - **The numbers go into the project when they are right, in one step.** Until then nothing in the project changes.
+- **A cleared cell is empty, not black.** Fiji's *Clear* puts the background colour into the image, which in a 32-bit image is a number like any other and counts in every mean. Kurve has empty cells, and a cell somebody took out is one: what is worked out afterwards leaves it out. Who wants a value asks for it (*Fill…*).
+- **Editing an image makes a new one,** as filtering it does: a speck taken out of a scan, a scan turned over. The measurement stays as it was taken, and the edited one says what was done and can be given another area or value.

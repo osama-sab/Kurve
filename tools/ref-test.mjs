@@ -987,6 +987,22 @@ if (fixtures["ij-fft"]) {
   { const c = FX.cases[0], r = FF(mat(c.z, c.nx, c.ny), { op: "ifft" }); let mx = 0, e = 0; for (const q of c.z) mx = Math.max(mx, Math.abs(q)); c.z.forEach((q, i) => { e = Math.max(e, Math.abs(r.z[i] - q) / mx); });
     note("ijFFT.roundtrip", e, c.name); }
 }
+/* ---- ImageJ's Custom Filter and Edit's Invert, Fill, Clear and Clear Outside (FIJI_SPEC F.14): every cell against tools/ref/ij_edit.py's
+   port (the count of cells that differ); outside ImageJ, a filter the same at a frequency and its opposite against NumPy's fft2 in double
+   precision (the worst difference over the image's range, so single precision's rounding) ---- */
+if (fixtures["ij-edit"]) {
+  const CF = get("ijCustomFilter"), ED = get("ijEdit"), FX = fixtures["ij-edit"];
+  const dec = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+  const mat = (z, nx, ny) => ({ nx, ny, xs: [...Array(nx).keys()], ys: [...Array(ny).keys()], z });
+  for (const c of FX.custom) { const r = CF(mat(c.z, c.nx, c.ny), mat(c.k, c.kx, c.ky), { bytes: c.bytes }), w = dec(c.want); let bad = r.fail || r.N !== c.N ? w.length : 0, at = r.fail || "";
+    if (!bad) for (let i = 0; i < w.length; i++) { const a = r.z[i] == null ? NaN : Math.fround(r.z[i]), b = w[i]; if (!(a === b || Number.isNaN(a) && Number.isNaN(b))) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } }
+    note("ijCustomFilter.cells", bad, `${c.name}${at ? ", " + at : ""}`); }
+  for (const c of FX.numpy) { const r = CF(mat(c.z, c.nx, c.ny), mat(c.k, c.kx, c.ky), { bytes: c.bytes }); let mx = 0, e = 0, at = ""; for (const q of c.z) mx = Math.max(mx, Math.abs(q));
+    c.want.forEach((q, i) => { const d = Math.abs(r.z[i] - q) / mx; if (d > e) { e = d; at = `cell ${i}: ${r.z[i]} against ${q}`; } }); note("ijCustomFilter.numpy", e, `${c.name}, ${at}`); }
+  for (const c of FX.edits) { const r = ED({ nx: c.xs.length, ny: c.ys.length, xs: c.xs, ys: c.ys, z: c.z }, c.p); let bad = r.fail ? c.want.length : 0, at = r.fail || "";
+    if (!bad) c.want.forEach((b, i) => { const a = r.z[i]; if (!(a === b || a == null && b == null)) { bad++; if (!at) at = `cell ${i}: ${a} against ${b}`; } });
+    note("ijEdit." + c.p.op, bad, `${c.name}${at ? ", " + at : ""}`); }
+}
 /* ---- ImageJ's Process › Binary (FIJI_SPEC F.3): every cell of each operation against tools/ref/ij_binary.py's port of ImageJ 1.54f
    (the count of cells that differ, so 0 is every one equal, empty alike); outside ImageJ, Erode, Dilate, Fill holes and Outline against
    SciPy's binary_erosion, binary_dilation and binary_fill_holes, and the distance map against distance_transform_edt below 13 cells,

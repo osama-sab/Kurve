@@ -515,6 +515,10 @@ Edit
   Redo (what it takes back)  [Ctrl+Y]
   Undo list…
   Copy  [Ctrl+C]
+  Clear
+  Clear outside
+  Fill…
+  Invert  [Shift+I]
   Selection
     Select all  [Ctrl+A]
     Select none  [Shift+A]
@@ -606,6 +610,7 @@ Image
     Out  [−]
     View 100 %
     To fit  [0]
+    To selection
     Set
       3200 %
       2400 %
@@ -730,6 +735,7 @@ Process
     Inverse FFT
     FFT options…
     Bandpass filter…
+    Custom filter…
     FD Math…
     Swap quadrants
   Filters

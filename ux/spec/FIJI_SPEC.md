@@ -64,21 +64,21 @@ OrientationJ, Stitching, 3D Viewer, Skeleton analysis…) — none. Which matter
 **Kurve beyond ImageJ**, kept: Spots (2D Gaussians with errors), intensities with their shot noise, a profile's width fitted,
 the shift between scans, Find maxima's numbers, every result following its matrix.
 
-### Where it stands, counted (1.1.2027) <a id="2-count"></a>
+### Where it stands, counted (2.1.2027) <a id="2-count"></a>
 
 The list above is as it was on 17.12. Counted again against ImageJ 1.54f's own menu files (`IJ_Props.txt`, `Menus.java`), a command Kurve has another way counted as there
-(Scale is *Size…*, Split Channels a book's sheets): **191 of the 255 commands** under Edit › Selection, Image, Process and Analyze.
+(Scale is *Size…*, Split Channels a book's sheets): **214 of the 255 commands** under Edit › Selection, Image, Process and Analyze. (On 1.1., before F.11 to F.14, it was 191, its Image row one too low.)
 
 | Menu | There | Missing |
 |---|---|---|
 | Edit › Selection | 24 of 25 | Image to Selection |
-| Image | 70 of 116 | Type (9), Stacks › Tools (12), Hyperstacks (5); of Stacks Orthogonal Views, 3D Project, Measure Stack, Label, Statistics; of Color Arrange Channels, Stack to RGB, Edit LUT, the picker; Color Balance, Color Threshold; of Overlay Add Image, List, Labels, Measure, Options; Flip Z, To Selection, Apply LUT |
-| Process | 70 of 86 | Batch (4); the six 3D filters and Show Circular Masks; of FFT Custom Filter, Redisplay, Make Circular Selection; Shadows Demo, Repeat Command |
+| Image | 84 of 116 | Type (9), Hyperstacks (5); of Stacks 3D Project, and of its Tools Insert, Magic Montage, Montage to Stack, Plot XY Profile, Remove Slice Labels; of Color Arrange Channels, Stack to RGB, Edit LUT, the picker; Color Balance, Color Threshold; of Overlay Add Image, List, Labels, Measure, Options; Apply LUT |
+| Process | 79 of 86 | of Batch Convert and Virtual Stack; Show Circular Masks; of FFT Redisplay and Make Circular Selection; Shadows Demo, Repeat Command |
 | Analyze | 27 of 28 | Re-plot Lanes (Plot lanes does it again) |
 
-Outside the count: of Edit itself Cut, Paste, Clear, Clear Outside, Fill and Invert; macros and their recorder; and Fiji's plugins but the four chosen.
+Outside the count: of Edit itself Clear, Clear Outside, Fill and Invert are there, Cut, Paste and Draw are not (the drawing tools put things on an image, not into its values); macros and their recorder; and Fiji's plugins but the four chosen.
 
-**The plan had missed what comes first: opening an image.** It compared three menus and never File › Open. Kurve saves a TIFF for ImageJ and cannot open one, its own among them (tried: Import says *a binary
+**The plan had missed what comes first: opening an image** (done since, F.11). It compared three menus and never File › Open. Kurve saves a TIFF for ImageJ and cannot open one, its own among them (tried: Import says *a binary
 instrument file*, From picture… *not a picture this browser can read*). Images come in as qudi's scans, PNG and JPEG, and columns or a block of numbers.
 
 ## 3. Decisions proposed <a id="3-decisions"></a>
@@ -492,6 +492,25 @@ An automatic threshold is found anew for each image, one typed is the same for a
 **Done, and what came out otherwise:** the example is the first of the images, because its numbers belong in the table (left out again when its own file is among those chosen). What was found on the smoothed image is drawn over the original as well: that is where one wants to see it. 200 images of 1024 × 1024 smoothed and counted take 51 s and
 at most 435 MB, 87 MB afterwards; every count was the number of discs put in. An automatic threshold on an image with nothing in it finds "particles" in the noise, as in ImageJ; the picture shows it at a glance, which is what it is there for. A heavy step (*Spots* on a scan that glows) can take a minute an image; *Stop* works.
 
+### F.14, worked out and done (2.1.2027) <a id="f14-plan"></a>
+
+**Edit › Clear, Clear outside, Fill…, Invert** (where Fiji has them, in its order). What a person does with them: a bright speck of dust is taken out of a scan before its statistics, everything round one structure is cleared before it is analysed, a transmission image is
+turned over so that what is dark is bright. In Fiji the image itself changes; here each makes a new matrix that follows it (decision 4), so the scan stays as it was taken.
+
+- *What a cleared cell holds.* Fiji puts its background colour there, which in a 32-bit image is the highest or the lowest value shown: a number nobody measured, which then counts in every mean. Here a cleared cell is **empty**, and is left out of everything worked out afterwards. *Fill…*
+  asks for the value, the highest shown to begin with; with the field left empty it clears. Changed later in the result's settings as everything else.
+- *Invert* as ImageJ inverts a 32-bit image: each value is the highest shown less its distance from the lowest shown. The two are in the settings, so that the result does not change when only the display does. Of the selection if there is one, else of the whole image.
+- An area is needed for the first three (in Fiji, *Fill* with nothing selected fills the whole image, which is *Math › Set…*); a line is made an area first by *Selection › Line to area…*, and the menu says so.
+
+**Process › FFT › Custom filter…**: another matrix as the filter, its middle the frequency 0, as the FFT shows it: the image mirrored to a square a half larger at least (as *Bandpass filter…*), transformed, multiplied by the filter, transformed back. A filter of another size is stretched to
+it, as in ImageJ. So a mask drawn on the FFT (*Selection › Create mask*) is a filter as it is. Matrices hold numbers where Fiji tells 8-bit from 32-bit images: one of whole numbers 0 to 255 is taken as an 8-bit image, divided by 255, which can be switched off. An empty cell of the filter lets nothing through.
+
+**Image › Zoom › To selection**: the whole image, then larger about the selection's middle by ImageJ's levels while it still fits.
+
+*Checked:* each cell against a second port in Python (`tools/ref/ij_edit.py`), the same to the last bit on 32 cases and on 2 400 at random, and the filter against NumPy's own transform, 1·10⁻⁷ of the image's range apart (single precision); `tools/flows/edits.mjs` is the story on the NV scan; Batch takes them as steps.
+
+**Done, and what came out otherwise:** *Custom filter…* looks for the filter by itself: a mask drawn on this scan's own FFT first, then a filter the Bandpass made, then any mask. *To selection* stands in *Image › Zoom* beside *To fit*. *Shift+I* is Fiji's key for Invert. *Draw* stays out: lines and shapes are drawings over the image (F.10), its values stay what was measured.
+
 ## 5. The order <a id="5-order"></a>
 
 F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7, then F.8a to F.8d. All done.
@@ -503,7 +522,9 @@ F.1 and F.2 first (where things are, and the command asked for), then F.3 to F.7
    folder. Checked against Pillow and tifffile, and by what Kurve itself saves read back equal. Colour images by their channels. Makers' own formats (.czi, .nd2, .lif) only where the user's instruments write one.
 2. **F.12 The rest of Stacks:** Orthogonal Views, Measure Stack, Statistics, Substack, Reverse, Concatenate, Combine, Flip Z, the 3D filters.
 3. **F.13 Many images at once:** the same commands on a folder of images, as a loop does for graphs (Process › Batch).
-4. **Small ones, together:** Custom Filter, To Selection, Invert, Fill, Clear and Clear Outside (as new matrices).
+4. **F.14 Small ones, together:** Custom Filter, To Selection, Invert, Fill, Clear and Clear Outside (as new matrices).
+
+All four done on 2.1.2027.
 
 Left unless asked: image types and colour work (a matrix keeps full precision, and a scan has no colours of its own), hyperstacks, macros.
 

@@ -1165,6 +1165,46 @@ def f3_post(c, out):
     a, b = np.array([[val(v) for v in s] for s in out["out"]]), np.array(c["want"])
     return (float(np.abs(a - b).max()), f"{c['args'][3]['op']} {int((a != b).sum())} cells differ") if a.shape == b.shape else (float("inf"), f"{a.shape} against {b.shape}")
 POST["ijFilter3D"] = f3_post
+# ImageJ's Custom Filter and Edit's Invert, Fill, Clear and Clear Outside (FIJI_SPEC F.14), against the port of tools/ref/ij_edit.py: images and filters of
+# any size and shape, empty cells in either, a filter over 255 or as it is; selections at random on axes of any step and direction; every cell the same.
+def cells_post(c, out):
+    if not isinstance(out, dict) or "z" not in out: return float("inf"), f"no answer: {str(out)[:90]}"
+    a = [None if v is None else float(np.float32(val(v))) for v in out["z"]]; b = [None if v is None else float(np.float32(v)) for v in c["want"]]; n = sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b))
+    return n, f"{n} cells differ"
+@gen("ijCustomFilter", 0, 0.1)
+def _():
+    import ij_edit as ED
+    nx, ny, kx, ky = int(rng.integers(2, 15)), int(rng.integers(2, 15)), int(rng.choice([8, 16, 32, int(rng.integers(2, 40))])), int(rng.choice([8, 16, 32, int(rng.integers(2, 40))]))
+    z = [float(v) for v in np.round(rng.normal(0, 1, nx * ny) * float(lognum(-2, 4)) + float(rng.uniform(-50, 500)), 4)]; by = bool(rng.random() < 0.5)
+    k = [float(v) for v in (rng.integers(0, 256, kx * ky) if by else rng.normal(0.5, 0.6, kx * ky))]
+    if rng.random() < 0.3: z[int(rng.integers(0, nx * ny))] = None
+    if rng.random() < 0.3: k[int(rng.integers(0, kx * ky))] = None
+    want, _N = ED.custom(z, nx, ny, k, kx, ky, by); m = lambda q, a, b: dict(nx=a, ny=b, xs=list(range(a)), ys=list(range(b)), z=q)
+    return [m(z, nx, ny), m(k, kx, ky), dict(bytes=by)], [None if math.isnan(float(v)) else float(v) for v in want], "ijCustomFilter"
+POST["ijCustomFilter"] = cells_post
+@gen("ijEdit", 0, 0.3)
+def _():
+    import ij_edit as ED
+    nx, ny = int(rng.integers(2, 16)), int(rng.integers(2, 16)); st = [float(rng.choice([0.25, 0.5, 1, 2, 0.1])) for _ in range(2)]; o = [float(rng.integers(-20, 20)) for _ in range(2)]
+    xs, ys = [o[0] + st[0] * i for i in range(nx)], [o[1] + st[1] * j for j in range(ny)]; kind = str(rng.choice(["rect", "oval", "poly", "all"])); op = str(rng.choice(["invert", "fill", "clear", "outside"]))
+    if kind == "all" and op != "invert": kind = "rect"
+    z = [float(v) for v in rng.normal(0, 1, nx * ny) * float(lognum(-3, 6))]
+    for _k in range(int(rng.integers(0, 4))): z[int(rng.integers(0, nx * ny))] = None
+    if all(v is None for v in z): z[0] = 1.0
+    a, b = sorted(int(v) for v in rng.integers(0, nx, 2)); c, d = sorted(int(v) for v in rng.integers(0, ny, 2)); reg = dict(kind=kind)
+    if kind in ("rect", "oval"): reg.update(x0=xs[a], x1=xs[b], y0=ys[c], y1=ys[d])
+    if kind == "poly": reg["pts"] = [[float(rng.uniform(xs[0] - st[0], xs[-1] + st[0])), float(rng.uniform(ys[0] - st[1], ys[-1] + st[1]))] for _k in range(int(rng.integers(3, 8)))]
+    if kind == "poly":                                             # a polygon between the cells' centres is refused in words, by Kurve alone
+        try: ok = any(any(r) for r in ED.RD.roi_of(reg, ED.geom(xs, ys)[0], nx, ny)[4])
+        except Exception: ok = False
+        if not ok: reg = dict(kind="rect", x0=xs[a], x1=xs[b], y0=ys[c], y1=ys[d])
+    if rng.random() < 0.3: xs = xs[::-1]
+    if rng.random() < 0.3: ys = ys[::-1]
+    p = dict(op=op, reg=reg)
+    if op == "invert" and rng.random() < 0.5: p["lo"], p["hi"] = sorted(float(v) for v in rng.normal(0, 10, 2))
+    if op != "invert": p["value"] = None if rng.random() < 0.5 else float(rng.normal(0, 10))
+    return [dict(nx=nx, ny=ny, xs=xs, ys=ys, z=z), p], ED.edit(z, xs, ys, p), "ijEdit"
+POST["ijEdit"] = cells_post
 # A local threshold (FIJI_SPEC F.8c), against tools/ref/local_fixtures.py: every rule with its settings at random on scans of counts, rates or real numbers, cells of either
 # shape and direction, empty ones, flat parts: the levels against the scan's range, the mask cell by cell, its areas.
 @gen("localThreshold", 1e-11, 0.25)

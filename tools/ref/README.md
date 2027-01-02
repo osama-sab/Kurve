@@ -117,6 +117,9 @@ ImageProcessor.updateComposite with Java's int arithmetic, the tables from `fixt
 `fixtures/ij-scalebar.json`; ref-test's `ijScaleBar.numbers`, `ijScaleBar.bars` and `ijComposite.colours` (exact).
 Usage: `PYREF=$SC/pyref python3.13 -I tools/ref/ij_scalebar.py`.
 
+`tools/ref/ij_edit.py` (FIJI_SPEC F.14) is ImageJ's Custom Filter and Edit's Invert, Fill, Clear and Clear Outside, on the ports of ij_fft.py, ij_montage.py and ij_read.py, into
+`fixtures/ij-edit.json`; ref-test's `ijEdit.<operation>` and `ijCustomFilter.cells` (every cell, exact), and outside ImageJ `ijCustomFilter.numpy`.
+
 `tools/ref/ij_fft.py` (FIJI_SPEC F.2) is ImageJ 1.54f's Process › FFT written again from its source in NumPy's float32: FHT (its tables,
 dfht3, the 2D transform by rows and columns with Bracewell's step, the power spectrum scaled 1–254), FFT's padding with the mean, its
 masks drawn on the spectrum and smoothed, the inverse; FFTFilter's bandpass with stripes; FFTMath's correlate, convolve and deconvolve.

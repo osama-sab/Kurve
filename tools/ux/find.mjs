@@ -129,6 +129,12 @@ flip z | Reverse
 process folder | Batch
 apply to all images | Batch
 macro | Batch
+mask out the rest | Clear outside
+erase part of image | Clear
+negative image | Invert
+fourier mask | Custom filter
+zoom to selection | To selection
+clear outside | Clear outside
 number the slices | Label
 3d median | Median 3D
 psf | Objective test
