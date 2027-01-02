@@ -135,6 +135,8 @@ Decimal Places | Number format
 # Plots
 2D Kernel Density | 2D distribution | A smooth density
 Scatter Matrix | Scatter matrix
+Kaplan-Meier Estimator | Kaplan–Meier
+Weibull Fit | Weibull analysis
 2D Function Plot | Formula curve
 2D Parametric Function Plot | Formula curve | x, y of t
 3D Function Plot | Formula curve | z of x, y

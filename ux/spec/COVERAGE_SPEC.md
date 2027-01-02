@@ -333,6 +333,12 @@ a new axis scale, ln(−ln(1 − F)) against ln t, beside Probability (%); a thr
 distributions gain Weibull and gamma. **Checks**: against R's `survfit` and `survdiff`, lifelines' Weibull fitter with stopped units, and
 SciPy's `weibull_min.fit` without them; Bénard's ranks to their formula; β and η recovered from 10⁴ simulated samples within their
 intervals 95 % of the time.
+**Done 2.1.2027.** *Analyze › Statistics › Lifetimes › Kaplan–Meier…* and *Weibull analysis…*, each drawn at once. lifelines could not be built here (one of its parts ships no wheel), and R is not installed: the references are exact
+fractions and 40 digits, with statsmodels' survival functions and SciPy's fit of censored data agreeing, and the numbers R prints for its *aml* data and NIST's handbook for ten failures of twenty (1.7208 and 606.5280). Found by simulation
+before the default was chosen: of 10 000 samples of ten units, the 95 % interval from the standard errors held the tenth's life 88.5 % of the time, the one from the likelihood 93.7 %; the likelihood's is offered first. The interval of a
+threshold found is from the standard errors, and there is none with a shape of 2 or less. On the way: a file with one column lost its name when that had more than one word (*Strength (MPa)* became a note and the file's name took its place)
+and got channel numbers for an X; a logarithmic axis of less than a decade had no numbers; and a group of curves can now be *one colour*, each of a type of its own, as points with their line and limits are. `tools/flows/lifetimes.mjs` the
+story, `tools/cover-test.mjs` C.12, `tools/ref/life_fixtures.py`.
 
 **C.13 Decimation.** <a id="c13"></a> *Data › Clean › Decimate…*: every nth point kept after a low-pass filter at the new Nyquist frequency,
 run forwards and backwards so nothing is delayed (as SciPy's `decimate` with `zero_phase`), a step in the History that warns when it takes

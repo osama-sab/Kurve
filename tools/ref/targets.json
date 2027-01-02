@@ -207,6 +207,48 @@
  "pAdjust": {
   "tol": 1e-15
  },
+ "kmCurve.counts": {
+  "tol": 0
+ },
+ "kmCurve.S": {
+  "tol": 1e-14
+ },
+ "kmCurve.limits": {
+  "tol": 1e-13
+ },
+ "kmCurve.median": {
+  "tol": 0
+ },
+ "kmCurve.mean": {
+  "tol": 1e-14
+ },
+ "logrankTest.chi2": {
+  "tol": 1e-13
+ },
+ "logrankTest.p": {
+  "tol": 1e-12
+ },
+ "weibLife.values": {
+  "tol": 1e-13
+ },
+ "weibLife.errors": {
+  "tol": 1e-12
+ },
+ "weibLife.limits": {
+  "tol": 1e-12
+ },
+ "medianRanks": {
+  "tol": 1e-14
+ },
+ "weibRank": {
+  "tol": 1e-13
+ },
+ "distFit.weibull": {
+  "tol": 1e-13
+ },
+ "distFit.gamma": {
+  "tol": 1e-13
+ },
  "hist2d.counts": {
   "tol": 0
  },

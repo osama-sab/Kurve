@@ -801,6 +801,10 @@ check("negative kept", close(P.toNumber("-999", "."), -999));
   { const t = Array.from({ length: 2500 }, (_, i) => `Field ${i}: ${i}`).join("\n") + "\n" + Array.from({ length: 40 }, (_, i) => i + "\t" + i * 2).join("\n"), t0 = Date.now(), r = P.analyzeFile(t); check("2500 fields: 2000 kept, and 500 counted as left out", Object.keys(r.meta).length === 2000 && r.hdr.dropped === 500 && Date.now() - t0 < 1500, JSON.stringify([Object.keys(r.meta).length, r.hdr.dropped, Date.now() - t0])); }
 }
 
+// A file with one column: the line over it is its name whole, with its unit; a sentence or a field is a note (2.1.2027).
+{ const h = s => { const r = P.analyzeFile(s + "\n525.3\n411\n426.5\n470.3\n"); return [(r.headerRow || [null])[0], r.single && r.rows.length]; }, w = (s, n) => check(`one column under "${s.replace(/\n/g, "\\n")}": ${n ? "named " + n : "a note"}`, JSON.stringify(h(s)) === JSON.stringify([n, 4]), JSON.stringify(h(s)));
+  w("Strength (MPa)", "Strength (MPa)"); w("Time to failure (h)", "Time to failure (h)"); w("# Strength [MPa]", "Strength [MPa]"); w('"Bar length"', "Bar length"); w("Counts", "Counts"); w("Lamp test, May\nStrength (MPa)", "Strength (MPa)"); w("Lifetimes of the lamps tested in May", null); w("Exposure time: 3 s", null); w("Measured by hand.", null); }
+
 for (const [state, name, detail] of results) {
   if (state === "ok") console.log(`  ok   ${name}`);
   else if (state === "note") console.log(`  --   ${name}`);

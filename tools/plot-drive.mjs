@@ -444,7 +444,7 @@ await page(async p => {
   const H = await p.evaluate(id => yCols().find(c => c.src === id.A && histOf(c.id)).id, id);
   let r = await p.evaluate(H => { const it = graphMenuItems(H).find(i => i && i.label === "Distribution over it"), sub = it ? it.sub() : [];
     return { has: !!it, labs: sub.map(i => i.label + (i.enabled === false ? "-" : "")), none: (sub[0] || {}).checked }; }, H);
-  check("the histogram's right-click has Distribution over it: None (ticked), Normal, Log-normal, Exponential", r.has && r.labs.join() === "None,Normal,Log-normal,Exponential" && r.none, JSON.stringify(r));
+  check("the histogram's right-click has Distribution over it: None (ticked), Normal, Log-normal, Exponential, Weibull, Gamma", r.has && r.labs.join() === "None,Normal,Log-normal,Exponential,Weibull,Gamma" && r.none, JSON.stringify(r));
   await p.evaluate(H => { graphMenuItems(H).find(i => i && i.label === "Distribution over it").sub().find(i => i.label === "Normal").run(); }, H); await p.waitForTimeout(400);
   r = await p.evaluate(H => { const c = colById(H), h = histCurve(c, "normal"), d = finalOf(c), path = document.querySelector("#plot path[data-hdist]"), leg = [...document.querySelectorAll("#plot text, #plot [data-rt]")].map(e => e.textContent).join(" | ");
     const top = Math.max(...d.y), ctop = Math.max(...d.x.map(h.y));

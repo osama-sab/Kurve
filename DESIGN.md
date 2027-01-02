@@ -3643,6 +3643,13 @@ and took 15 s to draw, again on every save; the page's start read every project'
 - **A cleared cell is empty, not black.** Fiji's *Clear* puts the background colour into the image, which in a 32-bit image is a number like any other and counts in every mean. Kurve has empty cells, and a cell somebody took out is one: what is worked out afterwards leaves it out. Who wants a value asks for it (*Fill…*).
 - **Editing an image makes a new one,** as filtering it does: a speck taken out of a scan, a scan turned over. The measurement stays as it was taken, and the edited one says what was done and can be given another area or value.
 
+### 2027-01-02: lifetimes, and what a list of numbers is (COVERAGE_SPEC C.12)
+
+- **Ask what each unit's end was, not for a "censoring column".** The form says *How each ended* and *A failure is*, and reads the answer off the column's name and words. A person who tests lamps knows which ones still burn; few know which way round their program wants its 0 and 1.
+- **The default is the interval that is right more often.** The likelihood's interval was found to hold its level with ten units where the usual one does not; so it stands first, and the usual one beside it for comparing with other programs.
+- **Points, line and limits are one thing in one colour.** Two groups on one plot gave eight curves in eight colours. A group of curves may now step nothing: it counts as one curve to the colour scheme.
+- **A list under a heading is a column with a name.** The simplest file a person can make had been read as an analyser's counts. Numbers with a name are what the name says.
+
 ### 2027-01-02: fits in loops (LOOP_SPEC 9)
 
 - **A wrong fit looks like a right one.** With one fit, the eye checks it. With forty, nobody does. So a loop never counts on the eye: each sample is begun at several places, and what is doubtful says so in words, on its card, in the table and in the run file.

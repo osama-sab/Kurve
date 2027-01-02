@@ -8143,11 +8143,12 @@ function fitXAt(f,p,cov,fixed,y,a,b,t,n){
 }
 /* A distribution fitted to values by maximum likelihood (roadmap 4, slice 1), to draw over their
    histogram: normal (μ, σ), log-normal (μ and σ of ln x; x above 0), exponential (rate λ; x 0 and
-   above). σ is the sample's (n − 1), its error σ/√(2(n − 1)); μ's σ/√n; λ's λ/√n. With the
+   above), Weibull (shape β, scale η) and gamma (shape k, scale θ; x above 0), their errors from the
+   curvature of the likelihood. σ is the sample's (n − 1), its error σ/√(2(n − 1)); μ's σ/√n; λ's λ/√n. With the
    Kolmogorov–Smirnov distance D between the values and the fitted distribution, and its p value by
    Kolmogorov's exact distribution (DIST.kstwo; generous, as the parameters come from the same values).
    {kind, p, e, names, n, pdf, cdf, ks, pks, mean, median} or {fail} in words. */
-const DIST_KINDS=[["normal","Normal"],["lognormal","Log-normal"],["exp","Exponential"]];
+const DIST_KINDS=[["normal","Normal"],["lognormal","Log-normal"],["exp","Exponential"],["weibull","Weibull"],["gamma","Gamma"]];
 function distFit(vals,kind){
   const v=(vals||[]).filter(x=>x!=null&&Number.isFinite(x)), n=v.length; if(n<3) return {fail:"Three values at least are needed."};
   const mean=a=>a.reduce((s,x)=>s+x,0)/a.length, sd=(a,m)=>Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)), r2=Math.sqrt(2*Math.PI);
@@ -8160,6 +8161,10 @@ function distFit(vals,kind){
   else if(kind==="exp"){ if(v.some(x=>x<0)) return {fail:"An exponential distribution needs values of zero or more."};
     const m=mean(v); if(!(m>0)) return {fail:"The values are all zero."}; const l=1/m;
     r={p:[l],e:[l/Math.sqrt(n)],names:["λ"],pdf:x=>x>=0?l*Math.exp(-l*x):0,cdf:x=>x>=0?1-Math.exp(-l*x):0,mean:m,median:Math.LN2*m}; }
+  else if(kind==="weibull"){ const f=weibFit(v); if(f.fail) return f; const k=f.k, l=f.lam, V=weibCov(v,null,k,l), e=i=>V?Math.sqrt(V[i][i]):null;
+    r={p:[k,l],e:[e(0),e(1)],names:["β","η"],u:[false,true],pdf:x=>x>0?k/l*(x/l)**(k-1)*Math.exp(-((x/l)**k)):0,cdf:x=>x>0?-Math.expm1(-((x/l)**k)):0,mean:l*Math.exp(lgam(1+1/k)),median:l*Math.LN2**(1/k)}; }
+  else if(kind==="gamma"){ const f=gammaFit(v); if(f.fail) return f; const a=f.a, h=f.scale, D=n*(a*trigammaFn(a)-1);
+    r={p:[a,h],e:[Math.sqrt(a/D),h*Math.sqrt(trigammaFn(a)/D)],names:["k","θ"],u:[false,true],pdf:x=>x>0?DIST.gamma.pdf(x,a,h):0,cdf:x=>x>0?DIST.gamma.cdf(x,a,h):0,mean:f.mean,median:DIST.gamma.ppf(0.5,a,h)}; }
   else return {fail:"No such distribution."};
   const s=v.slice().sort((a,b)=>a-b); let D=0; s.forEach((x,i)=>{ const F=r.cdf(x); D=Math.max(D,Math.abs(F-i/n),Math.abs((i+1)/n-F)); });
   return Object.assign(r,{kind,n,ks:D,pks:DIST.kstwo.sf(D,n)}); }
@@ -8650,6 +8655,26 @@ function dunnettSf(c,lam,nu,two){ if(Number.isNaN(c)||!lam.length||!(nu>0)) retu
   return overS(inner,c,nu); }
 const dunnettIsf=(p,lam,nu,two)=>tailInv(c=>dunnettSf(c,lam,nu,two),p,2.5);
 DIST.tukey={sf:tukeySf,cdf:(q,k,nu)=>1-tukeySf(q,k,nu),isf:tukeyIsf,ppf:(p,k,nu)=>tukeyIsf(1-p,k,nu)};
+// Neumaier's sum
+function neuSum(v){ let s=0,c=0; for(let i=0;i<v.length;i++){ const x=v[i], t=s+x; c+=Math.abs(s)>=Math.abs(x)?(s-t)+x:(x-t)+s; s=t; } return s+c; }
+/* A Weibull and a gamma distribution fitted by maximum likelihood, the location 0. weibFit(v, F): F says which units failed (none given: all of them); the
+   others were stopped at their time and count as having lasted longer. */
+// ψ and ψ′: the recurrence up to 10, then the asymptotic series to the Bernoulli number B₁₂ (the next term is below 1e-15 there;
+// from 6, as first written, the series' last term was 1e-11 and a gamma fit's shape 1e-11 off, found by the fuzzer)
+function digammaFn(x){ let r=0; while(x<10){ r-=1/x; x+=1; } const f=1/(x*x); return r+Math.log(x)-0.5/x-f*(1/12-f*(1/120-f*(1/252-f*(1/240-f*(1/132-f*(691/32760-f/12)))))); }
+function trigammaFn(x){ let r=0; while(x<10){ r+=1/(x*x); x+=1; } const f=1/(x*x); return r+1/x+f/2+(1/x)*f*(1/6-f*(1/30-f*(1/42-f*(1/30-f*(5/66-f*(691/2730-f*7/6)))))); }
+function gammaFit(v){ const n=v.length; if(n<3) return {fail:"Three values at least are needed."}; if(v.some(x=>!(x>0))) return {fail:"A gamma distribution needs values above zero."};
+  const m=neuSum(v)/n, s=Math.log(m)-neuSum(v.map(Math.log))/n; if(!(s>0)) return {fail:"The values are all the same."};
+  let a=(3-s+Math.sqrt((s-3)**2+24*s))/(12*s);
+  for(let it=0;it<100;it++){ const f=Math.log(a)-digammaFn(a)-s, df=1/a-trigammaFn(a), na=a-f/df, nb=na>0?na:a/2; if(Math.abs(nb-a)<=1e-15*a){ a=nb; break; } a=nb; }
+  return {a,scale:m/a,mean:m}; }
+function weibFit(v,F){ const n=v.length, r=F?F.reduce((s,f)=>s+(f?1:0),0):n; if(!F&&n<3) return {fail:"Three values at least are needed."}; if(v.some(x=>!(x>0))) return {fail:"A Weibull distribution needs values above zero."};
+  if(r<2) return {fail:"Two failures at least are needed."};
+  const mx=amax(v), u=v.map(x=>x/mx), L=u.map(Math.log), mL=neuSum(F?L.filter((_,i)=>F[i]):L)/r; if(mL===0) return {fail:"The values are all the same."};
+  const g=k=>{ let s0=0, s1=0; for(let i=0;i<n;i++){ const t=u[i]**k; s0+=t; s1+=t*L[i]; } return s1/s0-1/k-mL; };
+  let lo=1e-3, hi=1; while(g(hi)<0&&hi<1e4) hi*=2; while(g(lo)>0&&lo>1e-9) lo/=2;
+  for(let it=0;it<200;it++){ const mid=(lo+hi)/2; if(g(mid)<0) lo=mid; else hi=mid; if(hi-lo<=2e-16*hi) break; }
+  const k=(lo+hi)/2, lam=mx*Math.pow(neuSum(u.map(x=>x**k))/r,1/k); return {k,lam}; }
 /* ==STATS:END== */
 /* ==ANA:START== The analyses' kinds (ux/spec/FOUNDATION_SPEC.md, 1.3), pure: what each works out
    from its inputs' values. Loaded by the compute worker, which runs a large one (anaRunKind). */
@@ -8685,7 +8710,7 @@ function quantileType(s,p,t){ const n=s.length; if(!n||!(p>=0&&p<=1)) return NaN
   return mix(x(j),x(j+1),h); }
 function qtProd(a,b){ const p=a*b, c=134217729*a, a1=c-(c-a), a2=a-a1, d=134217729*b, b1=d-(d-b), b2=b-b1; return [p,((a1*b1-p)+a1*b2+a2*b1)+a2*b2]; }
 // Neumaier's compensated sum: a sum of a million values to the last digit or two.
-function neuSum(v){ let s=0,c=0; for(let i=0;i<v.length;i++){ const x=v[i], t=s+x; c+=Math.abs(s)>=Math.abs(x)?(s-t)+x:(x-t)+s; s=t; } return s+c; }
+
 const RSD_K=1.482602218505602; // 1/Φ⁻¹(3/4): the MAD of a normal sample times this is its SD
 /* Every descriptive statistic of a set of values (STATS_SPEC 2.1), each null where it has no meaning,
    with the reason in `why`. The mean is Neumaier's sum over n (a second pass correcting it by the
@@ -9140,21 +9165,6 @@ function metaAnalysis(y,v,o){ o=o||{}; const conf=o.conf>0&&o.conf<1?o.conf:0.95
    `ppoints`, Blom's (i − 3/8)/(n + 1/4), Filliben's as SciPy's probplot, Weibull's i/(n + 1), Hazen's (i − 1/2)/n); each value's
    theoretical quantile in the data's units, so the fitted distribution is the line y = x (or, `line` "quartiles", R's qqline
    through the quartiles); a pointwise band at conf from the order statistics' beta distributions mapped by the fitted quantile. */
-// ψ and ψ′: the recurrence up to 10, then the asymptotic series to the Bernoulli number B₁₂ (the next term is below 1e-15 there;
-// from 6, as first written, the series' last term was 1e-11 and a gamma fit's shape 1e-11 off, found by the fuzzer)
-function digammaFn(x){ let r=0; while(x<10){ r-=1/x; x+=1; } const f=1/(x*x); return r+Math.log(x)-0.5/x-f*(1/12-f*(1/120-f*(1/252-f*(1/240-f*(1/132-f*(691/32760-f/12)))))); }
-function trigammaFn(x){ let r=0; while(x<10){ r+=1/(x*x); x+=1; } const f=1/(x*x); return r+1/x+f/2+(1/x)*f*(1/6-f*(1/30-f*(1/42-f*(1/30-f*(5/66-f*(691/2730-f*7/6)))))); }
-function gammaFit(v){ const n=v.length; if(n<3) return {fail:"Three values at least are needed."}; if(v.some(x=>!(x>0))) return {fail:"A gamma distribution needs values above zero."};
-  const m=neuSum(v)/n, s=Math.log(m)-neuSum(v.map(Math.log))/n; if(!(s>0)) return {fail:"The values are all the same."};
-  let a=(3-s+Math.sqrt((s-3)**2+24*s))/(12*s);
-  for(let it=0;it<100;it++){ const f=Math.log(a)-digammaFn(a)-s, df=1/a-trigammaFn(a), na=a-f/df, nb=na>0?na:a/2; if(Math.abs(nb-a)<=1e-15*a){ a=nb; break; } a=nb; }
-  return {a,scale:m/a,mean:m}; }
-function weibFit(v){ const n=v.length; if(n<3) return {fail:"Three values at least are needed."}; if(v.some(x=>!(x>0))) return {fail:"A Weibull distribution needs values above zero."};
-  const mx=Math.max(...v), u=v.map(x=>x/mx), L=u.map(Math.log), mL=neuSum(L)/n; if(L.every(x=>x===L[0])) return {fail:"The values are all the same."};
-  const g=k=>{ let s0=0, s1=0; for(let i=0;i<n;i++){ const t=u[i]**k; s0+=t; s1+=t*L[i]; } return s1/s0-1/k-mL; };
-  let lo=1e-3, hi=1; while(g(hi)<0&&hi<1e4) hi*=2; while(g(lo)>0&&lo>1e-9) lo/=2;
-  for(let it=0;it<200;it++){ const mid=(lo+hi)/2; if(g(mid)<0) lo=mid; else hi=mid; if(hi-lo<=2e-16*hi) break; }
-  const k=(lo+hi)/2, lam=mx*Math.pow(neuSum(u.map(x=>x**k))/n,1/k); return {k,lam}; }
 const QQ_DISTS=[["normal","Normal"],["lognormal","Log-normal"],["exp","Exponential"],["weibull","Weibull"],["gamma","Gamma"]];
 const QQ_POS=[["r","R's ppoints"],["blom","Blom"],["filliben","Filliben (as SciPy)"],["weibull","Weibull, i/(n + 1)"],["hazen","Hazen, (i − ½)/n"]];
 // The positions p, and (up) 1 − p worked out as such, so a quantile near 1 is taken from its upper tail with its digits.
@@ -11399,6 +11409,115 @@ ANA_KINDS.roc={label:"ROC curve", base:"ROC", cats:true, xs:true,
     R.forEach(({q,r},k)=>{ cols.push({k:`fpr${k}`,name:"1 − specificity",role:"x",vals:r.pts.map(o=>o.fpr)},{k:`tpr${k}`,name:q.name,role:"y",vals:r.pts.map(o=>o.tpr)},{k:`thr${k}`,name:`Cut-off, ${q.name}`,vals:r.pts.map(o=>o.c)}); });
     cols.push({k:"dx",name:"1 − specificity",role:"x",vals:[0,1]},{k:"dy",name:"Diagonal",role:"y",vals:[0,1]});
     return {tables:[{cols}],report:{sections:secs,method:`Positive: ${g.name} = ${nm(pos)}, a ${dir==="low"?"lower":"higher"} score more positive; the area as U/(n₁n₀), DeLong's standard error, the interval the area ± z·SE.`,roc:R.length,curves:R.length},notes}; }};
+/* ---- Lifetimes and strengths (COVERAGE_SPEC C.12): times to failure, or strengths at failure, some stopped short (the unit still worked when it
+   was last seen). A life is a time and whether the unit failed then: T, F. ----
+   kmCurve(T, F, {conf, ci}): Kaplan and Meier's estimate at every time something happened: the units at risk just before, the failures, the stops, the share
+   surviving S after, Greenwood's error and the interval at conf, taken on ln S ("log", as R's survfit), on ln(−ln S) ("loglog") or on S ("plain"); the median
+   and its interval where S and its limits pass one half (a level stretch at one half: its middle, as R); the mean up to the longest time, and its error. */
+const KM_CI=[["log","ln S, as R"],["loglog","ln(−ln S)"],["plain","S itself"]];
+function kmCurve(T,F,o){ o=o||{}; const n=T.length, conf=o.conf>0&&o.conf<1?o.conf:0.95, ci=KM_CI.some(q=>q[0]===o.ci)?o.ci:"log", z=DIST.norm.isf((1-conf)/2), ix=T.map((_,i)=>i).sort((a,b)=>T[a]-T[b]);
+  const K={n,failed:0,stopped:0,t:[],risk:[],d:[],c:[],S:[],se:[],lo:[],hi:[],conf,ci}; let at=n, S=1, V=0;
+  for(let i=0;i<n;){ const t=T[ix[i]]; let d=0, c=0; for(;i<n&&T[ix[i]]===t;i++) if(F[ix[i]]) d++; else c++;
+    if(d){ S=d===at?0:S*((at-d)/at); V=d===at?null:V+d/(at*(at-d)); }
+    let lo=null, hi=null, se=null; if(V!=null){ const q=Math.sqrt(V); se=S*q; if(!V){ lo=S; hi=S; } else if(ci==="log"){ lo=S*Math.exp(-z*q); hi=Math.min(1,S*Math.exp(z*q)); } else if(ci==="loglog"){ const a=z*q/Math.log(S); lo=S**Math.exp(-a); hi=S**Math.exp(a); } else { lo=Math.max(0,S-z*se); hi=Math.min(1,S+z*se); } }
+    K.t.push(t); K.risk.push(at); K.d.push(d); K.c.push(c); K.S.push(S); K.se.push(se); K.lo.push(lo); K.hi.push(hi); K.failed+=d; K.stopped+=c; at-=d+c; }
+  const tol=1.5e-8, half=a=>{ const k=a.findIndex(v=>v!=null&&v<0.5+tol); if(k<0) return null; if(Math.abs(a[k]-0.5)<tol){ const j=a.findIndex((v,i)=>i>k&&v!=null&&v<a[k]); if(j>=0) return (K.t[k]+K.t[j])/2; } return K.t[k]; };
+  K.med=half(K.S); K.mlo=half(K.lo); K.mhi=half(K.hi);
+  // the area under the curve from each time on, and the sum whose root is its error (Kaplan and Meier)
+  const m=K.t.length, A=new Array(m).fill(0); let q=0, v=0; for(let i=m-2;i>=0;i--) A[i]=A[i+1]+K.S[i]*(K.t[i+1]-K.t[i]); for(let i=0;i<m;i++) if(K.d[i]&&K.risk[i]>K.d[i]) v+=A[i]*A[i]*K.d[i]/(K.risk[i]*(K.risk[i]-K.d[i])); q=m?A[0]+K.t[0]:0; K.mean=m?q:null; K.semean=m?Math.sqrt(v):null; return K; }
+// The curve's values at a time: {risk (just before it), S, se, lo, hi}, or null past the last time of a curve that has not come to zero.
+function kmAt(K,t){ const m=K.t.length; let k=-1; while(k+1<m&&K.t[k+1]<=t) k++; if(t>K.t[m-1]&&K.S[m-1]>0) return null; const nx=K.t.findIndex(v=>v>=t); return {risk:nx<0?0:K.risk[nx],S:k<0?1:K.S[k],se:k<0?0:K.se[k],lo:k<0?1:K.lo[k],hi:k<0?1:K.hi[k]}; }
+/* Survival compared between groups: at every failure time the failures each group had against those expected were all alike, weighted alike (the log-rank test),
+   by the units at risk (Gehan and Breslow) or by their square root (Tarone and Ware); χ² with one degree of freedom fewer than the groups. */
+const KM_TESTS=[["logrank","Log-rank"],["breslow","Breslow (Gehan–Wilcoxon)"],["tarone","Tarone–Ware"]];
+function logrankTest(G,kind){ const k=G.length; if(k<2) return {fail:"two groups at least are needed"}; if(G.some(g=>!g.T.length)) return {fail:"a group has no units"};
+  const s=G.map(g=>g.T.map((_,i)=>i).sort((a,b)=>g.T[a]-g.T[b])), at=G.map(()=>0), O=new Array(k).fill(0), E=new Array(k).fill(0), U=new Array(k).fill(0), V=U.map(()=>new Array(k).fill(0)), ts=[...new Set([].concat(...G.map(g=>g.T.filter((_,i)=>g.F[i]))))].sort((a,b)=>a-b);
+  for(const t of ts){ const N=[], D=[]; let n=0, d=0; for(let j=0;j<k;j++){ const g=G[j], q=s[j]; while(at[j]<q.length&&g.T[q[at[j]]]<t) at[j]++; N[j]=q.length-at[j]; let h=0; for(let i=at[j];i<q.length&&g.T[q[i]]===t;i++) if(g.F[q[i]]) h++; D[j]=h; n+=N[j]; d+=h; }
+    const w=kind==="breslow"?n:kind==="tarone"?Math.sqrt(n):1, a=n>1?d*(n-d)/(n-1):0; for(let j=0;j<k;j++){ const e=d*N[j]/n; O[j]+=D[j]; E[j]+=e; U[j]+=w*(D[j]-e); for(let l=0;l<k;l++) V[j][l]+=w*w*a*(N[j]/n)*((j===l?1:0)-N[l]/n); } }
+  if(!ts.length) return {fail:"no unit failed"}; const m=k-1, x=solve(V.slice(0,m).map(r=>r.slice(0,m)),U.slice(0,m)); if(!x||!x.every(Number.isFinite)) return {fail:"the groups were never at risk together",O,E}; const X2=x.reduce((q,v,i)=>q+v*U[i],0); return {X2,df:m,p:DIST.chi2.sf(X2,m),O,E}; }
+/* Weibull's distribution, F(t) = 1 − exp(−((t − γ)/η)^β). weibCov(T, F, β, η, γ?): the covariance of β, η (and γ where given) from the curvature of the
+   likelihood at its top; a unit stopped before the threshold adds nothing. */
+function weibCov(T,F,b,h,g){ const c=g||0, three=g!=null, H=three?[[0,0,0],[0,0,0],[0,0,0]]:[[0,0],[0,0]]; let r=0, zl=0, zll=0, zs=0, i1=0, i2=0, q1=0, q1l=0, q2=0;
+  for(let i=0;i<T.length;i++){ const x=(T[i]-c)/h, f=!F||F[i]; if(f){ r++; i1+=1/x; i2+=1/(x*x); } if(!(x>0)) continue; const l=Math.log(x), z=Math.exp(b*l); zs+=z; zl+=z*l; zll+=z*l*l; if(three){ q1+=z/x; q1l+=z/x*(1+b*l); q2+=z/(x*x); } }
+  // the second derivatives, in units of h
+  H[0][0]=-r/(b*b)-zll; H[0][1]=H[1][0]=(-r+zs+b*zl)/h; H[1][1]=(r*b-b*(b+1)*zs)/(h*h);
+  if(three){ H[0][2]=H[2][0]=(-i1+q1l)/h; H[1][2]=H[2][1]=-b*b*q1/(h*h); H[2][2]=(-(b-1)*i2-b*(b-1)*q2)/(h*h); }
+  const s=three?[b,h,h]:[b,h], V=inverse(H.map((w,i)=>w.map((v,j)=>-v*s[i]*s[j]))); if(!V||!V.every((w,i)=>w.every(Number.isFinite)&&w[i]>0)) return null; return V.map((w,i)=>w.map((v,j)=>v*s[i]*s[j])); }
+// A root of a monotone f between a and b, by the regula falsi with Illinois's halving, bisection where that crawls.
+function lifeRoot(f,a,fa,b,fb){ let side=0; for(let i=0;i<200;i++){ let c=i%8===7?(a+b)/2:(a*fb-b*fa)/(fb-fa); if(!(c>Math.min(a,b)&&c<Math.max(a,b))) c=(a+b)/2; const fc=f(c); if(fc===0||Math.abs(b-a)<=4e-16*Math.max(Math.abs(a),Math.abs(b),1e-300)||c===a||c===b) return c; if((fc>0)===(fb>0)){ b=c; fb=fc; if(side===1) fa/=2; side=1; } else { a=c; fa=fc; if(side===-1) fb/=2; side=-1; } } return (a+b)/2; }
+/* weibLife(T, F, {thr (a threshold typed, or "fit"), conf, ci: "lr" | "wald", shares (fractions failed)}) → {n, failed, stopped, b, h, g, seb, seh, seg, blo, bhi, hlo, hhi,
+   glo, ghi, mean, semean, life [{p, t, se, lo, hi}], top (the likelihood's logarithm), notes} or {fail}. An interval from the likelihood's own fall ("lr": where twice its logarithm
+   has lost χ²'s quantile, the other parameter at its best) or from the standard error, on a log scale ("wald"). A threshold found has intervals of the second kind alone. */
+const lifeZ=conf=>DIST.norm.isf((1-conf)/2);
+function weibTop(T,F,g){ const x=[], f=[]; for(let i=0;i<T.length;i++){ const v=T[i]-g; if(v>0||F[i]){ x.push(v); f.push(F[i]); } } const W=weibFit(x,f); if(W.fail) return W; let r=0, sl=0; for(let i=0;i<x.length;i++) if(f[i]){ r++; sl+=Math.log(x[i]/W.lam); } return {b:W.k,h:W.lam,x,f,r,L:r*Math.log(W.k/W.lam)+(W.k-1)*sl-r}; }
+function weibThreshold(T,F){ const t0=Math.min(...T.filter((_,i)=>F[i])), G=[0]; for(let i=119;i>=0;i--) G.push(t0*(1-10**(-6*(119-i)/119-1e-3))); const P=G.map(g=>{ const w=weibTop(T,F,g); return w.fail?null:Object.assign(w,{g}); }); if(P.some(w=>!w)) return {fail:"the failures are all at one value"};
+  const slope=g=>{ const w=weibTop(T,F,g); let a=0, c=0; for(let i=0;i<w.x.length;i++){ if(w.f[i]) a+=1/w.x[i]; c+=Math.pow(w.x[i]/w.h,w.b-1); } return -(w.b-1)*a+w.b/w.h*c; };
+  let k=-1; for(let i=1;i<P.length-1;i++) if(P[i].b>1&&P[i].L>=P[i-1].L&&P[i].L>=P[i+1].L&&(k<0||P[i].L>P[k].L)) k=i;
+  if(k<0) return slope(0)<=0?{g:0,none:true}:{fail:"no threshold: the likelihood keeps rising towards the first failure"}; const a=G[k-1], b=G[k+1], sa=slope(a), sb=slope(b); return {g:sa>0&&sb<0?lifeRoot(slope,a,sa,b,sb):G[k]}; }
+function weibLife(T,F,o){ o=o||{}; const conf=o.conf>0&&o.conf<1?o.conf:0.95, z=lifeZ(conf), fitT=o.thr==="fit", notes=[]; if(T.some(v=>!(v>0))) return {fail:"a Weibull distribution needs values above zero"}; const r=F.reduce((s,f)=>s+(f?1:0),0), n=T.length; if(r<2) return {fail:r?"one unit alone failed: two at least are needed":"no unit failed"};
+  let g=0; if(fitT){ if(r<4) return {fail:"four failures at least are needed to find a threshold"}; const Q=weibThreshold(T,F); if(Q.fail) return Q; g=Q.g; if(Q.none) notes.push("no threshold above 0 fits better than none"); } else if(o.thr>0){ g=+o.thr; if(T.some((v,i)=>F[i]&&v<=g)) return {fail:"a unit failed at or below the threshold typed"}; }
+  const W=weibTop(T,F,g); if(W.fail) return {fail:"the failures are all at one value"}; const b=W.b, h=W.h, three=fitT&&g>0, ok3=three&&b>2, V=three?(ok3?weibCov(T,F,b,h,g):null):weibCov(W.x,W.f,b,h), se=i=>V&&V[i]?Math.sqrt(V[i][i]):null, lr=o.ci!=="wald"&&!three, X2=z*z;
+  if(three&&!ok3) notes.push("with a shape of 2 or less beside a threshold found, the curvature gives no standard errors");
+  const R={n,failed:r,stopped:n-r,b,h,g,three,conf,ci:lr?"lr":"wald",seb:se(0),seh:se(1),seg:three?se(2):null,top:W.L,notes}, lw=(v,s)=>s==null?[null,null]:[v*Math.exp(-z*s/v),v*Math.exp(z*s/v)];
+  // ln of the likelihood with β given, η at its best; and with the time t given at which a share 1 − e^(−w) has failed, β at its best
+  const lx=W.x.map(v=>Math.log(v/h)), mf=lx.reduce((s,v,i)=>s+(W.f[i]?v:0),0), base=r*Math.log(b)+b*mf-lx.reduce((s,v)=>s+Math.exp(b*v),0);
+  const offB=q=>{ const k=Math.exp(q); let s=0; for(const v of lx) s+=Math.exp(k*v); return 2*(base-(r*Math.log(k)-r*Math.log(s/r)+k*mf-r))-X2; };
+  const offT=(w,q)=>{ let k=b; const D=k=>{ let s=0, s2=0; for(const v of lx){ const d=v-q, e=w*Math.exp(k*d); s+=d*e; s2+=d*d*e; } return [r/k+mf-r*q-s,-r/(k*k)-s2]; }; let lo=0, hi=Infinity; for(let i=0;i<100;i++){ const [d,c]=D(k); if(d>0) lo=k; else hi=k; let m=k-d/c; if(!(m>lo&&m<hi)) m=hi===Infinity?k*2:(lo+hi)/2; if(Math.abs(m-k)<=1e-15*k){ k=m; break; } k=m; } let s=0; for(const v of lx) s+=Math.exp(k*(v-q)); return 2*(base-(r*Math.log(k)+k*(mf-r*q)+r*Math.log(w)-w*s))-X2; };
+  const out=(f,x0,st)=>[-1,1].map(d=>{ let a=x0, fa=-X2, s=st>0&&st<1?st*z:0.5; for(let i=0;i<60;i++){ const c=a+d*s, fc=f(c); if(!(fc===fc)) return null; if(fc>=0) return lifeRoot(f,a,fa,c,fc); a=c; fa=fc; s*=1.6; } return null; });
+  const ends=(f,x0,st)=>out(f,x0,st).map(v=>v==null?null:Math.exp(v));
+  if(lr){ [R.blo,R.bhi]=ends(offB,Math.log(b),R.seb/b); [R.hlo,R.hhi]=ends(q=>offT(1,q),0,R.seh/h).map(v=>v==null?null:v*h); } else { [R.blo,R.bhi]=lw(b,R.seb); [R.hlo,R.hhi]=lw(h,R.seh); } if(three&&R.seg!=null){ R.glo=g-z*R.seg; R.ghi=g+z*R.seg; } else R.glo=R.ghi=null;
+  const grad=(d,f)=>{ if(!V) return null; let s=0; for(let i=0;i<d.length;i++) for(let j=0;j<d.length;j++) s+=d[i]*d[j]*V[i][j]; return Math.sqrt(s); };
+  R.life=(o.shares||[0.1]).map(p=>{ const w=-Math.log1p(-p), q=w**(1/b), t=g+h*q, s=grad([-h*q*Math.log(w)/(b*b),q].concat(three?[1]:[])); let lo, hi; if(lr){ [lo,hi]=ends(u=>offT(w,u),Math.log(q),s/(h*q)).map(v=>v==null?null:g+v*h); } else { [lo,hi]=s==null?[null,null]:lw(t-(three?0:g),s).map(v=>v+(three?0:g)); } return {p,t,se:s,lo,hi}; });
+  const u=1+1/b, G=Math.exp(lgam(u)); R.mean=g+h*G; R.semean=grad([-h*G*digammaFn(u)/(b*b),G].concat(three?[1]:[])); return R; }
+/* medianRanks(T, F): each failure's place among all units, in order, Johnson's adjusted where units were stopped before it, as the share failed by then: Bénard's (i − 0.3)/(n + 0.4).
+   weibRank(T, F, {thr, on}): a straight line through them on Weibull paper, ln(−ln(1 − F)) fitted against ln t ("y") or ln t against it ("x"). */
+function medianRanks(T,F){ const n=T.length, ix=T.map((_,i)=>i).sort((a,b)=>T[a]-T[b]||(F[b]?1:0)-(F[a]?1:0)), out=[]; let q=0; ix.forEach((i,k)=>{ if(!F[i]) return; q+=(n+1-q)/(1+n-k); out.push({t:T[i],i:q,F:(q-0.3)/(n+0.4)}); }); return out; }
+function weibRank(T,F,o){ o=o||{}; const g=o.thr>0?+o.thr:0, R=medianRanks(T,F); if(T.some(v=>!(v>0))) return {fail:"a Weibull distribution needs values above zero"}; if(R.length<2) return {fail:"two failures at least are needed"}; if(R.some(q=>q.t<=g)) return {fail:"a unit failed at or below the threshold typed"};
+  const x=R.map(q=>Math.log(q.t-g)), y=R.map(q=>Math.log(-Math.log1p(-q.F))), m=x.length, mx=neuSum(x)/m, my=neuSum(y)/m; let sx=0, sy=0, s=0; for(let i=0;i<m;i++){ const a=x[i]-mx, b=y[i]-my; sx+=a*a; sy+=b*b; s+=a*b; } if(!(sx>0)) return {fail:"the failures are all at one value"};
+  const b=o.on==="x"?sy/s:s/sx, h=Math.exp(mx-my/b), u=1+1/b; return {n:T.length,failed:m,stopped:T.length-m,b,h,g,r2:s*s/(sx*sy),mean:g+h*Math.exp(lgam(u)),notes:[],life:(o.shares||[0.1]).map(p=>({p,t:g+h*(-Math.log1p(-p))**(1/b),se:null,lo:null,hi:null}))}; }
+// Which value of a column of outcomes says that the unit failed: "failed", "dead", 1…; in a column called censored or still running, the 0 or the no.
+function lifeFailLevel(name,levs){ const s=v=>String(v).trim().toLowerCase(), stop=/cens|stop|run|alive|suspen|withdr|^ok$|work|surviv/; const hit=/cens|stopp|running|suspen|withdr|alive|surviv/i.test(name||"")?levs.find(v=>/^(no|n|false|0)$/.test(s(v))):levs.find(v=>/^(f|fail|fails|failed|failure|broke|broken|break|dead|died|death|event|defect|defective|yes|y|true|1)$/.test(s(v)));
+  if(hit!=null) return hit; const o=levs.find(v=>!stop.test(s(v))); return levs.length>1&&o!=null?o:levs.length?levs[levs.length-1]:null; }
+// The units an analysis of lifetimes reads, by group: {G: [{name, T, F}], t (the column of times), e, hit} or {fail}.
+const LIFE_GMAX=20;
+function lifeUnits(ins,p,notes){ const q=id=>id?ins.find(x=>x.id===id):null, t=q(p.t), e=q(p.ev), g=q(p.grp), key=v=>typeof v==="number"?+(+v).toPrecision(12):String(v), nm=v=>typeof v==="number"?fmt(v,8):String(v); if(!t||t.cats) return {fail:"choose the column of times"};
+  const tm=anaByRow(t), em=e?anaByRow(e):null, gm=g?anaByRow(g):null; let hit=null; if(em){ const L=freqLevels([...em.values()],e.cats?e.cats.order:null); if(L.fail||!L.rows.length) return {fail:`${e.name} holds no values`}; const levs=L.rows.map(r=>r.lev); hit=levs.find(v=>String(v)===String(p.fail)); if(hit==null) hit=lifeFailLevel(e.name,levs); }
+  const by=new Map(); let out=0; for(const [r,v] of tm){ if(em&&!em.has(r)||gm&&!gm.has(r)){ out++; continue; } const k=gm?key(gm.get(r)):""; if(!by.has(k)) by.set(k,{T:[],F:[]}); const G=by.get(k); G.T.push(v); G.F.push(em?String(key(em.get(r)))===String(hit):true); }
+  if(out) notes.push(`${out} row${out===1?"":"s"} without ${em&&!gm?"an outcome":gm&&!em?"a group":"an outcome or a group"} left out.`); if(!by.size) return {fail:`${t.name} holds no times`}; let ks=[...by.keys()];
+  if(gm){ const L=freqLevels(ks,g.cats?g.cats.order:null); if(L.fail||ks.length>LIFE_GMAX) return {fail:`${g.name} has ${ks.length} groups: ${LIFE_GMAX} at most`}; ks=L.rows.map(r=>r.lev); } if([...by.values()].some(G=>G.T.some(v=>v<0))) return {fail:`${t.name} holds a time below zero`};
+  return {G:ks.map(k=>({name:gm?nm(k):t.name,T:by.get(k).T,F:by.get(k).F})),t,e,g,hit:hit==null?null:nm(hit)}; }
+const lifeHow=U=>U.e?`${U.e.name} = ${U.hit} a failure, anything else a unit stopped at its time, still working. `:"Every unit failed. ";
+ANA_KINDS.km={label:"Kaplan–Meier", base:"Kaplan–Meier", typed:true, cats:true, xs:true, noMiss:true, draws:true, typedWhat:"the times chosen",
+  help:"The share of units still working against time, some stopped before they failed: Kaplan and Meier's curve with its interval, the median and the mean, and groups compared by the log-rank test.",
+  heavy(p,ins){ return ins[0]&&ins[0].vals?ins[0].vals.length>50000:false; },
+  run(ins,p){ p=p||{}; const notes=[], cols=[], secs=[], U=lifeUnits(ins,p,notes); if(U.fail) return {fail:U.fail}; const conf=anaConf(p), pc=anaPct(conf), ci=KM_CI.some(q=>q[0]===p.ci)?p.ci:"log", K=U.G.map(g=>kmCurve(g.T,g.F,{conf,ci})), many=U.G.length>1, u=U.t.unit||"", un=u?` (${u})`:"", grp=many?[["g",U.g.name]]:[];
+    anaTab("Units",grp.concat([["n","N"],["f","Failed"],["s","Stopped"]]),K.map((k,i)=>({g:U.G[i].name,n:k.n,f:k.failed,s:k.stopped})),cols,secs,"u");
+    anaTab(`Median${un}`,grp.concat([["med","Median"],["lo",`${pc} interval, from`],["hi","to"]]),K.map((k,i)=>({g:U.G[i].name,med:k.med,lo:k.mlo,hi:k.mhi})),cols,secs,"m");
+    anaTab(`Mean to the last time${un}`,grp.concat([["mean","Mean"],["se","SE"]]),K.map((k,i)=>({g:U.G[i].name,mean:k.mean,se:k.semean})),cols,secs,"e");
+    const low=K.filter(k=>k.med==null).length; if(low) notes.push(`${many?`In ${low} group${low===1?"":"s"} more`:"More"} than half the units still worked at the end: no median.`);
+    if(many){ const want=Array.isArray(p.tests)?p.tests:["logrank"], rows=KM_TESTS.filter(q=>want.includes(q[0])).map(([k,l])=>{ const r=logrankTest(U.G,k); if(r.fail) notes.push(`${l}: ${r.fail}.`); return {t:l,x:r.fail?null:r.X2,d:r.fail?null:r.df,p:r.fail?null:r.p}; }); if(rows.length) anaTab("Groups compared",[["t","Test"],["x","χ²"],["d","DF"],["p","p"]],rows,cols,secs,"t");
+      if(rows.length&&p.pairs&&p.pairs!=="no"&&U.G.length>2){ const k0=KM_TESTS.find(q=>want.includes(q[0])), R=[]; U.G.forEach((a,i)=>U.G.forEach((b,j)=>{ if(j>i){ const r=logrankTest([a,b],k0[0]); R.push({a:a.name,b:b.name,x:r.fail?null:r.X2,p:r.fail?null:r.p}); } })); const adj=pAdjust(R.map(r=>r.p),p.pairs); R.forEach((r,i)=>{ r.q=adj[i]; }); anaTab(`Pairs, ${k0[1]}`,[["a","First"],["b","Second"],["x","χ²"],["p","p"]].concat(p.pairs==="none"?[]:[["q",`p, ${(P_ADJ.find(q=>q[0]===p.pairs)||["",p.pairs])[1]}`]]),R,cols,secs,"p"); } }
+    const at=(Array.isArray(p.at)?p.at:[]).filter(Number.isFinite); if(at.length){ const R=[]; K.forEach((k,i)=>at.forEach(t=>{ const r=kmAt(k,t); R.push({g:U.G[i].name,t,n:r&&r.risk,S:r&&r.S,se:r&&r.se,lo:r&&r.lo,hi:r&&r.hi}); })); anaTab("At the times typed",grp.concat([["t",`Time${un}`],["n","At risk"],["S","Surviving"],["se","SE"],["lo",`${pc} interval, from`],["hi","to"]]),R,cols,secs,"a"); if(R.some(r=>r.S==null)) notes.push("A time past a group's last unit has no value."); }
+    const all=(f)=>[].concat(...K.map((k,i)=>f(k,i))), c=(k,name,vals,o)=>cols.push(Object.assign({k,name,vals},o||{})); if(many) c("cg",U.g.name,all((k,i)=>k.t.map(()=>U.G[i].name))); c("ct",U.t.name,all(k=>k.t),{unit:u}); c("cn","At risk",all(k=>k.risk)); c("cd","Failures",all(k=>k.d)); c("cc","Stopped",all(k=>k.c)); c("cs","Surviving",all(k=>k.S)); c("ce","SE",all(k=>k.se)); c("cl",`${pc} interval, from`,all(k=>k.lo)); c("ch","to",all(k=>k.hi));
+    // what the graph draws: each curve's stairs with the interval about them, and a cross where a unit was stopped
+    K.forEach((k,i)=>{ const x=[0], y=[1], a=[0], b=[0], sx=[], sy=[]; let S=1, lo=1, hi=1; const put=(t,s,l,h)=>{ x.push(t); y.push(s); a.push(h==null?null:h-s); b.push(l==null?null:s-l); }; k.t.forEach((t,j)=>{ if(k.d[j]){ put(t,S,lo,hi); S=k.S[j]; lo=k.lo[j]; hi=k.hi[j]; put(t,S,lo,hi); } else if(j===k.t.length-1) put(t,S,lo,hi); if(k.c[j]){ sx.push(t); sy.push(S); } });
+      const nm=many?U.G[i].name:"Surviving"; c(`kx${i}`,U.t.name,x,{role:"x",unit:u}); c(`ky${i}`,nm,y,{role:"y"}); c(`kp${i}`,`${nm}, above`,a,{role:"e",of:`ky${i}`,side:"+"}); c(`km${i}`,`${nm}, below`,b,{role:"e",of:`ky${i}`,side:"-"}); if(sx.length){ c(`sx${i}`,U.t.name,sx,{role:"x",unit:u}); c(`sy${i}`,many?`${nm}, stopped`:"Stopped",sy,{role:"y"}); } });
+    return {tables:[{cols}],report:{life:{kind:"km",k:K.length,t:U.t.name,stopped:K.map(k=>k.stopped>0)},sections:secs,method:`${lifeHow(U)}Kaplan and Meier's estimate, Greenwood's error, the intervals ${ci==="log"?"on ln S, as R's survfit":ci==="loglog"?"on ln(−ln S)":"on S"}; the median where the curve, and its limits, pass one half.`},notes}; }};
+ANA_KINDS.weib={label:"Weibull analysis", base:"Weibull", typed:true, cats:true, xs:true, noMiss:true, draws:true, typedWhat:"the times chosen",
+  help:"Times to failure, or strengths, as a Weibull distribution: the shape β (the Weibull modulus) and the scale η with their intervals, units stopped before they failed taken in, the life by which a tenth have failed, on Weibull paper.",
+  heavy(p,ins){ const n=ins[0]&&ins[0].vals?ins[0].vals.length:0; return n>(p.thr==="fit"?300:3000); },
+  run(ins,p){ p=p||{}; const notes=[], cols=[], secs=[], U=lifeUnits(ins,p,notes); if(U.fail) return {fail:U.fail}; const conf=anaConf(p), pc=anaPct(conf), ml=p.m!=="ry"&&p.m!=="rx", ci=p.ci==="wald"?"wald":"lr", thr=p.thr==="fit"?"fit":p.thr>0?+p.thr:null, sh=(Array.isArray(p.shares)&&p.shares.length?p.shares:[10]).filter(v=>v>0&&v<100), many=U.G.length>1, u=U.t.unit||"", un=u?` (${u})`:"", pNm=v=>`Life at ${+v.toPrecision(6)} % failed${un}`;
+    if(!ml&&thr==="fit") return {fail:"a threshold is found by maximum likelihood only"};
+    const R=U.G.map(g=>{ const mr=medianRanks(g.T,g.F), lo=mr.length?mr[0].F:0.1, w=q=>Math.log(-Math.log1p(-q)), a=w(Math.min(lo/2,...sh.map(v=>v/100))), b=w(Math.max(0.99,...sh.map(v=>v/100))), grid=Array.from({length:41},(_,i)=>-Math.expm1(-Math.exp(a+(b-a)*i/40))), o={thr,conf,ci,shares:sh.map(v=>v/100).concat(grid)}; const r=ml?weibLife(g.T,g.F,o):weibRank(g.T,g.F,Object.assign(o,{on:p.m==="rx"?"x":"y"})); return {g,mr,r,grid}; });
+    const bad=R.find(q=>q.r.fail); if(bad&&R.every(q=>q.r.fail)) return {fail:(many?`${bad.g.name}: `:"")+bad.r.fail}; R.filter(q=>q.r.fail).forEach(q=>notes.push(`${q.g.name}: ${q.r.fail}.`)); R.forEach(q=>(q.r.notes||[]).forEach(t=>{ const s=(many?q.g.name+": ":"")+t; notes.push(s[0].toUpperCase()+s.slice(1)+"."); }));
+    const ok=R.filter(q=>!q.r.fail), rows=[]; ok.forEach(({g,r})=>{ const L=(q,v,se,lo,hi)=>rows.push({g:g.name,q,v,se,lo,hi}); L("Shape β",r.b,r.seb,r.blo,r.bhi); L(`Scale η${un}`,r.h,r.seh,r.hlo,r.hhi); if(r.three||thr>0) L(`Threshold γ${un}`,r.g,r.seg,r.glo,r.ghi); L(`Mean life${un}`,r.mean,r.semean,null,null); sh.forEach((v,i)=>{ const q=r.life[i]; L(pNm(v),q.t,q.se,q.lo,q.hi); }); if(!ml) L("r² of the line",r.r2); });
+    const spec=[["q","Weibull distribution"],["v","Value"]].concat(ml?[["se","SE"],["lo",`${pc} interval, from`],["hi","to"]]:[]); anaTab("Weibull distribution",(many?[["g",U.g.name]]:[]).concat(spec),rows,cols,many?[]:secs);
+    if(many) ok.forEach(({g})=>anaTab(g.name,spec,rows.filter(q=>q.g===g.name),[],secs));
+    anaTab("Units",(many?[["g",U.g.name]]:[]).concat([["n","N"],["f","Failed"],["s","Stopped"]]),ok.map(({g,r})=>({g:g.name,n:r.n,f:r.failed,s:r.stopped})),cols,secs,"u");
+    const c=(k,name,vals,o)=>cols.push(Object.assign({k,name,vals},o||{})), xn=U.t.name+(ok.some(q=>q.r.g>0)?" less the threshold":""), pct=a=>a.map(v=>v==null?null:100*v), X={role:"x",unit:u}, Y={role:"y",unit:"%"};
+    ok.forEach(({g,mr,r,grid},i)=>{ const k=sh.length, life=r.life.slice(k), sub=v=>v==null||!(v-r.g>0)?null:v-r.g; c(`px${i}`,xn,mr.map(q=>q.t-r.g),X); c(`pf${i}`,many?g.name:"Failed",pct(mr.map(q=>q.F)),Y); c(`lx${i}`,xn,life.map(q=>sub(q.t)),X); c(`lf${i}`,`${many?g.name+": ":""}β = ${fmt(r.b,3)}, η = ${fmt(r.h,4)}${u?" "+u:""}`,pct(grid),Y);
+      if(ml&&life.some(q=>q.lo!=null)){ c(`bx${i}`,xn,life.map(q=>sub(q.lo)),X); c(`bf${i}`,`${many?g.name+", ":""}${pc} interval, from`,pct(grid),Y); c(`ux${i}`,xn,life.map(q=>sub(q.hi)),X); c(`uf${i}`,`${many?g.name+", ":""}${pc} interval, to`,pct(grid),Y); } });
+    return {tables:[{cols}],report:{life:{kind:"weib",k:ok.length,t:U.t.name,x:xn},sections:secs,method:`${lifeHow(U)}${ml?`Maximum likelihood; the intervals ${ci==="lr"&&!ok.some(q=>q.r.three)?"where twice the likelihood's logarithm has fallen by χ²'s quantile":"from the standard errors, on a logarithmic scale"}.`:`Median ranks (Bénard's (i − 0.3)/(n + 0.4), Johnson's places where units were stopped), a straight line on Weibull paper ${p.m==="rx"?"of ln t against the rank":"of the rank against ln t"}.`}${ml?" On the graph the failures stand at their median ranks.":""}`},notes}; }};
 /* ---- Statistical charts' analyses (PLOT2_SPEC 7.2): each a result sheet whose columns the report's action draws ---- */
 // An input's values by row: a number, or its text or level for a column read as categories.
 const anaByRow=q=>{ const m=new Map(); (q.rows||[]).forEach((r,i)=>{ const v=q.cats?q.cats.keys[i]:q.vals[i]; if(v!=null&&v!==""&&(q.cats||Number.isFinite(v))) m.set(r,v); }); return m; };
@@ -19844,9 +19963,11 @@ function analyzeFile(raw,opt){
   let lastEmpty=end>start, firstEmpty=lastEmpty; for(let i=start;i<end&&i<start+200;i++){ const f=splitLine(lines[i],delim); if(f.length!==ncol) continue; if(f[ncol-1].trim()!=="") lastEmpty=false; if(f[0].trim()!=="") firstEmpty=false; }
   const TH=ncol===1?null:tableHead(lines,start,ncol,delim,dec,{header:opt.header,at:opt.headerAt,afterKeys:blk.afterKeys&&start===blk.start&&opt.headerAt==null,lastEmpty,firstEmpty,after:lines.slice(end,end+4000)});
   let headerRow=TH?TH.row:null, headerAt=TH?TH.at:-1; const unitsAt=TH?TH.unitsAt:-1, hdrRows=TH?TH.rows:[];
-  // One column: a line of text just over the counts is its name.
+  // One column: a line of text just over its numbers is its name, whole ("Strength (MPa)", "Time to failure (h)"), not words set apart; a sentence, or a
+  // field with its value, is a note.
+  const oneName=l=>{ const s=hdTidy(l.trim().replace(/^(#|%|\/\/)\s*/,"").replace(/^"(.*)"$/,"$1")), w=s.replace(/\s*[\(\[][^\)\]]*[\)\]]$/,""), v=hdSplit(s); return hdHas(s)&&!(v&&v[1])&&!/[.:=;!?]$/.test(s)&&s.length<=60&&w.split(" ").length<=(w===s?3:5)?s:""; };
   if(ncol===1&&opt.header!==false&&!(blk.afterKeys&&start===blk.start&&opt.headerAt==null)){ let i=opt.headerAt!=null?opt.headerAt:-1; if(i<0) for(let k=start-1;k>=0&&k>=start-3;k--) if(lines[k].trim()!==""){ i=k; break; }
-    if(i>=0){ const f=splitLine(lines[i],delim), s=f[0].trim().replace(/^"|"$/g,""), w=hdSplit(s); if(opt.headerAt!=null||(f.length===1&&s!==""&&toNumber(s,dec)===null&&!(w&&w[1]))){ headerRow=[s]; headerAt=i; hdrRows.push(i); } } }
+    if(i>=0){ const f=splitLine(lines[i],delim), s=f[0].trim().replace(/^"|"$/g,""), w=hdSplit(s); const one=delim==="ws"?oneName(lines[i]):""; if(opt.headerAt!=null||one||(f.length===1&&s!==""&&toNumber(s,dec)===null&&!(w&&w[1]))){ headerRow=[one||s]; headerAt=i; hdrRows.push(i); } } }
   const used=new Set(hdrRows), HD=readHeader(lines.slice(0,start).filter((_,i)=>!used.has(i)),lines.slice(end),{delim,dec,heads:TH?TH.heads:null});
 
   // A decimal mark for each column (the user's report of 15.12): Andor writes the wavelength with the decimal comma of the
@@ -20766,8 +20887,8 @@ const PROFM=new WeakMap();
 // Each curve's place for the profile: along the graph (k), its file's place (j) and its place within the file (m), worked out once per settings.
 function profPlaces(cfg){ let m=PROFM.get(cfg); if(m) return m;
   const ids=cfg.gcols&&cfg.gcols.length?cfg.gcols:yCols().map(c=>c.id), fk=id=>{ let c=colById(id), n=0; while(c&&c.src&&!c.fid&&!c.file&&n++<40) c=colById(c.src); return c?(c.fid||c.file||"s:"+sheetOf(c)):"?"; };
-  const keys=[], inF=new Map(), at=new Map(); ids.forEach((id,k)=>{ const f=fk(id); let j=keys.indexOf(f); if(j<0){ j=keys.length; keys.push(f); } const mm=inF.get(f)||0; inF.set(f,mm+1); at.set(id,{k,j,m:mm}); });
-  m={at,N:ids.length,F:keys.length}; PROFM.set(cfg,m); return m; }
+  const keys=[], inF=new Map(), at=new Map(), oneOf=new Map(); let n=0; /* a group of one colour counts as one curve */ ids.forEach(id=>{ const f=fk(id); let j=keys.indexOf(f); if(j<0){ j=keys.length; keys.push(f); } const gi=grpOf(cfg,id), one=gi&&gi.step==="same"?oneOf.get(gi.g):null; if(one){ at.set(id,one); return; } const mm=inF.get(f)||0; inF.set(f,mm+1); const q={k:n++,j,m:mm}; at.set(id,q); if(gi&&gi.step==="same") oneOf.set(gi.g,q); });
+  m={at,N:n,F:keys.length}; PROFM.set(cfg,m); return m; }
 // A curve's colour, line style and symbol under the graph's profile, or null under none.
 function profOf(cfg,id,light){ const by=cfg&&cfg.colBy; if(by!=="graph"&&by!=="file") return null;
   const P0=profPlaces(cfg), q=P0.at.get(id); if(!q) return null; const sc=cfg.scheme||"kurve", sch=SCHEMES[sc]||SCHEMES.kurve;
@@ -22237,11 +22358,11 @@ function setCurveUse(ids,patch,log){ const p=P(); if(!p||S.readOnly||!GID()) ret
 /* Groups of curves on a graph (PLOT_SPEC slice 4, as Origin's): the curves of a group share
    their plot type, and their colour, symbol and line style step together from the first
    curve's (all three, or one of them, the others alike), each curve's own style still winning. */
-const GRP_STEPS=[["all","Colour, symbol and line"],["color","Colour only"],["sym","Symbol only"],["dash","Line style only"]];
+const GRP_STEPS=[["all","Colour, symbol and line"],["color","Colour only"],["sym","Symbol only"],["dash","Line style only"],["same","Nothing: one colour"]];
 const grpOk=g=>typeof g==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(g);
 const SYM_STEP=["circle","square","triangle","diamond","ocircle","osquare","otriangle","odiamond"], DASH_STEP=["solid","dash","dot","dashdot"];
 const newGrpId=()=>"q"+Math.random().toString(36).slice(2,8);
-// A group of one is no group; a group's step is one of GRP_STEPS. Mutates the plot settings given.
+// A group of one is no group; a group's step is one of GRP_STEPS ("same": points, the line through them and its limits, in one colour, each of a type of its own). Mutates the plot settings given.
 function grpClean(pl){ if(!pl) return pl; const use=pl.use&&typeof pl.use==="object"?Object.fromEntries(Object.entries(pl.use).map(([k,u])=>[k,u&&typeof u==="object"?Object.assign({},u):u])):null, n={}; if(use) pl.use=use;
   if(use) Object.values(use).forEach(u=>{ if(u&&grpOk(u.grp)) n[u.grp]=(n[u.grp]||0)+1; });
   if(use) Object.keys(use).forEach(id=>{ const u=use[id]; if(u&&u.grp!=null&&!(n[u.grp]>=2)){ delete u.grp; if(!Object.keys(u).length) delete use[id]; } });
@@ -22264,7 +22385,7 @@ function graphGroups(pl,cols){ const use=(pl&&pl.use)||{}, out=[];
   (cols||[]).forEach(k=>{ const g=use[k]&&use[k].grp; if(!grpOk(g)) return; let q=out.find(o=>o.g===g); if(!q){ q={g,ids:[],step:(((pl.grps||{})[g])||{}).step||"all"}; out.push(q); } q.ids.push(k); });
   return out.filter(q=>q.ids.length>1).map((q,i)=>Object.assign(q,{name:`Group ${i+1}`})); }
 // The curves of a group share the first curve's plot type.
-function grpShareTypes(pl,cols){ graphGroups(pl,cols).forEach(q=>{ const t=((pl.series||{})[q.ids[0]]||{}).type; pl.series=Object.assign({},pl.series);
+function grpShareTypes(pl,cols){ graphGroups(pl,cols).forEach(q=>{ if(q.step==="same") return; const t=((pl.series||{})[q.ids[0]]||{}).type; pl.series=Object.assign({},pl.series);
   q.ids.slice(1).forEach(k=>{ const s=Object.assign({},pl.series[k]); if(t) s.type=t; else delete s.type; if(Object.keys(s).length) pl.series[k]=s; else delete pl.series[k]; }); }); return pl; }
 // Puts curves of the graph in hand into a group (an id, "new"), or out of theirs (null); one undo entry.
 function setGroup(ids,grp,log){ const p=P(), gid=GID(), g=graphOf(gid); if(!p||S.readOnly||!g) return;
@@ -22601,7 +22722,7 @@ function histCurve(c,kind){
   const norm=p.cum&&p.norm==="density"?"prob":p.norm||"count", k=norm==="count"?b.n:norm==="pct"?100:1, w=b.w;
   const y=p.cum?(x=>k*fit.cdf(x+w/2)):norm==="density"?(x=>fit.pdf(x)):(x=>k*w*fit.pdf(x));
   const u=out.xu?" "+out.xu:"", f=(v,e)=>fmtPM(v,e).replace(/<[^>]+>/g,"");
-  const nm=(DIST_KINDS.find(q=>q[0]===kind)||[,kind])[1], ps=fit.names.map((n,i)=>`${n} = ${f(fit.p[i],fit.e[i])}${kind==="normal"?u:""}`).join(", ")+(kind==="exp"?` (mean ${fmt(fit.mean,4)}${u})`:"");
+  const nm=(DIST_KINDS.find(q=>q[0]===kind)||[,kind])[1], ps=fit.names.map((n,i)=>`${n} = ${f(fit.p[i],fit.e[i])}${kind==="normal"||fit.u&&fit.u[i]?u:""}`).join(", ")+(kind==="exp"?` (mean ${fmt(fit.mean,4)}${u})`:"");
   return m[key]={fit,y,kind,text:`${nm}: ${ps}`,tip:`${nm} fitted to the ${fit.n} values by maximum likelihood: ${ps}. Kolmogorov–Smirnov D = ${fmt(fit.ks,3)}, p ≈ ${fmt(fit.pks,2)}.`}; }
 const LAYOUTS=[["overlay","Overlay"],["offset","Waterfall"],["stack","Stacked panels"],["dy","Two Y axes"],["heat","Heat map"],["box","Box chart"],["violin","Violin plot"],["dot","Dot plot"],["mean","Means with intervals"],["catbar","Columns by category"],["pie","Pie chart"],["polar","Polar"],["ternary","Ternary"],["radar","Radar"],["3d","3D"]];
 // The charts of categories (PLOT2_SPEC 7.1): every curve, or every group of a column, a category along X.
@@ -22638,7 +22759,7 @@ function serStyle(id,active,pal,forExport,cfg){
   if(gi){ const f=(cfg.series||{})[gi.first]||{}, st=gi.step, k=gi.k, at=(arr,b)=>arr[((Math.max(0,arr.indexOf(b)))+k)%arr.length];
     gcol=st==="all"||st==="color"?tintAt(gi.base+k,forExport,sc):(f.color||tintAt(gi.base,forExport,sc));
     gsym=st==="all"||st==="sym"?at(SYM_STEP,f.sym||"circle"):(f.sym||"circle");
-    mono=st==="all"||st==="dash"?at(DASH_STEP,f.dash||"solid"):(f.dash||"solid"); gtype=f.type||null; }
+    mono=st==="all"||st==="dash"?at(DASH_STEP,f.dash||"solid"):(f.dash||"solid"); gtype=st==="same"?null:f.type||null; }
   const hb=histOf(id), pr=profOf(cfg,id,forExport);
   return {type:o.type||gtype||(hb?"column":!cfg.style||cfg.style==="auto"?autoType(id):active?cfg.style:"line"), bw:hb?((finalOf(colById(id)).bins)||{}).w||null:null, color:o.color||(pr&&pr.color)||gcol||yTint(id,forExport,sc), lw:o.lw!=null?+o.lw:(active?1.4:1.2), leg:o.leg!==false,
     dash:o.dash||(pr?pr.dash:mono), sym:o.sym||(pr&&pr.sym)||gsym||"circle", ss:o.ss!=null?+o.ss:null, fill:o.fill!=null?+o.fill:0.18, label:o.label||"", op:o.op!=null?+o.op:(active?1:0.8),
@@ -22956,7 +23077,7 @@ function axisTicks(a,b,target,ax,log){
   if(log){ if(!(lo>0&&hi>0)) return {ticks:[],minor:[],step:1};
     const la=Math.floor(Math.log10(lo)), lb=Math.ceil(Math.log10(hi)), st=Math.max(1,Math.ceil((lb-la)/Math.max(2,target))), t=[], mi=[];
     for(let e=la;e<=lb;e+=st){ const v=10**e; if(v>=lo*0.999&&v<=hi*1.001) t.push({v,lab:{m:1,ex:e}}); if(st===1&&ax.minor!==0) for(let k=2;k<10;k++){ const mv=k*v; if(mv>=lo&&mv<=hi) mi.push(mv); } }
-    return {ticks:t,minor:mi,step:st}; }
+    return t.length<2&&hi>lo?logShort(lo,hi,la,lb,target,ax,mi):{ticks:t,minor:mi,step:st}; }
   let step=+ax.step>0?+ax.step:0;
   if(step&&(hi-lo)/step>400) step=0;
   const nt=step?null:niceTicks(lo,hi,target); step=step||nt.step;
@@ -22967,6 +23088,11 @@ function axisTicks(a,b,target,ax,log){
     if(j1-j0<=6000) for(let j=j0;j<=j1;j++) if(j%(nm+1)) mi.push(j*ms); }
   return {ticks:t.map(v=>({v,lab:fmtTick(v,step,ax)})),minor:mi,step};
 }
+// Numbers for a logarithmic axis that shows one decade's mark or none: 2, 5, 3… times it as far as they fit, or round steps where even those are too far apart.
+function logShort(lo,hi,la,lb,target,ax,mi){ const W=Math.log10(hi/lo), gap=0.55/Math.max(2,target), K=[], fits=v=>K.every(q=>Math.abs(Math.log10(q.v/v))/W>=gap), put=(v,step)=>{ if(v>=lo*0.999999&&v<=hi*1.000001&&fits(v)) K.push({v,lab:ax.fmt==="dec"||ax.fmt==="sci"?fmtTick(v,step,ax):v>=1e5||v<1e-3?{m:+(v/10**Math.floor(Math.log10(v)*(1+1e-15))).toPrecision(4),ex:Math.floor(Math.log10(v)+1e-12)}:String(+v.toPrecision(6))}); };
+  for(const k of [1,2,5,3,7,4,6,8,9]) for(let e=la;e<=lb;e++) put(+`${k}e${e}`,10**e);
+  if(K.length<3){ K.length=0; const st=niceTicks(lo,hi,target).step, a=Math.ceil(lo/st-1e-9), b=Math.floor(hi/st+1e-9); if(b-a<=50) for(let i=a;i<=b;i++) put(+(i*st).toPrecision(12),st); mi=[]; }
+  K.sort((p,q)=>p.v-q.v); return {ticks:K,minor:mi.filter(v=>!K.some(q=>Math.abs(q.v/v-1)<1e-9)),step:1}; }
 function fmtTick(v,step,ax){
   if(ax.fmt==="dec") return v.toFixed(Math.max(0,Math.min(10,ax.dec==null?2:+ax.dec)));
   if(ax.fmt==="sci"){ if(v===0) return "0"; const ex=Math.floor(Math.log10(Math.abs(v))); return {m:+(v/10**ex).toFixed(Math.max(0,Math.min(6,ax.dec==null?1:+ax.dec))),ex}; }
@@ -24234,9 +24360,9 @@ function axScale(a,b,log,brks,gf){
    reciprocal (1/x: temperatures in an Arrhenius plot), offset reciprocal
    (1/(x + c): degrees Celsius with c = 273.15), square root, and
    probability (a percentage at its normal quantile, as on probability
-   paper). A value is drawn where its transform puts it and numbered in its
+   paper), or Weibull's (a percentage F at ln(−ln(1 − F)), where a Weibull distribution against ln t is a straight line). A value is drawn where its transform puts it and numbered in its
    own units. log10 stays the logX/logY switch it has always been. */
-const AX_SCALES=[["lin","Linear"],["log10","Logarithmic (log₁₀)"],["ln","Natural log (ln)"],["log2","Log₂"],["recip","Reciprocal (1/x)"],["orecip","Offset reciprocal, 1/(x + c)"],["sqrt","Square root"],["prob","Probability (%)"]];
+const AX_SCALES=[["lin","Linear"],["log10","Logarithmic (log₁₀)"],["ln","Natural log (ln)"],["log2","Log₂"],["recip","Reciprocal (1/x)"],["orecip","Offset reciprocal, 1/(x + c)"],["sqrt","Square root"],["prob","Probability (%)"],["weib","Weibull probability (%)"]];
 const scaleName=k=>(AX_SCALES.find(q=>q[0]===k)||AX_SCALES[0])[1];
 function scaleKind(cfg,k){ if(k==="x"?cfg.logX:cfg.logY) return "log10"; const s=(((cfg.ax||{})[k])||{}).scale; return s&&s!=="lin"&&s!=="log10"&&AX_SCALES.some(q=>q[0]===s)?s:"lin"; }
 // The transform of a curved scale (null for linear and log10): tf to axis
@@ -24249,7 +24375,8 @@ function scaleFn(kind,ax){
     recip:{tf:v=>1/v,ti:u=>1/u,ok:v=>v>0,lo:0},
     orecip:{tf:v=>1/(v+c),ti:u=>1/u-c,ok:v=>v+c>0,lo:-c},
     sqrt:{tf:Math.sqrt,ti:u=>u*u,ok:v=>v>=0,lo:0,closed:true},
-    prob:{tf:v=>probit(v/100),ti:u=>50*erfcFn(-u/Math.SQRT2),ok:v=>v>0&&v<100,lo:0,hi:100}}[kind];
+    prob:{tf:v=>probit(v/100),ti:u=>50*erfcFn(-u/Math.SQRT2),ok:v=>v>0&&v<100,lo:0,hi:100},
+    weib:{tf:v=>Math.log(-Math.log1p(-v/100)),ti:u=>-100*Math.expm1(-Math.exp(u)),ok:v=>v>0&&v<100,lo:0,hi:100}}[kind];
   return S?Object.assign({kind,c,hi:Infinity},S):null; }
 /* A range for a curved scale: from the values when automatic, padded in the
    scale's own coordinates; otherwise the one given, kept where it can draw. */
@@ -24275,7 +24402,7 @@ function scaleTicks(lo,hi,len,f,ax,o){
       for(let n=n0;n<=n1;n++) if(((n%st)+st)%st===0){ const v=f.kind==="ln"?Math.exp(n):2**n;
         t.push({v,lab:f.kind==="ln"?(n===0?"1":n===1?"e":{m:1,ex:n,b:"e"}):n>=0&&n<=20||n<0&&n>=-3?String(+v.toPrecision(12)):{m:1,ex:n,b:"2"}}); }
       return {ticks:t,minor:[],step:0}; } }
-  if(f.kind==="prob"){ const P=[50,10,90,1,99,30,70,5,95,20,80,0.1,99.9,2,98,40,60,0.01,99.99];
+  if(f.kind==="prob"||f.kind==="weib"){ const P=f.kind==="weib"?[50,10,1,90,99,0.1,5,99.9,0.01,20,2,70,0.5,30,0.2,0.05,95,0.001,0.02,80,40,60]:[50,10,90,1,99,30,70,5,95,20,80,0.1,99.9,2,98,40,60,0.01,99.99];
     return {ticks:thin(P.filter(v=>v>=lo&&v<=hi).map(v=>({v,lab:String(v)}))),minor:[],step:0}; }
   const r=x2Layout(q=>q,S0,len,{ax,lw:o.lw,rot:o.rot||0,size:o.size});
   if(r.err) return axisTicks(lo,hi,Math.max(2,len/80),ax,false);
@@ -31346,6 +31473,15 @@ const ROW_FORMS={
       const say=()=>{ const C=ticked(), b=C.filter(c=>set.includes(c.id)).length; box.querySelector("#aRmsg").textContent=`${C.length-b} against ${b} columns`; }; box.addEventListener("change",e=>{ const k=e.target.dataset&&e.target.dataset.rb; if(k){ own=true; set=set.filter(z=>z!==k).concat(e.target.checked?[k]:[]); say(); } else if(/^aI_/.test(e.target.id||"")) draw(); }); draw(); },
     read(v){ return {b:Object.keys(v).filter(k=>k.startsWith("aRb_")&&v[k]).map(k=>k.slice(4)),test:v.aRt,adj:v.aRp,alt:ANA_ALT[v.aAlt]?v.aAlt:"two",conf:+v.aCf||0.95,key:v.aRk||null}; },
     valid(v){ const A=Object.keys(v).filter(k=>k.startsWith("aI_")&&v[k]).length, b=Object.keys(v).filter(k=>k.startsWith("aRb_")&&v[k]).length; return b>0&&A>b&&(v.aRt!=="paired"||A===2*b)&&A>2; }, extra:rowExtra}};
+/* What Kaplan-Meier and the Weibull analysis ask alike: the times, the column saying how each unit ended and which of its values is a failure, the groups. Guessed from the
+   columns' names and what they hold. */
+const lifeList=t=>String(t||"").split(/[;\s]+|,(?=\s)|,(?!\d)/).map(x=>x.trim().replace(/%$/,"")).filter(Boolean).flatMap(x=>/^\d+(,\d+){2,}$/.test(x)?x.split(","):[x]).map(x=>{ const v=parseNum(x); return v==null?NaN:v; });
+const lifeLevels=c=>{ const n=Math.max((c.data||[]).length,txtLen(c)), ks=[]; for(let i=0;i<n;i++){ const v=catVal(c,i); if(v!=null&&v!=="") ks.push(v); } const L=freqLevels(ks,catOrderKeys(c)); return L.fail?[]:L.rows.map(o=>o.lev); };
+function lifeHtml(p){ const C=S.anaCand||[], num=C.filter(stNum), isE=c=>/fail|event|status|cens|stopp|outcome|state|broke|running|alive|ended/i.test(c.name||"")&&lifeLevels(c).length<=2, used=!!p.t, e0=used?p.ev||"":(C.find(isE)||{}).id||"", sel=c=>!!S.anaSel&&S.anaSel.has(c.id), L=num.filter(c=>c.id!==e0), t0=p.t||(L.find(c=>sel(c)&&c.role!=="x")||L.find(c=>/time|life|hour|cycle|days|week|month|strength|stress|load|duration/i.test(c.name||""))||L.find(c=>c.role!=="x")||L.find(sel)||L[0]||{}).id||"", g0=used?p.grp||"":(C.find(c=>c.id!==e0&&c.id!==t0&&stTxt(c)&&(n=>n>1&&n<=6)(lifeLevels(c).length))||{}).id||"";
+  return `${rsSel("aLtT","Times",t0,"",num)}${rsSel("aLtE","How each ended",e0,"Every unit failed",C)}<label for="aLtF">A failure is</label><select id="aLtF" data-v="${esc(p.fail==null?"":String(p.fail))}"></select>${rsSel("aLtG","Groups",g0,"One group",C)}`; }
+function lifeWire(box){ const q=s=>box.querySelector(s), on=e=>{ const c=colById(q("#aLtE").value), f=q("#aLtF"); if(!e||e.target===q("#aLtE")){ const L=c?lifeLevels(c):[], w=f.dataset.v&&!e?f.dataset.v:String(c?lifeFailLevel(c.name,L):""); f.innerHTML=L.map(v=>`<option value="${esc(String(v))}"${String(v)===w?" selected":""}>${esc(typeof v==="number"?fmt(v,8):String(v))}</option>`).join(""); } stShow(box,"aLtF",!!c); const gc=colById(q("#aLtG").value), ng=gc?lifeLevels(gc).length:0; box.querySelectorAll("[data-lt]").forEach(el=>{ el.hidden=el.dataset.lt==="grp"?ng<2:ng<3; }); };
+  box.addEventListener("change",on); on(); setTimeout(()=>q("#aLtT").dispatchEvent(new Event("input",{bubbles:true})),0); }
+const lifeRead=v=>({t:v.aLtT||null,ev:v.aLtE||null,fail:v.aLtE&&v.aLtF!=null?String(v.aLtF):null,grp:v.aLtG||null}), lifeOk=v=>!!v.aLtT&&v.aLtT!==v.aLtE&&v.aLtT!==v.aLtG&&(!v.aLtE||v.aLtE!==v.aLtG);
 const ST_FORMS={
   ctrl:{noGroup:true, html(p){ const ck=CTRL_CHARTS.some(q=>q[0]===p.chart)?p.chart:"xbar-r";
       return `<div class="grid2"><label for="aChK">Chart</label><select id="aChK">${CTRL_CHARTS.map(([k,l])=>`<option value="${k}"${k===ck?" selected":""}>${esc(l)}</option>`).join("")}</select>
@@ -32455,6 +32591,20 @@ const ANA_FORMS={
     read(v){ const n=t=>{ const x=parseNum(String(t||"").trim()); return Number.isFinite(x)&&x>=1?Math.round(x):null; }; return {layout:"cols",grp:v.aMg||null,priors:v.aDp==="equal"?"equal":"prop",px:n(v.aDx)||1,py:n(v.aDy)||2}; },
     valid(v){ return !!v.aMg&&[v.aDx,v.aDy].every(t=>{ t=String(t||"").trim(); return !t||/^\d+$/.test(t)&&+t>=1; }); },
     extra(p){ return p.grp?[p.grp]:[]; }},
+  km:{noGroup:true, html(p){ const on=new Set(Array.isArray(p.tests)?p.tests:["logrank"]);
+      return `<div class="grid2">${lifeHtml(p)}<label for="aLtA" class="tipd" title="The share still working at these times, separated by commas: 1000, 2000">At the times</label><input type="text" id="aLtA" inputmode="decimal" value="${esc((p.at||[]).join(", "))}" placeholder="none">
+      <label for="aLtC" class="tipd" title="The scale on which the curve's limits lie as far above it as below">Limits taken on</label><select id="aLtC">${KM_CI.map(([k,l])=>`<option value="${k}"${k===(p.ci||"log")?" selected":""}>${esc(l)}</option>`).join("")}</select>${confSel(p)}</div>
+      <div data-lt="grp"><p class="lab">Groups compared by</p><div class="anastats">${KM_TESTS.map(([k,l])=>`<label class="chk"><input type="checkbox" id="aLt_${k}"${on.has(k)?" checked":""}> ${esc(l)}</label>`).join("")}</div><div class="grid2" data-lt="pairs"><label for="aLtP" class="tipd" title="Each group against each other by the first test ticked, the p values adjusted for how many pairs there are">Pairs</label><select id="aLtP"><option value="no">Not compared</option>${P_ADJ.map(([k,l])=>`<option value="${k}"${k===p.pairs?" selected":""}>${k==="none"?"p not adjusted":"p adjusted by "+esc(l)}</option>`).join("")}</select></div></div>`; },
+    wire(box){ lifeWire(box); }, read(v){ return Object.assign(lifeRead(v),{at:lifeList(v.aLtA),ci:v.aLtC,conf:+v.aCf||0.95,tests:KM_TESTS.map(q=>q[0]).filter(k=>v["aLt_"+k]),pairs:v.aLtP||"no"}); },
+    valid(v){ return lifeOk(v)&&lifeList(v.aLtA).every(Number.isFinite); }, extra(p){ return [p.t,p.ev,p.grp].filter(Boolean); }},
+  weib:{noGroup:true, html(p){ const o=(L,v)=>L.map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${l}</option>`).join("");
+      return `<div class="grid2">${lifeHtml(p)}<label for="aLtM" class="tipd" title="Maximum likelihood gives intervals and takes stopped units in best; a line through the median ranks is what is drawn by hand on Weibull paper">Found by</label><select id="aLtM">${o([["ml","Maximum likelihood"],["ry","Median ranks, a line of rank on time"],["rx","Median ranks, a line of time on rank"]],p.m||"ml")}</select>
+      <label for="aLtH" class="tipd" title="A time or strength below which nothing fails">Threshold γ</label><span class="anarows"><select id="aLtH" aria-label="Threshold">${o([["none","None"],["typed","Typed"],["fit","Found"]],p.thr==="fit"?"fit":p.thr>0?"typed":"none")}</select><input type="text" id="aLtHv" inputmode="decimal" value="${p.thr>0?p.thr:""}" aria-label="The threshold"></span>
+      <label for="aLtS" class="tipd" title="The times by which these shares have failed, in percent, separated by commas: 10 is the B10 life">Lives at, % failed</label><input type="text" id="aLtS" inputmode="decimal" value="${esc((p.shares&&p.shares.length?p.shares:[10]).join(", "))}">
+      <label for="aLtI" class="tipd" title="From the likelihood itself: holds its level better with few failures. From the standard errors: as Minitab and most programs">Intervals</label><select id="aLtI">${o([["lr","From the likelihood"],["wald","From the standard errors"]],p.ci==="wald"?"wald":"lr")}</select>${confSel(p,"Level")}</div>`; },
+    wire(box){ lifeWire(box); const q=s=>box.querySelector(s), on=()=>{ const ml=q("#aLtM").value==="ml", h=q("#aLtH"); h.querySelector('option[value="fit"]').disabled=!ml; if(!ml&&h.value==="fit") h.value="none"; q("#aLtHv").hidden=h.value!=="typed"; stShow(box,"aLtI",ml&&h.value!=="fit"); stShow(box,"aCf",ml); }; box.addEventListener("change",on); on(); },
+    read(v){ return Object.assign(lifeRead(v),{m:v.aLtM,thr:v.aLtH==="fit"?"fit":v.aLtH==="typed"?stNumv(v.aLtHv):null,shares:lifeList(v.aLtS),ci:v.aLtI==="wald"?"wald":"lr",conf:+v.aCf||0.95}); },
+    valid(v){ const s=lifeList(v.aLtS); return lifeOk(v)&&s.length>0&&s.every(x=>x>0&&x<100)&&(v.aLtH!=="typed"||stNumv(v.aLtHv)>0); }, extra(p){ return [p.t,p.ev,p.grp].filter(Boolean); }},
   dist2:{noGroup:true, html(p){ const C=(S.anaCand||[]).filter(c=>anyVal(c.data)), L=C.filter(c=>S.anaSel&&S.anaSel.has(c.id)), xd=p.x||(L.length>1?L[0].id:rsFirst(c=>c.role==="x"&&!!L.length)), yd=p.y||(L.length>1?L[1].id:L.length&&L[0].id!==xd?L[0].id:rsFirst(c=>c.role==="y",[xd])), kde=p.mode==="kde", o=(L,v)=>L.map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${l}</option>`).join(""), two=(a,b,va,vb,ph)=>`<span class="anarows"><input type="text" id="${a}" inputmode="decimal" value="${va??""}" placeholder="${ph}" aria-label="In X"><span class="muted">×</span><input type="text" id="${b}" inputmode="decimal" value="${vb??""}" placeholder="${ph}" aria-label="In Y"></span>`;
       return `<div class="grid2">${rsSel("a2x","X",xd,null,C)}${rsSel("a2y","Y",yd,null,C)}<label for="a2m">As</label><select id="a2m">${o([["bins","Counts in a grid of bins"],["kde","A smooth density"]],kde?"kde":"bins")}</select>
       <label for="a2b" data-d2="bins">Bins</label><select id="a2b" data-d2="bins">${o(D2_BINS,p.bins||"fd")}</select><label for="a2bx" data-d2="binsv">X × Y</label>${two("a2bx","a2by",p.bx,p.by,"").replace("<span","<span data-d2=\"binsv\"")}<label for="a2z" data-d2="bins">Values</label><select id="a2z" data-d2="bins">${o(D2_AS,p.as||"count")}</select>
@@ -32789,7 +32939,7 @@ async function anaDlg(kind,o){ o=o||{}; const K=ANA_KINDS[kind], F=ANA_FORMS[kin
   if(K.reports){ if(lt==="later") S.anaShow=a.id; else anaReport(a.id); }
   if(K.opensMat){ if(lt==="later"){ S.anaOpen=a.id; toast(`${name} is being worked out; its window opens when it is done.`); } else ijProcOpen(a.id,true); return; }
   // What is made to be looked at is drawn at once, in the same undo step; worked out beside the page, when it is done.
-  if(K.draws){ const draw=()=>{ S.undoHold=true; try{ anaMatPlot(a.id); } finally{ S.undoHold=false; } }; if(lt==="later"){ S.anaAfter={id:a.id,fn:draw}; toast(`${name} is being worked out; it is drawn when it is done.`); return; } if(!(anaOf(a.id).res||{}).err){ draw(); return; } }
+  if(K.draws){ const draw=()=>{ S.undoHold=true; try{ if(a.kind==="km"||a.kind==="weib") lifePlot(a.id); else anaMatPlot(a.id); } finally{ S.undoHold=false; } }; if(lt==="later"){ S.anaAfter={id:a.id,fn:draw}; toast(`${name} is being worked out; it is drawn when it is done.`); return; } if(!(anaOf(a.id).res||{}).err){ draw(); return; } }
   showSheet(sh.id,{quiet:true}); const a1=anaOf(a.id);
   if(a1&&a1.res&&a1.res.err) toast(`${name} could not be worked out: ${a1.res.err}.`,{action:"Change settings…",run:()=>anaDlg(kind,{id:a.id})});
   else toast(`${name}: the results of ${K.typed?(tw||"the counts typed"):andList(cols.map(id=>specName(colById(id))))}, on a sheet of their own.`,{action:"Undo",run:undo}); }
@@ -32839,6 +32989,7 @@ function anaActs(a){ const rep=a.res&&a.res.report, ro=S.readOnly||!P(), n=rep&&
   if(a.kind==="bland") return [{key:"plot",label:"Bland–Altman plot",title:"Each pair's difference against its mean, the bias and the limits of agreement as lines with their intervals shaded",enabled:!ro,run:()=>blandPlot(a.id)}];
   if(a.kind==="meta") return [{key:"plot",label:"Forest plot",title:"Each study's estimate with its interval, a square as large as its weight, the pooled estimates as diamonds, and the line of no effect",enabled:!ro,run:()=>forestPlot(a.id)}];
   if(a.kind==="qq") return [{key:"plot",label:"Q–Q plot",title:"Each column's sorted values against the fitted distribution's quantiles, with the line and the band shaded, a graph each",enabled:!ro,run:()=>qqKindPlot(a.id)}];
+  if(a.kind==="km"||a.kind==="weib") return [{key:"life",label:a.kind==="km"?"Survival curve":"Weibull plot",title:a.kind==="km"?"The share still working against time, in steps, with its interval and a cross where a unit was stopped":"The failures on Weibull paper, where the distribution is a straight line, with the line found and its limits",enabled:!ro,run:()=>lifePlot(a.id)}];
   if(a.kind==="roc") return [{key:"roc",label:"ROC curve",title:"Sensitivity against 1 − specificity, a curve each score, with the diagonal, on a graph",enabled:!ro,run:()=>anaRocPlot(a.id)}];
   if(a.kind==="power") return [{key:"curve",label:"Power curve",title:"Power against size, on a graph",enabled:!ro,run:()=>anaPowerPlot(a.id)}];
   if(a.kind==="lm") return [{key:"partial",label:"Partial residual plots",title:"For each column of numbers, the residuals plus its terms' share against it, with the line of those terms, a graph each, in a figure",enabled:!ro&&(a.res.report.nums||0)>0,run:()=>anaPartial(a.id)}];
@@ -33028,6 +33179,12 @@ function qqKindPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return
     if(g){ gids.push(g); stAxes(g,{y:{title:`${y.name}, sorted`}}); } }
   if(gids.length>1) stFigure(gids,{log:`put the Q–Q plots of ${a.name} in a figure`});
   toast(`The Q–Q plot${gids.length>1?"s":""} of ${a.name}.`,{action:"Undo",run:undo}); }
+// A survival curve, or a Weibull plot: each group's points, line and limits in one colour (a group that steps nothing).
+function lifePlot(id){ const a=anaOf(id), p=P(), r=a&&a.res&&a.res.report&&a.res.report.life; if(!a||!p||S.readOnly) return; const km=a.kind==="km", C=(k,i)=>stCol(id,k+i), ids=[], series={}, use={}, grps={};
+  for(let i=0;i<(r?r.k:0);i++){ const L=(km?[["ky",{type:"line",eb:"band",lw:1.8}],["sy",{type:"scatter",sym:"plus",ss:5,lw:1.4,leg:i===0&&r.k===1}]]:[["pf",{type:"scatter",sym:"circle"}],["lf",{type:"line",lw:1.6}],["bf",{type:"line",dash:"dash",lw:1.1,leg:false}],["uf",{type:"line",dash:"dash",lw:1.1,leg:false}]]).map(([k,st])=>[C(k,i),st]).filter(q=>q[0]); L.forEach(([c,st])=>{ ids.push(c); series[c.id]=st; if(L.length>1) use[c.id]={grp:"life"+i}; }); if(L.length>1) grps["life"+i]={step:"same"}; }
+  if(!ids.length){ toast("There is nothing to draw: Recalculate first."); return; } pushUndo(km?"a survival curve":"a Weibull plot"); const g=stGraph(ids,{series,use,grps}); if(!g) return;
+  if(km) stAxes(g,{x:{min:0},y:{title:"Surviving fraction",min:0,max:1}},{colBy:"graph"}); else stAxes(g,{y:{title:"Failed (%)",scale:"weib"}},{colBy:"graph",logX:true,legend:"tl"});
+  toast(`The ${km?"survival curve":"Weibull plot"} of ${a.name}.`,{action:"Undo",run:undo}); }
 function anaRocPlot(id){ const a=anaOf(id), p=P(); if(!a||!p||S.readOnly) return; const ys=p.cols.filter(c=>c.ana===id&&/^tpr\d+$/.test(c.ak||"")), dg=p.cols.find(c=>c.ana===id&&c.ak==="dy");
   if(!ys.length){ toast("There is no ROC curve to draw: Recalculate first."); return; } const ids=ys.map(c=>c.id).concat(dg?[dg.id]:[]);
   plotCols(ids,{series:Object.fromEntries(ids.map(i=>[i,i===(dg&&dg.id)?{type:"line",dash:"dash"}:{type:"line"}])),undo:"plotting an ROC curve",say:`ROC curve of ${a.name}`});
@@ -39249,7 +39406,7 @@ function impFindings(){
   const all=(r.roles||[]).map((q,j)=>q==="d"&&S.imp.use[j]==="data"?j:-1).filter(j=>j>=0), ax=all.filter(again), dd=all.filter(j=>!again(j));
   if(ax.length) out.push({id:"axes",level:"info",text:`${ax.length>1?"Columns":"Column"} ${lets(ax)} (${ax.map(nmOf).join(", ")}) ${ax.length>1?"are":"is"} the axis written another way: X is ${nmOf(xj)}, ${ax.length>1?"they are":"it is"} kept as data.`});
   if(dd.length) out.push({id:"idx",level:"info",text:`${dd.length>1?"Columns":"Column"} ${lets(dd)} ${dd.length>1?"number the points or hold one value on every line, so they are":"numbers the points or holds one value on every line, so it is"} kept as data, not ${dd.length>1?"curves":"a curve"}.`});
-  if(!r.single&&ny&&!S.imp.use.includes("x")) out.push({id:"nox",level:"info",text:"No column runs one way or is named as an axis, so none is taken as X: the columns are plotted against their row numbers. Make one X in the list of columns if it is."});
+  if(!isChannels(r)&&ny&&!S.imp.use.includes("x")) out.push({id:"nox",level:"info",text:"No column runs one way or is named as an axis, so none is taken as X: the columns are plotted against their row numbers. Make one X in the list of columns if it is."});
   { const w=ny>7?rowsWide(r.cols,r.headerRow||[]):null; if(w) out.push({id:"wide",level:"info",text:`Each row looks like a curve: the ${w.x==="names"?"columns' names run":"first row runs"} one way over ${r.ncol-(w.key?1:0)} columns. After the import, Plot › New graph › Rows as curves… draws them so.`}); }
   if(r.paired&&S.imp.use.join()===impPairs(r).join()) out.push({id:"paired",level:"info",text:"X,Y pairs: each Y is plotted against the X to its left."});
   else if(r.paired) out.push({id:"paired",level:"info",text:"Every other column rises or falls steadily, as an X column does. If they are X,Y pairs, read them as pairs.",fix:"pairs",fixLabel:"Read as X,Y pairs"});
@@ -39351,7 +39508,7 @@ function renderImport(){
   h+=`<div class="sect">Columns <span class="lab">${r.rows.length} row${r.rows.length===1?"":"s"}</span></div><div class="impcols"><table><thead><tr><th>Column</th><th>Values</th><th>Use as</th></tr></thead><tbody>${r.cols.map(crow).join("")}</tbody></table></div>`;
   const sq=impSqrtable();
   h+=`<div class="grid2">
-    ${noX?`<label for="impCh0">X</label><div class="pair"><span>${r.single?"The channel number":"The row number"}, from</span><select id="impCh0"><option value="0"${im.ch0?"":" selected"}>0</option><option value="1"${im.ch0?" selected":""}>1</option></select></div>`:""}
+    ${noX?`<label for="impCh0">X</label><div class="pair"><span>${isChannels(r)?"The channel number":"The row number"}, from</span><select id="impCh0"><option value="0"${im.ch0?"":" selected"}>0</option><option value="1"${im.ch0?" selected":""}>1</option></select></div>`:""}
     ${sq.length?`<span></span><label class="chk"><input type="checkbox" id="impSqrt"${im.sqrt?" checked":""}> √N error bars for the counts${ys.length>1?` in ${sq.map(impLetter).join(", ")}`:""}</label>`:""}
   </div>`;
 
@@ -39417,6 +39574,8 @@ function renderImport(){
   });
   if(fk){ const el=side.querySelector(fk); if(el) el.focus(); }
 }
+// A lone column of an analyser's counts, which its channels number: read as such, or whole numbers with no name or one of counts. Strengths, lengths, lifetimes are not.
+function isChannels(r){ if(!r||!r.single) return false; if(r.tka||r.mca) return true; const nm=String((r.headerRow||[])[0]||""); return (!nm||COUNT_NAME.test(nm))&&(r.cols[0]||[]).every(v=>v==null||v>=0&&Number.isInteger(v)); }
 // The worksheet's columns from the file, in the file's order, as the dialog said.
 function impBuild(){
   const im=S.imp, r=im.res, u=im.use, base=im.fname.replace(/\.\w+$/,""), cols=[], ys=[], at={};
@@ -39425,11 +39584,11 @@ function impBuild(){
   const fixSteps=()=>Object.keys(im.fixes).map(k=>k==="sortX"?makeStep("sort",{}):k==="dedupeX"?makeStep("dedupe",{}):k==="rate"&&r.tka?makeStep("scale",{a:1/r.tka.live,b:0,yn:"Count rate",yu:"counts/s"}):k==="ecal"&&r.mca&&r.mca.cal?makeStep("ecal",mcaCalParams(r.mca.cal)):null).filter(Boolean)
     // The calibration first: energy is what the counts are read against, whatever comes after.
     .sort((a,b)=>(a.op==="ecal"?0:1)-(b.op==="ecal"?0:1));
-  const ny=u.filter(v=>v==="y").length, noX=!u.includes("x")&&!r.single;
+  const ny=u.filter(v=>v==="y").length, noX=!u.includes("x")&&!isChannels(r);
   // No X in the file: an analyser's one column is numbered by its channels (from the file's first); columns side by side get an
   // empty X column before them, as a paste does, and are plotted against their row numbers. A column of 0, 1, 2… beside the
   // worksheet's own row numbers looked like something made up, and was (the user's report of 15.12).
-  if(!u.includes("x")) cols.push(r.single?makeCol("x","Channel","",r.rows.map((_,i)=>i+(im.ch0||0))):Object.assign(makeCol("x","","",[]),{comm:"The file has no X column: its columns are plotted against their row numbers."}));
+  if(!u.includes("x")) cols.push(isChannels(r)?makeCol("x","Channel","",r.rows.map((_,i)=>i+(im.ch0||0))):Object.assign(makeCol("x","","",[]),{comm:"The file has no X column: its columns are plotted against their row numbers."}));
   u.forEach((k,i)=>{ if(k==="skip") return; const d=(r.cols[i]||[]).slice(); trimTail(d);
     if(k==="x"){ const n=name(i,""); cols.push(at[i]=makeCol("x",n.long,n.unit||(r.tkind&&r.tkind[i]==="time"?"s":""),d)); if(r.tkind&&r.tkind[i]) at[i].tfmt=r.tkind[i]; }
     else if(k==="y"){ const n=name(i,r.tka?"Counts":ny===1&&r.single?base:""); if(r.tka&&!n.unit) n.unit="counts";
@@ -39622,7 +39781,7 @@ function batchFile(fname,text,opt){
   if(!opt.all&&!opt.ys) ys=ys.slice(0,1);
   const g=i=>i<0?[]:(res.cols[i]||[]).slice(), hd=i=>res.headerRow&&i>=0&&res.headerRow[i]?splitColName(res.headerRow[i]):{long:"",unit:""};
   // One column: the channel number, from 0, as the import dialog numbers it.
-  const c0=res.mca?res.mca.ch0:0, x=xi<0?res.rows.map((_,i)=>i+c0):g(xi); trimTail(x); const nx=xi<0?{long:res.single?"Channel":"Row",unit:""}:hd(xi); let lo=Infinity, hi=-Infinity, n=0; x.forEach(v=>{ if(v!=null){ n++; if(v<lo) lo=v; if(v>hi) hi=v; } });
+  const c0=res.mca?res.mca.ch0:0, x=xi<0?res.rows.map((_,i)=>i+c0):g(xi); trimTail(x); const nx=xi<0?{long:isChannels(res)?"Channel":"Row",unit:""}:hd(xi); let lo=Infinity, hi=-Infinity, n=0; x.forEach(v=>{ if(v!=null){ n++; if(v<lo) lo=v; if(v>hi) hi=v; } });
   if(!n) return batchFail(fname,"no numbers in the X column");
   const e=ys.length===1&&ei>=0?g(ei):null; if(e) trimTail(e);
   return ys.map(yi=>{ const y=g(yi); trimTail(y); const ny=hd(yi), k=y.reduce((m,v,i)=>m+(v!=null&&x[i]!=null?1:0),0);
@@ -45650,6 +45809,7 @@ function analyzeMenu(){
       anaIt("corr",{two:true}),
       {label:"Multivariate", sub:()=>[anaIt("pca",{all:true}), anaIt("kmeans",{all:true}), anaIt("hclust",{all:true}), anaIt("lda",{all:true})]},
       anaIt("roc",{two:true}),
+      {label:"Lifetimes", sub:()=>[anaIt("km"), anaIt("weib")]},
       {label:"Statistical charts", sub:()=>[anaIt("qq"), anaIt("pareto"), anaIt("ctrl"), anaIt("bland",{two:true}), anaIt("meta")]},
       anaIt("power")]},
     {label:"Spectroscopy", title:"Spikes, known lines, Raman shift, absorbance, the detector", sub:spectroscopyItems},
@@ -47561,7 +47721,7 @@ const CMDK_SAY={
   "Efficiency curve":["detector efficiency","efficiency against energy"],
   "Resolution curve":["detector resolution","energy resolution"],
   "Energy calibration":["channels to energy","kev","mca"],
-  "2D distribution":["2d histogram","2d frequency counts","2d binning","bivariate histogram","2d kernel density","density plot","density map","hexbin","joint distribution","point density"],"Scatter matrix":["pair plot","scatterplot matrix","pairwise scatter","splom"],"Statistics on rows":["row statistics","average across columns","mean of replicates","average of runs","row-wise mean","statistics per row"],"Tests on rows":["t test on rows","two sample t test on rows","paired t test on rows","row-wise t test","multiple t tests","false discovery rate","benjamini hochberg","volcano"],"Reduce columns":["average every n columns","merge columns","combine columns","reduce columns"],
+  "Kaplan–Meier":["survival analysis","survival curve","kaplan meier estimator","product limit","log-rank test","logrank","censored data","time to event","life table","median survival"],"Weibull analysis":["weibull fit","weibull modulus","reliability analysis","life data analysis","b10 life","weibull plot","weibull paper","failure analysis","fracture strength","lifetime distribution"],"2D distribution":["2d histogram","2d frequency counts","2d binning","bivariate histogram","2d kernel density","density plot","density map","hexbin","joint distribution","point density"],"Scatter matrix":["pair plot","scatterplot matrix","pairwise scatter","splom"],"Statistics on rows":["row statistics","average across columns","mean of replicates","average of runs","row-wise mean","statistics per row"],"Tests on rows":["t test on rows","two sample t test on rows","paired t test on rows","row-wise t test","multiple t tests","false discovery rate","benjamini hochberg","volcano"],"Reduce columns":["average every n columns","merge columns","combine columns","reduce columns"],
   "Column statistics":["descriptive statistics","standard deviation","mean","average","sd","standard error","median","statistics on columns","percentiles","variance"],
   "Quick statistics":["statistics window","signal to noise","mean","average","standard deviation"],
   "Frequency counts":["frequency distribution","bins","count values"],
@@ -48388,7 +48548,7 @@ ${DL([["Files","How they are grouped: <em>Each on its own</em>, <em>All together
 ${DL([["Several sheets","The sheets that hold anything are listed with their sizes; tick one and it goes through the dialog above, tick several (or <em>Every sheet</em>) and they come in at once, each on a sheet of its own named after its Excel sheet. One Undo takes them all back."],["Names and units","Frozen rows at the top of a sheet that hold only text are its header: the first the names, the second the units, a third the columns' comments. Otherwise the line above the numbers is read as for a text file."],["Formulas","A cell's value as Excel last worked it out. A column that is one formula all the way down says so in its comment (<em>Computed in Excel by =A2*2</em>); the formula itself is not carried over."],["Not read","The old binary <em>.xls</em>, OpenDocument's <em>.ods</em>, a workbook protected by a password; styles, charts and pictures."]])}
 <p>${MP("Export › All sheets (.xlsx)")} writes every sheet back: the columns' names, units and comments as frozen rows at the top, numbers, text and dates as Excel keeps them, a computed column as its values. A table copied from a web page and pasted into the worksheet is read as its rows and cells, a cell that spans two rows or columns filled into each.</p>
 <h2 id="onecol">One column: counts per channel</h2>
-<p>A multichannel analyser writes one number per line, the counts of one channel, with no X column. Kurve reads such a file as one spectrum against its <strong>channel number</strong>:</p>
+<p>A list of values (strengths, lengths, lifetimes) comes in as one column under its heading, with its unit, and no X. Whole numbers with no heading, or one of counts, are read as an analyser's: a multichannel analyser writes one number per line, the counts of one channel, with no X column. Kurve reads such a file as one spectrum against its <strong>channel number</strong>:</p>
 ${DL([["X column","<em>Channel number</em>: each line's position, counted from <em>First channel</em> (0 or 1). The channel numbers are kept as the spectrum's X column, so the record shows what the file said."],["The first two lines (TKA)","A <code>.TKA</code> file starts with the live time and the real time in seconds. With <em>The first two lines are the live and real time</em> ticked (the default for .TKA) they are not counts: they go into the metadata, with the dead time, and the counts start on line 3."],["Y error","<em>√N error bars for the counts</em> adds error bars of √N (1 for an empty channel), as a column computed from the counts: weights for a fit, and errors for a band's area. It is offered for whole numbers named as counts (<em>counts</em>, <em>cts</em>, <em>cps</em>, <em>events</em>) or read from a TKA file; whole numbers alone (ages, scores) are not counts."],["Counts per second","The line saying what was read from the TKA header has a button that adds a step dividing by the live time: the counts stay as recorded, the processed data are a count rate."]])}
 <p>The spectrum is drawn as a line, not thousands of dots. Then calibrate it to energy: with the step ${DA("step-ecal","Energy calibration")} (${MP("Analyze › Spectroscopy")}), or a ${DA("formulas","worksheet formula")}. The Overview suggests it. ${DA("gamma","A gamma spectrum, start to finish")}</p>
 <p>A column of numbers pasted or typed with no X column is drawn against its row number, as in Origin.</p>
@@ -48808,7 +48968,7 @@ ${DL([["Data reader","The <em>Reader</em> tool: hovering rings the plotted point
  lead:"Besides linear and logarithmic, an axis can be on a natural log, log₂, reciprocal, offset reciprocal, square-root or probability scale; its numbers can read as dates and times; and a second Y axis can show the heights in other units.",
  body:`<h2 id="kinds">Scales</h2>
 <p>${MP("Figure › Axes › X scale")} (or Y), an axis's menu (right-click its numbers), or the Format pane's axis page, <em>Type</em>. Each value is drawn where its transform puts it and numbered in its own units.</p>
-${DL([["Linear","The default."],["Logarithmic (log₁₀)","As the toolbar's Log Y (and the Y scale's). Numbered in powers of ten."],["Natural log (ln)","Numbered in powers of e: 1, e, e², e³."],["Log₂","Numbered in powers of two: 1, 2, 4, 8…"],["Reciprocal (1/x)","An Arrhenius plot: temperatures in kelvin on a scale of 1/T, so ln k against 1/T is a straight line, numbered in kelvin. Turn the axis round with Reverse X to have 1/T rise to the right."],["Offset reciprocal","1/(x + c): temperatures in degrees Celsius with c = 273.15, or any c you type."],["Square root","Counts whose small values matter beside large ones."],["Probability (%)","Percentages at their normal quantile, as on probability paper: a cumulative normal distribution is a straight line. Numbered 1, 5, 10, 50, 90, 95, 99…"]])}
+${DL([["Linear","The default."],["Logarithmic (log₁₀)","As the toolbar's Log Y (and the Y scale's). Numbered in powers of ten."],["Natural log (ln)","Numbered in powers of e: 1, e, e², e³."],["Log₂","Numbered in powers of two: 1, 2, 4, 8…"],["Reciprocal (1/x)","An Arrhenius plot: temperatures in kelvin on a scale of 1/T, so ln k against 1/T is a straight line, numbered in kelvin. Turn the axis round with Reverse X to have 1/T rise to the right."],["Offset reciprocal","1/(x + c): temperatures in degrees Celsius with c = 273.15, or any c you type."],["Square root","Counts whose small values matter beside large ones."],["Probability (%)","Percentages at their normal quantile, as on probability paper: a cumulative normal distribution is a straight line. Numbered 1, 5, 10, 50, 90, 95, 99…"],["Weibull probability (%)","Percentages F at ln(−ln(1 − F)), as on Weibull paper: against a logarithmic X a Weibull distribution is a straight line whose slope is its shape (Lifetimes and strengths)."]])}
 <p>Points a scale cannot show (zero or less on a log or reciprocal scale, 0 % or 100 % on a probability scale) are left out of the graph, never of the data. A scale's view is padded in its own coordinates; zoom and pan move through it. Breaks are for linear and log₁₀ axes only.</p>
 <h2 id="dates">Dates and times</h2>
 <p>A file's column of dates (<code>2024-03-01</code>, <code>2024-03-01 12:05:30</code>, with <code>T</code>, <code>Z</code> or a time zone such as <code>+02:00</code>) is read as seconds since 1970 in UTC, and a column of times (<code>12:05</code>, <code>1:30:15</code>) as seconds. The worksheet shows them as dates and times, and takes them typed the same way. Only dates that start with the year are read: <code>03/01/2024</code> is March or January depending on who wrote it.</p>
@@ -48974,7 +49134,7 @@ ${DL([["Spokes","Each row a spoke and each curve a polygon, or each curve a spok
 ${DL([["Bins","Chosen for the data (Freedman–Diaconis: twice the interquartile range over the cube root of the count, rounded to 1, 2, 2.5 or 5 times a power of ten), Sturges' or the square-root rule, a number of bins, or a width you type. A start you type puts the first edge there; left empty, it is a whole number of widths below the smallest value."],["Shown as","Counts, the probability or percent of the values in each bin, or a density (the probability over the bin's width, so the columns' area is 1 and a fitted distribution can be compared with it)."],["Cumulative","Each bin with all those before it: the cumulative probability rises to 1."],["Values left out","Values below the start you typed are not counted, and the step says how many."]])}
 <p>Change the bins in the History (the step's box) or with the histogram's right-click <em>Histogram bins…</em>. A histogram is fitted like any column: a Gaussian through it gives the mean and width of the values.</p>
 <h3 id="dist">A distribution over it</h3>
-<p>Right-click the histogram › <em>Distribution over it</em> › Normal, Log-normal or Exponential: the distribution is fitted to the values themselves (not to the bins), by maximum likelihood, and drawn over the columns as they are shown: counts, probability, percent, a density or cumulative. Its parameters and their standard errors are in the legend (μ and σ; for a log-normal, μ and σ of the logarithm of the values; for an exponential, the rate λ and the mean), and the message and the curve's tooltip add the Kolmogorov–Smirnov distance D between the values and the distribution with its p value (generous, since the parameters come from the same values). A log-normal needs values above zero, an exponential values of zero or more; otherwise they are greyed, with the reason. The distribution follows the histogram: change its bins or the data and it is fitted again. <em>None</em> takes it off; each change is one undo step.</p>
+<p>Right-click the histogram › <em>Distribution over it</em> › Normal, Log-normal, Exponential, Weibull or Gamma: the distribution is fitted to the values themselves (not to the bins), by maximum likelihood, and drawn over the columns as they are shown: counts, probability, percent, a density or cumulative. Its parameters and their standard errors are in the legend (μ and σ; for a log-normal, μ and σ of the logarithm of the values; for an exponential, the rate λ and the mean; for a Weibull, the shape β and the scale η; for a gamma, the shape k and the scale θ), and the message and the curve's tooltip add the Kolmogorov–Smirnov distance D between the values and the distribution with its p value (generous, since the parameters come from the same values). A log-normal, Weibull or gamma needs values above zero, an exponential values of zero or more; otherwise they are greyed, with the reason. The distribution follows the histogram: change its bins or the data and it is fitted again. <em>None</em> takes it off; each change is one undo step.</p>
 <h2>Columns</h2>
 <p><em>Columns</em> is a plot type for any curve: a bar from zero to each value, as wide as the histogram's bins or, for other data, most of the space between two points. Several columns as columns on one graph stand side by side within each X, or, from a column curve's right-click › <em>Columns</em> (or the Format pane's Layout page), <em>Stacked</em>, each curve on the ones before it in the table's order (values below zero stacked downward), or <em>Stacked to 100 %</em>, each column its share of the sum at that X, the axis titled Share (%) and the legend below the graph. A stacked column's error bars are not drawn.</p>
 <h3 id="cats">Names along X</h3>
@@ -49315,6 +49475,17 @@ ${DL([["Pearson's r","p by t on N − 2 degrees of freedom; its interval by Fish
 <p>Its tab carries a lock: the sheet is read only, since its values are worked out. Its columns can be plotted, read by a formula and copied; one moved to another sheet becomes a copy, cut from the analysis. The results are not original data, so they leave the check code alone.</p>
 <h2 id="recalc">Recalculating</h2>
 <p>Right-click its tab: ${DL([["Report","What it found, with its notes."],["Change settings…","The dialog again."],["Recalculate","When it is out of date."],["Recalculate by itself","The default: worked out again whenever a value, a step or a mask of what it reads changes, with a line in the log."],["Only when asked","A change marks its tab out of date instead, with the reason in its tooltip."],["Cut from its data","The values stay as an ordinary sheet; the analysis goes."],["Delete the analysis…","With its sheet."]])} Each is one undo step.</p>`},
+{id:"lifetimes", g:"Analysis", t:"Lifetimes and strengths", kw:"lifetime life time to failure survival analysis kaplan meier km curve product limit censored censoring right-censored stopped still working suspended reliability log-rank logrank mantel cox breslow gehan wilcoxon tarone ware greenwood median survival weibull modulus analysis shape scale characteristic life b10 l10 mttf mean life weibull paper probability plot median rank benard bernard johnson adjusted rank threshold three parameter fracture ceramic strength breakdown voltage fatigue cycles hazard",
+ lead:"Times until something fails, or strengths at which it breaks, where some units had not failed when the test ended. Kaplan and Meier's curve shows the share still working against time; the Weibull analysis gives the shape (the Weibull modulus), the scale, and the life by which a tenth have failed.",
+ body:`<p>Both are under ${MP("Analyze › Statistics › Lifetimes")} and read a row a unit: a column of <em>Times</em> (or strengths, cycles, voltages), and, if some units never failed, one of <em>How each ended</em> (<em>failed</em> and <em>stopped</em>, 1 and 0, any two words or numbers). <em>A failure is</em> says which value means a failure; every other value is a unit stopped at its time while it still worked. Such units are not left out: that they lasted so long is used. <em>Groups</em> is a column naming each unit's batch or treatment. The columns are found by their names where those say it. The graph is drawn at once, and sheet and graph follow the data.</p>
+<h2 id="km">Kaplan–Meier</h2>
+<p>At every failure the share still working falls by the failures over the units at risk just before. The graph has the curve in steps, its interval as a band, and a cross where a unit was stopped. The report has each group's units, the median with its interval (empty where the curve, or its limit, never comes down to one half), and the mean up to the last time with its standard error. The sheet has the whole curve: at risk, failures, stopped, the share, its error (Greenwood's) and limits.</p>
+${DL([["At the times","The share still working at times you type."],["Limits taken on","The scale on which the limits lie as far above the curve as below: ln S as R's <code>survfit</code> does, ln(−ln S), which stays between 0 and 1 by itself, or S."],["Groups compared by","The log-rank test weighs every failure alike; Breslow's (Gehan's, Wilcoxon's) by the units at risk, so early failures count more; Tarone and Ware's lies between. Each is a χ² with one degree of freedom fewer than the groups."],["Pairs","With three groups or more: each against each other, by the first test ticked, the p values adjusted for how many pairs there are."]])}
+<h2 id="weibull">Weibull analysis</h2>
+<p>The share failed by a time t is taken as F = 1 − exp(−((t − γ)/η)<sup>β</sup>). β, the shape, is the <strong>Weibull modulus</strong> of a strength: large when the units are alike. β below 1 means failures thin out with time, 1 that they come at a steady rate, above 1 that they pile up with age. η, the scale, is the time by which 63.2 % have failed. The report has both with their errors and intervals, the mean life, and the life at each share you type (10 % is the B10 life).</p>
+${DL([["Found by","<em>Maximum likelihood</em> takes stopped units in best and gives intervals. <em>Median ranks</em> is the line drawn by hand on Weibull paper: each failure at Bénard's (i − 0.3)/(n + 0.4), its place adjusted by Johnson's rule where units were stopped before it, and a straight line of the rank on time, or of time on the rank. It gives r², and no intervals, since the ranks depend on each other."],["Threshold γ","A time or strength below which nothing fails: none, typed, or found with the other two (maximum likelihood, four failures or more). A threshold found needs many units to be known well; with a shape of 2 or less it has no standard errors."],["Intervals","<em>From the likelihood</em>: the values for which twice its logarithm has not fallen further than χ²'s quantile. In simulated tests of 10 units its 95 % interval held the B10 life 94 % of the time, where the one <em>From the standard errors</em> (on a logarithmic scale, as most programs give it) held it 89 %. With a hundred units they agree."]])}
+<p>The graph is <strong>Weibull paper</strong>: the share failed on the ${DA("scales","axis scale")} <em>Weibull probability</em> against the logarithm of time, where the distribution is a straight line of slope β. The points are the failures at their median ranks, the dashed lines the limits of the time at each share. Points that bend away from the line, or fall in two lines, show what the numbers alone do not: a threshold, or two ways of failing.</p>
+<p>A histogram can have a fitted Weibull distribution drawn over it too (${DA("dists","Distribution over it")}); that one takes every value as a failure. Hazard ratios (Cox's model) are not in Kurve.</p>`},
 {id:"stcharts", g:"Analysis", t:"Statistical charts", kw:"statistical charts heat map heatmap clustered heat map dendrograms cluster map control chart shewhart quality spc xbar x-bar range r chart s chart individuals moving range i-mr imr p chart np c chart u chart western electric nelson rules out of control limits ucl lcl d2 d3 c4 a2 pareto 80 20 vital few bland altman agreement limits of agreement bias method comparison forest plot meta-analysis meta analysis pooled fixed random effects dersimonian laird heterogeneity i2 tau q-q qq quantile probability plot weibull gamma lognormal band envelope",
  lead:"Charts that are statistics: Q–Q plots against five distributions, Pareto charts, control charts, Bland–Altman plots and forest plots. Each is an analysis with a result sheet (followed when its data change); its report's button draws the chart from the sheet's columns, so the chart is ordinary curves you can restyle.",
  body:`<p>${MP("Analyze › Statistics › Statistical charts")}. As everywhere in Kurve, the charts give numbers, not verdicts: a control chart marks the points that break a rule and names the rule; it does not say whether a process is in control.</p>

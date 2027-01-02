@@ -2098,6 +2098,74 @@ def d3_post(c, out):
     return e, f"{e:.2e} of the largest coordinate (or of the depth)"
 POST["d3Flat"] = d3_post
 
+# --- COVERAGE_SPEC C.10 to C.12: p adjusted, two columns' distribution, lifetimes
+@gen("pAdjust", 1e-14, 0.3)
+def _():
+    from statsmodels.stats.multitest import multipletests
+    p = np.minimum(1, rng.uniform(0, 1, int(rng.integers(1, 80))) ** float(rng.uniform(1, 12))); k = str(rng.choice(["bh", "holm", "bonf"])); return [p.tolist(), k], multipletests(p, method={"bh": "fdr_bh", "holm": "holm", "bonf": "bonferroni"}[k])[1].tolist()
+def _rel_list(c, out):
+    w = c["want"]
+    if not isinstance(out, list) or len(out) != len(w): return float("inf"), f"refused: {str(out)[:80]}"
+    e = max([abs(val(a) - b) / max(abs(b), 1e-300) if b else abs(val(a)) for a, b in zip(out, w)] or [0]); return e, f"worst {e:.2e}"
+POST["pAdjust"] = _rel_list
+@gen("hist2d", 0, 0.3)
+def _():
+    n = int(edge([2, 3], lambda: int(rng.integers(2, 400)))); sx, sy = float(lognum(-6, 6)), float(lognum(-6, 6)); x = rng.normal(float(rng.uniform(-5, 5)), 1, n) * sx; y = rng.normal(float(rng.uniform(-5, 5)), 1, n) * sy
+    if rng.random() < 0.4: x = np.round(x / sx * 4) / 4; y = np.round(y / sy * 4) / 4; ox, oy = {"rule": "w", "w": .25, "start": float(x.min())}, {"rule": "w", "w": .5, "start": float(y.min())}
+    else: ox, oy = {"rule": "n", "n": int(rng.integers(1, 40))}, {"rule": "n", "n": int(rng.integers(1, 40))}
+    return [x.tolist(), y.tolist(), ox, oy], {"x": x.tolist(), "y": y.tolist()}
+def _hist2d_post(c, out):   # counted by NumPy on the edges Kurve chose
+    if not isinstance(out, dict) or "z" not in out: return (0, "one value") if len(set(c["want"]["x"])) < 2 or len(set(c["want"]["y"])) < 2 else (float("inf"), f"refused: {str(out)[:80]}")
+    z, _, _ = np.histogram2d(c["want"]["x"], c["want"]["y"], bins=[out["ex"], out["ey"]]); d = int(np.abs(z.T.ravel() - np.array(out["z"])).sum()); return d, f"{d} counted elsewhere"
+POST["hist2d"] = _hist2d_post
+@gen("kde2", 2e-12, 0.2)
+def _():
+    n = int(edge([3, 5], lambda: int(rng.integers(3, 200)))); r = float(rng.uniform(-.97, .97)); u, v = rng.normal(size=n), rng.normal(size=n); sx, sy = float(lognum(-4, 4)), float(lognum(-4, 4)); x, y = (float(rng.uniform(-100, 100)) + u) * sx, (float(rng.uniform(-100, 100)) + r * u + math.sqrt(1 - r * r) * v) * sy
+    bw = None if rng.random() < .6 else [float(rng.uniform(.1, 1)) * sx, float(rng.uniform(.1, 1)) * sy]; nx, ny = int(rng.integers(2, 20)), int(rng.integers(2, 20)); g = [float(x.min() - sx * .5), float(x.max() + sx * .5), float(y.min() - sy * .5), float(y.max() + sy * .5)]
+    L = np.longdouble; X, Y = x.astype(L), y.astype(L)
+    if bw is None: a, b = X - X.mean(), Y - Y.mean(); f2 = L(n) ** (-L(1) / 3) / (n - 1); A, B, C = (a * a).sum() * f2, (b * b).sum() * f2, (a * b).sum() * f2
+    else: A, B, C = L(bw[0]) ** 2, L(bw[1]) ** 2, L(0)
+    D = A * B - C * C; f = lambda s, t: np.exp(-((s - X) ** 2 * B - 2 * (s - X) * (t - Y) * C + (t - Y) ** 2 * A) / (2 * D)).sum() / (2 * L(np.pi) * np.sqrt(D) * n); gx, gy = np.linspace(g[0], g[1], nx), np.linspace(g[2], g[3], ny)
+    return [x.tolist(), y.tolist(), {"bw": bw, "x0": g[0], "x1": g[1], "y0": g[2], "y1": g[3], "nx": nx, "ny": ny, "points": True}], {"z": [float(f(L(s), L(t))) for t in gy for s in gx], "d": [float(f(s, t)) for s, t in zip(X, Y)]}
+def _kde2_post(c, out):
+    w = c["want"]
+    if not isinstance(out, dict) or "z" not in out: return float("inf"), f"refused: {str(out)[:80]}"
+    top = max(w["d"]); e = max(np.abs(np.array(out["z"]) - w["z"]).max(), np.abs(np.array(out["d"]) - w["d"]).max()) / top; return e, f"{e:.2e} of the highest"
+POST["kde2"] = _kde2_post
+@gen("kmCurve", 1e-12, 0.3)
+def _():
+    import life_fixtures as LF
+    n = int(edge([1, 2, 3], lambda: int(rng.integers(1, 120)))); h = float(lognum(-3, 6)); T, F = LF.units(n, float(rng.uniform(.5, 4)), h, float(rng.choice([0, .5, 1, 3])), h / 8 if rng.random() < .5 else None, rng=rng); conf, ci = float(rng.choice([.9, .95, .99])), str(rng.choice(["log", "loglog", "plain"])); return [T, F, {"conf": conf, "ci": ci}], LF.km(T, F, conf, ci)
+def _rel(a, b): a = val(a); return (0 if a is None and b is None else float("inf")) if a is None or b is None else 0 if a == b else abs(a - b) / max(abs(b), 1e-300)
+def _km_post(c, out):
+    w = c["want"]
+    if not isinstance(out, dict) or "S" not in out: return float("inf"), f"refused: {str(out)[:80]}"
+    if [[a, b, d, e] for a, b, d, e in zip(out["t"], out["risk"], out["d"], out["c"])] != [r[:4] for r in w["rows"]]: return float("inf"), "the counts differ"
+    e = max([max(_rel(out["S"][i], r[4]), _rel(out["se"][i], r[5]), abs((out["lo"][i] or 0) - (r[6] or 0)), abs((out["hi"][i] or 0) - (r[7] or 0))) for i, r in enumerate(w["rows"])]); m = max(_rel(out[k], v) for k, v in zip(("med", "mlo", "mhi"), w["med"])); q = max(_rel(out["mean"], w["mean"][0]), abs(out["semean"] - w["mean"][1]) / w["mean"][0]); return max(e, m, q), f"curve {e:.2e}, median {m:.2e}, mean {q:.2e}"
+POST["kmCurve"] = _km_post
+@gen("logrankTest", 1e-9, 0.2)
+def _():
+    import life_fixtures as LF
+    from statsmodels.duration.survfunc import survdiff
+    k = int(rng.integers(2, 5)); G = [LF.units(int(rng.integers(5, 60)), 1.5, 100 * float(rng.uniform(.5, 2)), float(rng.choice([0, 1])), 10 if rng.random() < .5 else None, rng=rng) for _ in range(k)]; kind = str(rng.choice(["logrank", "breslow", "tarone"]))
+    if any(sum(f) < 1 for _, f in G): raise ValueError("no failure")
+    x, _ = survdiff(np.concatenate([g[0] for g in G]), np.concatenate([g[1] for g in G]).astype(int), np.concatenate([[j] * len(g[0]) for j, g in enumerate(G)]), **({} if kind == "logrank" else {"weight_type": "gb" if kind == "breslow" else "tw"}))
+    return [[{"T": g[0], "F": g[1]} for g in G], kind], {"X2": float(x), "p": float(stats.chi2.sf(x, k - 1))}
+POST["logrankTest"] = lambda c, out: (float("inf"), str(out)[:80]) if "X2" not in out else ((e := max(_rel(out["X2"], c["want"]["X2"]), _rel(out["p"], c["want"]["p"]))), f"worst {e:.2e}")
+@gen("weibLife", 1e-9, 0.04)
+def _():
+    import life_fixtures as LF
+    b = float(lognum(-.4, 1.3)); h = float(lognum(-4, 6)); T, F = LF.units(int(rng.integers(4, 30)), b, h, float(rng.choice([0, 1, 1.5])), rng=rng)
+    if sum(F) < 3: raise ValueError("too few failed")
+    thr = None if rng.random() < .7 else float(min(t for t in T)) * .5; ci = str(rng.choice(["lr", "wald"])); conf = float(rng.choice([.9, .95, .99])); w = LF.weib(T, F, conf, thr, check=False); w["ci"] = ci; return [T, F, {"thr": thr, "conf": conf, "ci": ci, "shares": [.01, .1, .5]}], w
+def _weib_post(c, out):
+    w = c["want"]
+    if not isinstance(out, dict) or "b" not in out: return float("inf"), f"refused: {str(out)[:80]}"
+    e = max(_rel(out["b"], w["b"]), _rel(out["h"], w["h"]), _rel(out["seb"], w["se"][0]), _rel(out["seh"], w["se"][1]), _rel(out["mean"], w["mean"][0]), _rel(out["semean"], w["mean"][1]), *(max(_rel(q["t"], l[0]), _rel(q["se"], l[1])) for q, l in zip(out["life"], w["life"]))); m = 0.0
+    if w["ci"] == "lr": m = max(*(_rel(out[k], v) for k, v in zip(("blo", "bhi", "hlo", "hhi"), w["lr"]["b"] + w["lr"]["h"])), *(max(_rel(q["lo"], l[0]), _rel(q["hi"], l[1])) for q, l in zip(out["life"], w["lr"]["life"])))
+    return max(e, m), f"values {e:.2e}, limits {m:.2e}"
+POST["weibLife"] = _weib_post
+
 cases = []
 ONLY = os.environ.get("ONLY")  # ONLY=name,name: those generators alone
 for name, (f, tol) in GEN.items():

@@ -851,6 +851,11 @@ graph first, with the taskbar kept at the bottom of the screen.
   second set's column ids, `test` welch|student|paired, `adj`, `alt`, `conf`, `key`), both `pts`, `rowKey` (`anaPts` gives the column `p.key` its `cells`) and `heavy`; `report.rowplot` the column *Plot them* draws; `rsRedcols` (`RS_FN.redcols`: `mode` merge|nth, `n`, `start`, `agg`). `ROW_FORMS`
   (`#aRs_<k>`, `#aRb_<id>`, `#aRt`, `#aRp`, `#aRk`, `#aRmsg`), `rowSets(C)` the sets by name; `#aQm`, `#aQn`, `#aQa`, `#aQs`. A form that draws ticks of its own in `wire` sends an `input` event, or OK stays as it was before they were there. The import's `repeatCols(header)`: *run 1, run 2, run 3* are no
   axis. `tools/ref/row_fixtures.py` → `fixtures/rows.json`; `tools/flows/replicates.mjs`.
+- **Lifetimes and strengths** (COVERAGE_SPEC C.12): STATS holds `neuSum`, `digammaFn`, `trigammaFn`, `gammaFit(v)`, `weibFit(v, F)` (F which units failed). In ANA before `ANA_KINDS.ctrl`: `kmCurve(T, F, {conf, ci})` (`KM_CI`) → `{t, risk, d, c, S, se, lo, hi, med, mlo, mhi, mean, semean}` (R's survfit's rules),
+  `kmAt(K, t)`, `logrankTest([{T, F}], logrank|breslow|tarone)` → `{X2, df, p, O, E}`, `weibCov(T, F, β, η, γ?)`, `lifeRoot`, `weibTop`, `weibThreshold`, `weibLife(T, F, {thr: null | number | "fit", conf, ci: "lr"|"wald", shares})` → `{b, h, g, seb, seh, seg, blo …, mean, semean, life [{p, t, se, lo, hi}]}` | `{fail}`,
+  `medianRanks`, `weibRank(T, F, {thr, on: "x"|"y"})`, `lifeFailLevel(name, levels)` (which value is a failure), `lifeUnits(ins, p, notes)`, the kinds `km` and `weib` (`typed`, `cats`, `draws`: `lifePlot(id)`; `p.t`, `ev`, `fail`, `grp`; the sheet's `kx0`/`ky0`/`kp0`/`km0`, `sx0`/`sy0`, `px0`/`pf0`, `lx0`/`lf0`, `bx0`, `ux0` what the
+  graph draws). Forms: `lifeHtml`, `lifeWire`, `lifeRead`, `lifeOk` shared (`#aLtT`, `#aLtE`, `#aLtF`, `#aLtG`), `#aLtA`, `#aLtC`, `#aLt_<test>`, `#aLtP`; `#aLtM`, `#aLtH`/`#aLtHv`, `#aLtS`, `#aLtI`. The axis scale `weib` (`AX_SCALES`), `DIST_KINDS`' `weibull` and `gamma`, `GRP_STEPS`' `same` (one colour, each curve of
+  its own type; `profPlaces` counts it as one curve), `logShort` (a logarithmic axis with fewer than two decades' marks). Help `lifetimes`. `tools/ref/life_fixtures.py` → `fixtures/life.json`; `tools/flows/lifetimes.mjs`.
 - **Two columns' distribution and the scatter matrix** (COVERAGE_SPEC C.11): in ANA before `ANA_KINDS.grid`: `hist2d(X, Y, ox, oy)` (each axis's `histBins` options; `BIN2_MAX` a side), `kde2(X, Y, {bw: [sx, sy] | null (Scott's rule, leaning as the points do), nx, ny, x0, x1, y0, y1, points})` (each row
   by a recurrence outwards from the kernel's top; past `KDE2_PTS` points `d` is read off the grid, `read`), the kind `dist2` (`typed`, `xs`, `mat`, `draws`: a new one is drawn at once, `anaMatPlot` in the same undo step; `mode` bins|kde, `as` count|pct|dens); `ANA_FORMS.dist2` (`#a2x`, `#a2y`, `#a2m`,
   `#a2b`, `#a2bx`, `#a2by`, `#a2z`, `#a2w`, `#a2hx`, `#a2hy`, `#a2nx`, `#a2ny`), the report's `dist2Side(id)`, `dist2Points(id)`. `anaScatter(id)` is a square of graphs (`SCAT_MAX` 6 columns: histograms on the diagonal, pairs under it, r a pinned text, X shared by column), `scatterOf(cids)` makes it from
@@ -991,7 +996,7 @@ graph first, with the taskbar kept at the bottom of the screen.
   an export). The curve's right-click: *Range…* (`curveRangeDlg`: all, rows, X when it rises or
   falls steadily, *Fit the axes to it*, *Every curve of this graph*; `rngText`), *Right axis*,
   *Labels from*. **Groups** (PLOT_SPEC slice 4): `use[id].grp` (`grpOk`) and `g.plot.grps =
-  {grp: {step}}` (`GRP_STEPS`: all, color, sym, dash), cleaned by `grpClean(pl)` (a group of one
+  {grp: {step}}` (`GRP_STEPS`: all, color, sym, dash, same), cleaned by `grpClean(pl)` (a group of one
   dropped, a step that does not read made `all`, on copies; in `normalize`, `setGroup`, `plotCols`,
   the dialog); `grpOf(cfg, id)` (memoised per settings object, `GRPM`, in the graph's order
   `cfg.gcols`, set by `plotCfg`) gives `serStyle` a curve's place, and it steps the colour by
@@ -1203,7 +1208,8 @@ graph first, with the taskbar kept at the bottom of the screen.
   row typed on every ticked row; Enter enters, never imports; `[data-biself]` Read by itself…, read after by `impReadLater`);
   `#biTree`; listeners on `.bidlg`. `autoImport` (a drop) plans with no dialog; `doBatchImport(good, skip, o)` (the tests')
   with `o.arr` or all together on one sheet.
-  **One column** (a multichannel analyser's counts, a line per channel): `analyzeFile(raw,
+  **One column**: the line over it is its name whole (`oneName`, *Strength (MPa)*; a sentence or a field is a note), with no X unless `isChannels(r)` (an analyser's file, or whole
+  numbers with no name or one of counts). A multichannel analyser's counts, a line per channel: `analyzeFile(raw,
   {fname, tka})` marks `single`, and for a `.tka` name (or `tka:true`; `tka:false` refuses)
   reads the first two lines as live and real time (`res.tka`, into `meta` with the dead time;
   only when real ≥ live unless asked) and starts the data after them; `detectRoles` gives one
@@ -5013,7 +5019,7 @@ sized, graphs beside read, zoomed and dragged, what is made beside its kind, eig
 fits kept, read by the X–Y lines and the Reader, one differentiated, integrated, subtracted from the other sample, made a curve, its values on
 a sheet, refitted, removed and undone; a peak fit's peaks each a curve); `panels.mjs` the Fit, Peak fit, Peaks and Objective test panels' (FRAME_SPEC U.4: a curve fitted with its folds set and said, three peaks a row each, peaks marked, every panel's height at 1440, 1366 and 390 px); `format.mjs` the Format pane's
 (FRAME_SPEC U.4: three curves' colours by their squares and together, the eye, the axes and the graph's parts, another graph, a scan's map, every page at 1440, 1024 and 390 px); `week.mjs` is
-the first (last week's project carried on); `columns.mjs` the worksheet's small commands (COVERAGE_SPEC C.7: a temperature series sorted, cut and pasted, copied with names and to a new workbook, a formula's values kept; a table split by sample, a filter's rows kept, cleared; 1024 and 390 px); `replicates.mjs` replicates side by side (C.10: three runs' means with error bars, a test a row with p adjusted, columns merged); `clouds.mjs` many points, many variables (C.11: two columns as a map of counts and of density, with histograms, points by density, every pair of four; 1024 and 390 px); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
+the first (last week's project carried on); `columns.mjs` the worksheet's small commands (COVERAGE_SPEC C.7: a temperature series sorted, cut and pasted, copied with names and to a new workbook, a formula's values kept; a table split by sample, a filter's rows kept, cleared; 1024 and 390 px); `replicates.mjs` replicates side by side (C.10: three runs' means with error bars, a test a row with p adjusted, columns merged); `clouds.mjs` many points, many variables (C.11: two columns as a map of counts and of density, with histograms, points by density, every pair of four; 1024 and 390 px); `lifetimes.mjs` lifetimes and strengths (C.12: R's aml data with its numbers, an outcome corrected; thirty bars' Weibull modulus on Weibull paper, thresholds, median ranks, over a histogram; 1024 and 390 px); `graphsteps.mjs` the user's report of 08.12 (a clean-up and a transform on a graph,
 the graph deleted, the column plotted again from the sheet drawing the sheet's values; undo; two curves keeping their colours; a
 duplicate's own processing; a step on the column on purpose; a copy taken off its graph); `datasets.mjs` the user's report of 08.12
 (two samples in a project, each processed on its graph, a third file imported, a column clicked in each sheet, another project
@@ -7714,7 +7720,7 @@ read by id, one thing or all of it brought back, and then the file written by it
   between neighbouring points
 - Scales: breaks only on linear and log10 axes; the right axis of double Y, the heat map's
   colour bar and trend graphs stay linear or log10; ln and log₂ axes are numbered in whole
-  powers; the probability scale is the normal one only (no Weibull, no logit). Dates are read
+  powers; the probability scales are the normal and the Weibull one (no logit). Dates are read
   year first and in UTC (no local time zone, no day-first or month-first dates), times of day
   as h:mm(:ss); the second Y axis needs a conversion one-to-one over the view, and is not drawn
   with double Y, a heat map or stacked panels
@@ -7954,7 +7960,9 @@ read by id, one thing or all of it brought back, and then the file written by it
   quadratic or regularised, no stepwise selection; curves through PCA's scores); PLS with at most 15 components, cross-validated
   by leave one out, contiguous blocks or venetian blinds (no Monte Carlo, no O-PLS, PLS-DA, kernel PLS or variable selection), a
   curve's response its value of the project's one series variable. Curves on different X are read on the first's X over the
-  stretch they share. No survival analysis, MANOVA or design of experiments (only if asked)
+  stretch they share. No Cox model, MANOVA or design of experiments (only if asked)
+- Lifetimes: right-censored units only (none known to have failed between two times, none entering late), one distribution with a plot of its own (Weibull; no log-normal or exponential life fit with stopped units), no mixture of two ways of
+  failing, no unbiasing factor for a modulus from few bars (ASTM C1239's); a threshold found has intervals from its standard errors, and none with a shape of 2 or less; median ranks give no intervals
 - Making an analysis's result sheet holds the page for about 0.1 s (0.07 to 0.15 s measured), most of it drawing the sheet's
   columns; the work itself goes to the worker past its size
 - The worksheet fuzzer's seed 1 (`tools/sheet-fuzz.mjs kurve.html 1`, step 61, on the version before text
