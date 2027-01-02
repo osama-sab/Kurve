@@ -345,13 +345,13 @@ await page(async p => {
   const id0 = await p.evaluate(() => matWinIds()[0]), W = `#w-${id0}`;
   // the window's Process menu by its items' names (FIJI_SPEC F.1), a submenu opened by a click on its name
   const pick = async (btn, ...path) => { await p.click(btn); await p.waitForTimeout(120);
-    for (const nm of path) { await p.locator(".menu .mi").filter({ hasText: new RegExp("^" + nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).last().click(); await p.waitForTimeout(150); } };
+    for (const nm of path) { await p.locator(".menu .mi").filter({ hasText: new RegExp("^" + nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?! 3D)") }).last().click(); await p.waitForTimeout(150); } };
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i] || v == null && b[i] == null);
   const want = (src, o) => p.evaluate(([src, o]) => { const s = matOf(src), { X, Y } = matXYOf(s); const r = ijProcess({ nx: s.nx, ny: s.ny, xs: Array.from(X), ys: Array.from(Y), z: s.z }, o); return r.fail || r.z; }, [src, o]);
   const last = () => p.evaluate(() => { const a = anaList().filter(x => x.kind === "ijproc").pop(), s = a && anaMatSheet(a); return a && { aid: a.id, name: a.name, sid: s && s.id, sname: s && s.name, z: s && s.z, ana: s && s.ana, disp: s && s.disp, zname: s && s.zname, zunit: s && s.zunit, front: frontWinId(), win: s && mxWinId(a.out.mat), err: a.res && a.res.err }; });
   await p.evaluate(sid => matDispSet(sid, { lut: "ij:fire" }), sid); await p.waitForTimeout(100);
   const items = await p.evaluate(() => ijProcItems(matFront()).filter(x => x && x !== "-").map(x => x.label));
-  check(`the menu bar has Process, ImageJ's menu in Fiji's order (${items.join(", ")})`, await p.isVisible('.titlebar .mb[data-menu="process"]') && items.join("|") === "Smooth|Sharpen|Find edges|Find maxima…|Enhance contrast…|Noise|Shadows|Binary|Math|FFT|Filters|Image calculator…|Subtract background…", JSON.stringify(items));
+  check(`the menu bar has Process, ImageJ's menu in Fiji's order (${items.join(", ")})`, await p.isVisible('.titlebar .mb[data-menu="process"]') && items.join("|") === "Smooth|Sharpen|Find edges|Find maxima…|Enhance contrast…|Noise|Shadows|Binary|Math|FFT|Filters|Batch…|Image calculator…|Subtract background…", JSON.stringify(items));
   // Smooth: at once, a new matrix in its window, ImageJ's values, the source's lookup table, one undo step
   const u0 = await p.evaluate(() => undoStack.length); await pick('.titlebar .mb[data-menu="process"]', "Smooth"); await p.waitForTimeout(400); let r = await last();
   let w = await want(sid, { op: "smooth" });
@@ -412,7 +412,7 @@ await page(async p => {
   // Analyze › Image › Process; undo; the report's Open the matrix; a reload
   const az = await p.evaluate(() => { return menuItems("process").filter(x => x && x.label).map(x => x.label); });
   const nb0 = await p.evaluate(() => matBooks().length); await p.evaluate(() => undo()); await p.waitForTimeout(300); const nb1 = await p.evaluate(() => matBooks().length);
-  check(`Process has ImageJ's menu (${az && az.length} items); undo takes the last processed matrix away (${nb0} → ${nb1} books)`, az && az.length === 13 && az[9] === "FFT" && nb1 === nb0 - 1, JSON.stringify(az));
+  check(`Process has ImageJ's menu (${az && az.length} items); undo takes the last processed matrix away (${nb0} → ${nb1} books)`, az && az.length === 14 && az[9] === "FFT" && nb1 === nb0 - 1, JSON.stringify(az));
   const acts = await p.evaluate(aid => anaActs(anaOf(aid)).map(a => a.label), smooth.aid);
   await p.evaluate(() => flushEdits()); await p.waitForTimeout(800); await p.reload(); await ready(p); await p.waitForTimeout(600);
   const rl = await p.evaluate(aid => { const a = anaOf(aid), s = a && anaMatSheet(a); return s && { n: s.z.length, lut: s.disp && s.disp.lut, ok: anaSig(a) === a.sig }; }, smooth.aid);

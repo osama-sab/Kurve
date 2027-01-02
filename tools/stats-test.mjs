@@ -572,7 +572,7 @@ check("binomial with p = 0 or 1", D.binom.cdf(0, 10, 0) === 1 && D.binom.sf(9, 1
       if (f.fail || !eqZ(f, m) || JSON.stringify(XY(f).X) !== JSON.stringify(XY(m).X)) bad.push(`to a block and back, ${ny}×${nx}: ${f.fail || ""}`); }
   }
   check("matrices: a transpose twice, four turns, two flips give it back; a crop's values are the slice; resampling to its own size changes nothing; A − A is 0; a block and back", !bad.length, bad.slice(0, 4).join("; "));
-  const r1 = mNew({ nx: 0, ny: 3 }), r2 = mNew({ nx: 3000, ny: 3000 }), r3 = C(mNew({ nx: 3, ny: 3, v: 1 }), { x0: 10, x1: 20 }), r4 = A(mNew({ nx: 2, ny: 2, v: 1 }), mNew({ nx: 3, ny: 2, v: 1 }), "+"), r5 = FC([[null, 1], ["x", 3]], "xy");
+  const r1 = mNew({ nx: 0, ny: 3 }), r2 = mNew({ nx: 5000, ny: 5000 }), r3 = C(mNew({ nx: 3, ny: 3, v: 1 }), { x0: 10, x1: 20 }), r4 = A(mNew({ nx: 2, ny: 2, v: 1 }), mNew({ nx: 3, ny: 2, v: 1 }), "+"), r5 = FC([[null, 1], ["x", 3]], "xy");
   check("matrices refuse in words: no cells, too many, a crop of nothing, two sizes, a head that is not numbers", /one row and one column/.test(r1.fail) && /cells at most/.test(r2.fail) && /No column/.test(r3.fail) && /not one size/.test(r4.fail) && /must be numbers/.test(r5.fail), [r1.fail, r2.fail, r3.fail, r4.fail, r5.fail].join(" | "));
 }
 
